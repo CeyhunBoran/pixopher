@@ -9,15 +9,15 @@ This doc specifies the behavior of the drawing ops. The command syntax is in
 | --- | --- |
 | `px` [done] | Sets one or more pixels, each with its own color. Out of bounds is an error (unlike shapes). |
 | `line` [done] | Bresenham, and **pixel-perfect by construction**: every step moves one pixel along the major axis, so a single line never has the "L-corner" doubles that make 1-px lines look thick. `line a b` and `line b a` give the same pixels (D45). `--width n` (1..64) stamps an n x n square brush. |
-| `polyline` | Joined lines with shared endpoints drawn once. Pixel-perfect mode (default) removes the L-corners that joints can make; `--raw` keeps them. |
+| `polyline` [done] | Joined lines with shared endpoints drawn once. Pixel-perfect mode (default) removes the L-corners that joints can make; `--raw` keeps them. A joint between two horizontal or vertical segments keeps its square corner, so `polyline 1,1 6,1 6,6 1,6 --closed` is `rect 1,1 6,6 --outline` (D67). |
 | `rect` [done] | Filled by default. `--outline` draws a 1-px border. |
-| `ellipse` / `circle` | Midpoint algorithm, symmetric for both odd and even sizes. Center may be `.5` (`16.5,12`) to get even-width shapes. |
-| `poly` | Filled polygon, even-odd rule, pixel-center sampling. Vertices may be fractional. |
+| `ellipse` / `circle` [done] | Midpoint algorithm, symmetric for both odd and even sizes, filled unless `--outline`. Coordinates name pixel edges (D66): a whole center (`16,12`) sits between pixels and gives an even width of `2*rx`; a `.5` center (`16.5,12`) is a pixel's center and gives an odd width of `2*rx+1`. The shape always reaches all four sides of that box. Around a pixel, `circle` is the classic midpoint circle (D67). |
+| `poly` [done] | Filled polygon, even-odd rule, pixel-center sampling; a center exactly on an edge is inside. Vertices are whole or `.5`: whole numbers are pixel corners, so `poly 0,0 4,0 4,4 0,4` is `rect 0,0 4,4`, and `.5` puts a vertex on a pixel's center (D66, D67). |
 | `fill` [done] | 4-connected flood fill by default (`--8` for 8-connected). `--contiguous=false` recolors every pixel of the seed's color instead. Filling with the seed's own color changes nothing. [M4] `--sample composite` decides the boundary from all visible layers but paints on the target layer. |
 | `erase` [done] | Makes a rect or one pixel transparent, clipped to the canvas. |
 | `replace` [done] | Replaces one palette entry with another on the target cel. [M2] `--region %r` limits it to a region. |
-| `gradient` | Fills a rect by walking a ramp along a direction. With `--dither`, the boundaries between steps use an ordered dither. |
-| `dither` | Ordered dither of two colors at a level, for textures and transitions. |
+| `gradient` [done] | Fills a rect by walking a ramp from its darkest step to its lightest along `--dir` (default `down`), in bands of nearly equal width. With `--dither` (default `none`), each pixel between two band centers dithers between their steps, so the whole ramp blends (D68). |
+| `dither` [done] | Ordered dither of two colors at a level (the second color's share, 0..1, default 0.5), for textures and transitions. At 0.5 every pattern is a checkerboard. Patterns are anchored at the canvas origin, so neighboring fills tile without seams (D68). |
 | `grid` [done] | Paints a letter grid at an offset. See [agent-workflow.md](agent-workflow.md#grid-paint). |
 
 All shapes clip to the canvas and respect `--mask`, layer lock and symmetry

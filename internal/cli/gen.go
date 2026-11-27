@@ -360,14 +360,16 @@ func txList(ts []engine.Target) string {
 // appends [flags].
 func useLine(name string, spec ops.Spec) string {
 	parts := []string{name}
-	var group []string
-	required := false
+	var group, tail []string
+	required, least := false, 0
 	for _, a := range spec.Args {
 		switch {
 		case a.Flag:
 		case a.Repeat:
 			group = append(group, "<"+a.Name+">")
-			required = a.Required
+			required, least = a.Required, a.Min
+		case len(group) > 0:
+			tail = append(tail, "<"+a.Name+">")
 		case a.Required:
 			parts = append(parts, "<"+a.Name+">")
 		default:
@@ -375,26 +377,31 @@ func useLine(name string, spec ops.Spec) string {
 		}
 	}
 	if len(group) > 0 {
-		// A repeat group (D40): `<at> <color> [<at> <color> ...]`.
+		// A repeat group (D40): `<at> <color> [<at> <color> ...]`, written
+		// Min times when it has a minimum (D65).
 		one := strings.Join(group, " ")
 		if required {
-			parts = append(parts, one)
+			for range max(least, 1) {
+				parts = append(parts, one)
+			}
 		}
 		parts = append(parts, "["+one+" ...]")
 	}
-	return strings.Join(parts, " ")
+	return strings.Join(append(parts, tail...), " ")
 }
 
 var kindHelp = map[ops.ArgKind]string{
-	ops.KindString: "text",
-	ops.KindInt:    "integer",
-	ops.KindPoint:  "point x,y",
-	ops.KindSize:   "size w,h or wxh",
-	ops.KindRect:   "rect x,y,w,h or x,y w,h",
-	ops.KindColor:  "color: key, name, ramp step, #hex or .",
-	ops.KindEnum:   "one of",
-	ops.KindGrid:   "letter grid",
-	ops.KindArea:   "rect x,y,w,h or x,y w,h, or one pixel x,y",
+	ops.KindString:    "text",
+	ops.KindInt:       "integer",
+	ops.KindPoint:     "point x,y",
+	ops.KindSize:      "size w,h or wxh",
+	ops.KindRect:      "rect x,y,w,h or x,y w,h",
+	ops.KindColor:     "color: key, name, ramp step, #hex or .",
+	ops.KindEnum:      "one of",
+	ops.KindGrid:      "letter grid",
+	ops.KindArea:      "rect x,y,w,h or x,y w,h, or one pixel x,y",
+	ops.KindHalfPoint: "point x,y on pixel edges, whole or .5 (pixel x spans x..x+1)",
+	ops.KindNumber:    "decimal number",
 }
 
 // longHelp is the summary followed by one line per positional argument.

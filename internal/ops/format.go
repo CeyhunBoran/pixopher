@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"fmt"
 	"reflect"
 	"slices"
 	"strconv"
@@ -22,9 +23,8 @@ import (
 func Format(spec Spec, a Args) string {
 	var pos []string
 	keep := 0 // positional tokens up to the last one that must stay
-	group := spec.group()
-	fixed := spec.positionals()
-	fixed = fixed[:len(fixed)-len(group)]
+	group, tail := spec.group()
+	fixed := spec.head()
 	for _, s := range fixed {
 		v, ok := a[s.Name]
 		if !ok {
@@ -59,6 +59,13 @@ func Format(spec Spec, a Args) string {
 		pos = append(pos, text...)
 		if len(text) > 0 && (group[0].Required || len(group) > 1 || !isDefault(group[0], text)) {
 			keep = len(pos)
+		}
+		// The tail is required, so it always stays (D65).
+		for _, s := range tail {
+			if v, ok := a[s.Name]; ok {
+				pos = append(pos, formatValue(s.Kind, v))
+				keep = len(pos)
+			}
 		}
 	}
 	var parts []string
@@ -125,6 +132,11 @@ func formatValue(k ArgKind, v any) string {
 			return strconv.Itoa(r.X) + "," + strconv.Itoa(r.Y)
 		}
 		return formatValue(KindRect, r)
+	case KindHalfPoint:
+		p := v.(HalfPoint)
+		return formatHalf(p.X2) + "," + formatHalf(p.Y2)
+	case KindNumber:
+		return formatNumber(v.(Number))
 	case KindRect:
 		r := v.(doc.Rect)
 		return strconv.Itoa(r.X) + "," + strconv.Itoa(r.Y) + "," + strconv.Itoa(r.W) + "," + strconv.Itoa(r.H)
@@ -146,4 +158,31 @@ func Quote(s string) string {
 		return s
 	}
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
+}
+
+// formatHalf writes a doubled coordinate as a whole number or a .5, with
+// a 0 before the point: -1 is "-0.5", never "-.5", which reads as a flag.
+func formatHalf(v2 int) string {
+	sign := ""
+	if v2 < 0 {
+		sign, v2 = "-", -v2
+	}
+	s := sign + strconv.Itoa(v2/2)
+	if v2%2 != 0 {
+		s += ".5"
+	}
+	return s
+}
+
+// formatNumber writes n with as few digits after the point as it needs.
+func formatNumber(n Number) string {
+	sign := ""
+	if n < 0 {
+		sign, n = "-", -n
+	}
+	s := sign + strconv.FormatInt(int64(n/NumberScale), 10)
+	if f := n % NumberScale; f != 0 {
+		s += "." + strings.TrimRight(fmt.Sprintf("%04d", f), "0")
+	}
+	return s
 }

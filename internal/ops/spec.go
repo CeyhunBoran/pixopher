@@ -7,19 +7,21 @@ type ArgKind int
 // Argument kinds. The text forms are in docs/cli.md (coordinates and
 // geometry) and docs/palettes.md (colors).
 const (
-	KindString ArgKind = iota // free text
-	KindInt                   // integer
-	KindBool                  // flag without a value
-	KindEnum                  // one of ArgSpec.Enum
-	KindPoint                 // x,y
-	KindSize                  // w,h or wxh
-	KindRect                  // x,y,w,h
-	KindColor                 // color syntax, resolved against the document by the op
-	KindGrid                  // a letter grid block
-	KindArea                  // x,y,w,h, x,y w,h, or x,y for one pixel
+	KindString    ArgKind = iota // free text
+	KindInt                      // integer
+	KindBool                     // flag without a value
+	KindEnum                     // one of ArgSpec.Enum
+	KindPoint                    // x,y
+	KindSize                     // w,h or wxh
+	KindRect                     // x,y,w,h
+	KindColor                    // color syntax, resolved against the document by the op
+	KindGrid                     // a letter grid block
+	KindArea                     // x,y,w,h, x,y w,h, or x,y for one pixel
+	KindHalfPoint                // x,y where each number is whole or .5 (D66)
+	KindNumber                   // a decimal number with at most 4 fractional digits (D66)
 )
 
-var kindNames = [...]string{"string", "int", "bool", "enum", "point", "size", "rect", "color", "grid", "area"}
+var kindNames = [...]string{"string", "int", "bool", "enum", "point", "size", "rect", "color", "grid", "area", "halfpoint", "number"}
 
 // String returns the kind's schema name, such as "point".
 func (k ArgKind) String() string {
@@ -37,7 +39,8 @@ type ArgSpec struct {
 	Flag     bool     // --name; otherwise positional
 	Short    string   // one-letter flag alias, optional
 	Required bool     // only for positionals; flags are always optional
-	Repeat   bool     // trailing repeated positionals repeat together as one group (D40)
+	Repeat   bool     // repeated positionals repeat together as one group (D40, D65)
+	Min      int      // least number of repetitions of a one-member repeat group (D65)
 	Default  string   // default in text form, shown in help and omitted from logged lines
 	Enum     []string // allowed values for KindEnum
 	Help     string

@@ -48,13 +48,26 @@ type Report interface {
 // Args holds parsed argument values keyed by ArgSpec.Name: string for
 // KindString, KindEnum, KindColor and KindGrid, int for KindInt, bool for
 // KindBool, doc.Point for KindPoint, doc.Rect for KindRect and KindArea,
-// and Size for KindSize. A repeated positional holds a slice of its element
+// Size for KindSize, HalfPoint for KindHalfPoint and Number for
+// KindNumber. A repeated positional holds a slice of its element
 // type.
 // Missing arguments are absent; the getters then return the zero value.
 type Args map[string]any
 
 // Size is a width and height.
 type Size struct{ W, H int }
+
+// HalfPoint is a point whose coordinates are whole or .5, stored doubled
+// so that all shape math stays in integers: 16.5,12 is {X2: 33, Y2: 24}.
+// Coordinates name pixel edges: pixel x spans x..x+1, so its center is at
+// x+.5 (D66).
+type HalfPoint struct{ X2, Y2 int }
+
+// Number is a decimal number in units of 1/NumberScale: 0.5 is 5000.
+type Number int64
+
+// NumberScale is the number of Number units in 1.
+const NumberScale = 10000
 
 // String returns the string argument called name.
 func (a Args) String(name string) string { v, _ := a[name].(string); return v }
@@ -70,6 +83,12 @@ func (a Args) Point(name string) doc.Point { v, _ := a[name].(doc.Point); return
 
 // Rect returns the rect argument called name.
 func (a Args) Rect(name string) doc.Rect { v, _ := a[name].(doc.Rect); return v }
+
+// HalfPoint returns the half point argument called name.
+func (a Args) HalfPoint(name string) HalfPoint { v, _ := a[name].(HalfPoint); return v }
+
+// Number returns the number argument called name.
+func (a Args) Number(name string) Number { v, _ := a[name].(Number); return v }
 
 // Size returns the size argument called name.
 func (a Args) Size(name string) Size { v, _ := a[name].(Size); return v }

@@ -55,7 +55,7 @@ Goal: agents can draw a lot per call and refer to things by name.
 
 - [x] `run` with steps (`---`), `@set`, line-numbered errors, `--continue-on-error`, `--pace` (D62, D63)
 - [x] `grid` paint with `--legend`, `--opaque`, `_` erase, and inline grid blocks in `run` scripts (D64)
-- [ ] `ellipse`, `circle`, `poly`, `polyline`, `gradient`, `dither`
+- [x] `ellipse`, `circle`, `poly`, `polyline`, `gradient`, `dither` (D65–D68)
 - [ ] `sym` (x/y/xy, .0/.5 axes) and `mirror`
 - [ ] `part save/add/list/show/rm`, `stamp` with flip/rot/align
 - [ ] `region` / `anchor` commands and `%`/`@` references everywhere

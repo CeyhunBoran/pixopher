@@ -345,3 +345,117 @@ func TestFormatDashPositional(t *testing.T) {
 		}
 	}
 }
+
+// pathSpec has a repeat group with a minimum followed by a fixed tail
+// (D65), like polyline and poly.
+var pathSpec = Spec{
+	Name: "path", Group: "test", Summary: "test op", Mutates: true,
+	Args: []ArgSpec{
+		{Name: "point", Kind: KindHalfPoint, Required: true, Repeat: true, Min: 2},
+		{Name: "color", Kind: KindColor, Required: true},
+		{Name: "level", Kind: KindNumber, Flag: true, Default: "0.5"},
+	},
+}
+
+func TestParseTail(t *testing.T) {
+	tests := []struct {
+		in   string
+		want Args
+		line string
+	}{
+		{
+			in:   "1,2 3.5,-0.5 ink",
+			want: Args{"point": []HalfPoint{{X2: 2, Y2: 4}, {X2: 7, Y2: -1}}, "color": "ink", "level": Number(5000)},
+			line: "path 1,2 3.5,-0.5 ink",
+		},
+		{
+			in:   "--level 0.2500 1.0,2.5 -3.5,0 0,0 #ff0000 --",
+			want: Args{"point": []HalfPoint{{X2: 2, Y2: 5}, {X2: -7}, {}}, "color": "#ff0000", "level": Number(2500)},
+			line: "path 1,2.5 -3.5,0 0,0 #ff0000 --level 0.25",
+		},
+		{
+			in:   "0,0 1,1 ink --level 1",
+			want: Args{"point": []HalfPoint{{}, {X2: 2, Y2: 2}}, "color": "ink", "level": Number(10000)},
+			line: "path 0,0 1,1 ink --level 1",
+		},
+		{
+			in:   "0,0 1,1 ink --level -0.0625",
+			want: Args{"point": []HalfPoint{{}, {X2: 2, Y2: 2}}, "color": "ink", "level": Number(-625)},
+			line: "path 0,0 1,1 ink --level -0.0625",
+		},
+		{
+			// A color that looks like a flag goes after -- (D41).
+			in:   "0,0 1,1 -- -x",
+			want: Args{"point": []HalfPoint{{}, {X2: 2, Y2: 2}}, "color": "-x", "level": Number(5000)},
+			line: "path -- 0,0 1,1 -x",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.in, func(t *testing.T) {
+			got, err := Parse(pathSpec.Args, strings.Fields(tt.in))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Fatalf("got %#v\nwant %#v", got, tt.want)
+			}
+			line := Format(pathSpec, got)
+			if line != tt.line {
+				t.Fatalf("Format = %s, want %s", line, tt.line)
+			}
+			back, err := Parse(pathSpec.Args, strings.Fields(line)[1:])
+			if err != nil || !reflect.DeepEqual(back, got) {
+				t.Fatalf("%s parsed back to %#v, %v", line, back, err)
+			}
+		})
+	}
+}
+
+func TestParseTailErrors(t *testing.T) {
+	tests := []struct{ in, arg, msg string }{
+		{"", "point", "missing argument <point>"},
+		{"ink", "point", "missing argument <point>"},
+		{"1,1 ink", "point", "need at least 2 <point>, got 1"},
+		{"1,1 2,2", "point", "need at least 2 <point>, got 1"},
+		{"1,1 2,x ink", "point", `bad halfpoint "2,x" for point`},
+		{"1.25,1 2,2 ink", "point", `bad halfpoint "1.25,1" for point`},
+		{".5,1 2,2 ink", "point", `bad halfpoint ".5,1" for point`},
+		{"1,1,1 2,2 ink", "point", `bad halfpoint "1,1,1" for point`},
+		{"1048576.5,0 2,2 ink", "point", `bad halfpoint "1048576.5,0" for point`},
+		{"0,0 2,2 ink --level 0.12345", "level", `bad number "0.12345" for level`},
+		{"0,0 2,2 ink --level .5", "level", `bad number ".5" for level`},
+		{"0,0 2,2 ink --level 1e3", "level", `bad number "1e3" for level`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.in, func(t *testing.T) {
+			_, err := Parse(pathSpec.Args, strings.Fields(tt.in))
+			var e *errs.Error
+			if !errors.As(err, &e) || e.Code != errs.Usage || e.Arg != tt.arg || !strings.HasPrefix(e.Message, tt.msg) {
+				t.Fatalf("got %v (%#v), want usage %q on %q", err, e, tt.msg, tt.arg)
+			}
+		})
+	}
+	_, err := Parse(pathSpec.Args, []string{"1,1", "ink"})
+	if e, _ := errors.AsType[*errs.Error](err); e == nil || e.Hint != "the form is <point> <point> [<point> ...] <color>" {
+		t.Fatalf("hint: %v", err)
+	}
+}
+
+func TestHalfAndNumberText(t *testing.T) {
+	for v2, want := range map[int]string{0: "0", 1: "0.5", -1: "-0.5", 33: "16.5", -4: "-2", -7: "-3.5"} {
+		if got := formatHalf(v2); got != want {
+			t.Errorf("formatHalf(%d) = %q, want %q", v2, got, want)
+		}
+		if back, ok := parseHalf(want); !ok || back != v2 {
+			t.Errorf("parseHalf(%q) = %d, %t", want, back, ok)
+		}
+	}
+	for n, want := range map[Number]string{0: "0", 5000: "0.5", 625: "0.0625", -12500: "-1.25", 30000: "3"} {
+		if got := formatNumber(n); got != want {
+			t.Errorf("formatNumber(%d) = %q, want %q", n, got, want)
+		}
+		if back, ok := parseNumber(want); !ok || back != n {
+			t.Errorf("parseNumber(%q) = %d, %t", want, back, ok)
+		}
+	}
+}

@@ -78,6 +78,16 @@ var builtinUndoCases = []struct {
 	{"ramp-rm", "potion", []string{"ramp rm glass"}},
 	{"grid", "potion", []string{"grid 5,1 oG.g,_RRo,.ww. --opaque"}},
 	{"grid-legend-hex", "ink", []string{"grid 6,6 a.,_a --legend a=#ff0000"}},
+	{"ellipse", "potion", []string{"ellipse 8,10 6,4 glass"}},
+	{"ellipse-outline-hex", "ink", []string{"ellipse 3.5,3.5 3,2 #00ff00 --outline"}},
+	{"circle", "potion", []string{"circle 8.5,8.5 4 shine --outline"}},
+	{"poly", "potion", []string{"poly 2,14 8,2 14,14 glass"}},
+	{"poly-hex", "ink", []string{"poly 0.5,0.5 7.5,0.5 4,6.5 #0000ff"}},
+	{"polyline", "potion", []string{"polyline 1,3 5,4 7,10 13,13 ink"}},
+	{"polyline-closed", "potion", []string{"polyline 1,1 14,1 14,14 1,14 liquid --closed"}},
+	{"gradient", "potion", []string{"gradient 0,0,16,16 glass --dir right --dither bayer4"}},
+	{"dither", "potion", []string{"dither 2,2,12,12 ink . --pattern bayer8 --level 0.25"}},
+	{"dither-hex", "ink", []string{"dither 0,0 8,8 #ff0000 #0000ff"}},
 }
 
 // TestBuiltinUndoIdentity: for every mutating op, applying it with the

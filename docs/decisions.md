@@ -1056,3 +1056,102 @@ tell viewers to reload in that case.
 that reads naturally as a row break. Failing on every cell that is not a
 key means a pasted composite grid can't paint wrong colors (D57). Rows
 counted from 1 match script line numbers.
+
+**D65: A repeat group may be followed by fixed positionals** (2026-11-27)
+The repeated positionals (D40) may sit in the middle: fixed positionals
+after the group (the tail) are taken from the end of the line, one token
+each, and the group gets the tokens in between. A tail positional must be
+required and take one token (not a rect or area), and a spec has one group.
+`ArgSpec.Min` gives a one-member required group a least number of
+repetitions; fewer is a `usage` error naming the group, `need at least 3
+<point>, got 2`, with the form as its hint. Usage lines write the member
+`Min` times: `polyline <point> <point> [<point> ...] <color>`. A missing
+color is then a short group, since the last token is taken as the color.
+This supersedes D40's "repeated positionals followed by fixed ones are left
+for M2".
+*Why*: `polyline` and `poly` take their points first and the color last,
+as cli.md always showed them, and one rule (the tail from the end) keeps
+parsing unambiguous without looking at what a token looks like.
+
+**D66: Coordinates name pixel edges; half points and numbers** (2026-11-27)
+Pixel `x` spans `x..x+1`, so its center is at `x+.5`. Whole-number pixel
+addresses (`px`, `line`, `rect`, `grid`, ...) are unchanged; the rule
+decides fractional geometry. An `ellipse` or `circle` with a whole center
+sits between pixels and has an even width (`circle 16,16 4` is 8 wide); a
+`.5` center is a pixel's center and gives an odd width (`circle 8.5,8.5
+3` is 7 wide). A `poly` with whole vertices covers what a rect with the
+same corners covers. This matches `sym`, where an axis on `.0` mirrors
+pixel edges, so `circle 16,16 r` and `sym x --axis-x 16` use the same
+number. It also matches rect and region boxes and SVG/PNG pixels. It
+replaces drawing.md's earlier "`.5` center gives an even width".
+Two argument kinds carry it:
+- **`halfpoint`**: `x,y`, each a whole number or `.5` within ±1048576.
+  The whole part needs a digit (`-0.5`, never `-.5`, which reads as a
+  flag), and the canonical text drops `.0`. Ops get it doubled
+  (`HalfPoint{X2, Y2}`), so all shape math is in integers and the same on
+  every platform. Finer fractions aren't needed on a pixel grid: whole is
+  a pixel edge, `.5` a pixel center.
+- **`number`**: a decimal with at most 4 digits after the point (a digit
+  before it, too), stored in ten-thousandths. The canonical text is the
+  shortest form, so `0.50` logs as the default `0.5` and is left out.
+*Why*: the user chose the edge convention because shapes, mirror axes,
+rects and exported pixels then share one rule. The cost is that a circle
+centered on pixel 8 is written `8.5,8.5`; examples and help say so.
+
+**D67: Shape details for ellipse, circle, poly and polyline** (2026-11-27)
+- **Ellipse**: the midpoint ellipse in doubled units, so odd and even sizes
+  share one rule. The curve passes through the centers of the outermost
+  pixels of its `2*rx(+1)` by `2*ry(+1)` box. In the flat part of each
+  quarter, each column takes the row nearest the curve, stepping at most
+  one row; the steep part does the same per row. A ring around a pixel is
+  exactly the classic midpoint circle (tested for r = 1..60). Where a thin
+  ellipse leaves a gap between the two parts, a line joins them. The fill
+  is every pixel between the borders of its row. The shape touches all
+  four sides of its box and is symmetric in both axes by construction.
+  An outline may double a pixel where symmetry forces it: the flat ends of
+  an even-height ellipse need a 2x2 block, and the midpoint circle has an
+  L at each 45° step.
+- **Filled by default**, `--outline` for the border only, like `rect`
+  (D48). cli.md's `[--fill|--outline]` would give two spellings for one
+  call.
+- **Radius** is 1..16384 (`raster.MaxRadius`), a `usage` error otherwise,
+  so the midpoint products stay within int64. The canvas is at most 1024.
+- **Poly**: even-odd rule at pixel centers, in integers. A center exactly
+  on an edge (possible with `.5` vertices) counts as inside, which keeps
+  mirrored polygons mirrored. Vertex order doesn't matter. At least 3
+  points.
+- **Polyline**: whole-pixel points (it is built from `line`), at least 2.
+  A point given twice in a row is dropped, and a shared point is drawn once. Unless
+  `--raw`, a joint whose pixel is an L-corner is left out (its path
+  neighbors are one horizontal and one vertical step away). The first
+  point of a `--closed` path is a joint too. A joint between two
+  horizontal or vertical segments keeps its corner, so a square path has
+  square corners and `polyline 1,1 6,1 6,6 1,6 --closed` equals `rect 1,1
+  6,6 --outline`.
+*Why*: agents and pixel artists expect the midpoint shapes. The L-corner
+filter is there for the joints that sloped segments make, not to cut the
+corners a path asks for.
+
+**D68: Gradient and dither details** (2026-11-27)
+- **Patterns** (`internal/fx`): `checker` (2 levels) and the Bayer
+  matrices `bayer2`, `bayer4`, `bayer8`. A pixel takes the second color
+  when its threshold `(t+0.5)/n` is below the level, so 0 is all first
+  color, 1 all second, and 0.5 is a checkerboard with every pattern.
+  Thresholds use canvas coordinates (`x mod size`, `y mod size`), not the
+  corner of the rect, so neighboring fills tile without seams.
+- **`dither <area> <a> <b>`**: `--level` is `b`'s share, 0..1 (a `usage`
+  error otherwise), default 0.5. `--pattern` defaults to `bayer4`. Both
+  colors resolve before painting, so the same raw hex twice shares one auto
+  entry. Auto entries are added in row-major order of first use. The area
+  takes `%region` with the region slice.
+- **`gradient <rect> <ramp>`**: the ramp's steps from darkest (0) to
+  lightest, along `--dir down|up|right|left` (default `down`: darkest at
+  the top). A pixel samples at its center, so the bands are nearly equal
+  and symmetric (8 px over 3 steps is 3, 2, 3). `--dither` defaults to
+  `none` (drawing.md: "with `--dither`") and takes `checker` and the Bayer
+  patterns, like `dither`. With a pattern, each pixel between two band
+  centers dithers between those steps by its distance to them, so the
+  whole ramp blends. The ramp's base step (D26) plays no part. An unknown ramp is
+  `unknown_color` "no ramp named", with `arg` `ramp`, as in `ramp rm`.
+*Why*: the same pattern set and threshold rule in both ops means a
+gradient's transitions and a hand-placed dither line up.

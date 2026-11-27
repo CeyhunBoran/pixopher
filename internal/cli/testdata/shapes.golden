@@ -1,0 +1,161 @@
+$ pxo new pond.pxo --size 24x16 --json
+exit 0
+--- stdout
+{"ok":true,"rev":0,"changed":0,"warnings":[]}
+
+$ pxo circle 4.5,4.5 3 ink --outline --json
+exit 0
+--- stdout
+{"ok":true,"rev":1,"changed":16,"bbox":[1,1,7,7],"warnings":[]}
+
+$ pxo circle 12,4 3 warm+1
+exit 0
+--- stdout
+ok rev 2  +24px  bbox 9,1 6,6
+
+$ pxo ellipse 18.5,4 4,3 green --json
+exit 0
+--- stdout
+{"ok":true,"rev":3,"changed":42,"bbox":[14,1,9,6],"warnings":[]}
+
+$ pxo poly 1,15 6.5,9.5 12,15 blue:1 --json
+exit 0
+--- stdout
+{"ok":true,"rev":4,"changed":36,"bbox":[1,9,11,6],"warnings":[]}
+
+$ pxo polyline 13,15 16,9 19,12 23,8 ink --json
+exit 0
+--- stdout
+{"ok":true,"rev":5,"changed":14,"bbox":[13,8,11,8],"warnings":[]}
+
+$ pxo show
+exit 0
+--- stdout
+........................
+...ooo.....yy...ggggg...
+..o...o...yyyy.ggggggg..
+.o.....o.yyyyyggggggggg.
+.o.....o.yyyyyggggggggg.
+.o.....o..yyyy.ggggggg..
+..o...o....yy...ggggg...
+...ooo..................
+.......................o
+......b.........o.....o.
+.....bbb.......o.o...o..
+....bbbbb......o..o.o...
+...bbbbbbb....o....o....
+..bbbbbbbbb...o.........
+.bbbbbbbbbbb.o..........
+.............o..........
+
+$ pxo polyline 1,1 ink --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"need at least 2 <point>, got 1","hint":"the form is <point> <point> [<point> ...] <color>","arg":"point"}}
+
+$ pxo polyline 1,1 2,2
+exit 1
+--- stderr
+error[usage]: need at least 2 <point>, got 1
+hint: the form is <point> <point> [<point> ...] <color>
+
+$ pxo poly 0,0 4,4 ink --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"need at least 3 <point>, got 2","hint":"the form is <point> <point> <point> [<point> ...] <color>","arg":"point"}}
+
+$ pxo circle 4.25,4 2 ink --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"bad halfpoint \"4.25,4\" for center","hint":"center is x,y, each a whole number or a .5 (16.5,12 or -0.5,3), numbers within -1048576..1048576","arg":"center"}}
+
+$ pxo circle 4,4 0 ink
+exit 1
+--- stderr
+error[usage]: bad radius 0
+hint: radius is 1..16384
+
+$ pxo polyline 1,2 5,1.5 ink --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"bad point \"5,1.5\" for point","hint":"point is x,y, numbers within -1048576..1048576","arg":"point"}}
+
+$ pxo dither 0,0 4,4 ink . --level 2 --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"bad level 2","hint":"level is 0..1, the share of the second color","arg":"level"}}
+
+$ pxo gradient 0,0 4,4 wram --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_color","message":"no ramp named \"wram\"","hint":"did you mean \"gray\"?","arg":"ramp"}}
+
+$ cat scene.pxs
+--- sky
+gradient 0,0 24,16 blue --dir up --dither bayer4
+--- ground
+dither 0,12 24,4 green green+1 --pattern checker --level 0.50
+ellipse 12,13 8,2 green:0 --outline
+--- sun
+circle 19.5,3.5 2 warm:-1
+polyline 1,2 5,1 9,2 ink --raw
+
+$ pxo run scene.pxs --json
+exit 0
+--- stdout
+{"ok":true,"rev":8,"changed":376,"bbox":[0,0,24,16],"warnings":[]}
+
+$ pxo show
+exit 0
+--- stdout
+iiiiiiiiiiiiiiiiiiiiiiii
+iiiiooooiiiiiiiiiiyyyiii
+ioooiiiiooiiiiiiiyyyyyii
+sisisisisisisisisyyyyysi
+isisisisisisisisiyyyyyis
+ssssssssssssssssssyyysss
+ssssssssssssssssssssssss
+bsbsbsbsbsbsbsbsbsbsbsbs
+sbsbsbsbsbsbsbsbsbsbsbsb
+bbbbbbbbbbbbbbbbbbbbbbbb
+bbbbbbbbbbbbbbbbbbbbbbbb
+nbnbnbttttttttttttnbnbnb
+lglgttlglglglglglgttlglg
+glglttglglglglglglttglgl
+lglglgttttttttttttlglglg
+glglglglglglglglglglglgl
+
+$ pxo log --limit 5
+exit 0
+--- stdout
+rev 8  t_0006  cli  2026-11-25T09:00:00Z  circle 19.5,3.5 2 warm:-1; polyline 1,2 5,1 9,2 ink --raw  -m sun
+rev 7  t_0006  cli  2026-11-25T09:00:00Z  dither 0,12,24,4 green green+1 --pattern checker; ellipse 12,13 8,2 green:0 --outline  -m ground
+rev 6  t_0006  cli  2026-11-25T09:00:00Z  gradient 0,0,24,16 blue --dir up --dither bayer4  -m sky
+rev 5  t_0005  cli  2026-11-25T09:00:00Z  polyline 13,15 16,9 19,12 23,8 ink
+rev 4  t_0004  cli  2026-11-25T09:00:00Z  poly 1,15 6.5,9.5 12,15 blue:1
+
+$ pxo undo --json
+exit 0
+--- stdout
+{"ok":true,"rev":11,"changed":376,"bbox":[0,0,24,16],"undone":[{"rev":8,"tx":"t_0006"},{"rev":7,"tx":"t_0006"},{"rev":6,"tx":"t_0006"}],"warnings":[]}
+
+$ pxo show
+exit 0
+--- stdout
+........................
+...ooo.....yy...ggggg...
+..o...o...yyyy.ggggggg..
+.o.....o.yyyyyggggggggg.
+.o.....o.yyyyyggggggggg.
+.o.....o..yyyy.ggggggg..
+..o...o....yy...ggggg...
+...ooo..................
+.......................o
+......b.........o.....o.
+.....bbb.......o.o...o..
+....bbbbb......o..o.o...
+...bbbbbbb....o....o....
+..bbbbbbbbb...o.........
+.bbbbbbbbbbb.o..........
+.............o..........
+

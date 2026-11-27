@@ -33,7 +33,16 @@ with `no_file` and says so (D35).
   Every number in a point, size or rect is within ±1048576 (D48).
 - Rect: `x,y w,h` (two args) or `x,y,w,h` (one arg). A flag value takes the
   one-arg form.
-- Area (`erase`): a rect, or one pixel `x,y` (D47).
+- Area (`erase`, `dither`): a rect, or one pixel `x,y` (D47).
+- Half point (`ellipse` and `circle` centers, `poly` vertices): `x,y` where
+  each number is whole or `.5`, written with a digit before the point
+  (`16.5,12`, `-0.5,3`). Coordinates name pixel *edges*: pixel `x` spans
+  `x..x+1` and its center is at `x+.5`. So `circle 16,16 4` is centered on
+  the line between pixels 15 and 16 (8 wide), the same axis as
+  `sym x --axis-x 16`, and `circle 8.5,8.5 3` is centered on pixel 8 (7
+  wide) (D66).
+- Number (`dither --level`): a decimal with at most 4 digits after the
+  point, written with a digit before it (`0.25`).
 - Anchor reference: `@cork`, with an offset `@cork+1,-2`.
 - Region reference: `%flask` (a rect). `%flask.center`, `%flask.tl`, `.br`
   etc. give points.
@@ -218,18 +227,18 @@ See [palettes.md](palettes.md). The `palette`, `ramp`, `variant` and
 ```
 pxo px <x,y> <color> [<x,y> <color> ...]        set pixels   [done]
 pxo line <x,y> <x,y> <color> [--width 1]         Bresenham line, no L-corners by construction (D45)   [done]
-pxo polyline <x,y> <x,y> ... <color> [--closed] [--raw]
+pxo polyline <x,y> <x,y> ... <color> [--closed] [--raw]   joined lines, no L-corners at joints unless --raw (D67)   [done]
 pxo rect <x,y> <w,h> <color> [--outline]        filled unless --outline   [done]
-pxo ellipse <cx,cy> <rx,ry> <color> [--fill|--outline]
-pxo circle <cx,cy> <r> <color> [--fill|--outline]
-pxo poly <x,y> <x,y> <x,y> ... <color>            filled polygon (even-odd)
+pxo ellipse <cx,cy> <rx,ry> <color> [--outline]   midpoint ellipse, filled unless --outline; center whole or .5 (D66, D67)   [done]
+pxo circle <cx,cy> <r> <color> [--outline]       an ellipse with rx = ry = r   [done]
+pxo poly <x,y> <x,y> <x,y> ... <color>            filled polygon (even-odd, pixel centers); vertices whole or .5   [done]
 pxo fill <x,y> <color> [--contiguous=true] [--8]   [done]  ([M4] --sample layer|composite)
 pxo erase <rect|%region|x,y>                     to transparent   [done]  ([M2] %region)
 pxo replace <from> <to>                          [done]  ([M2] --region %r)
 pxo grid <x,y> [grid] [--legend "a=skin b=ink"] [--opaque] <<'EOF' ... EOF   paint a letter grid (see agent-workflow.md)   [done]
 pxo stamp <part> <x,y|@anchor> [--flip h|v] [--rot 90|180|270] [--align tl|c|bc]
-pxo gradient <rect> <ramp> [--dir down|right|...] [--dither bayer4|checker|none]
-pxo dither <rect|%r> <colorA> <colorB> [--pattern checker|bayer2|bayer4|bayer8] [--level 0.5]
+pxo gradient <rect> <ramp> [--dir down|up|right|left] [--dither none|checker|bayer2|bayer4|bayer8]   darkest step first along --dir (D68)   [done]
+pxo dither <area|%r> <a> <b> [--pattern checker|bayer2|bayer4|bayer8] [--level 0.5]   --level is b's share; default pattern bayer4 (D68)   [done]  ([M2] %region)
 ```
 
 ### Symmetry and transforms [M2, M6]

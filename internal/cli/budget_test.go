@@ -25,8 +25,8 @@ const Budget = 15 * time.Millisecond
 // before timing starts, so undo reads an honest log.
 const budgetHistory = 300
 
-// budgetCommands are the commands of the M1 done-when flow, as timed by
-// TestBudget64. Drawing alternates between two colors so every run changes
+// budgetCommands are the commands of the M1 done-when flow and the M2
+// shapes, as timed by TestBudget64. Drawing alternates between two colors so every run changes
 // pixels; undo and redo take back and bring back the last fill.
 var budgetCommands = []struct {
 	name string
@@ -36,6 +36,14 @@ var budgetCommands = []struct {
 	{"line", func(i int) string { return "line 0,0 63,40 " + budgetColor(i) + " --width 2" }},
 	{"rect", func(i int) string { return "rect 4,4 30,30 " + budgetColor(i) }},
 	{"fill", func(i int) string { return "fill 0,63 " + budgetColor(i) + " --contiguous=false" }},
+	// M2 shapes, each at about the canvas size.
+	{"ellipse", func(i int) string { return "ellipse 32,32 30,20 " + budgetColor(i) }},
+	{"poly", func(i int) string { return "poly 0,0 64,10 50,64 3.5,40.5 30,30 " + budgetColor(i) }},
+	{"polyline", func(i int) string { return "polyline 0,0 63,10 50,63 3,40 30,30 " + budgetColor(i) + " --closed" }},
+	{"gradient", func(i int) string {
+		return "gradient 0,0 64,64 " + [...]string{"warm", "blue"}[i%2] + " --dither bayer4"
+	}},
+	{"dither", func(i int) string { return "dither 0,0 64,64 ink " + budgetColor(i+1) + " --level 0.25" }},
 	{"undo", func(int) string { return "undo" }},
 	{"redo", func(int) string { return "redo" }},
 	{"show", func(int) string { return "show --grid --rulers --legend" }},
@@ -95,8 +103,8 @@ func budgetRun(tb testing.TB, path, line string) {
 	}
 }
 
-// TestBudget64 checks that each command of the M1 flow takes under Budget
-// on a 64x64 document (D61). Timing depends on the machine, so it runs only
+// TestBudget64 checks that each command of the M1 flow and each M2 shape
+// takes under Budget on a 64x64 document (D61). Timing depends on the machine, so it runs only
 // with PIXOPHER_BUDGET=1 and without the race detector; CI runs it in a
 // step of its own on Linux.
 func TestBudget64(t *testing.T) {

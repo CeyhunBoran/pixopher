@@ -3,6 +3,7 @@ package ops
 import (
 	"errors"
 	"fmt"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -115,9 +116,8 @@ func Build(specs []ArgSpec, pos []string, flags map[string]string) (Args, error)
 		out[a.Name] = v
 	}
 	spec := Spec{Args: specs}
-	group := spec.group()
-	fixed := spec.positionals()
-	fixed = fixed[:len(fixed)-len(group)]
+	group, tail := spec.group()
+	fixed := spec.head()
 	i := 0
 	for _, a := range fixed {
 		if i == len(pos) {
@@ -141,8 +141,24 @@ func Build(specs []ArgSpec, pos []string, flags map[string]string) (Args, error)
 		i += n
 	}
 	if len(group) > 0 {
-		if err := buildGroup(out, group, pos[i:]); err != nil {
+		// The tail takes one token each from the end of the line (D65).
+		rest := pos[i:]
+		if len(rest) < len(tail) {
+			rest = nil
+		}
+		if err := buildGroup(out, group, rest[:len(rest)-min(len(rest), len(tail))]); err != nil {
 			return nil, err
+		}
+		if n := groupLen(out, group); n < group[0].Min {
+			return nil, errs.New(errs.Usage, "need at least %d <%s>, got %d", group[0].Min, group[0].Name, n).
+				WithHint("the form is %s", lineForm(fixed, group, tail)).WithArg(group[0].Name)
+		}
+		for j, a := range tail {
+			v, _, err := parseValue(a, rest[len(rest)-len(tail)+j:])
+			if err != nil {
+				return nil, err
+			}
+			out[a.Name] = v
 		}
 		i = len(pos)
 	}
@@ -190,6 +206,33 @@ func buildGroup(out Args, group []ArgSpec, pos []string) error {
 		out[a.Name] = lists[j]
 	}
 	return nil
+}
+
+// groupLen returns how many repetitions of group out holds.
+func groupLen(out Args, group []ArgSpec) int {
+	v, ok := out[group[0].Name]
+	if !ok {
+		return 0
+	}
+	return reflect.ValueOf(v).Len()
+}
+
+// lineForm returns the positionals' form, such as
+// "<point> <point> [<point> ...] <color>".
+func lineForm(fixed, group, tail []ArgSpec) string {
+	var parts []string
+	for _, a := range fixed {
+		parts = append(parts, "<"+a.Name+">")
+	}
+	one := "<" + group[0].Name + ">"
+	for range max(group[0].Min, 1) {
+		parts = append(parts, one)
+	}
+	parts = append(parts, "["+one+" ...]")
+	for _, a := range tail {
+		parts = append(parts, "<"+a.Name+">")
+	}
+	return strings.Join(parts, " ")
 }
 
 func groupForm(group []ArgSpec) string {
@@ -285,6 +328,23 @@ func parseValue(a ArgSpec, tokens []string) (any, int, error) {
 			return r, 2, nil
 		}
 		return r, 1, nil
+	case KindHalfPoint:
+		x, y, found := strings.Cut(t, ",")
+		x2, okx := parseHalf(x)
+		y2, oky := parseHalf(y)
+		if !found || !okx || !oky {
+			return nil, 0, badValue(a, t)
+		}
+		return HalfPoint{X2: x2, Y2: y2}, 1, nil
+	case KindNumber:
+		n, ok := parseNumber(t)
+		if !ok {
+			return nil, 0, badValue(a, t)
+		}
+		return n, 1, nil
+	}
+	if a.Kind != KindGrid {
+		panic("ops: no parser for kind " + a.Kind.String())
 	}
 	// KindGrid: rows joined by GridSep. The op checks the shape and the
 	// cells against the document (D64).
@@ -295,18 +355,20 @@ func parseValue(a ArgSpec, tokens []string) (any, int, error) {
 }
 
 var kindForms = map[ArgKind]string{
-	KindInt:   "an integer",
-	KindBool:  "true or false",
-	KindPoint: "x,y",
-	KindSize:  "w,h or wxh, both at least 1",
-	KindRect:  "x,y,w,h or x,y w,h, with w and h at least 1",
-	KindArea:  "x,y,w,h, x,y w,h, or x,y for one pixel, with w and h at least 1",
+	KindInt:       "an integer",
+	KindBool:      "true or false",
+	KindPoint:     "x,y",
+	KindSize:      "w,h or wxh, both at least 1",
+	KindRect:      "x,y,w,h or x,y w,h, with w and h at least 1",
+	KindArea:      "x,y,w,h, x,y w,h, or x,y for one pixel, with w and h at least 1",
+	KindHalfPoint: "x,y, each a whole number or a .5 (16.5,12 or -0.5,3)",
+	KindNumber:    "a decimal number with at most 4 digits after the point (0.5)",
 }
 
 func badValue(a ArgSpec, t string) error {
 	hint := fmt.Sprintf("%s is %s", a.Name, kindForms[a.Kind])
 	switch a.Kind {
-	case KindPoint, KindSize, KindRect, KindArea:
+	case KindPoint, KindSize, KindRect, KindArea, KindHalfPoint, KindNumber:
 		hint += fmt.Sprintf(", numbers within -%d..%d", MaxCoord, MaxCoord)
 	}
 	return errs.New(errs.Usage, "bad %s %q for %s", a.Kind, t, a.Name).WithHint("%s", hint).WithArg(a.Name)
@@ -351,6 +413,71 @@ func parseSize(t string) (Size, bool) {
 	return Size{W: n[0], H: n[1]}, true
 }
 
+// parseHalf parses a whole number or a .5 within ±MaxCoord, such as 16,
+// 16.5, 16.0 or -0.5, and returns it doubled. The whole part has at least
+// one digit, so the text never starts with "-." and reads as a flag.
+func parseHalf(t string) (int, bool) {
+	neg := strings.HasPrefix(t, "-")
+	whole, frac, hasFrac := strings.Cut(strings.TrimPrefix(t, "-"), ".")
+	if !digits(whole) || hasFrac && frac != "0" && frac != "5" {
+		return 0, false
+	}
+	n, err := strconv.Atoi(whole)
+	if err != nil || n > MaxCoord {
+		return 0, false
+	}
+	v := 2 * n
+	if frac == "5" {
+		if n == MaxCoord {
+			return 0, false
+		}
+		v++
+	}
+	if neg {
+		v = -v
+	}
+	return v, true
+}
+
+// parseNumber parses a decimal number within ±MaxCoord with at most 4
+// digits after the point, such as 0.5, 1 or -2.25.
+func parseNumber(t string) (Number, bool) {
+	neg := strings.HasPrefix(t, "-")
+	whole, frac, hasFrac := strings.Cut(strings.TrimPrefix(t, "-"), ".")
+	if !digits(whole) || hasFrac && (!digits(frac) || len(frac) > 4) {
+		return 0, false
+	}
+	n, err := strconv.Atoi(whole)
+	if err != nil || n > MaxCoord {
+		return 0, false
+	}
+	v := Number(n) * NumberScale
+	if hasFrac {
+		f, _ := strconv.Atoi((frac + "000")[:4])
+		v += Number(f)
+	}
+	if v > MaxCoord*NumberScale {
+		return 0, false
+	}
+	if neg {
+		v = -v
+	}
+	return v, true
+}
+
+// digits reports whether t is one or more ASCII digits.
+func digits(t string) bool {
+	if t == "" {
+		return false
+	}
+	for i := range len(t) {
+		if !isDigit(t[i]) {
+			return false
+		}
+	}
+	return true
+}
+
 // appendValue appends v to list, a slice of the kind's element type (nil
 // for an empty list).
 func appendValue(k ArgKind, list, v any) any {
@@ -367,6 +494,12 @@ func appendValue(k ArgKind, list, v any) any {
 	case KindRect, KindArea:
 		l, _ := list.([]doc.Rect)
 		return append(l, v.(doc.Rect))
+	case KindHalfPoint:
+		l, _ := list.([]HalfPoint)
+		return append(l, v.(HalfPoint))
+	case KindNumber:
+		l, _ := list.([]Number)
+		return append(l, v.(Number))
 	default:
 		l, _ := list.([]string)
 		return append(l, v.(string))

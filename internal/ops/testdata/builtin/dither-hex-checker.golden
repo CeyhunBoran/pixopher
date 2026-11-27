@@ -1,0 +1,31 @@
+$ dither 1,1,6,6 #ff0000 #0000ff --pattern checker
+changed 36  bbox 1,1 6,6  meta true
+--- document
+pixopher = 1
+size = [8, 8]
+rev = 0
+key_width = 1
+
+[palette]
+"." = ["#00000000", "transparent"]
+a = ["#0000ff", "auto_0000ff"]
+b = ["#ff0000", "auto_ff0000"]
+
+[[layers]]
+name = "main"
+
+[[frames]]
+duration_ms = 100
+
+[[cels]]
+layer = "main"
+frame = 0
+origin = [1, 1]
+grid = '''
+ababab
+bababa
+ababab
+bababa
+ababab
+bababa
+'''

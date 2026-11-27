@@ -83,14 +83,14 @@ func (s *Spec) check() error {
 		return fmt.Errorf("ops: spec %q needs a name, group and summary", s.Name)
 	}
 	seen := map[string]bool{}
-	optional, repeat := false, false
+	optional, repeat, tail := false, false, false
 	for i, a := range s.Args {
 		switch {
 		case a.Name == "":
 			return fmt.Errorf("ops: %s: argument %d has no name", s.Name, i)
 		case seen[a.Name]:
 			return fmt.Errorf("ops: %s: duplicate argument %q", s.Name, a.Name)
-		case a.Kind < KindString || a.Kind > KindArea:
+		case a.Kind < KindString || a.Kind > KindNumber:
 			return fmt.Errorf("ops: %s: argument %q has an unknown kind", s.Name, a.Name)
 		case a.Kind == KindEnum && len(a.Enum) == 0:
 			return fmt.Errorf("ops: %s: enum argument %q has no values", s.Name, a.Name)
@@ -104,6 +104,8 @@ func (s *Spec) check() error {
 			return fmt.Errorf("ops: %s: short flag %q must be one non-digit character", s.Name, a.Short)
 		case a.Default != "" && a.Required:
 			return fmt.Errorf("ops: %s: required argument %q cannot have a default", s.Name, a.Name)
+		case a.Min < 0 || a.Min > 0 && !a.Repeat:
+			return fmt.Errorf("ops: %s: only a repeated positional may have a minimum, and it is not negative", s.Name)
 		}
 		if a.Default != "" {
 			toks := strings.Fields(a.Default)
@@ -124,27 +126,37 @@ func (s *Spec) check() error {
 		if !a.Required {
 			optional = true
 		}
-		if a.Repeat {
+		switch {
+		case a.Repeat && tail:
+			return fmt.Errorf("ops: %s: positionals repeat as one group, but %q starts a second", s.Name, a.Name)
+		case a.Repeat:
 			repeat = true
-		} else if repeat {
-			// Repeated positionals followed by fixed ones (polyline, poly)
-			// come with the batch grammar in M2 (D40).
-			return fmt.Errorf("ops: %s: fixed positional %q follows a repeated one", s.Name, a.Name)
+		case repeat:
+			// A fixed positional after the group (polyline's color) is
+			// taken from the end of the line, one token each (D65).
+			tail = true
+			if a.Kind == KindRect || a.Kind == KindArea || !a.Required {
+				return fmt.Errorf("ops: %s: positional %q after a repeat group must be required and take one token", s.Name, a.Name)
+			}
 		}
 	}
 	return s.checkGroup()
 }
 
-// checkGroup checks the trailing repeat group (D40): its members are all
-// required or all optional, and only a one-member group may have a default.
+// checkGroup checks the repeat group (D40): its members are all required
+// or all optional, only a one-member group may have a default or a
+// minimum, and a group with a minimum is required.
 func (s *Spec) checkGroup() error {
-	group := s.group()
+	group, _ := s.group()
 	for _, a := range group {
 		if a.Required != group[0].Required {
 			return fmt.Errorf("ops: %s: repeated positionals must all be required or all optional", s.Name)
 		}
-		if a.Default != "" && len(group) > 1 {
-			return fmt.Errorf("ops: %s: repeated positional %q in a group cannot have a default", s.Name, a.Name)
+		if (a.Default != "" || a.Min > 0) && len(group) > 1 {
+			return fmt.Errorf("ops: %s: repeated positional %q in a group cannot have a default or a minimum", s.Name, a.Name)
+		}
+		if a.Min > 0 && !a.Required {
+			return fmt.Errorf("ops: %s: repeated positional %q with a minimum must be required", s.Name, a.Name)
 		}
 	}
 	if s.Creates {
@@ -167,15 +179,28 @@ func (s *Spec) positionals() []ArgSpec {
 	return out
 }
 
-// group returns the trailing repeat group: the positionals marked Repeat,
-// which all come after the fixed ones. It is empty when nothing repeats.
-func (s *Spec) group() []ArgSpec {
+// group returns the repeat group (the positionals marked Repeat, which
+// are next to each other) and the fixed positionals after it, the tail
+// (D65). Both are empty when nothing repeats.
+func (s *Spec) group() (group, tail []ArgSpec) {
 	pos := s.positionals()
-	i := len(pos)
-	for i > 0 && pos[i-1].Repeat {
-		i--
+	i := slices.IndexFunc(pos, func(a ArgSpec) bool { return a.Repeat })
+	if i < 0 {
+		return nil, nil
 	}
-	return pos[i:]
+	j := i
+	for j < len(pos) && pos[j].Repeat {
+		j++
+	}
+	return pos[i:j], pos[j:]
+}
+
+// head returns the fixed positionals before the repeat group, or all of
+// them when nothing repeats.
+func (s *Spec) head() []ArgSpec {
+	pos := s.positionals()
+	group, tail := s.group()
+	return pos[:len(pos)-len(group)-len(tail)]
 }
 
 func isDigit(c byte) bool { return c >= '0' && c <= '9' }
