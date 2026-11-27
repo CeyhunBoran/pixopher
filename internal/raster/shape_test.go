@@ -279,7 +279,7 @@ func TestPolygonProperties(t *testing.T) {
 
 func polyline(closed, raw bool, pts ...int) []doc.Point {
 	var out []doc.Point
-	Polyline(dbl(pts...), closed, raw, func(x, y int) { out = append(out, doc.Point{X: x, Y: y}) })
+	Polyline(dbl(pts...), closed, raw, everywhere, func(x, y int) { out = append(out, doc.Point{X: x, Y: y}) })
 	return out
 }
 
@@ -315,5 +315,40 @@ func TestPolyline(t *testing.T) {
 	want := dbl(0, 0, 1, 0, 2, 0, 2, 1, 2, 2)
 	if !slices.Equal(got, want) {
 		t.Fatalf("order: got %v", got)
+	}
+}
+
+// TestPolylineClip checks that keeping only the pixels near the clip
+// gives the same pixels inside it as drawing the whole path, for paths
+// whose joints fall on, next to and far from a small clip.
+func TestPolylineClip(t *testing.T) {
+	clip := doc.Rect{X: 2, Y: 2, W: 5, H: 4}
+	in := func(p doc.Point) bool {
+		return p.X >= clip.X && p.X < clip.X+clip.W && p.Y >= clip.Y && p.Y < clip.Y+clip.H
+	}
+	paths := [][]int{
+		{0, 0, 4, 1, 6, 7},
+		{-20, 3, 3, 4, 5, 9, 30, 2},
+		{2, 1, 8, 3, 1, 6},
+		{-1, -1, 9, 0, 9, 9, 0, 8},
+		{3, -40, 4, 3, 40, 5},
+	}
+	for _, pts := range paths {
+		for _, closed := range []bool{false, true} {
+			var want, got []doc.Point
+			Polyline(dbl(pts...), closed, false, everywhere, func(x, y int) {
+				if p := (doc.Point{X: x, Y: y}); in(p) {
+					want = append(want, p)
+				}
+			})
+			Polyline(dbl(pts...), closed, false, clip, func(x, y int) {
+				if p := (doc.Point{X: x, Y: y}); in(p) {
+					got = append(got, p)
+				}
+			})
+			if !slices.Equal(sorted(got), sorted(want)) {
+				t.Errorf("%v closed=%t: got %v, want %v", pts, closed, sorted(got), sorted(want))
+			}
+		}
 	}
 }

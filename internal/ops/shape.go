@@ -135,6 +135,6 @@ func (polylineOp) Apply(ctx *Ctx, args Args) error {
 		return err
 	}
 	pts, _ := args["point"].([]doc.Point)
-	raster.Polyline(pts, args.Bool("closed"), args.Bool("raw"), b.set)
+	raster.Polyline(pts, args.Bool("closed"), args.Bool("raw"), canvas(ctx), b.set)
 	return b.err
 }
