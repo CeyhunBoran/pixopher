@@ -22,9 +22,6 @@ w = ["#f4f4f4", "shine"]
 [ramps]
 glass = ["o", "g", "G"]
 
-[symmetry]
-mode = "x"
-
 [[layers]]
 name = "body"
 

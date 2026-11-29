@@ -24,9 +24,6 @@ glass = ["o", "g", "G"]
 hot = { steps = ["o", "r", "R", "w"], base = "R" }
 liquid = ["r", "R", "w"]
 
-[symmetry]
-mode = "x"
-
 [[layers]]
 name = "body"
 

@@ -20,9 +20,6 @@ w = ["#f4f4f4", "shine"]
 glass = ["o", "g", "G"]
 liquid = ["r", "R", "w"]
 
-[symmetry]
-mode = "x"
-
 [[layers]]
 name = "body"
 

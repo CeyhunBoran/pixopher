@@ -24,9 +24,6 @@ k = ["#ffcc99", "skin"]
 glass = ["o", "g", "G"]
 liquid = ["r", "R", "w"]
 
-[symmetry]
-mode = "x"
-
 [[layers]]
 name = "body"
 
