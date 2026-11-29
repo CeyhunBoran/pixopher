@@ -1,5 +1,5 @@
 $ ellipse 8,10 6,4 glass
-changed 76  bbox 2,6 12,8  meta false
+changed 72  bbox 2,6 12,8  meta false
 --- document
 pixopher = 1
 size = [16, 16]
@@ -66,11 +66,11 @@ grid = '''
 ..o.gGGg.o..
 ............
 ...gggggg...
-.gggggggggg.
+..gggggggg..
 .gggggggggg.
 gggggggggggg
 gggggggggggg
 .gggggggggg.
-.gggggggggg.
+..gggggggg..
 ...gggggg...
 '''

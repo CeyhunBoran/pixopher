@@ -112,9 +112,9 @@ func TestEllipseShapes(t *testing.T) {
 // TestEllipseProperties checks ellipses of radii 1..12 with whole and .5
 // centers: the fill covers exactly its bounds, both shapes are symmetric
 // in both axes (and circles across the diagonal), and the outline is
-// part of the fill and 8-connected. An ellipse outline may double a pixel
-// where symmetry forces it (the flat ends of an even-height ellipse need a
-// 2x2 block), so only circles are checked for L-corners, below.
+// part of the fill, the fill's edge is on the outline, and the outline is
+// 8-connected with no L-corner that could be removed (D69). Doubles that
+// symmetry forces, such as the 2x2 cap of an even-height ellipse, stay.
 func TestEllipseProperties(t *testing.T) {
 	for rx := 1; rx <= 12; rx++ {
 		for ry := 1; ry <= 12; ry++ {
@@ -150,8 +150,20 @@ func TestEllipseProperties(t *testing.T) {
 						t.Fatalf("%+v: outline pixel %v is not in the fill", e, p)
 					}
 				}
+				// Every fill pixel at the edge of the fill is on the
+				// outline, so a filled shape never pokes out past it.
+				for _, p := range fill {
+					for _, n := range [][2]int{{-1, 0}, {1, 0}, {0, -1}, {0, 1}} {
+						if !slices.Contains(fill, doc.Point{X: p.X + n[0], Y: p.Y + n[1]}) && !slices.Contains(line, p) {
+							t.Fatalf("%+v: fill edge pixel %v is not on the outline\n%s", e, p, picture(line))
+						}
+					}
+				}
 				if !connected8(line) {
 					t.Errorf("%+v: outline is not 8-connected\n%s", e, picture(line))
+				}
+				if l := removableL(line); len(l) > 0 {
+					t.Errorf("%+v: removable L-corners %v in\n%s", e, l, picture(line))
 				}
 			}
 		}
@@ -181,15 +193,40 @@ func midpointCircle(r int) []doc.Point {
 	return sorted(out)
 }
 
+// removableL returns the L-corners of pts (a horizontal and a vertical
+// neighbor in the set) none of whose 4-neighbors is an L-corner too:
+// the doubles a pixel-perfect outline leaves out (D69).
+func removableL(pts []doc.Point) []doc.Point {
+	ls := lCorners(pts)
+	isL := func(p doc.Point) bool { return slices.Contains(ls, p) }
+	var out []doc.Point
+	for _, p := range ls {
+		if !isL(doc.Point{X: p.X - 1, Y: p.Y}) && !isL(doc.Point{X: p.X + 1, Y: p.Y}) &&
+			!isL(doc.Point{X: p.X, Y: p.Y - 1}) && !isL(doc.Point{X: p.X, Y: p.Y + 1}) {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
 // TestCircleIsMidpoint checks that the outline of a circle around a pixel
-// (a .5 center) is the classic midpoint circle, for radii 1..60.
+// (a .5 center) is the classic midpoint circle with its removable
+// L-corners left out, for radii 1..60 (D69).
 func TestCircleIsMidpoint(t *testing.T) {
 	for r := 1; r <= 60; r++ {
 		e := Ellipse{CX2: 1, CY2: 1, RX: r, RY: r}
 		got := collect(func(v func(x, y int)) { e.Draw(true, everywhere, v) })
-		if want := midpointCircle(r); !slices.Equal(got, want) {
+		mid := midpointCircle(r)
+		drop := removableL(mid)
+		want := slices.DeleteFunc(slices.Clone(mid), func(p doc.Point) bool { return slices.Contains(drop, p) })
+		if !slices.Equal(got, want) {
 			t.Errorf("r=%d: got\n%swant\n%s", r, picture(got), picture(want))
 		}
+	}
+	// The 9-px circle loses the doubles at its 45° steps.
+	got := collect(func(v func(x, y int)) { Ellipse{CX2: 1, CY2: 1, RX: 4, RY: 4}.Draw(true, everywhere, v) })
+	if want := "...ooo...\n..o...o..\n.o.....o.\no.......o\no.......o\no.......o\n.o.....o.\n..o...o..\n...ooo...\n"; picture(got) != want {
+		t.Fatalf("r=4: got\n%s", picture(got))
 	}
 }
 

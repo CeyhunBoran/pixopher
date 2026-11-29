@@ -34,7 +34,7 @@ per-rule thresholds).
 | `unused-color` | info | palette entries with no pixels | yes (remove) |
 | `orphan-pixel` | warn | a single pixel whose 8 neighbors are all one other color (noise) | yes (absorb) |
 | `jaggy-line` | warn | 1-px line runs with inconsistent step lengths | no (hint gives a pattern) |
-| `doubled-line` | warn | L-shaped corners and 2-px-thick spots in 1-px outlines | yes |
+| `doubled-line` | warn | L-shaped corners and 2-px-thick spots in 1-px outlines that can be removed without breaking the outline: an L-corner pixel none of whose 4-neighbors is an L-corner too. Doubles that symmetry forces (a 2x2 block of mirror images) are not flagged, so pixopher's own shapes pass (D69) | yes |
 | `outline-gap` | warn | a break in an outline that otherwise encloses the shape | no |
 | `banding` | info | parallel color bands that line up stair-step with the edge | no |
 | `pillow-shading` | info | shading levels concentric with the silhouette (no light direction) | no |

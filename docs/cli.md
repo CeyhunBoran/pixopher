@@ -229,7 +229,7 @@ pxo px <x,y> <color> [<x,y> <color> ...]        set pixels   [done]
 pxo line <x,y> <x,y> <color> [--width 1]         Bresenham line, no L-corners by construction (D45)   [done]
 pxo polyline <x,y> <x,y> ... <color> [--closed] [--raw]   joined lines, no L-corners at joints unless --raw (D67)   [done]
 pxo rect <x,y> <w,h> <color> [--outline]        filled unless --outline   [done]
-pxo ellipse <cx,cy> <rx,ry> <color> [--outline]   midpoint ellipse, filled unless --outline; center whole or .5 (D66, D67)   [done]
+pxo ellipse <cx,cy> <rx,ry> <color> [--outline]   midpoint ellipse without doubled pixels, filled unless --outline; center whole or .5 (D66, D67, D69)   [done]
 pxo circle <cx,cy> <r> <color> [--outline]       an ellipse with rx = ry = r   [done]
 pxo poly <x,y> <x,y> <x,y> ... <color>            filled polygon (even-odd, pixel centers); vertices whole or .5   [done]
 pxo fill <x,y> <color> [--contiguous=true] [--8]   [done]  ([M4] --sample layer|composite)

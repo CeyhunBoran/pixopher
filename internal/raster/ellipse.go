@@ -41,8 +41,8 @@ type quadrant struct {
 // row nearest the curve: the largest Y whose midpoint with the row below,
 // Y-1, is inside, (Y-1)²a² + X²b² < a²b², or the center row when no row
 // is. The steep part does the same per row. For a circle around a pixel
-// this is the classic midpoint circle. The fill is every pixel between
-// the borders of its row.
+// this is the classic midpoint circle, before pixelPerfect removes its
+// L-corners. The fill is every pixel between the borders of its row.
 func (e Ellipse) quarter() quadrant {
 	b := e.Bounds()
 	a2, b2 := int64(b.W-1), int64(b.H-1)
@@ -94,7 +94,49 @@ func (e Ellipse) quarter() quadrant {
 		ij := func(p [2]int64) doc.Point { return doc.Point{X: int((p[0] - xmin) / 2), Y: int((p[1] - ymin) / 2)} }
 		Line(ij(ends[0]), ij(ends[1]), addIJ)
 	}
+	q.pixelPerfect(b.W%2 == 1, b.H%2 == 1)
 	return q
+}
+
+// pixelPerfect removes the L-corners of the outline that can go without
+// breaking it (D69): a pixel with a horizontal and a vertical neighbor on
+// the outline, when none of its 4-neighbors is such a pixel too. Its two
+// neighbors touch diagonally, so the outline stays 8-connected. The test
+// looks across the axes into the mirrored quarters, so a double that
+// symmetry forces (the 2x2 cap of an even-height ellipse, whose pixels are
+// each other's mirror images) stays, and every removal is mirrored, so
+// the shape stays symmetric. The fill then ends at the outline in every
+// row, so a filled shape never pokes out past its own outline.
+func (q *quadrant) pixelPerfect(oddW, oddH bool) {
+	fold := func(i int, odd bool) int {
+		switch {
+		case i >= 0:
+			return i
+		case odd:
+			return -i // the center pixel's other side is its mirror
+		}
+		return -i - 1
+	}
+	in := func(i, j int) bool { return q.outline[[2]int{fold(i, oddW), fold(j, oddH)}] }
+	isL := func(i, j int) bool {
+		return in(i, j) && (in(i-1, j) || in(i+1, j)) && (in(i, j-1) || in(i, j+1))
+	}
+	var drop [][2]int
+	for k := range q.outline {
+		i, j := k[0], k[1]
+		if isL(i, j) && !isL(i-1, j) && !isL(i+1, j) && !isL(i, j-1) && !isL(i, j+1) {
+			drop = append(drop, k)
+		}
+	}
+	for _, k := range drop {
+		delete(q.outline, k)
+	}
+	for j := range q.half {
+		q.half[j] = -1
+	}
+	for k := range q.outline {
+		q.half[k[1]] = max(q.half[k[1]], k[0])
+	}
 }
 
 // Draw calls visit for every pixel of the ellipse inside clip, row by row:

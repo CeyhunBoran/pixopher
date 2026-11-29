@@ -1155,3 +1155,23 @@ corners a path asks for.
   `unknown_color` "no ramp named", with `arg` `ramp`, as in `ramp rm`.
 *Why*: the same pattern set and threshold rule in both ops means a
 gradient's transitions and a hand-placed dither line up.
+
+**D69: Ellipse and circle outlines are pixel-perfect** (2026-11-29)
+After the midpoint curve of D67 is built, its outline drops every
+L-corner that can go: a pixel with a horizontal and a vertical neighbor on
+the outline, none of whose 4-neighbors is such a pixel too. Its two
+neighbors touch diagonally, so the outline stays 8-connected and still
+reaches all four sides of its box. The test looks across the axes, so a
+removal is always mirrored, and a double whose pixels are each other's
+mirror images (the 2x2 cap at the ends of a thin even-height ellipse)
+stays. The fill ends at the outline in every row, so `ellipse` filled and
+`ellipse --outline` line up: a filled shape never pokes out past its own
+outline. A circle around a pixel is now the midpoint circle without those
+doubles (the 9-px circle steps `...ooo...`, `..o...o..`, `.o.....o.`).
+This supersedes D67's "a ring around a pixel is exactly the classic
+midpoint circle" and its note that outlines keep the midpoint circle's
+L's. `lint`'s `doubled-line` flags exactly the doubles this rule removes,
+which settles the open question of how the rule treats shape outlines.
+*Why*: `line` and `polyline` already avoid L-corners, and pixel artists
+clean them out of circles by hand. If the tool drew them, its own lint
+would warn about its own shapes and `lint --fix` would reshape them.

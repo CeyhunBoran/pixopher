@@ -25,15 +25,6 @@ Questions that are not decided yet. When one is resolved, move the answer to
 - **Shading algorithm**: is a distance-field pseudo-normal good enough, or do
   we need per-region light overrides (e.g. a hat casting a shadow)? Prototype
   in M6 and compare against hand-shaded fixtures.
-- **`doubled-line` and shape outlines**: lint.md has `doubled-line` flag
-  L-shaped corners in 1-px outlines, but `circle --outline` draws the
-  classic midpoint circle, which has an L at some 45° steps (the 9-px
-  circle's `.oo...oo.` over `.o.....o.`), and an even-height ellipse needs
-  a 2x2 block at each flat end to stay symmetric (D67). As written, the
-  tool's own shapes would fail its lint in M5. Exempt L's that midpoint
-  curves make, only flag L's that a pixel-perfect redraw would remove
-  without breaking symmetry, or change the outlines? Decide before
-  `doubled-line` lands.
 - **Lint thresholds**: ΔE limits for `near-duplicate-color` and
   `low-contrast-ramp`, and the step-pattern tolerance for `jaggy-line`. Tune
   them with real sprites.
