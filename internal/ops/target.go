@@ -30,20 +30,9 @@ func (setOp) Spec() Spec { return setSpec }
 func (setOp) Apply(ctx *Ctx, a Args) error {
 	layer, frame := ctx.Layer, ctx.Frame
 	if a.Has("layer") {
-		v := a.String("layer")
-		if n, err := strconv.Atoi(v); err == nil {
-			if n >= len(ctx.Doc.Layers) {
-				return errs.New(errs.UnknownLayer, "there is no layer %d", n).
-					WithHint("layers are 0..%d", len(ctx.Doc.Layers)-1).WithArg("layer")
-			}
-			layer = n
-		} else if layer = ctx.Doc.LayerIndex(v); layer < 0 {
-			names := make([]string, len(ctx.Doc.Layers))
-			for i, l := range ctx.Doc.Layers {
-				names[i] = l.Name
-			}
-			return errs.New(errs.UnknownLayer, "there is no layer %q", v).
-				WithHint("layers: %s", strings.Join(names, ", ")).WithArg("layer")
+		var err error
+		if layer, err = layerArg(ctx.Doc, "layer", a.String("layer")); err != nil {
+			return err
 		}
 	}
 	if a.Has("frame") {
@@ -61,6 +50,27 @@ func (setOp) Apply(ctx *Ctx, a Args) error {
 	}
 	ctx.Layer, ctx.Frame = layer, frame
 	return nil
+}
+
+// layerArg finds the layer that v names: an index, or else a name. Errors
+// name arg.
+func layerArg(d *doc.Doc, arg, v string) (int, error) {
+	if n, err := strconv.Atoi(v); err == nil {
+		if n < 0 || n >= len(d.Layers) {
+			return 0, errs.New(errs.UnknownLayer, "there is no layer %d", n).
+				WithHint("layers are 0..%d", len(d.Layers)-1).WithArg(arg)
+		}
+		return n, nil
+	}
+	if i := d.LayerIndex(v); i >= 0 {
+		return i, nil
+	}
+	names := make([]string, len(d.Layers))
+	for i, l := range d.Layers {
+		names[i] = l.Name
+	}
+	return 0, errs.New(errs.UnknownLayer, "there is no layer %q", v).
+		WithHint("layers: %s", strings.Join(names, ", ")).WithArg(arg)
 }
 
 // ParseSet parses the `key=value` tokens after `@set` into a call. The keys

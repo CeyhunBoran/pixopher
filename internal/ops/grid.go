@@ -88,26 +88,9 @@ func (gridOp) Apply(ctx *Ctx, args Args) error {
 	if err != nil {
 		return err
 	}
-	rows := strings.Split(args.String("grid"), GridSep)
-	if len(rows) == 1 && rows[0] == "" {
-		return emptyGrid()
-	}
-	// The shape is checked before any cell, so a ragged grid always reports
-	// its row, whatever its cells hold.
-	for i, r := range rows {
-		if len(r)%kw != 0 {
-			return errs.New(errs.GridMismatch, "row %d is %d characters, not a whole number of %d-character cells", i+1, len(r), kw).
-				WithArg("grid").WithDetails(gridPos{Row: i + 1}).
-				WithHint("this document's keys are %d characters wide", kw)
-		}
-		if len(r) != len(rows[0]) {
-			return errs.New(errs.GridMismatch, "row %d has %d cells, but row 1 has %d", i+1, len(r)/kw, len(rows[0])/kw).
-				WithArg("grid").WithDetails(gridPos{Row: i + 1}).
-				WithHint("every row must have the same width; use . for pixels to leave alone")
-		}
-	}
-	if len(rows[0]) == 0 {
-		return emptyGrid()
+	rows, err := gridRows(args.String("grid"), kw)
+	if err != nil {
+		return err
 	}
 	transparent, erase := doc.TransparentKey(kw), doc.EraseKey(kw)
 	cells := make([][]cell, len(rows))
@@ -140,6 +123,33 @@ func (gridOp) Apply(ctx *Ctx, args Args) error {
 		}
 	}
 	return nil
+}
+
+// gridRows splits a grid given as one token into its rows and checks its
+// shape: at least one cell, every row a whole number of kw-character cells,
+// and every row as wide as the first. The shape is checked before any cell,
+// so a ragged grid always reports its row, whatever its cells hold.
+func gridRows(text string, kw int) ([]string, error) {
+	rows := strings.Split(text, GridSep)
+	if len(rows) == 1 && rows[0] == "" {
+		return nil, emptyGrid()
+	}
+	for i, r := range rows {
+		if len(r)%kw != 0 {
+			return nil, errs.New(errs.GridMismatch, "row %d is %d characters, not a whole number of %d-character cells", i+1, len(r), kw).
+				WithArg("grid").WithDetails(gridPos{Row: i + 1}).
+				WithHint("this document's keys are %d characters wide", kw)
+		}
+		if len(r) != len(rows[0]) {
+			return nil, errs.New(errs.GridMismatch, "row %d has %d cells, but row 1 has %d", i+1, len(r)/kw, len(rows[0])/kw).
+				WithArg("grid").WithDetails(gridPos{Row: i + 1}).
+				WithHint("every row must have the same width; use . for pixels to leave alone")
+		}
+	}
+	if len(rows[0]) == 0 {
+		return nil, emptyGrid()
+	}
+	return rows, nil
 }
 
 // gridCell resolves one cell's key: a legend letter first, then the
