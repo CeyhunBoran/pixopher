@@ -8,6 +8,7 @@ import (
 
 	"github.com/CeyhunBoran/pixopher/internal/color"
 	"github.com/CeyhunBoran/pixopher/internal/doc"
+	"github.com/CeyhunBoran/pixopher/internal/errs"
 )
 
 func init() {
@@ -69,8 +70,9 @@ func (showOp) Spec() Spec {
 			{Name: "rulers", Kind: KindBool, Flag: true, Help: "number the columns and rows"},
 			{Name: "legend", Kind: KindBool, Flag: true, Help: "end with the name and color of each key shown"},
 			{Name: "full", Kind: KindBool, Flag: true, Help: fmt.Sprintf("don't crop canvases over %d px to their content", ShowCropOver)},
+			{Name: "region", Kind: KindRect, Flag: true, Help: "show only this rect or %region, clipped to the canvas"},
 		},
-		Examples: []string{"show --rulers --legend", "show --json"},
+		Examples: []string{"show --rulers --legend", "show --json", "show --region %head --rulers"},
 	}
 }
 
@@ -99,7 +101,14 @@ type LegendEntry struct {
 func (showOp) Observe(d *doc.Doc, args Args) (Report, error) {
 	pix := targetPixels(d)
 	area := doc.Rect{W: d.W, H: d.H}
-	if !args.Bool("full") && (d.W > ShowCropOver || d.H > ShowCropOver) {
+	if args.Has("region") {
+		r := args.Rect("region")
+		var ok bool
+		if area, ok = clipTo(d, r); !ok {
+			return nil, errs.New(errs.OutOfBounds, "rect %d,%d %d,%d is off the canvas", r.X, r.Y, r.W, r.H).
+				WithHint("canvas is %dx%d", d.W, d.H).WithArg("region")
+		}
+	} else if !args.Bool("full") && (d.W > ShowCropOver || d.H > ShowCropOver) {
 		if bb, ok := contentBBox(d, pix); ok {
 			area = bb
 		}

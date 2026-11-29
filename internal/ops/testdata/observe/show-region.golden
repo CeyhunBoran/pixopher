@@ -1,0 +1,8 @@
+$ show --region %neck --rulers --legend
+{"origin":[6,1],"rows":["oGgo","oooo","...."],"legend":{".":{"name":"transparent","color":"#00000000"},"G":{"name":"glass_light","color":"#a7f070"},"g":{"name":"glass","color":"#38b764"},"o":{"name":"ink","color":"#1a1c2c"}}}
+---
+   6789
+1  oGgo
+2  oooo
+3  ....
+legend: . transparent  o ink #1a1c2c  g glass #38b764  G glass_light #a7f070

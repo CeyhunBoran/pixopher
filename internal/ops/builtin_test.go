@@ -306,6 +306,45 @@ var builtinCases = []struct {
 	{"stamp-sym-opaque", "parts", []string{"sym x", "stamp tag 6,2 --opaque"}},
 	{"stamp-no-sym", "parts", []string{"sym x", "stamp tag 1,10 --no-sym"}},
 	{"stamp-saved", "potion", []string{"part save cap 6,0 4,3", "stamp cap 6,12 --flip v"}},
+	// potion has the regions flask (3,4 10,11) and neck (6,1 4,3) and the
+	// anchor cork (8,1); "linked" adds a second frame.
+	{"region-set", "potion", []string{"region set head 2,2 4,3"}},
+	{"region-set-move", "potion", []string{"region set neck 5,0 6,4"}},
+	{"region-set-ref", "potion", []string{"region set lip %neck.bl+0,1 4,1"}},
+	{"region-set-copy", "potion", []string{"region set body %flask"}},
+	{"region-rm", "potion", []string{"region rm flask"}},
+	{"region-rm-used", "potion", []string{"rect %neck ink", "region rm neck"}},
+	{"anchor-set", "potion", []string{"anchor set tip 8,0"}},
+	{"anchor-set-move", "potion", []string{"anchor set cork %neck.br"}},
+	{"anchor-set-frame", "linked", []string{"anchor set cork 8,2 --frame 1"}},
+	{"anchor-set-default-keeps-frame", "linked", []string{"anchor set cork 8,2 --frame 1", "anchor set cork 9,1"}},
+	{"anchor-rm", "potion", []string{"anchor rm cork"}},
+	{"anchor-rm-frames", "linked", []string{"anchor set cork 8,2 --frame 1", "anchor rm cork"}},
+	// References in the arguments of drawing ops (D85).
+	{"ref-px", "potion", []string{"px @cork ink @cork+1,-1 shine 0,0 ink"}},
+	{"ref-rect", "potion", []string{"rect %neck shine --outline"}},
+	{"ref-rect-point-size", "potion", []string{"rect @cork+-2,0 2,2 ink"}},
+	{"ref-negative-offset", "potion", []string{"px @cork-3,1 shine %neck.br-1,-1 shine"}},
+	{"ref-erase-region", "potion", []string{"erase %neck"}},
+	{"ref-erase-anchor", "potion", []string{"erase @cork"}},
+	{"ref-fill", "potion", []string{"fill %flask.center shine"}},
+	{"ref-line", "potion", []string{"line %flask.tl %flask.br ink"}},
+	{"ref-region-points-paint", "blank", []string{"region set r 1,1 5,4",
+		"px %r.tl #ff0000 %r.tr #00ff00 %r.bl #0000ff %r.br #ffff00 %r.top #ff00ff %r.bottom #00ffff %r.left #800000 %r.right #008000 %r.center #000080"}},
+	{"ref-ellipse-even", "blank", []string{"region set r 0,1 8,6", "ellipse %r.center 4,3 #ff0000"}},
+	{"ref-ellipse-odd", "blank", []string{"region set r 0,0 7,5", "ellipse %r.center 3,2 #ff0000"}},
+	{"ref-circle-anchor", "blank", []string{"anchor set eye 3,3", "circle @eye 2 #ff0000 --outline"}},
+	{"ref-poly", "potion", []string{"poly %neck.tl %neck.tr %flask.bottom ink"}},
+	{"ref-gradient", "potion", []string{"gradient %flask glass"}},
+	{"ref-dither", "potion", []string{"dither %neck ink shine"}},
+	{"ref-replace-region", "potion", []string{"replace glass liquid --region %neck"}},
+	{"ref-replace-clipped", "potion", []string{"replace ink shine --region -2,-2,8,8"}},
+	{"ref-mirror-region", "potion", []string{"mirror v --region %neck"}},
+	{"ref-part-save", "potion", []string{"part save cap %neck"}},
+	{"ref-stamp-anchor", "parts", []string{"stamp tag @cork --align c"}},
+	{"ref-stamp-region", "parts", []string{"stamp tag %flask.bottom --align bc --opaque"}},
+	{"ref-sym", "parts", []string{"sym x", "stamp tag %flask.tl+0,2"}},
+	{"ref-set-then-use", "blank", []string{"region set head 2,1 4,3", "anchor set eye %head.tl+1,1", "rect %head #ff0000", "px @eye #ffffff"}},
 }
 
 // TestBuiltinGolden applies each case's lines as one step, compares the
@@ -501,6 +540,36 @@ func TestBuiltinErrors(t *testing.T) {
 		{"potion", "dither 0,0 4,4 ink nosuch", errs.UnknownColor, "b", `unknown color "nosuch"`},
 		{"full", "dither 0,0 4,4 #fedcba #fedcbb", errs.PaletteFull, "", "palette is full"},
 		{"locked", "dither 0,0 4,4 . .", errs.LayerLocked, "", `layer "main" is locked`},
+		{"potion", "region set head 10,10 8,8", errs.OutOfBounds, "rect", "rect 10,10 8,8 reaches outside the canvas"},
+		{"potion", "region set 9head 0,0 2,2", errs.Usage, "name", `invalid name "9head"`},
+		{"potion", "region rm nosuch", errs.UnknownRegion, "name", `no region "nosuch"`},
+		{"potion", "anchor set tip 16,0", errs.OutOfBounds, "at", "x=16 is outside the canvas"},
+		{"potion", "anchor set tip @cork+0,-2", errs.OutOfBounds, "at", "y=-1 is outside the canvas"},
+		{"potion", "anchor set none 1,1", errs.Usage, "name", `invalid name "none"`},
+		{"potion", "anchor set tip 1,1 --frame 0", errs.UnknownAnchor, "name", `no anchor "tip"`},
+		{"potion", "anchor set cork 1,1 --frame 1", errs.UnknownFrame, "frame", "there is no frame 1"},
+		{"potion", "anchor set cork 1,1 --frame tag:idle", errs.UnknownFrame, "frame", `there is no tag "idle"`},
+		{"potion", "anchor set cork 1,1 --frame x", errs.Usage, "frame", `frame "x" is not a frame index or tag:<name>`},
+		{"potion", "anchor rm nosuch", errs.UnknownAnchor, "name", `no anchor "nosuch"`},
+		{"potion", "px @crok ink", errs.UnknownAnchor, "at", `no anchor "crok"`},
+		{"potion", "rect %flsk ink", errs.UnknownRegion, "rect", `no region "flsk"`},
+		{"potion", "replace ink glass --region %nek", errs.UnknownRegion, "region", `no region "nek"`},
+		{"potion", "px %neck ink", errs.Usage, "at", "%neck is a region, and at needs a point"},
+		{"potion", "px %nek ink", errs.Usage, "at", "%nek is a region, and at needs a point"},
+		{"potion", "px %nek.center ink", errs.UnknownRegion, "at", `no region "nek"`},
+		{"potion", "circle %neck 2 ink", errs.Usage, "center", "%neck is a region, and center needs a point"},
+		{"potion", "rect @cork ink", errs.Usage, "rect", "@cork is a point, and rect needs a rect"},
+		{"potion", "mirror h --region %neck.tl", errs.Usage, "region", "%neck.tl is a point, and region needs a rect"},
+		{"potion", "px @cork.center ink", errs.Usage, "at", `bad reference "@cork.center" for at`},
+		{"potion", "px %neck.middle ink", errs.Usage, "at", `bad reference "%neck.middle" for at`},
+		{"potion", "erase %neck+1,0", errs.Usage, "area", `bad reference "%neck+1,0" for area`},
+		{"potion", "px @ ink", errs.Usage, "at", `bad reference "@" for at`},
+		{"potion", "px @cork+1 ink", errs.Usage, "at", `bad reference "@cork+1" for at`},
+		{"potion", "px @cork--1,0 ink", errs.Usage, "at", `bad reference "@cork--1,0" for at`},
+		{"potion", "px @cork+1,0+1,0 ink", errs.Usage, "at", `bad reference "@cork+1,0+1,0" for at`},
+		{"potion", "px @cork+1048576,0 ink", errs.Usage, "at", "@cork+1048576,0 is at 1048584,1, beyond"},
+		{"potion", "px @cork+1,0 ink @nosuch ink", errs.UnknownAnchor, "at", `no anchor "nosuch"`},
+		{"locked", "erase @nosuch", errs.UnknownAnchor, "area", `no anchor "nosuch"`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.line, func(t *testing.T) {
@@ -596,7 +665,7 @@ func TestInfoGolden(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			rep, err := op.(Observer).Observe(d, args)
+			rep, err := Observe(op.(Observer), d, args)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -623,7 +692,7 @@ func TestPaletteListGolden(t *testing.T) {
 			d := fixture(t, name)
 			before := serialize(t, d)
 			op, _ := Default.Lookup("palette list")
-			rep, err := op.(Observer).Observe(d, Args{})
+			rep, err := Observe(op.(Observer), d, Args{})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -680,6 +749,18 @@ func observeFixture(t *testing.T, name string) *doc.Doc {
 			d.SetPixel(0, 0, x, 1, doc.Index(1+x%2))
 		}
 		return d
+	case "frames":
+		// linked with a second anchor, and cork moved in frame 1.
+		d := fixture(t, "linked")
+		d.Anchors["hand_r"] = doc.Point{X: 12, Y: 10}
+		d.Frames[1].Anchors = map[string]doc.Point{"cork": {X: 8, Y: 2}}
+		return d
+	case "frame-target":
+		// potion whose only frame moves cork to 9,2: get reads the target
+		// frame's position.
+		d := fixture(t, "potion")
+		d.Frames[0].Anchors = map[string]doc.Point{"cork": {X: 9, Y: 2}}
+		return d
 	case "kw2-part":
 		d := observeFixture(t, "kw2")
 		d.Parts["pair"] = doc.Part{W: 3, H: 2, Pix: []doc.Index{1, 0, 2, 2, 1, 0}}
@@ -727,6 +808,14 @@ var observeCases = []struct{ name, fixture, line string }{
 	{"part-show", "parts", "part show tag --legend"},
 	{"part-show-plain", "potion", "part show bubble"},
 	{"part-show-kw2", "kw2-part", "part show pair --legend"},
+	{"region-list", "potion", "region list"},
+	{"region-list-empty", "blank", "region list"},
+	{"anchor-list", "frames", "anchor list"},
+	{"anchor-list-empty", "blank", "anchor list"},
+	{"show-region", "potion", "show --region %neck --rulers --legend"},
+	{"show-region-clipped", "potion", "show --region -2,-2,5,4"},
+	{"get-anchor", "potion", "get @cork+0,1"},
+	{"get-anchor-frame", "frame-target", "get @cork"},
 }
 
 // TestObserveGolden compares the JSON and human forms of show, get and
@@ -743,7 +832,7 @@ func TestObserveGolden(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			rep, err := op.(Observer).Observe(d, args)
+			rep, err := Observe(op.(Observer), d, args)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -774,7 +863,7 @@ func TestGetErrors(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		_, err = op.(Observer).Observe(fixture(t, "potion"), args)
+		_, err = Observe(op.(Observer), fixture(t, "potion"), args)
 		e, ok := errors.AsType[*errs.Error](err)
 		if !ok || e.Code != errs.OutOfBounds || e.Message != tc.msg || e.Arg != "at" ||
 			e.Hint != "canvas is 16x16; valid "+tc.msg[:1]+" is 0..15" {

@@ -15,7 +15,7 @@ This doc specifies the behavior of the drawing ops. The command syntax is in
 | `poly` [done] | Filled polygon, even-odd rule, pixel-center sampling; a center exactly on an edge is inside. Vertices are whole or `.5`: whole numbers are pixel corners, so `poly 0,0 4,0 4,4 0,4` is `rect 0,0 4,4`, and `.5` puts a vertex on a pixel's center (D66, D67). |
 | `fill` [done] | 4-connected flood fill by default (`--8` for 8-connected). `--contiguous=false` recolors every pixel of the seed's color instead. Filling with the seed's own color changes nothing. [M4] `--sample composite` decides the boundary from all visible layers but paints on the target layer. |
 | `erase` [done] | Makes a rect or one pixel transparent, clipped to the canvas. |
-| `replace` [done] | Replaces one palette entry with another on the target cel. [M2] `--region %r` limits it to a region. |
+| `replace` [done] | Replaces one palette entry with another on the target cel. `--region` (a rect or `%r`) limits it to that rect, clipped to the canvas. |
 | `gradient` [done] | Fills a rect by walking a ramp from its darkest step to its lightest along `--dir` (default `down`), in bands of nearly equal width. With `--dither` (default `none`), each pixel between two band centers dithers between their steps, so the whole ramp blends (D68). |
 | `dither` [done] | Ordered dither of two colors at a level (the second color's share, 0..1, default 0.5), for textures and transitions. At 0.5 every pattern is a checkerboard. Patterns are anchored at the canvas origin, so neighboring fills tile without seams (D68). |
 | `grid` [done] | Paints a letter grid at an offset. See [agent-workflow.md](agent-workflow.md#grid-paint). |
@@ -97,22 +97,37 @@ uses the document palette.
   of fixed keys (`$1`, `$2`, `$3`), which are bound at stamp time
   (`--slots skin`). One "hand" part then works for every character.
 
-## Regions and anchors
+## Regions and anchors [wip]
 
 Regions are named rectangles. Anchors are named points. They exist so agents
 can **refer to anatomy by name instead of recomputing coordinates** on every
 call.
 
-- `region set head 8,2 16,14`, `anchor set eye_l 12,8`.
-- References are `%head`, `@eye_l`, `@eye_l+1,0`, `%head.center`,
-  `%head.tl`/`tr`/`bl`/`br`/`top`/`bottom`/`left`/`right`.
-- Anchors can be overridden per frame. During animation, `@hand_r` moves, and
-  `stamp sword @hand_r` follows it.
-- Regions are also masks: `shade --mask %head`, `lint --region %head`.
-- Viewers can show regions and anchors as overlays (toggle in `watch` and the
-  web viewer).
-- `transform`-style ops that move pixels (`shift`, `flip` of a layer) can move
-  the regions/anchors inside the affected area with `--move-markers`.
+- [done] `region set head 8,2 16,14`, `anchor set eye_l 12,8`. `set` adds
+  the marker or moves it; regions and anchors lie on the canvas (D85).
+- [done] References are `%head`, `@eye_l`, `@eye_l+1,0`, `@eye_l-1,0`,
+  `%head.center`, `%head.tl`/`tr`/`bl`/`br`/`top`/`bottom`/`left`/`right`,
+  and a named point takes an offset too (`%head.tl+2,3`). Every point,
+  rect, area and half-point argument takes them, flags included. A rect
+  takes `%head`, or a point reference and a size (`rect @eye 2,2 ink`).
+- [done] Named points are pixels inside the region: `tl` is its first
+  pixel, `br` its last, and `center` (like `top`, `bottom`, `left` and
+  `right` on their axis) is the pixel right of or below the middle on an
+  even side, as `stamp --align c` uses. In a half-point argument (`circle`,
+  `ellipse`, `poly`), a reference is its pixel's center, except that the
+  middle ones are the region's exact middle, so `ellipse %head.center ...`
+  is centered on an even or odd region alike (D85).
+- [done] Logged lines keep references as written (`stamp eye @eye_l`); each
+  call resolves them against the document as it is when the call runs.
+- [done] Anchors can be overridden per frame (`anchor set hand_r 20,18
+  --frame 1`). A reference reads the target frame's position, so during
+  animation `@hand_r` moves and `stamp sword @hand_r` follows it.
+- [planned] Regions are also masks: `shade --mask %head`, `lint --region %head`.
+- [planned] Viewers can show regions and anchors as overlays (toggle in
+  `watch` and the web viewer).
+- [planned] `transform`-style ops that move pixels (`shift`, `flip` of a
+  layer) can move the regions/anchors inside the affected area with
+  `--move-markers`.
 
 ## Outline
 

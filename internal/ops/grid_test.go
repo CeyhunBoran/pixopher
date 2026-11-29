@@ -42,7 +42,7 @@ func TestGridPastesShow(t *testing.T) {
 	d := fixture(t, "potion")
 	want := serialize(t, d)
 	showOp, _ := Default.Lookup("show")
-	rep, err := showOp.(Observer).Observe(d, Args{})
+	rep, err := Observe(showOp.(Observer), d, Args{})
 	if err != nil {
 		t.Fatal(err)
 	}

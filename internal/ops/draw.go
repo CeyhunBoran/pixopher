@@ -262,8 +262,9 @@ func (replaceOp) Spec() Spec {
 		Args: []ArgSpec{
 			{Name: "from", Kind: KindColor, Required: true},
 			{Name: "to", Kind: KindColor, Required: true},
+			{Name: "region", Kind: KindRect, Flag: true, Help: "only replace inside this rect or %region, clipped to the canvas"},
 		},
-		Examples: []string{"replace glass liquid", "replace . sky"},
+		Examples: []string{"replace glass liquid", "replace . sky", "replace skin skin_dark --region %head"},
 	}
 }
 
@@ -283,8 +284,15 @@ func (replaceOp) Apply(ctx *Ctx, args Args) error {
 	if !from.InPalette || b.c.InPalette && b.c.Index == from.Index {
 		return nil
 	}
-	for y := range ctx.Doc.H {
-		for x := range ctx.Doc.W {
+	area := doc.Rect{W: ctx.Doc.W, H: ctx.Doc.H}
+	if args.Has("region") {
+		var ok bool
+		if area, ok = clip(ctx, args.Rect("region")); !ok {
+			return nil
+		}
+	}
+	for y := area.Y; y < area.Y+area.H; y++ {
+		for x := area.X; x < area.X+area.W; x++ {
 			if ctx.Pixel(x, y) == from.Index {
 				b.set(x, y)
 			}

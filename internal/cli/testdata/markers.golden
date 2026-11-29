@@ -1,0 +1,248 @@
+$ pxo new face.pxo --size 12x10 --json
+exit 0
+--- stdout
+{"ok":true,"rev":0,"changed":0,"warnings":[]}
+
+$ pxo region list
+exit 0
+--- stdout
+no regions
+
+$ pxo anchor list --json
+exit 0
+--- stdout
+{"ok":true,"anchors":[]}
+
+$ pxo region set head 2,1 8,8 --json
+exit 0
+--- stdout
+{"ok":true,"rev":1,"changed":0,"warnings":[]}
+
+$ pxo anchor set eye_l %head.tl+2,3
+exit 0
+--- stdout
+ok rev 2  +0px
+
+$ pxo anchor set mouth %head.bottom+0,-2 --json
+exit 0
+--- stdout
+{"ok":true,"rev":3,"changed":0,"warnings":[]}
+
+$ pxo region list
+exit 0
+--- stdout
+head  2,1 8,8
+
+$ pxo region list --json
+exit 0
+--- stdout
+{"ok":true,"regions":[{"name":"head","rect":[2,1,8,8]}]}
+
+$ pxo anchor list
+exit 0
+--- stdout
+eye_l  4,4
+mouth  6,6
+
+$ pxo anchor list --json
+exit 0
+--- stdout
+{"ok":true,"anchors":[{"name":"eye_l","at":[4,4]},{"name":"mouth","at":[6,6]}]}
+
+$ pxo info
+exit 0
+--- stdout
+size     12x10
+rev      3
+palette  16 colors, key width 1
+symmetry off
+layers   main
+frames   1 (100 ms)
+regions  head 2,1 8,8
+anchors  eye_l 4,4; mouth 6,6
+
+$ pxo ellipse %head.center 4,4 n --outline --json
+exit 0
+--- stdout
+{"ok":true,"rev":4,"changed":20,"bbox":[2,1,8,8],"warnings":[]}
+
+$ pxo fill %head.center s
+exit 0
+--- stdout
+ok rev 5  +32px  bbox 3,2 6,6
+
+$ pxo sym x
+exit 0
+--- stdout
+ok rev 6  +0px
+
+$ pxo px @eye_l o --json
+exit 0
+--- stdout
+{"ok":true,"rev":7,"changed":2,"bbox":[4,4,4,1],"warnings":[]}
+
+$ pxo rect @mouth-1,0 2,1 r --no-sym
+exit 0
+--- stdout
+ok rev 8  +2px  bbox 5,6 2,1
+
+$ pxo region set jaw %head.left 8,4
+exit 0
+--- stdout
+ok rev 9  +0px
+
+$ pxo replace s n --region %jaw --json
+exit 0
+--- stdout
+{"ok":true,"rev":10,"changed":14,"bbox":[3,5,6,3],"warnings":[]}
+
+$ pxo show --region %head --rulers
+exit 0
+--- stdout
+   23456789
+1  ..nnnn..
+2  .nssssn.
+3  nssssssn
+4  nsossosn
+5  nnnnnnnn
+6  nnnrrnnn
+7  .nnnnnn.
+8  ..nnnn..
+
+$ pxo get @eye_l --json
+exit 0
+--- stdout
+{"ok":true,"at":[4,4],"key":"o","name":"ink","color":"#1a1c2c"}
+
+$ pxo log --limit 5
+exit 0
+--- stdout
+rev 10  t_0010  cli  2026-11-25T09:00:00Z  replace s n --region %jaw
+rev 9  t_0009  cli  2026-11-25T09:00:00Z  region set jaw %head.left 8,4
+rev 8  t_0008  cli  2026-11-25T09:00:00Z  rect @mouth-1,0 2,1 r --no-sym
+rev 7  t_0007  cli  2026-11-25T09:00:00Z  px @eye_l o
+rev 6  t_0006  cli  2026-11-25T09:00:00Z  sym x
+
+$ pxo px @eye o --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_anchor","message":"no anchor \"eye\"","hint":"did you mean \"eye_l\"?","arg":"at"}}
+
+$ pxo rect %haed o
+exit 2
+--- stderr
+error[unknown_region]: no region "haed"
+hint: did you mean "head"?
+
+$ pxo px %head o --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"%head is a region, and at needs a point","hint":"name one of its points, such as %head.center or %head.tl","arg":"at"}}
+
+$ pxo rect @mouth o --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"@mouth is a point, and rect needs a rect","hint":"use a %region, or a point reference and a size (@mouth 4,4)","arg":"rect"}}
+
+$ pxo px @mouth.top o --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"bad reference \"@mouth.top\" for at","hint":"references are @anchor, @anchor+dx,dy, %region, or %region.<point> with an optional +dx,dy; points are center, tl, tr, bl, br, top, bottom, left, right","arg":"at"}}
+
+$ pxo region set big 4,4 10,10 --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"out_of_bounds","message":"rect 4,4 10,10 reaches outside the canvas","hint":"canvas is 12x10; a region lies on the canvas","arg":"rect"}}
+
+$ pxo anchor set nose 1,1 --frame 0 --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_anchor","message":"no anchor \"nose\"","hint":"a frame moves an anchor that exists; add it first with anchor set nose <x,y>","arg":"name"}}
+
+$ pxo anchor set eye_l 1,1 --frame 3 --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_frame","message":"there is no frame 3","hint":"frames are 0..0","arg":"frame"}}
+
+$ pxo region rm nose
+exit 2
+--- stderr
+error[unknown_region]: no region "nose"
+hint: regions: head, jaw
+
+$ pxo anchor rm nose --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_anchor","message":"no anchor \"nose\"","hint":"anchors: eye_l, mouth","arg":"name"}}
+
+$ cat hat.pxs
+--- the hat
+region set hat %head.tl+0,-1 8,2
+rect %hat b --no-sym
+anchor set feather %hat.tr
+px @feather+0,1 w --no-sym
+
+$ pxo run hat.pxs --json
+exit 0
+--- stdout
+{"ok":true,"rev":11,"changed":16,"bbox":[2,0,8,2],"warnings":[]}
+
+$ pxo log --limit 1
+exit 0
+--- stdout
+rev 11  t_0011  cli  2026-11-25T09:00:00Z  region set hat %head.tl+0,-1 8,2; rect %hat b --no-sym; anchor set feather %hat.tr; px @feather+0,1 w --no-sym  -m 'the hat'
+
+$ pxo show
+exit 0
+--- stdout
+..bbbbbbbb..
+..bbbbbbbw..
+...nssssn...
+..nssssssn..
+..nsossosn..
+..nnnnnnnn..
+..nnnrrnnn..
+...nnnnnn...
+....nnnn....
+............
+
+$ pxo region rm hat --json
+exit 0
+--- stdout
+{"ok":true,"rev":12,"changed":0,"warnings":[]}
+
+$ pxo anchor rm feather
+exit 0
+--- stdout
+ok rev 13  +0px
+
+$ pxo region list
+exit 0
+--- stdout
+head  2,1 8,8
+jaw   2,5 8,4
+
+$ pxo undo
+exit 0
+--- stdout
+ok rev 14  +0px  undid t_0013
+
+$ pxo anchor list
+exit 0
+--- stdout
+eye_l    4,4
+feather  9,0
+mouth    6,6
+
+$ pxo undo --json
+exit 0
+--- stdout
+{"ok":true,"rev":15,"changed":0,"undone":[{"rev":12,"tx":"t_0012"}],"warnings":[]}
+
+$ pxo region list
+exit 0
+--- stdout
+hat   2,0 8,2
+head  2,1 8,8
+jaw   2,5 8,4
+

@@ -1404,3 +1404,51 @@ an unmirrored stamp would need every part stamped twice. Clockwise matches
 how image editors name rotation. Failing on an off-canvas rect and keeping
 transparent borders makes a part's size predictable from the command that
 saved it.
+
+**D85: Regions, anchors and references** (2026-11-30)
+- **Commands**: `region set/rm/list` and `anchor set/rm/list`, in the
+  `markers` group. `set` adds the marker or moves it (no `already_exists`,
+  unlike parts, since a marker holds no pixels to lose). A region's rect
+  and an anchor's point must lie on the canvas (`out_of_bounds`), as the
+  file format requires. `anchor set --frame` moves an existing anchor in one
+  frame (`unknown_anchor` when it has no default yet); `anchor rm` drops
+  the anchor and every frame's position for it. Removing a marker keeps the
+  pixels drawn with it.
+- **Syntax**: `@name`, `%name`, and `%name.<point>` with the points
+  `center`, `tl`, `tr`, `bl`, `br`, `top`, `bottom`, `left` and `right`.
+  An anchor or a named point takes an offset, `+dx,dy`, or `-dx,dy` when dx
+  is negative; the canonical text uses the sign of dx for the `+` and drops
+  a zero offset. A bare region takes no offset. A rect or area positional
+  also takes a point reference and a size as two tokens (`@eye 2,2`).
+- **Where**: every point, rect, area and half-point argument, positional
+  or flag. A region where a point is needed, or a point where a rect is
+  needed, is `usage` (an area takes a point as one pixel). That is checked
+  when the line is parsed, before the document is read, so it comes first
+  even when the name is also missing (`px %hed ink` is `usage`;
+  `px %hed.center ink` is then `unknown_region`).
+- **Named points** are pixels inside the region: `tl` (x, y), `br`
+  (x+w-1, y+h-1), and the middle (x + w/2, y + h/2) is the pixel right of or
+  below the middle on an even side, as `stamp --align c` uses (D84).
+  `top`, `bottom`, `left` and `right` are on the middle column or row.
+- **Half points** (`circle`, `ellipse`, `poly`): a reference is its pixel's
+  center (x+.5), except that `center`, `top`, `bottom`, `left` and `right`
+  use the region's exact middle on the axis they center on. So
+  `ellipse %head.center rx,ry` is centered on an even region (a whole
+  center) and an odd one (a .5 center) alike.
+- **Resolution**: parsing needs no document, so `Parse` keeps a `Ref` in
+  the Args; `ops.Run` and `ops.Observe` resolve it just before the op runs,
+  against the document as it is then, reading anchors of the target frame.
+  So a region set earlier in the same `run` is usable on the next line,
+  and resolution errors go through `--continue-on-error` and line numbers
+  like any op error. A missing name is `unknown_region` or `unknown_anchor`
+  with a "did you mean" hint, naming the argument.
+- **Logged lines keep references** as written (`stamp eye @eye_l`), not
+  the coordinates they resolved to.
+- **Also in this slice**: `replace --region` and `show --region` (a rect or
+  `%r`, clipped to the canvas).
+*Why*: names in the log say what the agent meant, and captions read
+better. Undo works from deltas, and replay runs the logged lines in order
+(the `region set` lines included), so the references resolve the same
+way. Pixel-based named points make `stamp ... %r.bottom --align bc` stand a
+part on the region's last row, and the half-point rule keeps round shapes
+centered in a region whatever its parity.

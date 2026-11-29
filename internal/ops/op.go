@@ -37,6 +37,18 @@ type Observer interface {
 	Observe(d *doc.Doc, args Args) (Report, error)
 }
 
+// Observe runs o on d after resolving the references in args, reading
+// anchors of the target frame (D85). Callers use it instead of
+// o.Observe.
+func Observe(o Observer, d *doc.Doc, args Args) (Report, error) {
+	_, frame := Target(d)
+	args, err := Resolve(d, frame, o.Spec(), args)
+	if err != nil {
+		return nil, err
+	}
+	return o.Observe(d, args)
+}
+
 // Report is what an Observer returns. Its JSON form, from encoding/json
 // on the value, is the --json output after "ok": true, so it must marshal
 // to an object and its field names are public API (docs/cli.md). Text is
@@ -50,7 +62,9 @@ type Report interface {
 // KindBool, doc.Point for KindPoint, doc.Rect for KindRect and KindArea,
 // Size for KindSize, HalfPoint for KindHalfPoint and Number for
 // KindNumber. A repeated positional holds a slice of its element
-// type.
+// type. Parse leaves a Ref where a reference was written (a []any for a
+// repeated positional that has one); Run and Observe resolve them before
+// the op sees its Args.
 // Missing arguments are absent; the getters then return the zero value.
 type Args map[string]any
 

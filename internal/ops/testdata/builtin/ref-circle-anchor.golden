@@ -1,0 +1,33 @@
+$ anchor set eye 3,3
+$ circle @eye 2 #ff0000 --outline
+changed 12  bbox 1,1 5,5  meta true
+--- document
+pixopher = 1
+size = [8, 8]
+rev = 0
+key_width = 1
+
+[palette]
+"." = ["#00000000", "transparent"]
+a = ["#ff0000", "auto_ff0000"]
+
+[[layers]]
+name = "main"
+
+[[frames]]
+duration_ms = 100
+
+[anchors]
+eye = [3, 3]
+
+[[cels]]
+layer = "main"
+frame = 0
+origin = [1, 1]
+grid = '''
+.aaa.
+a...a
+a...a
+a...a
+.aaa.
+'''

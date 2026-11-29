@@ -28,3 +28,11 @@ Open: the tag vocabulary, whether it is fixed or free, where the metadata
 lives (the embedded `.pxo` files or `palettes/README.md`), and whether
 `show`/`look` should warn when a document uses far more colors than its
 size suggests.
+
+## How is one frame's anchor position removed? [M4]
+
+`anchor set --frame n` moves an anchor in one frame, but nothing removes
+just that override: `anchor rm` drops the anchor from every frame. Options
+are `anchor rm <name> --frame n`, or `anchor set <name> --frame n
+--default` to fall back to the default position. Decide with the frame
+commands.

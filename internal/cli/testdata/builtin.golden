@@ -337,6 +337,7 @@ Usage:
 Examples:
   pxo show --rulers --legend
   pxo show --json
+  pxo show --region %head --rulers
 
 Flags:
   -f, --file string   document to act on (default: $PIXOPHER_FILE, the file set by use, or the only *.pxo here)
@@ -344,6 +345,7 @@ Flags:
       --grid          print palette keys, one per pixel (the default)
   -h, --help          help for show
       --legend        end with the name and color of each key shown
+      --region rect   show only this rect or %region, clipped to the canvas
       --rulers        number the columns and rows
 
 Global Flags:

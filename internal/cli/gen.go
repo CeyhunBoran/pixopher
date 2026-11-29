@@ -261,7 +261,7 @@ func (st *state) runObserve(cmd *cobra.Command, op ops.Observer, args ops.Args, 
 	if err != nil {
 		return st.report(cmd, engine.Result{}, err)
 	}
-	rep, err := op.Observe(d, args)
+	rep, err := ops.Observe(op, d, args)
 	if err != nil {
 		return st.report(cmd, engine.Result{}, err)
 	}

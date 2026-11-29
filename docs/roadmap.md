@@ -58,7 +58,7 @@ Goal: agents can draw a lot per call and refer to things by name.
 - [x] `ellipse`, `circle`, `poly`, `polyline`, `gradient`, `dither` (D65–D68)
 - [x] `sym` (x/y/xy, .0/.5 axes) and `mirror` (D70, D71)
 - [x] `part save/add/list/show/rm`, `stamp` with flip/rot/align (D84)
-- [ ] `region` / `anchor` commands and `%`/`@` references everywhere
+- [x] `region` / `anchor` commands and `%`/`@` references everywhere (D85)
 - [ ] `--mask`
 
 **Done when** a symmetric 32x32 character can be drawn in at most 5 `run`

@@ -36,20 +36,31 @@ func (setOp) Apply(ctx *Ctx, a Args) error {
 		}
 	}
 	if a.Has("frame") {
-		v := a.String("frame")
-		if tag, ok := strings.CutPrefix(v, "tag:"); ok {
-			// Tags arrive with frames in M4; until then no document has one.
-			return errs.New(errs.UnknownFrame, "there is no tag %q", tag).WithArg("frame")
+		var err error
+		if frame, err = frameArg(ctx.Doc, "frame", a.String("frame")); err != nil {
+			return err
 		}
-		n, _ := strconv.Atoi(v)
-		if n >= len(ctx.Doc.Frames) {
-			return errs.New(errs.UnknownFrame, "there is no frame %d", n).
-				WithHint("frames are 0..%d", len(ctx.Doc.Frames)-1).WithArg("frame")
-		}
-		frame = n
 	}
 	ctx.Layer, ctx.Frame = layer, frame
 	return nil
+}
+
+// frameArg finds the frame that v names: an index, or tag:<name> for the
+// first frame of a tag. Errors name arg.
+func frameArg(d *doc.Doc, arg, v string) (int, error) {
+	if validTag(v) {
+		// Tags arrive with frames in M4; until then no document has one.
+		return 0, errs.New(errs.UnknownFrame, "there is no tag %q", strings.TrimPrefix(v, "tag:")).WithArg(arg)
+	}
+	if !isIndex(v) {
+		return 0, errs.New(errs.Usage, "%s %q is not a frame index or tag:<name>", arg, v).WithArg(arg)
+	}
+	n, _ := strconv.Atoi(v)
+	if n >= len(d.Frames) {
+		return 0, errs.New(errs.UnknownFrame, "there is no frame %d", n).
+			WithHint("frames are 0..%d", len(d.Frames)-1).WithArg(arg)
+	}
+	return n, nil
 }
 
 // layerArg finds the layer that v names: an index, or else a name. Errors

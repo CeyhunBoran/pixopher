@@ -97,6 +97,12 @@ var builtinUndoCases = []struct {
 	{"part-rm", "potion", []string{"part rm bubble"}},
 	{"stamp", "potion", []string{"part add arrow oG.,.Rw", "stamp arrow 1,10 --flip h --rot 90 --align c"}},
 	{"stamp-sym", "potion", []string{"sym x", "stamp bubble 1,10 --opaque"}},
+	{"region-set", "potion", []string{"region set lip %neck.bl+0,1 4,1"}},
+	{"region-rm", "potion", []string{"rect %neck ink", "region rm neck"}},
+	{"anchor-set", "potion", []string{"anchor set cork %neck.br"}},
+	{"anchor-set-frame", "potion", []string{"anchor set cork 8,2 --frame 0"}},
+	{"anchor-rm", "potion", []string{"anchor set cork 8,2 --frame 0", "anchor rm cork"}},
+	{"refs", "potion", []string{"region set head 2,10 4,4", "anchor set eye %head.tl+1,1", "rect %head #ff0000", "px @eye ink"}},
 }
 
 // TestBuiltinUndoIdentity: for every mutating op, applying it with the

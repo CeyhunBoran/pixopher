@@ -260,6 +260,12 @@ func Missing(err error, name string) bool {
 func parseValue(a ArgSpec, tokens []string) (any, int, error) {
 	t := tokens[0]
 	switch a.Kind {
+	case KindPoint, KindRect, KindArea, KindHalfPoint:
+		if isRef(t) {
+			return parseRef(a, tokens)
+		}
+	}
+	switch a.Kind {
 	case KindString:
 		return t, 1, nil
 	case KindColor:
@@ -479,8 +485,15 @@ func digits(t string) bool {
 }
 
 // appendValue appends v to list, a slice of the kind's element type (nil
-// for an empty list).
+// for an empty list). A list with a Ref in it is a []any until Resolve
+// gives it its element type.
 func appendValue(k ArgKind, list, v any) any {
+	if _, ref := v.(Ref); ref {
+		return append(anyList(list), v)
+	}
+	if l, ok := list.([]any); ok {
+		return append(l, v)
+	}
 	switch k {
 	case KindInt:
 		l, _ := list.([]int)

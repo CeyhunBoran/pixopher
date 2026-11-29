@@ -1,0 +1,5 @@
+$ anchor list
+{"anchors":[{"name":"cork","at":[8,1],"frames":[{"frame":1,"at":[8,2]}]},{"name":"hand_r","at":[12,10]}]}
+---
+cork    8,1  frame 1: 8,2
+hand_r  12,10

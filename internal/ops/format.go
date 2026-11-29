@@ -115,6 +115,9 @@ func isDefault(s ArgSpec, text []string) bool {
 }
 
 func formatValue(k ArgKind, v any) string {
+	if r, ok := v.(Ref); ok {
+		return r.String()
+	}
 	switch k {
 	case KindInt:
 		return strconv.Itoa(v.(int))

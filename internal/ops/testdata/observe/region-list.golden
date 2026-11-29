@@ -1,0 +1,5 @@
+$ region list
+{"regions":[{"name":"flask","rect":[3,4,10,11]},{"name":"neck","rect":[6,1,4,3]}]}
+---
+flask  3,4 10,11
+neck   6,1 4,3

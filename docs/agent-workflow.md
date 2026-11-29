@@ -128,7 +128,7 @@ legend: . transparent  o ink #1a1c2c  r red #b13e53  w white #f4f4f4
 ```
 
 - It reads the cel that drawing commands write (D55). `--region %head`
-  crops the output [M2], and `--layer` or `--composite` chooses the source
+  (or a rect) crops the output to that rect, and `--layer` or `--composite` chooses the source
   [M4].
 - Canvases with a side over 64 px are cropped to the content bbox
   automatically (`--full` to disable), and output over 128 px wide is

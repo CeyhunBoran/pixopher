@@ -40,12 +40,20 @@ type symSkipper interface {
 // pixels win over mirrored ones; among mirrored pixels that land on the same
 // spot, the first source in row-major order wins, mirrored across x before
 // y before both.
+//
+// References in c.Args (@anchor, %region) are resolved against the document
+// as it is when the call runs, reading anchors of the target frame (D85).
 func Run(ctx *Ctx, c Call) error {
+	args, err := Resolve(ctx.Doc, ctx.Frame, c.Op.Spec(), c.Args)
+	if err != nil {
+		return err
+	}
+	c.Args = args
 	if !mirrors(ctx.Doc, c) {
 		return c.Op.Apply(ctx, c.Args)
 	}
 	ctx.writes = []doc.Point{}
-	err := c.Op.Apply(ctx, c.Args)
+	err = c.Op.Apply(ctx, c.Args)
 	written := ctx.writes
 	ctx.writes = nil
 	if err != nil {

@@ -43,9 +43,17 @@ with `no_file` and says so (D35).
   wide) (D66).
 - Number (`dither --level`): a decimal with at most 4 digits after the
   point, written with a digit before it (`0.25`).
-- Anchor reference: `@cork`, with an offset `@cork+1,-2`.
-- Region reference: `%flask` (a rect). `%flask.center`, `%flask.tl`, `.br`
-  etc. give points.
+- Anchor reference: `@cork`, with an offset `@cork+1,-2` or `@cork-1,0`.
+  It reads the target frame's position when the frame overrides it.
+- Region reference: `%flask` (a rect). `%flask.center`, `.tl`, `.tr`,
+  `.bl`, `.br`, `.top`, `.bottom`, `.left` and `.right` give points, which
+  take an offset too (`%flask.tl+1,0`). A bare `%flask` takes none.
+- References work in every point, rect, area and half-point argument,
+  flags included [done]. A rect or area positional also takes a point
+  reference and a size (`@cork 2,2`). A region where a point is needed, or
+  a point where a rect is needed, is `usage`; a missing name is
+  `unknown_region` or `unknown_anchor` with a "did you mean" hint. Logged
+  lines keep the references as written (D85).
 - `--layer <name|index>` and `--frame <index|tag:name>` choose the target. The
   default is the *active* layer/frame, which is stored in the document's
   `[meta]` and set by `layer use` and `frame use`.
@@ -236,19 +244,19 @@ pxo ellipse <cx,cy> <rx,ry> <color> [--outline]   midpoint ellipse without doubl
 pxo circle <cx,cy> <r> <color> [--outline]       an ellipse with rx = ry = r   [done]
 pxo poly <x,y> <x,y> <x,y> ... <color>            filled polygon (even-odd, pixel centers); vertices whole or .5   [done]
 pxo fill <x,y> <color> [--contiguous=true] [--8]   [done]  ([M4] --sample layer|composite)
-pxo erase <rect|%region|x,y>                     to transparent   [done]  ([M2] %region)
-pxo replace <from> <to>                          [done]  ([M2] --region %r)
+pxo erase <rect|%region|x,y>                     to transparent   [done]
+pxo replace <from> <to> [--region rect|%r]       only inside the rect, clipped, with --region   [done]
 pxo grid <x,y> [grid] [--legend "a=skin b=ink"] [--opaque] <<'EOF' ... EOF   paint a letter grid (see agent-workflow.md)   [done]
-pxo stamp <part> <x,y|@anchor> [--flip h|v] [--rot 90|180|270] [--align tl|c|bc] [--opaque]   flip, then rotate clockwise; transparent part pixels leave the target alone unless --opaque (D84)   [done]  ([M2] @anchor)
+pxo stamp <part> <x,y|@anchor> [--flip h|v] [--rot 90|180|270] [--align tl|c|bc] [--opaque]   flip, then rotate clockwise; transparent part pixels leave the target alone unless --opaque (D84)   [done]
 pxo gradient <rect> <ramp> [--dir down|up|right|left] [--dither none|checker|bayer2|bayer4|bayer8]   darkest step first along --dir (D68)   [done]
-pxo dither <area|%r> <a> <b> [--pattern checker|bayer2|bayer4|bayer8] [--level 0.5]   --level is b's share; default pattern bayer4 (D68)   [done]  ([M2] %region)
+pxo dither <area|%r> <a> <b> [--pattern checker|bayer2|bayer4|bayer8] [--level 0.5]   --level is b's share; default pattern bayer4 (D68)   [done]
 ```
 
 ### Symmetry and transforms [M2, M6]
 
 ```
 pxo sym <off|x|y|xy> [--axis-x 16] [--axis-y 16]     document symmetry mode (mirrors every draw op); an axis left out is kept   [done]
-pxo mirror <h|v> [--region x,y,w,h] [--from left|right|top|bottom]   copy one half onto the other, across the symmetry axis or the rect's center   [done]  (rect form; [M2] --region %r)
+pxo mirror <h|v> [--region x,y,w,h|%r] [--from left|right|top|bottom]   copy one half onto the other, across the symmetry axis or the rect's center   [done]
 pxo flip <h|v> [--layer L | --region %r | --all]
 pxo rotate <90|180|270> [...]
 pxo shift <dx,dy> [--wrap] [...]                 nudge pixels
@@ -261,14 +269,14 @@ take `--no-sym`, which skips mirroring for that one call. It is an op
 argument, not a common flag, so it is kept in the logged line (D70).
 
 
-### Parts, regions, anchors [M2]
+### Parts, regions, anchors [done]
 
 ```
-pxo part save <name> <rect|%region> [--layer L]      capture pixels as a reusable part; the rect must lie on the canvas   [done]  ([M2] %region)
+pxo part save <name> <rect|%region> [--layer L]      capture pixels as a reusable part; the rect must lie on the canvas   [done]
 pxo part add <name> <<'EOF' ... EOF                  define from a letter grid of palette keys and .   [done]
 pxo part list | show <name> [--legend] | rm <name>   [done]
-pxo region set <name> <rect> | rm <name> | list
-pxo anchor set <name> <x,y> [--frame n] | rm <name> | list
+pxo region set <name> <rect> | rm <name> | list   set adds or moves; the rect must lie on the canvas   [done]
+pxo anchor set <name> <x,y> [--frame n] | rm <name> | list   set adds or moves, or with --frame moves it in one frame; rm drops every frame's position too   [done]
 ```
 
 `part list` prints `eye   3x2` per part, sorted by name (`no parts` when
@@ -283,6 +291,20 @@ with the legend under `--legend`. Their `--json` forms are (each one line):
 `part show`'s `legend` holds every key in `rows`, as in `show`. A part that
 doesn't exist is `unknown_part`, with a "did you mean" hint when a name is
 close.
+
+`region list` prints `head  2,1 8,8` per region and `anchor list` prints
+`eye_l  4,4` per anchor, sorted by name, with `  frame 1: 5,4` for each
+frame that moves the anchor (`no regions` and `no anchors` when there are
+none). Their `--json` forms are (each one line):
+
+```json
+{"ok":true,"regions":[{"name":"head","rect":[2,1,8,8]},{"name":"jaw","rect":[2,5,8,4]}]}
+{"ok":true,"anchors":[{"name":"eye_l","at":[4,4],"frames":[{"frame":1,"at":[5,4]}]},{"name":"mouth","at":[6,6]}]}
+```
+
+`frames` is left out for an anchor that no frame moves. `anchor set
+--frame` needs the anchor to exist (`unknown_anchor`), and a missing frame
+is `unknown_frame`. The commands are in the `markers` group.
 
 ### Style effects [M6]
 
@@ -310,7 +332,7 @@ pxo onion <on|off> [--before 1 --after 1]          viewer setting stored in doc 
 
 ```
 pxo show [--grid] [--rulers] [--legend] [--full]   grid of palette keys   [done]
-         [--ansi] [M3]  [--region %r] [M2]  [--layer L|--composite] [--frame n] [M4]
+         [--region rect|%r] [done]  [--ansi] [M3]  [--layer L|--composite] [--frame n] [M4]
 pxo get <x,y>                                        key, color and name at a pixel   [done]
          [--layer L|--composite] [M4]
 pxo stats                                            filled count, coverage, bbox, color counts   [done]
@@ -332,6 +354,8 @@ the `--json` forms are (each one line):
 {"ok":true,"size":[12,4],"filled":22,"coverage":0.4583,"bbox":[2,0,8,4],"colors":[{"key":"o","name":"ink","color":"#1a1c2c","count":20},{"key":"r","name":"red","color":"#b13e53","count":1},{"key":"w","name":"white","color":"#f4f4f4","count":1}]}
 ```
 
+`show --region` prints only that rect, clipped to the canvas (a rect off
+the canvas is `out_of_bounds`), instead of cropping to the content.
 `show`'s `origin` is the canvas position of the first key of `rows`, and
 its `legend` holds every key in `rows`; `--rulers` and `--legend` only
 change the human form. `stats` counts non-transparent pixels in `filled`,

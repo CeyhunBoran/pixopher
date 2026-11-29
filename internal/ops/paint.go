@@ -80,9 +80,12 @@ func inCanvas(d *doc.Doc, arg string, p doc.Point) error {
 }
 
 // clip returns r cut to the canvas, and false when nothing is left.
-func clip(ctx *Ctx, r doc.Rect) (doc.Rect, bool) {
+func clip(ctx *Ctx, r doc.Rect) (doc.Rect, bool) { return clipTo(ctx.Doc, r) }
+
+// clipTo returns r cut to d's canvas, and false when nothing is left.
+func clipTo(d *doc.Doc, r doc.Rect) (doc.Rect, bool) {
 	x0, y0 := max(r.X, 0), max(r.Y, 0)
-	x1, y1 := min(r.X+r.W, ctx.Doc.W), min(r.Y+r.H, ctx.Doc.H)
+	x1, y1 := min(r.X+r.W, d.W), min(r.Y+r.H, d.H)
 	if x0 >= x1 || y0 >= y1 {
 		return doc.Rect{}, false
 	}
