@@ -1356,3 +1356,18 @@ palette is widely used with credit, and the community norm is to credit
 the author, which pixopher does. Replacing `default` now would churn many
 golden files for little gain.
 *Consequences*: D76 still applies to every other built-in palette (M10).
+
+**D83: WebP export uses nativewebp and is lossless only** (2026-11-29)
+Settles the WebP encoder open question. WebP export uses
+`github.com/HugoSmits86/nativewebp` (MIT, pure Go, no CGO; its only
+dependency is `golang.org/x/image`). It writes lossless (VP8L) WebP, so
+`--lossy` and `--quality` are dropped for WebP; JPEG stays the lossy
+preview format.
+*Why*: on 2026-11-29 it gave byte-identical output for 256 to 1024 px
+sprites at 1, 2, 4, 8 and 16 CPUs, and every pixel survived a round trip.
+`deepteams/webp` (MIT, lossy and lossless) was considered, but its output
+bytes changed between one CPU and several (lossy always, lossless at
+512 px), which breaks the same-bytes rule. Lossy WebP blurs pixel art like
+JPEG does.
+*Consequences*: M9 adds the dependency. nativewebp also writes animated
+WebP (`EncodeAll`), which makes that idea cheap later.

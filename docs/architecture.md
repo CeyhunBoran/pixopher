@@ -197,7 +197,7 @@ is all that undo and redo need. The log encoding of a `Change` is in D31.
 | File locks | `golang.org/x/sys` (`flock`, `LockFileEx`, D33) |
 | MCP | `github.com/modelcontextprotocol/go-sdk` |
 | PNG/GIF/JPEG | Go stdlib `image/*` |
-| WebP (lossless encode) | pure Go encoder, see [open-questions.md](open-questions.md) |
+| WebP (lossless encode) | `github.com/HugoSmits86/nativewebp` (MIT, pure Go, D83) |
 | Sixel | `github.com/mattn/go-sixel` (or hand-rolled) |
 | Kitty graphics | hand-rolled (the protocol is simple) |
 

@@ -32,7 +32,7 @@ path may contain placeholders: `{name}` (doc file name), `{frame}`, `{tag}`,
 | **GIF** | M4 | Animated from frames/tags, using per-frame durations (GIF uses 10 ms units, so durations get rounded and a warning is printed). Transparency uses one reserved index. `--loop n` (0 = forever). |
 | **Spritesheet** | M4 | `--sheet grid --cols 8` (or `row`, `col`, `packed`) PNG, plus `--atlas out.json` with frame rects, durations, tags, and anchors per frame. The atlas format is pixopher's own simple JSON. `--atlas-format aseprite` writes an Aseprite-compatible JSON array/hash for engines that already read it. |
 | **JPEG** | M9 | Lossy. It **always flattens** onto `--bg` (default white) and **always prints a warning**: "JPEG blurs pixel art; prefer PNG/WebP". `--quality` defaults to 95, and chroma subsampling is disabled when the encoder allows. It is mostly useful for previews and social posts at a large `--scale`. |
-| **WebP** | M9 | **Lossless** by default (pure Go encoder). `--lossy --quality` is optional and comes with the same warning as JPEG. Animated WebP is **[idea]**. |
+| **WebP** | M9 | **Lossless only** (pure Go encoder, D83). Use JPEG for lossy previews. Animated WebP is **[idea]**. |
 | **ICO** | M9 | Multi-size favicon/app icon. `--sizes 16,32,48,256` renders each size by integer scale from the source when it divides evenly. Otherwise the export fails with a hint, or uses `--resample nearest` (with a warning). The images are stored PNG-compressed inside the ICO. |
 | **JSON** | M4 | `export doc.json`: a resolved, flattened RGBA dump (`{w,h,frames:[[["#rrggbbaa",...]]]}`) for tooling. |
 

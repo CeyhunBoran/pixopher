@@ -143,7 +143,7 @@ using only MCP tools, with viewers updating live.
 
 ## M9: More formats and import → release 0.5
 
-- [ ] JPEG (flatten + warning), WebP lossless, ICO multi-size
+- [ ] JPEG (flatten + warning), WebP lossless via nativewebp (D83), ICO multi-size
 - [ ] `import` PNG/GIF/JPEG/WebP with `keep` / `quantize` / `doc` palettes, `--pixelate`, `--detect-scale`, `--frames`
 - [ ] Reference layers (locked, excluded from export), `--ramps auto`
 - [ ] `palette load/save` for `.hex .gpl .pal .ase`
