@@ -1,0 +1,6 @@
+$ part show pair --legend
+{"name":"pair","size":[3,2],"rows":["oo..g1","g1oo.."],"legend":{"..":{"name":"transparent","color":"#00000000"},"g1":{"name":"glass","color":"#38b76480"},"oo":{"name":"ink","color":"#1a1c2c"}}}
+---
+oo..g1
+g1oo..
+legend: .. transparent  oo ink #1a1c2c  g1 glass #38b76480

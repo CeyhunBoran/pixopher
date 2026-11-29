@@ -1371,3 +1371,36 @@ bytes changed between one CPU and several (lossy always, lossless at
 JPEG does.
 *Consequences*: M9 adds the dependency. nativewebp also writes animated
 WebP (`EncodeAll`), which makes that idea cheap later.
+
+**D84: Parts and `stamp`** (2026-11-30)
+- **Symmetry**: `stamp` takes symmetry like the other draw ops (`--no-sym`
+  skips it), whatever its `--flip` and `--rot`. The mirror copies the pixels
+  the stamp wrote, so stamping a part on the left half also draws its mirror
+  image on the right. This replaces drawing.md's earlier line that `stamp`
+  with `--flip` is not mirrored again.
+- **Transform order**: `--flip` first, then `--rot`, which turns the part
+  clockwise (90 puts the top-left pixel at the top-right).
+- **Alignment** uses the part's size after `--rot`. With w and h that size
+  and (x, y) the point, the top-left goes to `tl` (x, y), `c` (x - w/2,
+  y - h/2) and `bc` (x - w/2, y - h + 1), with integer division. On an even
+  side the point is the pixel just right of or below the middle; the bottom
+  row of `bc` is on the point's row.
+- **`part save`** keeps the rect's size (no crop to content), so a saved
+  part aligns like the rect it came from. A rect that reaches off the canvas
+  is `out_of_bounds`, not clipped. It reads the target cel's frame on the
+  target layer or `--layer` (a name or an index, like `@set layer=`).
+- **`part add`** takes palette keys and `.` only. It has no `--legend`, and
+  `_` is `invalid_color`, since a part has one kind of transparent pixel and
+  `stamp --opaque` decides whether it clears the target. A part is at most
+  1024x1024 (`too_large`).
+- **Names**: adding a part whose name is taken (`part add`, `part save`) is
+  `already_exists`, as for palette entries and ramps; `part rm` first to
+  replace it. A missing part is `unknown_part`, arg `name` (or `part` for
+  `stamp`).
+- **Group**: the part commands are in the `parts` group; `stamp` is a
+  `draw` op.
+*Why*: the M2 goal is a symmetric character drawn from its left half, and
+an unmirrored stamp would need every part stamped twice. Clockwise matches
+how image editors name rotation. Failing on an off-canvas rect and keeping
+transparent borders makes a part's size predictable from the command that
+saved it.

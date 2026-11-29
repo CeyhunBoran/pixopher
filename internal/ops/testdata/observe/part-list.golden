@@ -1,0 +1,5 @@
+$ part list
+{"parts":[{"name":"bubble","size":[3,3]},{"name":"tag","size":[3,2]}]}
+---
+bubble  3x3
+tag     3x2

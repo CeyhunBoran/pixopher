@@ -19,7 +19,8 @@ import (
 )
 
 // fixture returns a test document: "potion" is testdata/potion.pxo (16x16,
-// palette and ramps, drawn on layer "body"), "blank" is an empty 8x8
+// palette and ramps, drawn on layer "body", with the part "bubble"), "parts"
+// is potion with a second, non-square part "tag", "blank" is an empty 8x8
 // document, and "full" is an 8x8 document whose palette has no free key.
 func fixture(t testing.TB, name string) *doc.Doc {
 	t.Helper()
@@ -48,6 +49,12 @@ func fixture(t testing.TB, name string) *doc.Doc {
 		d.SetPixel(1, 0, 5, 5, 6)  // w
 		d.SetPixel(1, 0, 6, 5, 3)  // G
 		d.SetPixel(1, 1, 0, 15, 5) // R on frame 1
+		return d
+	case "parts":
+		// potion with a 3x2 part "tag" of six distinct pixels, ogG over
+		// rR. (the last one transparent).
+		d := fixture(t, "potion")
+		d.Parts["tag"] = doc.Part{W: 3, H: 2, Pix: []doc.Index{1, 2, 3, 4, 5, 0}}
 		return d
 	case "variants":
 		// potion with an entry outside every ramp, and a variant that
@@ -269,6 +276,36 @@ var builtinCases = []struct {
 	{"mirror-v-top", "potion", []string{"mirror v"}},
 	{"mirror-axis-odd", "potion", []string{"sym x --axis-x 7.5", "mirror h"}},
 	{"mirror-region-clipped", "potion", []string{"mirror h --region -2,0,12,16"}},
+	{"part-save", "potion", []string{"part save cap 6,0 4,3"}},
+	{"part-save-layer", "linked", []string{"part save glint 4,4,3,2 --layer shine"}},
+	{"part-save-layer-index", "linked", []string{"part save glint 5,5 --layer 1"}},
+	{"part-save-transparent", "blank", []string{"part save empty 0,0"}},
+	{"part-add", "potion", []string{"part add arrow oG.,.Rw"}},
+	{"part-add-wide", "wide", []string{"part add pair aa..,..bb"}},
+	{"part-rm", "potion", []string{"part rm bubble"}},
+	{"part-rm-stamped", "potion", []string{"stamp bubble 0,0", "part rm bubble"}},
+	// tag is 3x2 with six distinct pixels (ogG over rR.), so every flip,
+	// rotation and alignment shows in the golden.
+	{"stamp", "parts", []string{"stamp tag 1,10"}},
+	{"stamp-flip-h", "parts", []string{"stamp tag 1,10 --flip h"}},
+	{"stamp-flip-v", "parts", []string{"stamp tag 1,10 --flip v"}},
+	{"stamp-rot90", "parts", []string{"stamp tag 1,10 --rot 90"}},
+	{"stamp-rot180", "parts", []string{"stamp tag 1,10 --rot 180"}},
+	{"stamp-rot270", "parts", []string{"stamp tag 1,10 --rot 270"}},
+	{"stamp-flip-h-rot90", "parts", []string{"stamp tag 1,10 --flip h --rot 90"}},
+	{"stamp-align-c", "parts", []string{"stamp tag 4,12 --align c"}},
+	{"stamp-align-c-rot90", "parts", []string{"stamp tag 4,12 --rot 90 --align c"}},
+	{"stamp-align-bc", "parts", []string{"stamp tag 4,15 --align bc"}},
+	{"stamp-align-bc-rot270", "parts", []string{"stamp tag 4,15 --rot 270 --align bc"}},
+	{"stamp-transparent", "parts", []string{"stamp tag 6,2"}},
+	{"stamp-opaque", "parts", []string{"stamp tag 6,2 --opaque"}},
+	{"stamp-clipped", "parts", []string{"stamp tag -1,15 --rot 90"}},
+	{"stamp-off-canvas", "parts", []string{"stamp tag 20,20"}},
+	{"stamp-sym", "parts", []string{"sym x", "stamp tag 1,10"}},
+	{"stamp-sym-flip", "parts", []string{"sym x", "stamp tag 1,10 --flip h"}},
+	{"stamp-sym-opaque", "parts", []string{"sym x", "stamp tag 6,2 --opaque"}},
+	{"stamp-no-sym", "parts", []string{"sym x", "stamp tag 1,10 --no-sym"}},
+	{"stamp-saved", "potion", []string{"part save cap 6,0 4,3", "stamp cap 6,12 --flip v"}},
 }
 
 // TestBuiltinGolden applies each case's lines as one step, compares the
@@ -608,7 +645,8 @@ func TestPaletteListGolden(t *testing.T) {
 // observeFixture returns the documents of TestObserveGolden that fixture
 // doesn't have: "wide" (150x80, content from 13,71 to 147,75, so show
 // crops it and prints two tiles), "wide-empty" (100x2, nothing drawn) and
-// "kw2" (12x3 with key width 2).
+// "kw2" (12x3 with key width 2), and "kw2-part" (kw2 with a 3x2 part
+// "pair").
 func observeFixture(t *testing.T, name string) *doc.Doc {
 	t.Helper()
 	ink := doc.Entry{Key: "o", Name: "ink", Color: doc.RGBA{R: 0x1a, G: 0x1c, B: 0x2c, A: 0xff}}
@@ -642,8 +680,29 @@ func observeFixture(t *testing.T, name string) *doc.Doc {
 			d.SetPixel(0, 0, x, 1, doc.Index(1+x%2))
 		}
 		return d
+	case "kw2-part":
+		d := observeFixture(t, "kw2")
+		d.Parts["pair"] = doc.Part{W: 3, H: 2, Pix: []doc.Index{1, 0, 2, 2, 1, 0}}
+		return d
 	}
 	return fixture(t, name)
+}
+
+// lookupLine returns the op that line starts with, one word or two
+// (palette list, part show, ...), and the words after its name.
+func lookupLine(t testing.TB, line string) (Op, []string) {
+	t.Helper()
+	f := strings.Fields(line)
+	if len(f) > 1 {
+		if op, ok := Default.Lookup(f[0] + " " + f[1]); ok {
+			return op, f[2:]
+		}
+	}
+	op, ok := Default.Lookup(f[0])
+	if !ok {
+		t.Fatalf("no op %q", f[0])
+	}
+	return op, f[1:]
 }
 
 // observeCases are TestObserveGolden's cases.
@@ -663,6 +722,11 @@ var observeCases = []struct{ name, fixture, line string }{
 	{"stats-linked", "linked", "stats"},
 	{"stats-blank", "blank", "stats"},
 	{"stats-kw2", "kw2", "stats"},
+	{"part-list", "parts", "part list"},
+	{"part-list-empty", "blank", "part list"},
+	{"part-show", "parts", "part show tag --legend"},
+	{"part-show-plain", "potion", "part show bubble"},
+	{"part-show-kw2", "kw2-part", "part show pair --legend"},
 }
 
 // TestObserveGolden compares the JSON and human forms of show, get and
@@ -674,9 +738,8 @@ func TestObserveGolden(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			d := observeFixture(t, tt.fixture)
 			before := serialize(t, d)
-			f := strings.Fields(tt.line)
-			op, _ := Default.Lookup(f[0])
-			args, err := Parse(op.Spec().Args, f[1:])
+			op, rest := lookupLine(t, tt.line)
+			args, err := Parse(op.Spec().Args, rest)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -694,7 +757,7 @@ func TestObserveGolden(t *testing.T) {
 			buf.WriteString("---\n" + rep.Text())
 			golden.Check(t, filepath.Join("testdata", "observe", tt.name+".golden"), buf.Bytes())
 			if !bytes.Equal(serialize(t, d), before) {
-				t.Fatalf("%s changed the document", f[0])
+				t.Fatalf("%s changed the document", op.Spec().Name)
 			}
 		})
 	}

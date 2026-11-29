@@ -45,12 +45,14 @@ in the document's `[symmetry]`, so it holds for every later command until
   mirrored pixels land on the same spot (only with `xy`), the first source
   in row-major order wins (D70).
 - The draw ops that take symmetry are `px`, `line`, `rect`, `fill`,
-  `erase`, `grid`, `ellipse`, `circle`, `poly`, `polyline`, `gradient` and
-  `dither`. `replace`, `fill --contiguous=false` and `clear` recolor by color
-  or the whole cel and have no geometry to mirror. A contiguous `fill`
+  `erase`, `grid`, `ellipse`, `circle`, `poly`, `polyline`, `gradient`,
+  `dither` and `stamp`. `replace`, `fill --contiguous=false` and `clear`
+  recolor by color or the whole cel and have no geometry to mirror. A contiguous `fill`
   mirrors the area it painted; it does not flood again from the mirrored
   seed (the two agree on symmetric art).
-- Ops that already carry their own geometry (`stamp` with `--flip`, `mirror`,
+- `stamp` is mirrored like the other draw ops, `--flip` and `--rot`
+  included: stamping an eye on the left half also puts its mirror image on
+  the right (D84). Ops that already carry their own geometry (`mirror`,
   transforms) are not mirrored again.
 - `--no-sym` skips mirroring for one call, which is useful for asymmetric
   details like a scar or a held item. It is part of the call's logged line.
@@ -65,18 +67,30 @@ symmetry axis (`axis_x` for `h`, `axis_y` for `v`, the canvas center unless
 `sym` moved it), whether symmetry is on or off. `--region x,y,w,h` limits
 it to a rect and mirrors across the rect's center instead (D71).
 
-## Parts (stamps)
+## Parts (stamps) [done]
 
 A part is a small named grid stored in the document (`[parts.<name>]`) that
 uses the document palette.
 
-- `part save eye %eye_l` captures the pixels from a region.
-- `part add bubble <<EOF ... EOF` defines a part from a grid.
-- `stamp eye @eye_r --flip h` pastes it. Transparent pixels in a part don't
-  overwrite (use `--opaque` to make them clear the target).
+- `part save eye 4,6 3,2` captures the pixels of a rect of the target cel
+  (or `--layer L`), transparent ones included, at the rect's size. The rect
+  must lie on the canvas. `[planned]` `part save eye %eye_l` takes a region.
+- `part add bubble <<EOF ... EOF` defines a part from a grid of palette keys
+  and `.` for transparent. A part has no erase marker, so `_` is refused.
+- `part list`, `part show <name>` and `part rm <name>` list, print and remove
+  parts. Removing a part leaves the pixels stamped with it. A taken name is
+  `already_exists`; remove the part first to replace it.
+- `stamp eye 21,8 --flip h` pastes it. Transparent pixels in a part don't
+  overwrite (use `--opaque` to make them clear the target). The part may
+  reach off the canvas; those pixels are clipped. `[planned]` `stamp eye
+  @eye_r` takes an anchor.
+- `--flip h|v` mirrors the part, then `--rot 90|180|270` turns it
+  clockwise (D84).
 - Alignment: `--align tl` (default) puts the part's top-left at the point.
   `c` centers it, and `bc` puts its bottom-center at the point (good for
-  standing objects).
+  standing objects). Alignment uses the part's size after `--rot`. On an
+  even side there is no middle pixel, so the point lands on the pixel just
+  right of or below the middle (D84).
 - Parts compose: an agent builds a face from `eye`, `mouth_smile`, `brow`,
   then swaps `mouth_smile` for `mouth_o` on the next frame.
 - `[idea]` Parts with color slots: a part can reference *ramp steps* instead

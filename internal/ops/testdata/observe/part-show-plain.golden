@@ -1,0 +1,6 @@
+$ part show bubble
+{"name":"bubble","size":[3,3],"rows":[".w.","w.w",".w."],"legend":{".":{"name":"transparent","color":"#00000000"},"w":{"name":"shine","color":"#f4f4f4"}}}
+---
+.w.
+w.w
+.w.

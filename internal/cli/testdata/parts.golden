@@ -1,0 +1,295 @@
+$ pxo new face.pxo --size 16x12 --json
+exit 0
+--- stdout
+{"ok":true,"rev":0,"changed":0,"warnings":[]}
+
+$ pxo part add eye
+--- stdin
+ow.
+oob
+exit 0
+--- stdout
+ok rev 1  +0px
+
+$ pxo part add drop n,b,s --json
+exit 0
+--- stdout
+{"ok":true,"rev":2,"changed":0,"warnings":[]}
+
+$ pxo part list
+exit 0
+--- stdout
+drop  1x3
+eye   3x2
+
+$ pxo part list --json
+exit 0
+--- stdout
+{"ok":true,"parts":[{"name":"drop","size":[1,3]},{"name":"eye","size":[3,2]}]}
+
+$ pxo part show eye --legend
+exit 0
+--- stdout
+ow.
+oob
+legend: . transparent  o ink #1a1c2c  b blue #3b5dc9  w white #f4f4f4
+
+$ pxo part show eye --json
+exit 0
+--- stdout
+{"ok":true,"name":"eye","size":[3,2],"rows":["ow.","oob"],"legend":{".":{"name":"transparent","color":"#00000000"},"b":{"name":"blue","color":"#3b5dc9"},"o":{"name":"ink","color":"#1a1c2c"},"w":{"name":"white","color":"#f4f4f4"}}}
+
+$ pxo stamp eye 3,3 --json
+exit 0
+--- stdout
+{"ok":true,"rev":3,"changed":5,"bbox":[3,3,3,2],"warnings":[]}
+
+$ pxo stamp eye 10,3 --flip h
+exit 0
+--- stdout
+ok rev 4  +5px  bbox 10,3 3,2
+
+$ pxo stamp drop 8,8 --rot 90 --align c --json
+exit 0
+--- stdout
+{"ok":true,"rev":5,"changed":3,"bbox":[7,8,3,1],"warnings":[]}
+
+$ pxo stamp drop 1,11 --align bc
+exit 0
+--- stdout
+ok rev 6  +3px  bbox 1,9 1,3
+
+$ pxo show
+exit 0
+--- stdout
+................
+................
+................
+...ow......wo...
+...oob....boo...
+................
+................
+................
+.......sbn......
+.n..............
+.b..............
+.s..............
+
+$ pxo part save eyes 3,3 10,2 --json
+exit 0
+--- stdout
+{"ok":true,"rev":7,"changed":0,"warnings":[]}
+
+$ pxo stamp eyes 3,6 --flip v --opaque
+exit 0
+--- stdout
+ok rev 8  +10px  bbox 3,6 10,2
+
+$ pxo show
+exit 0
+--- stdout
+................
+................
+................
+...ow......wo...
+...oob....boo...
+................
+...oob....boo...
+...ow......wo...
+.......sbn......
+.n..............
+.b..............
+.s..............
+
+$ pxo sym x
+exit 0
+--- stdout
+ok rev 9  +0px
+
+$ pxo stamp eye 1,9 --json
+exit 0
+--- stdout
+{"ok":true,"rev":10,"changed":10,"bbox":[1,9,14,2],"warnings":[]}
+
+$ pxo stamp drop 0,0 --no-sym
+exit 0
+--- stdout
+ok rev 11  +3px  bbox 0,0 1,3
+
+$ pxo show
+exit 0
+--- stdout
+n...............
+b...............
+s...............
+...ow......wo...
+...oob....boo...
+................
+...oob....boo...
+...ow......wo...
+.......sbn......
+.ow..........wo.
+.oob........boo.
+.s..............
+
+$ pxo log --limit 4
+exit 0
+--- stdout
+rev 11  t_0011  cli  2026-11-25T09:00:00Z  stamp drop 0,0 --no-sym
+rev 10  t_0010  cli  2026-11-25T09:00:00Z  stamp eye 1,9
+rev 9  t_0009  cli  2026-11-25T09:00:00Z  sym x
+rev 8  t_0008  cli  2026-11-25T09:00:00Z  stamp eyes 3,6 --flip v --opaque
+
+$ pxo stamp nose 1,1 --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_part","message":"no part \"nose\"","hint":"parts: drop, eye, eyes","arg":"part"}}
+
+$ pxo stamp ey 1,1
+exit 2
+--- stderr
+error[unknown_part]: no part "ey"
+hint: did you mean "eye"?
+
+$ pxo stamp eye 1,1 --rot 45 --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"bad rot \"45\"","hint":"use one of: 90, 180, 270","arg":"rot"}}
+
+$ pxo part add eye o --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"already_exists","message":"part \"eye\" already exists","hint":"remove it first with part rm eye, or pick another name","arg":"name"}}
+
+$ pxo part add bad-name o
+exit 1
+--- stderr
+error[usage]: invalid name "bad-name"
+hint: names are letters, digits and _, start with a letter or _, and are at most 64 characters; transparent, none, key and name are reserved
+
+$ pxo part add ragged oo,o --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"grid_mismatch","message":"row 2 has 1 cells, but row 1 has 2","hint":"every row must have the same width; use . for pixels to leave alone","arg":"grid","details":{"row":2}}}
+
+$ pxo part add hole o_o --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"invalid_color","message":"\"_\" erases in grid paint, but a part has no erase marker","hint":"use . for transparent pixels; stamp --opaque makes them clear the target","arg":"grid","details":{"row":1,"col":2}}}
+
+$ pxo part add odd oq --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_color","message":"unknown key \"q\"","hint":"add \"q\" to the palette first; the keys are: o p r c y l g t n b s i w f a d","arg":"grid","details":{"row":1,"col":2}}}
+
+$ pxo part save cut 14,0 4,4 --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"out_of_bounds","message":"rect 14,0 4,4 reaches outside the canvas","hint":"canvas is 16x12; a part is saved from pixels on the canvas","arg":"area"}}
+
+$ pxo part save cut 0,0 --layer 3 --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_layer","message":"there is no layer 3","hint":"layers are 0..0","arg":"layer"}}
+
+$ pxo part show nose
+exit 2
+--- stderr
+error[unknown_part]: no part "nose"
+hint: parts: drop, eye, eyes
+
+$ pxo part rm nose --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_part","message":"no part \"nose\"","hint":"parts: drop, eye, eyes","arg":"name"}}
+
+$ cat mouth.pxs
+--- the mouth
+part add mouth <<
+  o..o
+  .oo.
+>>
+stamp mouth 8,10 --align c --no-sym
+
+$ pxo run mouth.pxs --json
+exit 0
+--- stdout
+{"ok":true,"rev":12,"changed":4,"bbox":[6,9,4,2],"warnings":[]}
+
+$ pxo part list
+exit 0
+--- stdout
+drop   1x3
+eye    3x2
+eyes   10x2
+mouth  4x2
+
+$ pxo show
+exit 0
+--- stdout
+n...............
+b...............
+s...............
+...ow......wo...
+...oob....boo...
+................
+...oob....boo...
+...ow......wo...
+.......sbn......
+.ow...o..o...wo.
+.oob...oo...boo.
+.s..............
+
+$ pxo part rm eye --json
+exit 0
+--- stdout
+{"ok":true,"rev":13,"changed":0,"warnings":[]}
+
+$ pxo part list
+exit 0
+--- stdout
+drop   1x3
+eyes   10x2
+mouth  4x2
+
+$ pxo undo --json
+exit 0
+--- stdout
+{"ok":true,"rev":14,"changed":0,"undone":[{"rev":13,"tx":"t_0013"}],"warnings":[]}
+
+$ pxo part list
+exit 0
+--- stdout
+drop   1x3
+eye    3x2
+eyes   10x2
+mouth  4x2
+
+$ pxo undo
+exit 0
+--- stdout
+ok rev 15  +4px  bbox 6,9 4,2  undid t_0012
+
+$ pxo part list
+exit 0
+--- stdout
+drop  1x3
+eye   3x2
+eyes  10x2
+
+$ pxo show
+exit 0
+--- stdout
+n...............
+b...............
+s...............
+...ow......wo...
+...oob....boo...
+................
+...oob....boo...
+...ow......wo...
+.......sbn......
+.ow..........wo.
+.oob........boo.
+.s..............
+

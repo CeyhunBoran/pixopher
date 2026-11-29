@@ -239,7 +239,7 @@ pxo fill <x,y> <color> [--contiguous=true] [--8]   [done]  ([M4] --sample layer|
 pxo erase <rect|%region|x,y>                     to transparent   [done]  ([M2] %region)
 pxo replace <from> <to>                          [done]  ([M2] --region %r)
 pxo grid <x,y> [grid] [--legend "a=skin b=ink"] [--opaque] <<'EOF' ... EOF   paint a letter grid (see agent-workflow.md)   [done]
-pxo stamp <part> <x,y|@anchor> [--flip h|v] [--rot 90|180|270] [--align tl|c|bc]
+pxo stamp <part> <x,y|@anchor> [--flip h|v] [--rot 90|180|270] [--align tl|c|bc] [--opaque]   flip, then rotate clockwise; transparent part pixels leave the target alone unless --opaque (D84)   [done]  ([M2] @anchor)
 pxo gradient <rect> <ramp> [--dir down|up|right|left] [--dither none|checker|bayer2|bayer4|bayer8]   darkest step first along --dir (D68)   [done]
 pxo dither <area|%r> <a> <b> [--pattern checker|bayer2|bayer4|bayer8] [--level 0.5]   --level is b's share; default pattern bayer4 (D68)   [done]  ([M2] %region)
 ```
@@ -264,12 +264,25 @@ argument, not a common flag, so it is kept in the logged line (D70).
 ### Parts, regions, anchors [M2]
 
 ```
-pxo part save <name> <rect|%region> [--layer L]      capture pixels as a reusable part
-pxo part add <name> <<'EOF' ... EOF                  define from a letter grid
-pxo part list | show <name> | rm <name>
+pxo part save <name> <rect|%region> [--layer L]      capture pixels as a reusable part; the rect must lie on the canvas   [done]  ([M2] %region)
+pxo part add <name> <<'EOF' ... EOF                  define from a letter grid of palette keys and .   [done]
+pxo part list | show <name> [--legend] | rm <name>   [done]
 pxo region set <name> <rect> | rm <name> | list
 pxo anchor set <name> <x,y> [--frame n] | rm <name> | list
 ```
+
+`part list` prints `eye   3x2` per part, sorted by name (`no parts` when
+there are none), and `part show` prints the part's rows as `show` does,
+with the legend under `--legend`. Their `--json` forms are (each one line):
+
+```json
+{"ok":true,"parts":[{"name":"drop","size":[1,3]},{"name":"eye","size":[3,2]}]}
+{"ok":true,"name":"eye","size":[3,2],"rows":["ow.","oob"],"legend":{".":{"name":"transparent","color":"#00000000"},"b":{"name":"blue","color":"#3b5dc9"},"o":{"name":"ink","color":"#1a1c2c"},"w":{"name":"white","color":"#f4f4f4"}}}
+```
+
+`part show`'s `legend` holds every key in `rows`, as in `show`. A part that
+doesn't exist is `unknown_part`, with a "did you mean" hint when a name is
+close.
 
 ### Style effects [M6]
 

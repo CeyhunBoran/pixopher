@@ -3,7 +3,6 @@ package ops
 import (
 	"fmt"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/CeyhunBoran/pixopher/internal/golden"
@@ -62,10 +61,7 @@ func TestEveryOpHasGolden(t *testing.T) {
 		covered[c.Op.Spec().Name] = "TestBuiltinGolden"
 	}
 	for _, tt := range observeCases {
-		op, ok := Default.Lookup(strings.Fields(tt.line)[0])
-		if !ok {
-			t.Fatalf("%s: no op", tt.name)
-		}
+		op, _ := lookupLine(t, tt.line)
 		covered[op.Spec().Name] = "TestObserveGolden"
 	}
 	for _, op := range Default.All() {
