@@ -59,8 +59,9 @@ or checker background).
   play/pause animation (per-frame durations, tags), `t` tile 3x3 preview.
 - `u`/`U` undo/redo from the viewer. This is the only write action, it is
   disabled with `--read-only`, and it goes through the normal engine.
-- Works over SSH and in tmux (halfblock is always safe; kitty in tmux needs
-  passthrough and is detected).
+- Works over SSH and in tmux. Inside tmux, `--mode auto` uses halfblock;
+  `--mode kitty` or `--mode sixel` forces graphics for a tmux set up with
+  passthrough (D74).
 
 ## `pxo serve` web viewer [M7]
 
@@ -89,7 +90,7 @@ or checker background).
   history log in `watch` (or streams it to an open web viewer).
 - `pxo export --timelapse out.gif [--fps 12] [--scale 8] [--captions]
   [--hold-last 2s]` renders one frame per op, or per tx with
-  `--per-step`. It can burn captions in with a small built-in bitmap font,
+  `--per-step`. It can burn captions in with the built-in Spleen 5x8 bitmap font (D80),
   and holds the final image at the end.
 - `--per-pixel` animates each pixel of each op for a "being drawn" feel.
   Long sessions are sped up automatically to a target duration

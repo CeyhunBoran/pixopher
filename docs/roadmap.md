@@ -71,9 +71,11 @@ Goal: the human can watch.
 
 - [ ] `watch` with halfblock + ascii renderers, auto-fit, zoom/pan, checkerboard
 - [ ] fsnotify-based updates, caption bar from the log, stroke flash
-- [ ] kitty graphics renderer with capability detection, and halfblock fallback
+- [ ] kitty graphics renderer with capability detection, and halfblock fallback; halfblock by default inside tmux (D74)
 - [ ] Viewer undo/redo (`--read-only` to disable)
 - [ ] goreleaser config, GitHub release binaries (linux/macos/windows × amd64/arm64), `pxo` alias in archives
+- [ ] `cmd/pxo` for `go install` users, and both install commands in the README (D73)
+- [ ] Retry the save rename on Windows when another process holds the file (D75)
 - [ ] `docs` updated with real screenshots/GIFs
 
 **Done when** `watch` in one pane updates within 100 ms of each command in
@@ -96,7 +98,7 @@ atlas and SVG (per frame), all covered by golden tests.
 
 - [ ] `look` preview sheet (zooms, backgrounds, silhouette, changes since last look, frames strip)
 - [ ] `diff` (rev or file, `--grid`)
-- [ ] `lint` with the rules in [lint.md](lint.md) (in this order: palette, orphan, doubled-line, jaggy, stray-alpha, symmetry-break, then the rest)
+- [ ] `lint` with the rules in [lint.md](lint.md) (in this order: palette, orphan, doubled-line, jaggy, stray-alpha, symmetry-break, then the rest); thresholds tuned on fixtures, overridable in `[lint]` (D77)
 - [ ] `lint --fix` for fixable rules, `--fail-on`
 - [ ] `look --critique`
 
@@ -106,7 +108,7 @@ output for a fixture matches its golden PNG.
 ## M6: Style effects and transforms
 
 - [ ] `outline` (outer/inner, corners, selective, to-layer, each)
-- [ ] `shade` (soft/hard/rim) and `highlight`, `[meta] light`
+- [ ] `shade` (soft/hard/rim, per-region light and occluders, D78) and `highlight`, `[meta] light`
 - [ ] `ramp gen` (OKLCH, hue shift)
 - [ ] `variant` and `recolor`, `export --variants`
 - [ ] Transforms: `flip`, `rotate`, `shift --wrap`, `shear`, `scale`, `resize`, `crop`, `--move-markers`
@@ -118,10 +120,11 @@ output for a fixture matches its golden PNG.
 
 ## M7: Server, web viewer, replay → release 0.3
 
-- [ ] `serve`: socket RPC, CLI auto-forwarding, write-through, external-edit reload
+- [ ] `serve`: socket RPC (Unix sockets on every OS, TCP + token fallback, D75), CLI auto-forwarding, write-through, external-edit reload
+- [ ] Direct-mode benchmark on a 1024x1024 document, about 100 ms per command (D79)
 - [ ] Event stream (SSE) and `--pace` live ops
 - [ ] Embedded web viewer: live canvas, timeline scrubber, animation player, side panels, multi-file tabs, token for writes
-- [ ] `checkpoint` / `restore`, `replay`, `export --timelapse` (captions, per-step, per-pixel, duration target)
+- [ ] `checkpoint` / `restore`, `replay`, `export --timelapse` (captions in Spleen 5x8 (D80), per-step, per-pixel, duration target)
 - [ ] `watch` connects to the server when available
 
 **Done when** the CLI gives the same output with and without `serve` (one

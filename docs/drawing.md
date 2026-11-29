@@ -131,7 +131,10 @@ A deterministic, explainable algorithm, not magic:
 3. Quantize that value into ramp-step offsets (`-2..+2` × `--strength`).
 4. Move each pixel along **its own color's ramp** by that offset. Colors
    that are not in a ramp are left alone (`--ramp-only` is the default).
-5. `--style hard` uses fewer bands with clean borders. `soft` adds a
+5. Per-region light overrides and occluders (a region such as a hat brim
+   that casts a shadow on the pixels below it) adjust the result, using
+   regions as masks. The flags are named in M6 (D78).
+6. `--style hard` uses fewer bands with clean borders. `soft` adds a
    dithered transition band. `rim` only brightens the lit edge and darkens
    the far edge (good on flat, cel-shaded styles).
 

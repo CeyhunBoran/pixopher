@@ -1226,3 +1226,121 @@ never mirrored by symmetry again and checks layer lock like draw ops.
 *Why*: using the symmetry axis makes `mirror` the one-shot form of `sym`
 for a sprite that isn't centered on the canvas, without a second axis
 flag; a rect's center is the natural axis when a region is given.
+
+**D72: No `run --step-messages`** (2026-11-29)
+The flag is dropped from cli.md. It was listed without a meaning. `run`
+keeps printing one result line for the whole run.
+*Why*: `pxo log` already lists every step with its rev, ops and bbox.
+Adding a flag later breaks no one; removing a public one does.
+*Consequences*: if per-step output is ever needed, it comes as a new flag
+with a defined `--json` shape.
+
+**D73: A `cmd/pxo` main for `go install` users** (2026-11-29)
+Hints and docs keep saying `pxo`. M3 adds `cmd/pxo`, a few-line main that
+runs the same root command as `cmd/pixopher`, so
+`go install github.com/CeyhunBoran/pixopher/cmd/pxo@latest` works. The
+README install section lists both commands. Release archives ship both
+binaries as before.
+*Why*: agents copy hints literally, and a hint that names a missing binary
+wastes a turn. Short names keep hints and docs cheap to read. Making hints
+follow argv[0] would make output depend on how the binary was invoked.
+*Consequences*: the two mains must stay identical apart from their package
+path; a test checks that both build.
+
+**D74: Inside tmux, `watch --mode auto` picks halfblock** (2026-11-29)
+When `TMUX` is set, `auto` skips the kitty and sixel detection queries and
+uses halfblock. `--mode kitty` or `--mode sixel` forces graphics for users
+who set up tmux passthrough themselves. Outside tmux, detection stays as
+planned.
+*Why*: capability queries through tmux are unreliable, and a failed
+graphics mode leaves stale or missing images that are hard to diagnose.
+Halfblock always works and still shows square pixels.
+*Consequences*: live-view.md and the M3 kitty item say so. The M3 done-when
+check runs kitty outside tmux.
+
+**D75: Windows saves retry the rename; `serve` uses Unix sockets there too** (2026-11-29)
+Supersedes the "`127.0.0.1` TCP with a token on Windows" transport in
+architecture.md.
+- **Rename**: on Windows, when the final rename fails with an
+  access-denied or sharing-violation error, the engine retries it with a
+  short backoff, bounded to about a second and always within the held
+  lock. Other errors fail at once, as now.
+- **Transport**: `serve` listens on a Unix socket on every OS (AF_UNIX
+  exists on Windows 10 1803 and later). Where that fails, it falls back to
+  `127.0.0.1` TCP with a token. No named pipes.
+*Why*: antivirus scanners, the search indexer and image viewers briefly
+hold files open on Windows, which makes a plain rename fail now and then.
+One socket code path on every OS is less to test than a second transport,
+and it adds no dependency.
+*Consequences*: the rename retry lands in M3, with the Windows release
+binaries. The CI matrix already runs Windows.
+
+**D76: Built-in palettes need the author's permission or license** (2026-11-29)
+A built-in palette ships only when its author's own terms allow
+redistribution, or the author agrees when asked. Every one is credited in
+`palettes/README.md`. `default` keeps the Sweetie 16 colors while GrafxKid
+is asked.
+*Why*: whether a color list can be copyrighted is doubtful, but crediting
+and respecting palette authors is a firm community norm. Lospec pages often
+state no license, so asking is the only clean way.
+*Consequences*: the M10 palette library is limited to palettes with a
+recorded permission. What `default` becomes if GrafxKid doesn't answer
+stays in open-questions.md.
+
+**D77: Lint thresholds are tuned on fixtures and overridable** (2026-11-29)
+The ΔE limits of `near-duplicate-color` and `low-contrast-ramp`, and the
+step tolerance of `jaggy-line`, get defaults in M5. The defaults are tuned
+against about ten hand-drawn good and bad fixtures per rule, kept as golden
+tests. Each threshold can be overridden in the document's `[lint]` table.
+`jaggy-line` accepts step lengths that change steadily (curves) and flags
+only irregular ones.
+*Why*: agents treat every warning as an instruction, so a rule that's too
+strict makes them "fix" good art. One setting can't suit every style, so a
+document can loosen a rule for its own style.
+*Consequences*: M5 names the `[lint]` keys and records the numbers.
+
+**D78: `shade` uses per-region light and occluders on top of the distance field** (2026-11-29)
+The distance-field pseudo-normal stays as the base. `shade` also takes
+per-region light overrides and occluders (a region that casts a shadow on
+the pixels below it, like a hat brim), using the existing regions as masks.
+M6 names the flags. The M6 prototype is compared against hand-shaded
+fixtures, including a pillow-shaded one: output that looks like the pillow
+fixture fails.
+*Why*: a distance field alone drifts toward pillow shading and can't
+produce cast shadows, which are what make a sprite read as 3D.
+*Consequences*: drawing.md lists the extra inputs as [M6]. A
+`pillow-shading` check in lint can reuse the same fixtures.
+
+**D79: Direct mode for every canvas size, with a measured budget** (2026-11-29)
+Direct mode stays the default up to the 1024x1024 limit. A benchmark
+applies one op to a full 1024x1024 document (load, apply, save, log). The
+budget is about 100 ms per command on a current laptop. If a change pushes
+the benchmark past it, the change is revisited; large documents are not
+pushed to `serve`.
+*Why*: most pixel art is far smaller (16–256 px), and an agent's thinking
+time per command is seconds, so one mode for everything is simpler to
+explain and test.
+*Consequences*: the benchmark lands with M7, next to the server, so both
+modes can be compared.
+
+**D80: Timelapse captions use Spleen 5x8** (2026-11-29)
+The caption font is Spleen 5x8 by Frederic Cambus (BSD 2-Clause): 5x8
+glyphs for exactly the printable ASCII characters. Its BDF file is vendored
+with its license and credited. A generator converts the glyphs to Go
+source, so nothing parses a font file at run time. Other characters render
+as `?`. Captions are scaled by the same whole-number `--scale` as the
+frame, never smoothed.
+*Why*: text on pixel art should sit on the same pixel grid. A
+well-designed existing font reads better than one drawn for the occasion.
+Spleen 5x8 is made for low resolutions, covers just what captions need,
+and its BSD license fits an MIT project.
+*Consequences*: golden timelapse tests cover the font, and the font's
+license file ships in the repository.
+
+**D81: No telemetry** (2026-11-29)
+pixopher sends no usage data. Its only network use is `serve` on the local
+machine.
+*Why*: it's what users of an open-source CLI expect, and it keeps
+endpoints, privacy policies and their upkeep out of the project. Issues on
+GitHub are enough feedback.
+*Consequences*: vision.md lists it as a non-goal.

@@ -344,7 +344,6 @@ palette color shows as `+`. `get` then gives its color without a key, and
 
 ```
 pxo run [<script>|-] [-m msg] [--continue-on-error] [--pace 40ms]   [done]
-pxo run ... [--step-messages]                                          [M2]
 ```
 
 `run` takes the common flags of mutating commands. With no script, or `-`,

@@ -52,7 +52,8 @@ Each command:
 5. Applies the ops in memory and computes the change set (changed pixels,
    bounding box, inverse ops).
 6. Writes the new file to a temp file in the same directory, then renames it
-   over the original (atomic on POSIX, best-effort on Windows).
+   over the original (atomic on POSIX; on Windows a rename blocked by
+   another process holding the file is retried briefly, D75).
 7. Appends a history entry to `sprite.pxo.log`.
 8. Releases the lock and prints the result.
 
@@ -69,7 +70,8 @@ mode is fine for most agent work. That matters because agents batch.
 - holds open documents in memory (no parse per command),
 - listens on a local socket: a Unix socket at
   `$XDG_RUNTIME_DIR/pixopher/<hash-of-abs-path>.sock` (fallback
-  `os.TempDir()`), or `127.0.0.1` TCP with a token on Windows,
+  `os.TempDir()`) on every OS, Windows included, falling back to
+  `127.0.0.1` TCP with a token where Unix sockets are unavailable (D75),
 - writes through to disk after every transaction, so the file stays the
   source of truth and a crash loses nothing,
 - serves the web viewer and the SSE event stream over HTTP on `127.0.0.1`
@@ -96,7 +98,8 @@ the file changes on disk from outside (for example, a human hand-editing it).
 ## Package layout
 
 ```
-cmd/pixopher/          main; also builds the `pxo` alias (same binary, argv[0] agnostic)
+cmd/pixopher/          main
+cmd/pxo/               the same main under the short name, for `go install` users (D73) [M3]
 internal/
   errs/       stable error codes (*errs.Error), exit codes; no internal imports
   doc/        document model: Doc, Palette, Ramp, Layer, Frame, Cel, Region, Anchor, Part

@@ -45,6 +45,7 @@ Agents can write code, but drawing pixel art with today's tools is painful:
 - A native desktop GUI window. The terminal and browser viewers cover live
   viewing without GUI dependencies.
 - Canvases larger than 1024x1024. Above that it is not pixel art any more.
+- Telemetry. pixopher sends no usage data (D81).
 - AI image generation inside pixopher. pixopher is the hands and eyes. The
   agent is the artist.
 
