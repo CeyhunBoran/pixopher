@@ -1344,3 +1344,15 @@ machine.
 endpoints, privacy policies and their upkeep out of the project. Issues on
 GitHub are enough feedback.
 *Consequences*: vision.md lists it as a non-goal.
+
+**D82: `default` keeps Sweetie 16, with credit** (2026-11-29)
+Settles the Sweetie 16 open question and makes an exception to D76 for
+`default`. An email asking GrafxKid for permission bounced, and the author
+looks inactive. `default` keeps the Sweetie 16 colors, credited to
+GrafxKid in `palettes/README.md` with links to their pages. If the author
+ever objects, `default` is replaced.
+*Why*: whether a list of 16 colors can be copyrighted is doubtful, the
+palette is widely used with credit, and the community norm is to credit
+the author, which pixopher does. Replacing `default` now would churn many
+golden files for little gain.
+*Consequences*: D76 still applies to every other built-in palette (M10).

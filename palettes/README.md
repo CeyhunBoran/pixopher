@@ -13,5 +13,5 @@ and `gray` (ink to white).
 
 ## Attribution
 
-Sweetie 16 was created by GrafxKid. The color values are used with credit
-to the author. The entry names, keys and ramps are pixopher's own.
+Sweetie 16 was created by GrafxKid (<https://itch.io/profile/grafxkid>).
+The color values are used with credit to the author (D82). The entry names, keys and ramps are pixopher's own.
