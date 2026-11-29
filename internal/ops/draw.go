@@ -47,7 +47,7 @@ type pxOp struct{}
 
 func (pxOp) Spec() Spec {
 	return Spec{
-		Name: "px", Group: "draw", Summary: "Set pixels, each to its own color", Mutates: true,
+		Name: "px", Group: "draw", Summary: "Set pixels, each to its own color", Mutates: true, Sym: true,
 		Args: []ArgSpec{
 			{Name: "at", Kind: KindPoint, Required: true, Repeat: true, Help: "pixel on the canvas"},
 			{Name: "color", Kind: KindColor, Required: true, Repeat: true},
@@ -83,7 +83,7 @@ type lineOp struct{}
 
 func (lineOp) Spec() Spec {
 	return Spec{
-		Name: "line", Group: "draw", Summary: "Draw a Bresenham line, clipped to the canvas", Mutates: true,
+		Name: "line", Group: "draw", Summary: "Draw a Bresenham line, clipped to the canvas", Mutates: true, Sym: true,
 		Args: []ArgSpec{
 			{Name: "from", Kind: KindPoint, Required: true},
 			{Name: "to", Kind: KindPoint, Required: true},
@@ -138,7 +138,7 @@ type rectOp struct{}
 
 func (rectOp) Spec() Spec {
 	return Spec{
-		Name: "rect", Group: "draw", Summary: "Draw a filled rectangle, or its 1-px border, clipped to the canvas", Mutates: true,
+		Name: "rect", Group: "draw", Summary: "Draw a filled rectangle, or its 1-px border, clipped to the canvas", Mutates: true, Sym: true,
 		Args: []ArgSpec{
 			{Name: "rect", Kind: KindRect, Required: true},
 			{Name: "color", Kind: KindColor, Required: true},
@@ -176,7 +176,7 @@ type fillOp struct{}
 
 func (fillOp) Spec() Spec {
 	return Spec{
-		Name: "fill", Group: "draw", Summary: "Flood fill the area around a pixel that has its color", Mutates: true,
+		Name: "fill", Group: "draw", Summary: "Flood fill the area around a pixel that has its color", Mutates: true, Sym: true,
 		Args: []ArgSpec{
 			{Name: "at", Kind: KindPoint, Required: true, Help: "seed pixel on the canvas"},
 			{Name: "color", Kind: KindColor, Required: true},
@@ -186,6 +186,10 @@ func (fillOp) Spec() Spec {
 		Examples: []string{"fill 8,8 liquid", "fill 0,0 . --8", "fill 3,3 ink --contiguous=false"},
 	}
 }
+
+// skipSym leaves fill --contiguous=false unmirrored: it recolors by color
+// across the whole cel, so it has no geometry to mirror (D70).
+func (fillOp) skipSym(args Args) bool { return !args.Bool("contiguous") }
 
 func (fillOp) Apply(ctx *Ctx, args Args) error {
 	if err := writable(ctx); err != nil {
@@ -226,7 +230,7 @@ type eraseOp struct{}
 
 func (eraseOp) Spec() Spec {
 	return Spec{
-		Name: "erase", Group: "draw", Summary: "Make a rectangle or one pixel transparent, clipped to the canvas", Mutates: true,
+		Name: "erase", Group: "draw", Summary: "Make a rectangle or one pixel transparent, clipped to the canvas", Mutates: true, Sym: true,
 		Args: []ArgSpec{
 			{Name: "area", Kind: KindArea, Required: true},
 		},

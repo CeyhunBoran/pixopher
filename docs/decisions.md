@@ -1175,3 +1175,54 @@ which settles the open question of how the rule treats shape outlines.
 *Why*: `line` and `polyline` already avoid L-corners, and pixel artists
 clean them out of circles by hand. If the tool drew them, its own lint
 would warn about its own shapes and `lint --fix` would reshape them.
+
+**D70: Symmetry mirrors the pixels a draw call wrote** (2026-11-29)
+`sym` sets the document's `[symmetry]`: a mode (`off`, `x`, `y`, `xy`)
+and both axes. It is a mutating op, so it is one undoable step. An axis is
+a `number` that must be whole or `.5` (otherwise `usage`) within
+`0..width` or `0..height` (otherwise `out_of_bounds`), with `arg`
+`axis-x` or `axis-y`; an axis left out keeps its value, and the axes are
+kept while the mode is off.
+- **How**: a spec with `Sym` marks a draw op that symmetry mirrors.
+  `ops.Run` records the pixels the call writes through `Ctx.Set`, then
+  writes each one's final color at its mirror images, in the same step.
+  Pixel `x` lands on `2a-1-x` for axis `a`; the math uses doubled axes,
+  so it is all integers. Mirror images off the canvas are clipped.
+- **Order**: the call's own pixels win, so a shape across the axis keeps
+  both sides. Among mirror images on the same spot (only with `xy`), the
+  first source in row-major order wins, mirrored across x before y before
+  both. The result is the same bytes on every platform.
+- **Which ops**: `px`, `line`, `rect`, `fill`, `erase`, `grid`, `ellipse`,
+  `circle`, `poly`, `polyline`, `gradient` and `dither`. Not `replace`,
+  `fill --contiguous=false` or `clear`, which recolor by color or the
+  whole cel and have no geometry, nor palette, ramp, `sym` and `mirror`
+  ops. A test fails when a `draw` op neither takes symmetry nor is on the
+  exempt list. A contiguous `fill` mirrors the area it painted instead of
+  flooding again from the mirrored seed; on symmetric art the two agree.
+- **`--no-sym`** is not a common flag of every mutating command, as
+  cli.md first listed it: the registry adds it to exactly the ops with
+  `Sym`, as an op argument. So it parses the same in `run` scripts, shows
+  in each op's help and schema, and is kept in the logged line, which
+  then replays the same.
+- `info` reports `symmetry` (`mode`, `axis_x`, `axis_y`) so an agent can
+  see what its draw calls will do.
+*Why*: mirroring the written pixels, not the call's arguments, works for
+every op without per-op geometry and gives symmetric textures too (a
+Bayer dither run again on the mirrored rect would not be a mirror image).
+Letting the call's own pixels win means symmetry never undoes what was
+asked for.
+
+**D71: `mirror` details** (2026-11-29)
+`mirror h` copies the left half onto the right, `mirror v` the top onto
+the bottom; `--from right` or `--from bottom` copies the other way. A
+`--from` that doesn't fit the direction is `usage` with `arg` `from`.
+Transparent pixels are copied too, so the target half becomes an exact
+mirror image. The axis is the document's symmetry axis (`axis_x` for `h`,
+`axis_y` for `v`), on or off, which is the canvas center unless `sym`
+moved it; a center column or row on a `.5` axis stays. `--region` takes a
+rect for now and mirrors across its center, computed before clipping to
+the canvas; `%name` references arrive with the region slice. `mirror` is
+never mirrored by symmetry again and checks layer lock like draw ops.
+*Why*: using the symmetry axis makes `mirror` the one-shot form of `sym`
+for a sprite that isn't centered on the canvas, without a second axis
+flag; a rect's center is the natural axis when a region is given.

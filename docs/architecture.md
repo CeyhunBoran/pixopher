@@ -147,7 +147,7 @@ type Op interface{ Spec() Spec }
 
 type Mutator interface { // Mutates
     Op
-    Apply(ctx *Ctx, args Args) error // Ctx has doc, target layer/frame (later: symmetry, selection)
+    Apply(ctx *Ctx, args Args) error // Ctx has doc, target layer/frame (later: selection)
 }
 
 type Observer interface { // !Mutates: info, show, get, stats, lint (D38, D52)
@@ -165,6 +165,10 @@ type Change struct {
     BBox   doc.Rect
 }
 ```
+
+`ops.Run` applies a call and then mirrors what it wrote by the document's
+symmetry, for ops whose spec has `Sym` (D70). The engine and the tests run
+every call through it.
 
 `ops.Revert` and `ops.Reapply` apply a `Change` backwards or forwards, which
 is all that undo and redo need. The log encoding of a `Change` is in D31.

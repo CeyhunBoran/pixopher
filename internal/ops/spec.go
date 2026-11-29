@@ -59,6 +59,10 @@ type Spec struct {
 	// (D39). Its first positional is the required file; the op implements
 	// Creator.
 	Creates bool
+	// Sym marks a drawing op that the document's symmetry mirrors
+	// (docs/drawing.md#symmetry). The registry gives it the --no-sym flag,
+	// and Run mirrors the pixels each call writes (D70).
+	Sym bool
 }
 
 // Arg returns the spec of the argument called name.

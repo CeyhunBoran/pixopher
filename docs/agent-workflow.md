@@ -106,8 +106,9 @@ EOF
 - The grid can also be one argument, rows joined by commas:
   `pxo grid 0,0 .oo.,oRRo,.oo.`. This is how it is logged (D64).
 - The grid may reach off the canvas; it is clipped.
-- Not yet: once `sym` lands (later in M2), symmetry applies to grid
-  paint like every draw op, so an agent can write only the left half.
+- With `sym` on, grid paint is mirrored like every draw op, so an agent
+  can write only the left half. `_` cells write nothing, so they are not
+  mirrored either (D70).
 
 ## Grid read: letting text-only agents see [done]
 

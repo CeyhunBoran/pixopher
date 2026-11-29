@@ -2,6 +2,7 @@ package ops
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/CeyhunBoran/pixopher/internal/doc"
@@ -12,7 +13,7 @@ type infoOp struct{}
 func (infoOp) Spec() Spec {
 	return Spec{
 		Name: "info", Group: "document",
-		Summary:  "Show the document's size, rev, palette size, layers, frames, regions and anchors",
+		Summary:  "Show the document's size, rev, palette size, symmetry, layers, frames, regions and anchors",
 		Examples: []string{"info", "info hero.pxo --json"},
 	}
 }
@@ -24,10 +25,19 @@ type InfoReport struct {
 	Size     [2]int            `json:"size"`      // [w, h]
 	KeyWidth int               `json:"key_width"` // characters per pixel in grids
 	Palette  int               `json:"palette"`   // entries other than transparent
-	Layers   []InfoLayer       `json:"layers"`    // bottom first
+	Symmetry InfoSymmetry      `json:"symmetry"`
+	Layers   []InfoLayer       `json:"layers"` // bottom first
 	Frames   []InfoFrame       `json:"frames"`
 	Regions  map[string][4]int `json:"regions"` // name to [x, y, w, h]
 	Anchors  map[string][2]int `json:"anchors"` // name to [x, y], default positions
+}
+
+// InfoSymmetry is the document's symmetry in an InfoReport. The axes are
+// kept when the mode is off.
+type InfoSymmetry struct {
+	Mode  string  `json:"mode"`   // off, x, y or xy
+	AxisX float64 `json:"axis_x"` // vertical axis, a multiple of 0.5
+	AxisY float64 `json:"axis_y"` // horizontal axis
 }
 
 // InfoLayer is one layer of an InfoReport.
@@ -48,10 +58,11 @@ type InfoFrame struct {
 func (infoOp) Observe(d *doc.Doc, _ Args) (Report, error) {
 	r := InfoReport{
 		Rev: d.Rev, Size: [2]int{d.W, d.H}, KeyWidth: d.KeyWidth, Palette: d.Palette.Len() - 1,
-		Layers:  make([]InfoLayer, len(d.Layers)),
-		Frames:  make([]InfoFrame, len(d.Frames)),
-		Regions: make(map[string][4]int, len(d.Regions)),
-		Anchors: make(map[string][2]int, len(d.Anchors)),
+		Symmetry: InfoSymmetry{Mode: d.Symmetry.Mode, AxisX: d.Symmetry.AxisX, AxisY: d.Symmetry.AxisY},
+		Layers:   make([]InfoLayer, len(d.Layers)),
+		Frames:   make([]InfoFrame, len(d.Frames)),
+		Regions:  make(map[string][4]int, len(d.Regions)),
+		Anchors:  make(map[string][2]int, len(d.Anchors)),
 	}
 	for i, l := range d.Layers {
 		r.Layers[i] = InfoLayer{Name: l.Name, Visible: l.Visible, Locked: l.Locked, Opacity: int(l.Opacity), Blend: l.Blend}
@@ -73,6 +84,7 @@ func (infoOp) Observe(d *doc.Doc, _ Args) (Report, error) {
 //	size     16x16
 //	rev      12
 //	palette  6 colors, key width 1
+//	symmetry x, axis x 8
 //	layers   body, shine (hidden)
 //	frames   1 (120 ms)
 //	regions  flask 3,4 10,11; neck 6,1 4,3
@@ -87,6 +99,7 @@ func (r *InfoReport) Text() string {
 		colors = "color"
 	}
 	line("palette", fmt.Sprintf("%d %s, key width %d", r.Palette, colors, r.KeyWidth))
+	line("symmetry", r.Symmetry.text())
 
 	layers := make([]string, len(r.Layers))
 	for i, l := range r.Layers {
@@ -129,6 +142,21 @@ func (r *InfoReport) Text() string {
 	}
 	line("anchors", orNone(strings.Join(anchors, "; ")))
 	return b.String()
+}
+
+// text is the symmetry line of info: "off", "x, axis x 8" or
+// "xy, axis x 8.5, axis y 8".
+func (s InfoSymmetry) text() string {
+	axis := func(a float64) string { return strconv.FormatFloat(a, 'f', -1, 64) }
+	switch s.Mode {
+	case doc.SymX:
+		return "x, axis x " + axis(s.AxisX)
+	case doc.SymY:
+		return "y, axis y " + axis(s.AxisY)
+	case doc.SymXY:
+		return "xy, axis x " + axis(s.AxisX) + ", axis y " + axis(s.AxisY)
+	}
+	return s.Mode
 }
 
 func orNone(s string) string {

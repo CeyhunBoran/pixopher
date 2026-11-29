@@ -59,7 +59,7 @@ type gridOp struct{}
 
 func (gridOp) Spec() Spec {
 	return Spec{
-		Name: "grid", Group: "draw", Summary: "Paint a letter grid of palette keys with its top-left at a point", Mutates: true,
+		Name: "grid", Group: "draw", Summary: "Paint a letter grid of palette keys with its top-left at a point", Mutates: true, Sym: true,
 		Args: []ArgSpec{
 			{Name: "at", Kind: KindPoint, Required: true, Help: "top-left of the grid; the grid may reach off the canvas"},
 			{Name: "grid", Kind: KindGrid, Required: true, Help: "rows joined by commas, or one row per line on stdin when not given; . leaves a pixel alone, _ erases it"},

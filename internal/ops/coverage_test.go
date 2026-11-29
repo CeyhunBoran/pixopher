@@ -81,3 +81,28 @@ func TestEveryOpHasGolden(t *testing.T) {
 }
 
 func isCreator(op Op) bool { _, ok := op.(Creator); return ok }
+
+// TestDrawOpsTakeSymmetry fails when a draw op neither takes symmetry (its
+// spec has Sym, so it gets --no-sym and Run mirrors it) nor is exempt
+// here with a reason (D70).
+func TestDrawOpsTakeSymmetry(t *testing.T) {
+	exempt := map[string]string{
+		"replace": "recolors by color across the cel; there is no geometry to mirror",
+	}
+	for _, op := range Default.All() {
+		s := op.Spec()
+		_, flag := s.Arg(NoSymArg.Name)
+		if flag != s.Sym {
+			t.Errorf("op %q: Sym is %t but --no-sym is there: %t", s.Name, s.Sym, flag)
+		}
+		if s.Group != "draw" {
+			if s.Sym {
+				t.Errorf("op %q takes symmetry but is not a draw op", s.Name)
+			}
+			continue
+		}
+		if _, ok := exempt[s.Name]; ok == s.Sym {
+			t.Errorf("draw op %q: Sym is %t, exempt is %t", s.Name, s.Sym, ok)
+		}
+	}
+}

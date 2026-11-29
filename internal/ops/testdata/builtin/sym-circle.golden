@@ -1,0 +1,33 @@
+$ sym x --axis-x 3
+$ circle 6,4 2 #ff0000 --outline
+changed 12  bbox 0,2 8,4  meta true
+--- document
+pixopher = 1
+size = [8, 8]
+rev = 0
+key_width = 1
+
+[palette]
+"." = ["#00000000", "transparent"]
+a = ["#ff0000", "auto_ff0000"]
+
+[symmetry]
+mode = "x"
+axis_x = 3.0
+
+[[layers]]
+name = "main"
+
+[[frames]]
+duration_ms = 100
+
+[[cels]]
+layer = "main"
+frame = 0
+origin = [0, 2]
+grid = '''
+a....aa.
+.a..a..a
+.a..a..a
+a....aa.
+'''

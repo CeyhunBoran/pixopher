@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/CeyhunBoran/pixopher/internal/doc"
 	"github.com/CeyhunBoran/pixopher/internal/history"
 	"github.com/CeyhunBoran/pixopher/internal/ops"
 	"github.com/CeyhunBoran/pixopher/internal/pxofile"
@@ -88,6 +89,9 @@ var builtinUndoCases = []struct {
 	{"gradient", "potion", []string{"gradient 0,0,16,16 glass --dir right --dither bayer4"}},
 	{"dither", "potion", []string{"dither 2,2,12,12 ink . --pattern bayer8 --level 0.25"}},
 	{"dither-hex", "ink", []string{"dither 0,0 8,8 #ff0000 #0000ff"}},
+	{"sym", "potion", []string{"sym xy --axis-x 7.5"}},
+	{"sym-rect", "ink", []string{"sym xy", "rect 0,0 2,3 o"}},
+	{"mirror", "potion", []string{"mirror h --from right"}},
 }
 
 // TestBuiltinUndoIdentity: for every mutating op, applying it with the
@@ -146,4 +150,34 @@ func TestBuiltinUndoCoverage(t *testing.T) {
 func logEntries(t testing.TB, path string) int {
 	t.Helper()
 	return bytes.Count(read(t, pxofile.LogPath(path)), []byte("\n"))
+}
+
+// TestSymmetryThroughEngine: with symmetry on, the engine mirrors what a
+// draw call writes in the same step, --no-sym skips it, and the logged
+// line keeps --no-sym so the entry replays the same (D70).
+func TestSymmetryThroughEngine(t *testing.T) {
+	path := newFile(t)
+	s := Step{}
+	for _, l := range []string{"sym x", "px 1,1 o", "px 2,2 o --no-sym"} {
+		s.Calls = append(s.Calls, builtinCall(t, l))
+	}
+	apply(t, path, "cli", s)
+	d, err := pxofile.Parse(read(t, path))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range []struct {
+		x, y int
+		want doc.Index
+	}{{1, 1, 1}, {6, 1, 1}, {2, 2, 1}, {5, 2, doc.Transparent}} {
+		if got := d.Pixel(0, 0, p.x, p.y); got != p.want {
+			t.Errorf("pixel %d,%d is %d, want %d", p.x, p.y, got, p.want)
+		}
+	}
+	if n := logEntries(t, path); n != 1 {
+		t.Fatalf("log has %d entries, want 1", n)
+	}
+	if log := string(read(t, pxofile.LogPath(path))); !strings.Contains(log, "px 2,2 o --no-sym") {
+		t.Fatalf("the log does not keep --no-sym:\n%s", log)
+	}
 }

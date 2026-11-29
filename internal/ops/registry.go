@@ -32,6 +32,15 @@ func (r *Registry) Register(op Op) {
 	if _, dup := r.ops[s.Name]; dup {
 		panic(fmt.Sprintf("ops: duplicate op %q", s.Name))
 	}
+	if s.Sym {
+		if !s.Mutates || s.Creates {
+			panic(fmt.Sprintf("ops: %s: only a mutating op that changes a document can take symmetry", s.Name))
+		}
+		if _, ok := s.Arg(NoSymArg.Name); ok {
+			panic(fmt.Sprintf("ops: %s: the registry adds %q to an op that takes symmetry", s.Name, NoSymArg.Name))
+		}
+		op = symOp{op.(Mutator)}
+	}
 	r.ops[s.Name] = op
 }
 

@@ -85,6 +85,7 @@ exit 0
 size     16x16
 rev      9
 palette  7 colors, key width 1
+symmetry off
 layers   main
 frames   1 (100 ms)
 regions  none
@@ -93,12 +94,12 @@ anchors  none
 $ pxo info --json
 exit 0
 --- stdout
-{"ok":true,"rev":9,"size":[16,16],"key_width":1,"palette":7,"layers":[{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal"}],"frames":[{"duration_ms":100}],"regions":{},"anchors":{}}
+{"ok":true,"rev":9,"size":[16,16],"key_width":1,"palette":7,"symmetry":{"mode":"off","axis_x":8,"axis_y":8},"layers":[{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal"}],"frames":[{"duration_ms":100}],"regions":{},"anchors":{}}
 
 $ pxo info hero.pxo --json
 exit 0
 --- stdout
-{"ok":true,"rev":9,"size":[16,16],"key_width":1,"palette":7,"layers":[{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal"}],"frames":[{"duration_ms":100}],"regions":{},"anchors":{}}
+{"ok":true,"rev":9,"size":[16,16],"key_width":1,"palette":7,"symmetry":{"mode":"off","axis_x":8,"axis_y":8},"layers":[{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal"}],"frames":[{"duration_ms":100}],"regions":{},"anchors":{}}
 
 $ pxo info -f hero.pxo
 exit 0
@@ -106,6 +107,7 @@ exit 0
 size     16x16
 rev      9
 palette  7 colors, key width 1
+symmetry off
 layers   main
 frames   1 (100 ms)
 regions  none
@@ -114,7 +116,7 @@ anchors  none
 $ pxo info
 exit 0
 --- stdout
-{"ok":true,"rev":9,"size":[16,16],"key_width":1,"palette":7,"layers":[{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal"}],"frames":[{"duration_ms":100}],"regions":{},"anchors":{}}
+{"ok":true,"rev":9,"size":[16,16],"key_width":1,"palette":7,"symmetry":{"mode":"off","axis_x":8,"axis_y":8},"layers":[{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal"}],"frames":[{"duration_ms":100}],"regions":{},"anchors":{}}
 
 $ pxo show --grid --rulers --legend
 exit 0
@@ -273,6 +275,7 @@ Flags:
   -f, --file string      document to act on (default: $PIXOPHER_FILE, the file set by use, or the only *.pxo here)
   -h, --help             help for px
   -m, --message string   caption for this transaction
+      --no-sym           ignore the document's symmetry for this call
 
 Global Flags:
       --json   machine-readable output (PIXOPHER_JSON=1 turns it on everywhere)
@@ -307,7 +310,7 @@ Global Flags:
 $ pxo info --help
 exit 0
 --- stdout
-Show the document's size, rev, palette size, layers, frames, regions and anchors
+Show the document's size, rev, palette size, symmetry, layers, frames, regions and anchors
 
 Usage:
   pixopher info [flags]

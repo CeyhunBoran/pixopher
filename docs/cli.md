@@ -63,7 +63,6 @@ See [palettes.md](palettes.md#color-syntax-everywhere-a-color-is-accepted-done).
 | `--as <author>` | author label (default `$PIXOPHER_AUTHOR` or `cli`) |
 | `--expect-rev <n>` | fail with `rev_conflict` unless the doc is at rev n |
 | `--dry-run` | compute and report the change without writing |
-| `--no-sym` | ignore the document's symmetry mode for this command [M2] |
 | `--mask <region\|layer>` | only affect pixels inside the mask [M2] |
 | `--json` | machine-readable output (every command, not only mutating ones) |
 | `--no-server` | don't forward to a running `serve` daemon [M7] |
@@ -185,7 +184,7 @@ Groups and commands. `[M#]` is the roadmap milestone that delivers the command.
 
 ```
 pxo new <file> [--size 32x32] [--bg <color>] [--palette default|none] [--force]   [done]  (palette files come with palette load, D53)
-pxo info                              size, rev, palette size, layers, frames, regions, anchors   [done]
+pxo info                              size, rev, palette size, symmetry, layers, frames, regions, anchors   [done]
 pxo use <file>                        set current file for this directory   [done]
 pxo resize <w,h> [--anchor tl|c|...]  change canvas size, keeping pixels   [M6]
 pxo crop <rect|%region|auto>          crop canvas (auto = content bbox)   [M6]
@@ -197,12 +196,15 @@ pxo migrate                           upgrade old format versions   [later]
 
 ```json
 {"ok": true, "rev": 12, "size": [16, 16], "key_width": 1, "palette": 6,
+ "symmetry": {"mode": "x", "axis_x": 8, "axis_y": 8},
  "layers": [{"name": "body", "visible": true, "locked": false, "opacity": 255, "blend": "normal"},
             {"name": "shine", "visible": false, "locked": false, "opacity": 255, "blend": "normal"}],
  "frames": [{"duration_ms": 120}], "regions": {"flask": [3, 4, 10, 11]}, "anchors": {"cork": [8, 1]}}
 ```
 
-`palette` counts the entries other than transparent, `layers` are bottom
+`palette` counts the entries other than transparent, `symmetry` has the
+mode (`off`, `x`, `y` or `xy`) and both axes, kept while the mode is off,
+`layers` are bottom
 first, and `regions` and `anchors` are `{}` when there are none. Without
 `--json` it prints one labelled line each:
 
@@ -210,6 +212,7 @@ first, and `regions` and `anchors` are `{}` when there are none. Without
 size     16x16
 rev      12
 palette  6 colors, key width 1
+symmetry x, axis x 8
 layers   body, shine (hidden)
 frames   1 (120 ms)
 regions  flask 3,4 10,11
@@ -244,14 +247,19 @@ pxo dither <area|%r> <a> <b> [--pattern checker|bayer2|bayer4|bayer8] [--level 0
 ### Symmetry and transforms [M2, M6]
 
 ```
-pxo sym <off|x|y|xy> [--axis-x 16] [--axis-y 16]     document symmetry mode (mirrors every draw op)
-pxo mirror <h|v> [--region %r] [--from left|right|top|bottom]   copy one half onto the other
+pxo sym <off|x|y|xy> [--axis-x 16] [--axis-y 16]     document symmetry mode (mirrors every draw op); an axis left out is kept   [done]
+pxo mirror <h|v> [--region x,y,w,h] [--from left|right|top|bottom]   copy one half onto the other, across the symmetry axis or the rect's center   [done]  (rect form; [M2] --region %r)
 pxo flip <h|v> [--layer L | --region %r | --all]
 pxo rotate <90|180|270> [...]
 pxo shift <dx,dy> [--wrap] [...]                 nudge pixels
 pxo shear <h|v> <k> [...]                        "lean" by k px per row/col step
 pxo scale <n> [...]                              integer nearest-neighbor upscale of a layer/region
 ```
+
+The draw ops that symmetry mirrors (see [drawing.md](drawing.md#symmetry-done))
+take `--no-sym`, which skips mirroring for that one call. It is an op
+argument, not a common flag, so it is kept in the logged line (D70).
+
 
 ### Parts, regions, anchors [M2]
 

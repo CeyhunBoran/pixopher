@@ -21,27 +21,49 @@ This doc specifies the behavior of the drawing ops. The command syntax is in
 | `grid` [done] | Paints a letter grid at an offset. See [agent-workflow.md](agent-workflow.md#grid-paint). |
 
 All shapes clip to the canvas and respect `--mask`, layer lock and symmetry
-(layer lock is checked from M1; mask and symmetry arrive in M2). A raw hex
+(layer lock is checked from M1, symmetry from M2; mask arrives later in M2). A raw hex
 color adds its auto entry only when a pixel on the canvas is painted (D48).
 
-## Symmetry
+## Symmetry [done]
 
-`pxo sym x --axis-x 16` turns on mirroring for the document:
+`pxo sym x --axis-x 16` turns on mirroring for the document. It is stored
+in the document's `[symmetry]`, so it holds for every later command until
+`pxo sym off`; `info` shows it.
 
-- Every mutating draw op is applied, then mirrored across the axis. The
-  mirrored half is part of the same transaction (one undo step).
+- Every mutating draw op is applied, then the pixels it wrote are mirrored
+  across the axis with the colors it left there. The mirrored half is part
+  of the same transaction (one undo step). Mirrored pixels off the canvas
+  are clipped.
 - An axis on a `.0` value mirrors pixel *edges* (even-width sprites). An axis
-  on `.5` mirrors around a center column (odd-width sprites).
+  on `.5` mirrors around a center column (odd-width sprites). Pixel `x`
+  lands on `2*axis - 1 - x`: across 16 pixel 0 lands on 31, across 8.5
+  pixel 8 stays. An axis left out of `sym` keeps its value; a new
+  document's axes are the canvas center.
 - `xy` mirrors into all four quadrants.
+- What the op itself drew wins: a mirrored pixel never overwrites one the
+  op wrote, so a shape that crosses the axis keeps both its sides. When two
+  mirrored pixels land on the same spot (only with `xy`), the first source
+  in row-major order wins (D70).
+- The draw ops that take symmetry are `px`, `line`, `rect`, `fill`,
+  `erase`, `grid`, `ellipse`, `circle`, `poly`, `polyline`, `gradient` and
+  `dither`. `replace`, `fill --contiguous=false` and `clear` recolor by color
+  or the whole cel and have no geometry to mirror. A contiguous `fill`
+  mirrors the area it painted; it does not flood again from the mirrored
+  seed (the two agree on symmetric art).
 - Ops that already carry their own geometry (`stamp` with `--flip`, `mirror`,
   transforms) are not mirrored again.
-- `--no-sym` skips mirroring for one command, which is useful for asymmetric
-  details like a scar or a held item.
+- `--no-sym` skips mirroring for one call, which is useful for asymmetric
+  details like a scar or a held item. It is part of the call's logged line.
 - **Asymmetric shading**: when lighting comes from one side, the mirrored half
   must not be shaded like the original. `shade` ignores symmetry.
 
 `pxo mirror h --from left` is the one-shot version. It copies the left half
-onto the right half once.
+onto the right half once, transparent pixels included, so the right half
+becomes an exact mirror image. `h` takes `--from left` (default) or
+`right`, `v` takes `top` (default) or `bottom`. The axis is the document's
+symmetry axis (`axis_x` for `h`, `axis_y` for `v`, the canvas center unless
+`sym` moved it), whether symmetry is on or off. `--region x,y,w,h` limits
+it to a rect and mirrors across the rect's center instead (D71).
 
 ## Parts (stamps)
 

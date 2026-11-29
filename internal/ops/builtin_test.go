@@ -246,6 +246,29 @@ var builtinCases = []struct {
 	{"dither-same-hex", "blank", []string{"dither 0,0 4,4 #ff0000 #ff0000 --level 0.75"}},
 	{"dither-hex-checker", "blank", []string{"dither 1,1 6,6 #ff0000 #0000ff --pattern checker"}},
 	{"dither-level-one", "potion", []string{"dither 0,0 4,4 ink shine --level 1"}},
+	{"sym", "potion", []string{"sym x --axis-x 8.5"}},
+	{"sym-xy-axes", "blank", []string{"sym xy --axis-x 0 --axis-y 3.5"}},
+	{"sym-px", "blank", []string{"sym x", "px 1,1 #ff0000"}},
+	{"sym-line-odd", "blank", []string{"sym x --axis-x 3.5", "line 0,0 3,3 #ff0000"}},
+	{"sym-y-grid", "potion", []string{"sym y --axis-y 3", "grid 0,0 oG.g,_RRo"}},
+	{"sym-xy-rect", "blank", []string{"sym xy", "rect 0,0 2,3 #00ff00"}},
+	{"sym-xy-overlap", "blank", []string{"sym xy", "px 1,1 #ff0000 6,6 #0000ff"}},
+	{"sym-own-wins", "blank", []string{"sym x", "px 2,0 #ff0000 5,0 #0000ff 3,1 #00ff00"}},
+	{"sym-clipped", "blank", []string{"sym x --axis-x 6", "px 1,1 #ff0000 5,1 #00ff00"}},
+	{"sym-no-sym", "blank", []string{"sym x", "px 1,1 #ff0000 --no-sym"}},
+	{"sym-fill", "potion", []string{"sym x", "fill 7,3 shine"}},
+	{"sym-fill-global", "potion", []string{"sym x", "fill 0,0 G --contiguous=false"}},
+	{"sym-erase", "potion", []string{"sym x", "erase 4,4 2,3"}},
+	{"sym-gradient", "potion", []string{"sym x", "gradient 0,0 8,8 liquid --dir right"}},
+	{"sym-dither", "blank", []string{"sym x", "dither 0,0 4,4 #ff0000 #0000ff --pattern bayer4 --level 0.25"}},
+	{"sym-circle", "blank", []string{"sym x --axis-x 3", "circle 6,4 2 #ff0000 --outline"}},
+	{"sym-off", "blank", []string{"sym x", "px 1,1 #ff0000", "sym off", "px 2,2 #00ff00"}},
+	{"mirror-h", "potion", []string{"mirror h"}},
+	{"mirror-h-right", "potion", []string{"mirror h --from right"}},
+	{"mirror-v-region", "potion", []string{"mirror v --region 3,4,10,11 --from bottom"}},
+	{"mirror-v-top", "potion", []string{"mirror v"}},
+	{"mirror-axis-odd", "potion", []string{"sym x --axis-x 7.5", "mirror h"}},
+	{"mirror-region-clipped", "potion", []string{"mirror h --region -2,0,12,16"}},
 }
 
 // TestBuiltinGolden applies each case's lines as one step, compares the
@@ -268,7 +291,7 @@ func TestBuiltinGolden(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if err := c.Op.Apply(ctx, c.Args); err != nil {
+				if err := Run(ctx, c); err != nil {
 					t.Fatal(err)
 				}
 				fmt.Fprintf(&out, "$ %s\n", c.Line)
@@ -412,6 +435,13 @@ func TestBuiltinErrors(t *testing.T) {
 		{"potion", "ellipse 8.25,8 4,4 ink", errs.Usage, "center", `bad halfpoint "8.25,8" for center`},
 		{"potion", "ellipse 8,8 4,4 nosuch", errs.UnknownColor, "color", `unknown color "nosuch"`},
 		{"locked", "ellipse 4,4 2,2 .", errs.LayerLocked, "", `layer "main" is locked`},
+		{"potion", "sym diag", errs.Usage, "mode", `bad mode "diag"`},
+		{"potion", "sym x --axis-x 3.25", errs.Usage, "axis-x", "axis-x 3.25 is not a whole number or .5"},
+		{"potion", "sym x --axis-x 16.5", errs.OutOfBounds, "axis-x", "axis-x 16.5 is outside the canvas"},
+		{"potion", "sym y --axis-y -1", errs.OutOfBounds, "axis-y", "axis-y -1 is outside the canvas"},
+		{"potion", "mirror h --from top", errs.Usage, "from", "mirror h copies from left or right, not top"},
+		{"potion", "mirror v --from right", errs.Usage, "from", "mirror v copies from top or bottom, not right"},
+		{"locked", "mirror h", errs.LayerLocked, "", `layer "main" is locked`},
 		{"potion", "circle 8,8 0 ink", errs.Usage, "radius", "bad radius 0"},
 		{"potion", "circle 8,8 -3 ink", errs.Usage, "radius", "bad radius -3"},
 		{"locked", "circle 4,4 2 .", errs.LayerLocked, "", `layer "main" is locked`},
@@ -439,7 +469,7 @@ func TestBuiltinErrors(t *testing.T) {
 		t.Run(tt.line, func(t *testing.T) {
 			c, err := call(t, tt.line)
 			if err == nil {
-				err = c.Op.Apply(NewCtx(fixture(t, tt.fixture), 0, 0), c.Args)
+				err = Run(NewCtx(fixture(t, tt.fixture), 0, 0), c)
 			}
 			e, ok := errors.AsType[*errs.Error](err)
 			if !ok || e.Code != tt.code || e.Arg != tt.arg || !strings.HasPrefix(e.Message, tt.msg) {

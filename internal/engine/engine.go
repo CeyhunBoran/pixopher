@@ -196,7 +196,7 @@ func applyCall(ctx *ops.Ctx, c ops.Call, opt *Options) (skipped string, err erro
 	if opt.ContinueOnError || opt.OnOp != nil {
 		ctx.Mark()
 	}
-	err = c.Op.Apply(ctx, c.Args)
+	err = ops.Run(ctx, c)
 	if err == nil {
 		return "", nil
 	}

@@ -18,6 +18,7 @@ type Ctx struct {
 	pixels []doc.PixelDelta
 	index  map[pixKey]int // position of a pixel's delta in pixels
 	mark   *mark          // set by Mark
+	writes []doc.Point    // pixels Set wrote during a call, while Run tracks them
 }
 
 // mark is the state Rollback returns to: the deltas recorded before it, the
@@ -58,6 +59,9 @@ func (c *Ctx) Pixel(x, y int) doc.Index {
 func (c *Ctx) Set(x, y int, v doc.Index) bool {
 	if !c.In(x, y) {
 		return false
+	}
+	if c.writes != nil {
+		c.writes = append(c.writes, doc.Point{X: x, Y: y})
 	}
 	c.SetAt(c.Layer, c.Frame, x, y, v)
 	return true
