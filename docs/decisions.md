@@ -1594,3 +1594,19 @@ and the model keeps "a new document arrived" as one message so the watcher
 slice adds a source, not a code path. Kitty and sixel stay errors rather than
 silently falling back, so a user who asks for graphics is told they are not
 there.
+
+**D91: `show --ansi` is an M3 item, built on the halfblock encoder** (2026-12-01)
+Settles the open question that D90 left about `show --ansi`.
+- **When**: it stays marked `[M3]` in cli.md and gets its own roadmap item
+  there, after the live-update slice. It is not moved to M5.
+- **What**: it prints one frame of the document as halfblock text and exits,
+  using `render.Halfblock`, the encoder `watch` uses. It draws the composite
+  of the target frame (what `watch` and `export` show), and it works without
+  a terminal, so an agent or a CI log can see color. It always writes
+  truecolor: asking for `--ansi` is the request for color, so `NO_COLOR`
+  does not strip it. Flags and the `--json` shape (a `--bg`, a zoom, how it
+  combines with `--region`) are decided when it is built, and recorded then.
+*Why*: it is a thin wrapper over code that exists and is golden-tested, it is
+the only way to see the canvas in color without running the interactive
+viewer, and cli.md already promises it for M3. Moving it to M5 would mean
+changing a documented promise for no saving.

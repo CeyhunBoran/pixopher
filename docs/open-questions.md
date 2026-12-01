@@ -20,15 +20,6 @@ cheapest first:
 
 Decide before M8, since the generator should share the guide's source.
 
-## Which milestone ships `show --ansi`?
-
-`cli.md` lists `show --ansi` as `[M3]`, but no M3 roadmap item covers it. It
-would be a thin wrapper over `render.Halfblock` (the same encoder `watch`
-uses): print one frame of the document as ANSI text and exit, for an agent or
-a CI log that cannot run the interactive viewer. Options: add it as an M3
-roadmap item (one more slice), or move its marker to M5 next to `look`.
-Decide before the last M3 slice.
-
 ## Ideas for agent-facing tooling
 
 Each is a candidate, not a decision. See the roadmap milestone it would join.
