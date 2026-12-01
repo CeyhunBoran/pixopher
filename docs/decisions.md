@@ -1452,3 +1452,48 @@ better. Undo works from deltas, and replay runs the logged lines in order
 way. Pixel-based named points make `stamp ... %r.bottom --align bc` stand a
 part on the region's last row, and the half-point rule keeps round shapes
 centered in a region whatever its parity.
+
+**D86: `anchor rm --frame` removes one frame's anchor position** (2026-12-01)
+`anchor rm <name> --frame n` removes the position frame `n` gives the
+anchor, so that frame falls back to the default. The anchor and the other
+frames' positions stay. Without `--frame`, `anchor rm` still removes the
+anchor and every frame's position (D85). `--frame` takes an index or
+`tag:<name>`, like `anchor set --frame`. A frame that has no position for
+the anchor is an error rather than a silent no-op; its code is settled with
+the code. It comes with the frame commands in M4, and removing a frame (M4)
+also drops that frame's anchor positions.
+*Why*: it mirrors `anchor set --frame`, so no new argument shape or command
+is needed, and undo covers a forgotten flag. A `--default` flag on `set`
+would make its point argument conditional, and collapsing an override that
+equals the default would be invisible and would drag the frame along when
+the default moves.
+
+**D87: Palette choice is metadata plus a written rule, not a command** (2026-12-01)
+Each built-in palette carries metadata next to its colors: the color count,
+tags (`warm`, `cool`, `muted`, `bright`, `high-contrast`, `retro-console`,
+`4-shade`, ...), a one-line "good for", and its ramps. `palette library
+--json` and `pixopher://palettes` return it, so an agent can filter by count
+and tags. `guide palettes` states the rule: use the palette the user names;
+else match the request's style words against the tags; else pick by sprite
+size (4-16 colors for small sprites, 32-64 for scenes); else `default`.
+There is no `palette suggest` command. This lands with the library in M10.
+*Why*: data plus a written rule keeps the choice visible in the agent's
+reasoning and easy to change, where a command would hide a fuzzy heuristic
+inside public API.
+*Details*: D88 settles the tag list, where the metadata is stored, and the
+too-many-colors warning.
+
+**D88: Palette tags are a fixed list, kept in the palette files, with a lint rule for too many colors** (2026-12-01)
+- **Tags** come from a fixed list documented in `palettes.md`. A test over
+  the embedded palettes rejects an unknown tag.
+- **Metadata** (D87) lives in each embedded palette file, next to its
+  colors, so a palette and its description travel together. The README
+  keeps the human attributions (D76).
+- **Too many colors**: a document that uses far more colors than its size
+  suggests (a 16x16 sprite with 64 colors, say) gets a lint rule, with
+  thresholds tuned on fixtures and overridable in `[lint]` (D77). `show` and
+  `look` stay plain observations.
+*Why*: a fixed list stops near-synonyms from drifting apart, so an agent's
+match against a request finds every fitting palette. A lint rule reuses the
+threshold and override machinery, and keeps style advice out of commands
+that agents read as facts.

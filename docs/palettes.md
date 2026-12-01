@@ -135,6 +135,13 @@ attribution goes in `palettes/README.md`. Candidates:
   right away.
 
 `pxo palette library` lists them with swatches (rendered in the terminal).
+Each palette also carries metadata for agents (D87) **[planned, M10]**: its
+color count, tags such as `warm`, `muted`, `retro-console` or `4-shade`, a
+one-line "good for", and its ramps. `palette library --json` and
+`pixopher://palettes` return it, and `guide palettes` gives the rule for
+choosing: the palette the user names, else tags matching the request's style
+words, else a size that fits the sprite (4-16 colors for small sprites,
+32-64 for scenes), else `default`. There is no `palette suggest`. Tags come from a fixed list kept in this doc and checked by a test, and the metadata lives in each palette's own file (D88). A [lint](lint.md) rule flags a document that uses far more colors than its size suggests (D88).
 
 Import formats: `.hex` (one hex per line), `.gpl` (GIMP), `.pal` (JASC),
 `.ase`/`.aseprite` palette chunk, and a PNG strip (one pixel per color).

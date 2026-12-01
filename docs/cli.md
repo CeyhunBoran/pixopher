@@ -276,7 +276,7 @@ pxo part save <name> <rect|%region> [--layer L]      capture pixels as a reusabl
 pxo part add <name> <<'EOF' ... EOF                  define from a letter grid of palette keys and .   [done]
 pxo part list | show <name> [--legend] | rm <name>   [done]
 pxo region set <name> <rect> | rm <name> | list   set adds or moves; the rect must lie on the canvas   [done]
-pxo anchor set <name> <x,y> [--frame n] | rm <name> | list   set adds or moves, or with --frame moves it in one frame; rm drops every frame's position too   [done]
+pxo anchor set <name> <x,y> [--frame n] | rm <name> [--frame n] | list   set adds or moves, or with --frame moves it in one frame; rm drops every frame's position too   [done]  ([M4] rm --frame n drops only that frame's position, D86)
 ```
 
 `part list` prints `eye   3x2` per part, sorted by name (`no parts` when
