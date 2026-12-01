@@ -1,0 +1,33 @@
+# Structure: symmetry, named regions and anchors, and the parts to stamp.
+# Everything after this is drawn on the left half only (x < 16); the
+# symmetry axis is the canvas center, x=16.
+sym x
+region set head 8,2 16,12
+region set torso 9,14 14,10
+region set arm_l 5,14 4,10
+region set leg_l 9,24 6,5
+anchor set eye_l 12,7
+anchor set crest 15,2
+anchor set hand_l 6,26
+anchor set foot_l 11,31
+part add eye <<
+iw
+ii
+ii
+>>
+part add plume <<
+.r
+rr
+rc
+rc
+>>
+part add glove <<
+.oo.
+oyyo
+oyyo
+>>
+part add boot <<
+.oooooo
+oaaaaaa
+ooooooo
+>>

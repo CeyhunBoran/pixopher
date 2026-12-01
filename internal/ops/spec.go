@@ -19,9 +19,10 @@ const (
 	KindArea                     // x,y,w,h, x,y w,h, or x,y for one pixel
 	KindHalfPoint                // x,y where each number is whole or .5 (D66)
 	KindNumber                   // a decimal number with at most 4 fractional digits (D66)
+	KindMask                     // a %region, or a layer name or index (D89)
 )
 
-var kindNames = [...]string{"string", "int", "bool", "enum", "point", "size", "rect", "color", "grid", "area", "halfpoint", "number"}
+var kindNames = [...]string{"string", "int", "bool", "enum", "point", "size", "rect", "color", "grid", "area", "halfpoint", "number", "mask"}
 
 // String returns the kind's schema name, such as "point".
 func (k ArgKind) String() string {
@@ -63,6 +64,10 @@ type Spec struct {
 	// (docs/drawing.md#symmetry). The registry gives it the --no-sym flag,
 	// and Run mirrors the pixels each call writes (D70).
 	Sym bool
+	// Mask marks an op that writes pixels of the target cel and so takes
+	// --mask (D89). The registry adds the flag, and Run limits the call's
+	// writes to the mask.
+	Mask bool
 }
 
 // Arg returns the spec of the argument called name.

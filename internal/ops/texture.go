@@ -17,7 +17,7 @@ type gradientOp struct{}
 
 func (gradientOp) Spec() Spec {
 	return Spec{
-		Name: "gradient", Group: "draw", Summary: "Fill a rectangle with the steps of a ramp, darkest first along a direction", Mutates: true, Sym: true,
+		Name: "gradient", Group: "draw", Summary: "Fill a rectangle with the steps of a ramp, darkest first along a direction", Mutates: true, Sym: true, Mask: true,
 		Args: []ArgSpec{
 			{Name: "rect", Kind: KindRect, Required: true},
 			{Name: "ramp", Kind: KindString, Required: true, Help: "ramp name"},
@@ -74,7 +74,7 @@ type ditherOp struct{}
 
 func (ditherOp) Spec() Spec {
 	return Spec{
-		Name: "dither", Group: "draw", Summary: "Fill an area with an ordered dither of two colors", Mutates: true, Sym: true,
+		Name: "dither", Group: "draw", Summary: "Fill an area with an ordered dither of two colors", Mutates: true, Sym: true, Mask: true,
 		Args: []ArgSpec{
 			{Name: "area", Kind: KindArea, Required: true},
 			{Name: "a", Kind: KindColor, Required: true, Help: "first color"},

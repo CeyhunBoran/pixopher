@@ -274,6 +274,7 @@ Flags:
       --expect-rev int   fail with rev_conflict unless the document is at this rev
   -f, --file string      document to act on (default: $PIXOPHER_FILE, the file set by use, or the only *.pxo here)
   -h, --help             help for px
+      --mask mask        only change pixels inside this %region, or where this layer has pixels (in the target frame)
   -m, --message string   caption for this transaction
       --no-sym           ignore the document's symmetry for this call
 

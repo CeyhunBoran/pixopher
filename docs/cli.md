@@ -71,12 +71,18 @@ See [palettes.md](palettes.md#color-syntax-everywhere-a-color-is-accepted-done).
 | `--as <author>` | author label (default `$PIXOPHER_AUTHOR` or `cli`) |
 | `--expect-rev <n>` | fail with `rev_conflict` unless the doc is at rev n |
 | `--dry-run` | compute and report the change without writing |
-| `--mask <region\|layer>` | only affect pixels inside the mask [M2] |
+| `--mask <%region\|layer>` | only affect pixels inside the mask [done] (an op argument, see below) |
 | `--json` | machine-readable output (every command, not only mutating ones) |
 | `--no-server` | don't forward to a running `serve` daemon [M7] |
 
 `-f`, `-m`, `--as`, `--expect-rev`, `--dry-run` and `--json` are
-**[done]**. `new` creates its document instead of changing one, so it
+**[done]**. `--mask` is **[done]** too, but it is an op argument like
+`--no-sym`, not an engine flag: it works in `run` script lines and stays in
+the logged line (D89). Only the ops that write pixels of the target cel
+take it (`px`, `line`, `rect`, `fill`, `erase`, `replace`, `clear`,
+`gradient`, `dither`, `grid`, `stamp`, `ellipse`, `circle`, `poly`,
+`polyline`, `mirror`); on the others it is an unknown flag, a `usage`
+error. `new` creates its document instead of changing one, so it
 takes only `--dry-run`, `--json` and its own `--force` (D46). The others arrive with the features they control. An op can't
 define a flag with the same name or short letter as a common flag.
 
@@ -267,6 +273,26 @@ pxo scale <n> [...]                              integer nearest-neighbor upscal
 The draw ops that symmetry mirrors (see [drawing.md](drawing.md#symmetry-done))
 take `--no-sym`, which skips mirroring for that one call. It is an op
 argument, not a common flag, so it is kept in the logged line (D70).
+
+### Masks [done]
+
+`--mask %head` limits a call to the pixels inside the region `head`.
+`--mask body` (a layer name or index) limits it to the pixels where that
+layer has a non-transparent pixel in the target frame. The mask is read
+when the call runs, and for a layer it is a snapshot, so a call that
+writes its own mask layer is not cut short by itself (D89).
+
+- A mask only clips writes. Pixels outside it are never changed, a hex
+  color that would only be painted outside it adds no palette entry, and
+  `--region` of `replace` and `mirror` intersects with it.
+- Under symmetry, mirrored pixels must be inside the mask too. Center a
+  region on the axis to mask both sides (`%head`, `%torso`), or the mirrored
+  half is dropped.
+- `fill` treats the mask as a wall: the flood only spreads through
+  masked pixels, and a seed outside the mask fills nothing.
+- Only a whole `%region` or a layer is a mask; `@anchor` and `%r.center`
+  are `usage` errors at parse time. A missing name is `unknown_region` or
+  `unknown_layer`, naming `mask`.
 
 
 ### Parts, regions, anchors [done]

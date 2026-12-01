@@ -61,8 +61,8 @@ type Report interface {
 // KindString, KindEnum, KindColor and KindGrid, int for KindInt, bool for
 // KindBool, doc.Point for KindPoint, doc.Rect for KindRect and KindArea,
 // Size for KindSize, HalfPoint for KindHalfPoint and Number for
-// KindNumber. A repeated positional holds a slice of its element
-// type. Parse leaves a Ref where a reference was written (a []any for a
+// KindNumber, and doc.Rect (a %region) or string (a layer) for KindMask. A
+// repeated positional holds a slice of its element type. Parse leaves a Ref where a reference was written (a []any for a
 // repeated positional that has one); Run and Observe resolve them before
 // the op sees its Args.
 // Missing arguments are absent; the getters then return the zero value.

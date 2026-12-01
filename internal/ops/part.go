@@ -299,7 +299,7 @@ type stampOp struct{}
 
 func (stampOp) Spec() Spec {
 	return Spec{
-		Name: "stamp", Group: "draw", Mutates: true, Sym: true,
+		Name: "stamp", Group: "draw", Mutates: true, Sym: true, Mask: true,
 		Summary: "Paste a part at a point, optionally flipped and rotated",
 		Args: []ArgSpec{
 			{Name: "part", Kind: KindString, Required: true, Help: "part name"},

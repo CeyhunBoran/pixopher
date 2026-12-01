@@ -1,0 +1,30 @@
+$ region set r 0,0,2,2
+$ rect 0,0,4,4 #ff0000 --mask %r
+changed 4  bbox 0,0 2,2  meta true
+--- document
+pixopher = 1
+size = [8, 8]
+rev = 0
+key_width = 1
+
+[palette]
+"." = ["#00000000", "transparent"]
+a = ["#ff0000", "auto_ff0000"]
+
+[[layers]]
+name = "main"
+
+[[frames]]
+duration_ms = 100
+
+[regions]
+r = [0, 0, 2, 2]
+
+[[cels]]
+layer = "main"
+frame = 0
+origin = [0, 0]
+grid = '''
+aa
+aa
+'''

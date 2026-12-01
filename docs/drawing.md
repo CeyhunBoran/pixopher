@@ -21,8 +21,8 @@ This doc specifies the behavior of the drawing ops. The command syntax is in
 | `grid` [done] | Paints a letter grid at an offset. See [agent-workflow.md](agent-workflow.md#grid-paint). |
 
 All shapes clip to the canvas and respect `--mask`, layer lock and symmetry
-(layer lock is checked from M1, symmetry from M2; mask arrives later in M2). A raw hex
-color adds its auto entry only when a pixel on the canvas is painted (D48).
+(layer lock is checked from M1; symmetry and `--mask` from M2, see
+[cli.md](cli.md#masks-done)). A raw hex color adds its auto entry only when a pixel on the canvas is painted (D48).
 
 ## Symmetry [done]
 
@@ -122,7 +122,10 @@ call.
 - [done] Anchors can be overridden per frame (`anchor set hand_r 20,18
   --frame 1`). A reference reads the target frame's position, so during
   animation `@hand_r` moves and `stamp sword @hand_r` follows it.
-- [planned] Regions are also masks: `shade --mask %head`, `lint --region %head`.
+- [done] Regions are also masks: `rect 0,0 32,32 skin --mask %head` paints
+  only inside the head (D89). Layers work too (`--mask body`).
+- [planned] `shade --mask %head` (M6) and `lint --region %head` (M5) use
+  the same regions.
 - [planned] Viewers can show regions and anchors as overlays (toggle in
   `watch` and the web viewer).
 - [planned] `transform`-style ops that move pixels (`shift`, `flip` of a

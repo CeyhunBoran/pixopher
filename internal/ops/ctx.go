@@ -19,6 +19,7 @@ type Ctx struct {
 	index  map[pixKey]int // position of a pixel's delta in pixels
 	mark   *mark          // set by Mark
 	writes []doc.Point    // pixels Set wrote during a call, while Run tracks them
+	mask   []bool         // W*H, row-major: the pixels --mask lets the call change; nil for no mask
 }
 
 // mark is the state Rollback returns to: the deltas recorded before it, the
@@ -45,6 +46,12 @@ func NewCtx(d *doc.Doc, layer, frame int) *Ctx {
 // In reports whether (x, y) is on the canvas.
 func (c *Ctx) In(x, y int) bool { return x >= 0 && y >= 0 && x < c.Doc.W && y < c.Doc.H }
 
+// Open reports whether a call may change (x, y): it is on the canvas and
+// inside the call's --mask, when it has one (D89).
+func (c *Ctx) Open(x, y int) bool {
+	return c.In(x, y) && (c.mask == nil || c.mask[y*c.Doc.W+x])
+}
+
 // Pixel returns the index at (x, y) of the target cel, or transparent off the
 // canvas.
 func (c *Ctx) Pixel(x, y int) doc.Index {
@@ -55,9 +62,10 @@ func (c *Ctx) Pixel(x, y int) doc.Index {
 }
 
 // Set writes v at (x, y) of the target cel and records the change. Points
-// off the canvas are clipped: Set ignores them and returns false.
+// off the canvas, or outside the call's --mask, are clipped: Set ignores
+// them and returns false. SetAt is never masked.
 func (c *Ctx) Set(x, y int, v doc.Index) bool {
-	if !c.In(x, y) {
+	if !c.Open(x, y) {
 		return false
 	}
 	if c.writes != nil {

@@ -260,13 +260,20 @@ func Missing(err error, name string) bool {
 func parseValue(a ArgSpec, tokens []string) (any, int, error) {
 	t := tokens[0]
 	switch a.Kind {
-	case KindPoint, KindRect, KindArea, KindHalfPoint:
+	case KindPoint, KindRect, KindArea, KindHalfPoint, KindMask:
 		if isRef(t) {
 			return parseRef(a, tokens)
 		}
 	}
 	switch a.Kind {
 	case KindString:
+		return t, 1, nil
+	case KindMask:
+		// A layer: an index or a name. Whether it exists is checked when
+		// the call runs.
+		if !isIndex(t) && !doc.ValidName(t) {
+			return nil, 0, badValue(a, t)
+		}
 		return t, 1, nil
 	case KindColor:
 		if t == "" {
@@ -369,6 +376,7 @@ var kindForms = map[ArgKind]string{
 	KindArea:      "x,y,w,h, x,y w,h, or x,y for one pixel, with w and h at least 1",
 	KindHalfPoint: "x,y, each a whole number or a .5 (16.5,12 or -0.5,3)",
 	KindNumber:    "a decimal number with at most 4 digits after the point (0.5)",
+	KindMask:      "a %region, or a layer name or index",
 }
 
 func badValue(a ArgSpec, t string) error {

@@ -19,7 +19,7 @@ type clearOp struct{}
 
 func (clearOp) Spec() Spec {
 	return Spec{
-		Name: "clear", Group: "document", Summary: "Clear the target cel, or fill it with one color", Mutates: true,
+		Name: "clear", Group: "document", Summary: "Clear the target cel, or fill it with one color", Mutates: true, Mask: true,
 		Args: []ArgSpec{
 			{Name: "color", Kind: KindColor, Default: ".", Help: "color to fill with"},
 		},
@@ -47,7 +47,7 @@ type pxOp struct{}
 
 func (pxOp) Spec() Spec {
 	return Spec{
-		Name: "px", Group: "draw", Summary: "Set pixels, each to its own color", Mutates: true, Sym: true,
+		Name: "px", Group: "draw", Summary: "Set pixels, each to its own color", Mutates: true, Sym: true, Mask: true,
 		Args: []ArgSpec{
 			{Name: "at", Kind: KindPoint, Required: true, Repeat: true, Help: "pixel on the canvas"},
 			{Name: "color", Kind: KindColor, Required: true, Repeat: true},
@@ -83,7 +83,7 @@ type lineOp struct{}
 
 func (lineOp) Spec() Spec {
 	return Spec{
-		Name: "line", Group: "draw", Summary: "Draw a Bresenham line, clipped to the canvas", Mutates: true, Sym: true,
+		Name: "line", Group: "draw", Summary: "Draw a Bresenham line, clipped to the canvas", Mutates: true, Sym: true, Mask: true,
 		Args: []ArgSpec{
 			{Name: "from", Kind: KindPoint, Required: true},
 			{Name: "to", Kind: KindPoint, Required: true},
@@ -138,7 +138,7 @@ type rectOp struct{}
 
 func (rectOp) Spec() Spec {
 	return Spec{
-		Name: "rect", Group: "draw", Summary: "Draw a filled rectangle, or its 1-px border, clipped to the canvas", Mutates: true, Sym: true,
+		Name: "rect", Group: "draw", Summary: "Draw a filled rectangle, or its 1-px border, clipped to the canvas", Mutates: true, Sym: true, Mask: true,
 		Args: []ArgSpec{
 			{Name: "rect", Kind: KindRect, Required: true},
 			{Name: "color", Kind: KindColor, Required: true},
@@ -176,7 +176,7 @@ type fillOp struct{}
 
 func (fillOp) Spec() Spec {
 	return Spec{
-		Name: "fill", Group: "draw", Summary: "Flood fill the area around a pixel that has its color", Mutates: true, Sym: true,
+		Name: "fill", Group: "draw", Summary: "Flood fill the area around a pixel that has its color", Mutates: true, Sym: true, Mask: true,
 		Args: []ArgSpec{
 			{Name: "at", Kind: KindPoint, Required: true, Help: "seed pixel on the canvas"},
 			{Name: "color", Kind: KindColor, Required: true},
@@ -207,7 +207,12 @@ func (fillOp) Apply(ctx *Ctx, args Args) error {
 	if b.c.InPalette && b.c.Index == seed {
 		return nil
 	}
-	same := func(x, y int) bool { return ctx.Pixel(x, y) == seed }
+	// A mask is a wall for the flood, as a selection is in an editor: only
+	// pixels connected inside it are filled (D89).
+	if !ctx.Open(at.X, at.Y) {
+		return nil
+	}
+	same := func(x, y int) bool { return ctx.Open(x, y) && ctx.Pixel(x, y) == seed }
 	var pts []doc.Point
 	if args.Bool("contiguous") {
 		pts = raster.Flood(ctx.Doc.W, ctx.Doc.H, at, same, args.Bool("8"))
@@ -230,7 +235,7 @@ type eraseOp struct{}
 
 func (eraseOp) Spec() Spec {
 	return Spec{
-		Name: "erase", Group: "draw", Summary: "Make a rectangle or one pixel transparent, clipped to the canvas", Mutates: true, Sym: true,
+		Name: "erase", Group: "draw", Summary: "Make a rectangle or one pixel transparent, clipped to the canvas", Mutates: true, Sym: true, Mask: true,
 		Args: []ArgSpec{
 			{Name: "area", Kind: KindArea, Required: true},
 		},
@@ -258,7 +263,7 @@ type replaceOp struct{}
 
 func (replaceOp) Spec() Spec {
 	return Spec{
-		Name: "replace", Group: "draw", Summary: "Replace one color with another on the target cel", Mutates: true,
+		Name: "replace", Group: "draw", Summary: "Replace one color with another on the target cel", Mutates: true, Mask: true,
 		Args: []ArgSpec{
 			{Name: "from", Kind: KindColor, Required: true},
 			{Name: "to", Kind: KindColor, Required: true},

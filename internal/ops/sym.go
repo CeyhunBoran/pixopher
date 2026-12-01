@@ -16,13 +16,22 @@ func init() {
 // NoSymArg is the flag the registry adds to every op whose spec has Sym.
 var NoSymArg = ArgSpec{Name: "no-sym", Kind: KindBool, Flag: true, Help: "ignore the document's symmetry for this call"}
 
-// symOp is how the registry holds an op that takes symmetry: the op with
-// NoSymArg added to its arguments.
-type symOp struct{ Mutator }
+// flagOp is how the registry holds an op that takes symmetry or a mask: the
+// op with NoSymArg and MaskArg added to its arguments.
+type flagOp struct {
+	Mutator
+	sym, mask bool
+}
 
-func (o symOp) Spec() Spec {
+func (o flagOp) Spec() Spec {
 	s := o.Mutator.Spec()
-	s.Args = append(slices.Clip(s.Args), NoSymArg)
+	s.Args = slices.Clip(s.Args)
+	if o.sym {
+		s.Args = append(s.Args, NoSymArg)
+	}
+	if o.mask {
+		s.Args = append(s.Args, MaskArg)
+	}
 	return s
 }
 
@@ -41,6 +50,9 @@ type symSkipper interface {
 // spot, the first source in row-major order wins, mirrored across x before
 // y before both.
 //
+// A call with --mask writes only inside the mask, mirrored pixels included
+// (D89).
+//
 // References in c.Args (@anchor, %region) are resolved against the document
 // as it is when the call runs, reading anchors of the target frame (D85).
 func Run(ctx *Ctx, c Call) error {
@@ -49,6 +61,12 @@ func Run(ctx *Ctx, c Call) error {
 		return err
 	}
 	c.Args = args
+	if c.Args.Has(MaskArg.Name) {
+		if err := ctx.setMask(c.Args[MaskArg.Name]); err != nil {
+			return err
+		}
+		defer func() { ctx.mask = nil }()
+	}
 	if !mirrors(ctx.Doc, c) {
 		return c.Op.Apply(ctx, c.Args)
 	}
@@ -67,7 +85,7 @@ func mirrors(d *doc.Doc, c Call) bool {
 	if d.Symmetry.Mode == doc.SymOff || !c.Op.Spec().Sym || c.Args.Bool(NoSymArg.Name) {
 		return false
 	}
-	if o, ok := c.Op.(symOp); ok {
+	if o, ok := c.Op.(flagOp); ok {
 		if s, ok := o.Mutator.(symSkipper); ok && s.skipSym(c.Args) {
 			return false
 		}
@@ -172,7 +190,7 @@ type mirrorOp struct{}
 
 func (mirrorOp) Spec() Spec {
 	return Spec{
-		Name: "mirror", Group: "symmetry", Mutates: true,
+		Name: "mirror", Group: "symmetry", Mutates: true, Mask: true,
 		Summary: "Copy one half onto the other, mirrored, across the symmetry axis or a rect's center",
 		Args: []ArgSpec{
 			{Name: "dir", Kind: KindEnum, Required: true, Enum: []string{"h", "v"},

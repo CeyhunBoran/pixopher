@@ -82,6 +82,12 @@ func parseRef(a ArgSpec, tokens []string) (Ref, int, error) {
 				WithHint("name one of its points, such as %s.center or %s.tl", t, t).WithArg(a.Name)
 		}
 		return r, 1, nil
+	case KindMask:
+		if r.isPoint() || r.Off != (doc.Point{}) {
+			return Ref{}, 0, errs.New(errs.Usage, "%s is a point, and %s needs a whole region or a layer", t, a.Name).
+				WithHint("use %%%s, or a layer name", r.Name).WithArg(a.Name)
+		}
+		return r, 1, nil
 	case KindRect, KindArea:
 		if !r.isPoint() {
 			return r, 1, nil

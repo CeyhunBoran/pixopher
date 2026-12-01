@@ -1,0 +1,12 @@
+# Details: outlines and belt by region points, then the parts, placed by
+# anchors.
+line %torso.tl %torso.bl o
+line %arm_l.tl %arm_l.bl o
+line %arm_l.tl %arm_l.tr o
+line %leg_l.tl %leg_l.bl o
+line %leg_l.tr %leg_l.br o
+rect %torso.tl+0,6 7,2 dusk
+stamp eye @eye_l
+stamp plume @crest --align bc
+stamp glove @hand_l --align bc
+stamp boot @foot_l --align bc

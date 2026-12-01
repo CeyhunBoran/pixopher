@@ -1497,3 +1497,36 @@ too-many-colors warning.
 match against a request finds every fitting palette. A lint rule reuses the
 threshold and override machinery, and keeps style advice out of commands
 that agents read as facts.
+
+**D89: `--mask` is an op argument for the pixel-writing ops** (2026-12-01)
+- **Syntax**: `--mask %head` (a whole region) or `--mask body` (a layer name
+  or index). Layers have no sigil, as in `--layer`; a missing layer whose
+  name is a region gets the hint `a region is written %name`. `@anchor`,
+  `%r.center` and an offset are `usage` at parse time, like D85; a missing
+  name is `unknown_region` or `unknown_layer` with `arg: mask`.
+- **Where**: a spec bit, `Spec.Mask`, like `Sym`: the registry adds the flag
+  (so it works in `run` lines and is kept in the logged line, and replay
+  re-resolves it). Ops with it: `px line rect fill erase replace clear
+  gradient dither grid stamp ellipse circle poly polyline mirror`. Palette,
+  marker, part, `sym` and `new` don't take it (an unknown flag).
+- **Meaning**: a mask only clips writes. `Ctx.Set` ignores a pixel outside
+  it, before the write is recorded, so it never becomes a mirror source. A
+  hex color adds its auto entry only when a pixel inside the mask is
+  painted (D48). `replace --region` and `mirror --region` intersect with the
+  mask. `SetAt` (palette rm) is never masked.
+- **Layer masks** are the layer's non-transparent pixels in the target
+  frame, snapshotted before the call, so `erase --mask shine` on `shine`
+  clears all of it. Layer commands arrive in M4; until then it is tested on
+  Go-built documents.
+- **Symmetry**: mirrored pixels must be inside the mask too (the plain
+  reading of "only affect pixels inside"). A mask on one half therefore
+  drops the mirrored half: use a region centered on the axis to mask both.
+- **`fill`**: the mask is a wall. The flood only spreads through masked
+  pixels, so a masked fill never leaks around an obstacle that is outside
+  it, and a seed outside the mask fills nothing (no error).
+*Why*: this is what lets one call reach past a part (a big dither or a
+recolor) and still stay inside it, which `--region` can't say for a named
+body part that other calls also use. An op argument is the only form that
+works inside a `run` script, where the engine flags don't reach. Strict
+mirroring and a flood wall are the simplest rules that match what an
+editor's selection does.

@@ -59,11 +59,13 @@ Goal: agents can draw a lot per call and refer to things by name.
 - [x] `sym` (x/y/xy, .0/.5 axes) and `mirror` (D70, D71)
 - [x] `part save/add/list/show/rm`, `stamp` with flip/rot/align (D84)
 - [x] `region` / `anchor` commands and `%`/`@` references everywhere (D85)
-- [ ] `--mask`
+- [x] `--mask` for the pixel-writing ops, with a `%region` or a layer (D89)
 
 **Done when** a symmetric 32x32 character can be drawn in at most 5 `run`
 calls, using only the left half, regions, anchors and stamped parts. A
-golden test covers exactly that script.
+golden test covers exactly that script. [done] `TestCharacter` runs the
+four scripts in `internal/cli/testdata/character` and checks the result is
+symmetric and that, with symmetry off, they paint only `x < 16`.
 
 ## M3: Live terminal viewer → release 0.1
 

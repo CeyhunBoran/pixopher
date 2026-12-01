@@ -402,6 +402,7 @@ var kindHelp = map[ops.ArgKind]string{
 	ops.KindArea:      "rect x,y,w,h or x,y w,h, or one pixel x,y",
 	ops.KindHalfPoint: "point x,y on pixel edges, whole or .5 (pixel x spans x..x+1)",
 	ops.KindNumber:    "decimal number",
+	ops.KindMask:      "%region, or a layer name or index",
 }
 
 // longHelp is the summary followed by one line per positional argument.

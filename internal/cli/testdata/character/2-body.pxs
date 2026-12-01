@@ -1,0 +1,19 @@
+# Body: the helmet from a grid, then flat blue armor for the torso, arm and
+# leg, each filled through its region.
+grid 8,2 <<
+....oooo
+..oobbbb
+.obbbbbb
+.obbbbbb
+obbbbbbb
+obnnnnnn
+obnnnnnn
+obnnnnnn
+obbbbbbb
+.obbbbbb
+..oobbbb
+....oooo
+>>
+rect %torso.tl 7,10 blue
+rect %arm_l.tl 4,10 blue
+rect %leg_l.tl 6,5 navy

@@ -1,0 +1,7 @@
+# Texture. --mask keeps a call inside one part, so the call can reach past
+# it: the dither below covers 16x10 pixels, and only the torso gets it. Under
+# symmetry the mirrored pixels stay inside the mask too, which is why the
+# torso region is centered on the axis.
+replace blue teal --mask %torso
+dither 0,14 16,10 teal green --level 0.25 --pattern bayer4 --mask %torso
+dither 10,4 6,3 blue sky --level 0.25 --pattern bayer4

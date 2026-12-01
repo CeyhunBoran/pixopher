@@ -345,6 +345,39 @@ var builtinCases = []struct {
 	{"ref-stamp-region", "parts", []string{"stamp tag %flask.bottom --align bc --opaque"}},
 	{"ref-sym", "parts", []string{"sym x", "stamp tag %flask.tl+0,2"}},
 	{"ref-set-then-use", "blank", []string{"region set head 2,1 4,3", "anchor set eye %head.tl+1,1", "rect %head #ff0000", "px @eye #ffffff"}},
+	// --mask limits a call's writes to a %region, or to the pixels a layer
+	// has in the target frame (D89). potion has the regions flask and neck;
+	// "linked" has the layer shine with pixels at 5,5 and 6,5.
+	{"mask-px", "potion", []string{"px 0,0 ink 7,2 ink 8,5 ink --mask %neck"}},
+	{"mask-line", "potion", []string{"line 0,2 15,2 ink --mask %neck"}},
+	{"mask-rect", "potion", []string{"rect 0,0 16,16 shine --mask %neck"}},
+	{"mask-rect-outline", "potion", []string{"rect 2,0 10,6 ink --outline --mask %neck"}},
+	{"mask-erase", "potion", []string{"erase 0,0 16,16 --mask %neck"}},
+	{"mask-clear", "potion", []string{"clear glass_light --mask %flask"}},
+	{"mask-replace", "potion", []string{"replace glass liquid --mask %flask"}},
+	{"mask-replace-region", "potion", []string{"replace glass liquid --region 0,0,16,8 --mask %flask"}},
+	{"mask-gradient", "potion", []string{"gradient 0,0 16,16 liquid --dither bayer4 --mask %flask"}},
+	{"mask-dither", "potion", []string{"dither 0,0 16,16 glass glass_light --mask %neck"}},
+	{"mask-grid", "potion", []string{"grid 4,0 oG.g,_RRo,.ww. --mask %neck"}},
+	{"mask-grid-legend-hex", "blank", []string{"region set r 0,0 2,2", "grid 0,0 abab,baba --legend 'a=#ff0000 b=#0000ff' --mask %r"}},
+	{"mask-ellipse", "potion", []string{"ellipse 8,8 7,7 glass --mask %flask"}},
+	{"mask-circle-outline", "potion", []string{"circle 8,8 6 ink --outline --mask %flask"}},
+	{"mask-poly", "potion", []string{"poly 0,0 16,0 8,16 liquid --mask %neck"}},
+	{"mask-polyline", "potion", []string{"polyline 0,0 15,5 0,10 ink --mask %flask"}},
+	{"mask-mirror", "potion", []string{"mirror h --mask %flask"}},
+	{"mask-stamp", "parts", []string{"stamp tag 2,3 --opaque --mask %flask"}},
+	{"mask-hex-outside-adds-no-entry", "blank", []string{"region set r 0,0 2,2", "rect 4,4 3,3 #ff0000 --mask %r"}},
+	{"mask-hex-inside-adds-entry", "blank", []string{"region set r 0,0 2,2", "rect 0,0 4,4 #ff0000 --mask %r"}},
+	// A mask walls the flood in: only pixels connected inside it are
+	// filled. The ink column splits the top rows, which the rows below
+	// (outside the mask) join, so a plain write filter would fill both sides.
+	{"mask-fill-wall", "blank", []string{"region set top 0,0 8,2", "px 3,0 #111111 3,1 #111111", "fill 0,0 #ff0000 --mask %top"}},
+	{"mask-fill-seed-outside", "blank", []string{"region set top 0,0 8,2", "fill 0,5 #ff0000 --mask %top"}},
+	{"mask-fill-global", "potion", []string{"fill 0,0 G --contiguous=false --mask %flask"}},
+	{"mask-sym", "blank", []string{"region set half 0,0 4,8", "sym x", "rect 0,0 8,3 #ff0000 --mask %half"}},
+	{"mask-sym-both", "blank", []string{"region set mid 2,0 4,8", "sym x", "rect 0,0 3,3 #ff0000 --mask %mid"}},
+	{"mask-layer", "linked", []string{"rect 0,0 16,16 ink --mask shine"}},
+	{"mask-layer-index", "linked", []string{"rect 0,0 16,16 ink --mask 1"}},
 }
 
 // TestBuiltinGolden applies each case's lines as one step, compares the

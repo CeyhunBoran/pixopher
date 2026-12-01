@@ -1,0 +1,168 @@
+$ pxo new face.pxo --size 12x8
+exit 0
+--- stdout
+ok rev 0  +0px
+
+$ pxo region set head 2,1 8,6
+exit 0
+--- stdout
+ok rev 1  +0px
+
+$ pxo region set eye 3,2 2,2
+exit 0
+--- stdout
+ok rev 2  +0px
+
+$ pxo anchor set nose 6,4
+exit 0
+--- stdout
+ok rev 3  +0px
+
+$ pxo rect 0,0 12,8 blue --mask %head --json
+exit 0
+--- stdout
+{"ok":true,"rev":4,"changed":48,"bbox":[2,1,8,6],"warnings":[]}
+
+$ pxo show
+exit 0
+--- stdout
+............
+..bbbbbbbb..
+..bbbbbbbb..
+..bbbbbbbb..
+..bbbbbbbb..
+..bbbbbbbb..
+..bbbbbbbb..
+............
+
+$ pxo log --limit 1
+exit 0
+--- stdout
+rev 4  t_0004  cli  2026-11-25T09:00:00Z  rect 0,0,12,8 blue --mask %head
+
+$ pxo fill 3,2 red --mask %eye --dry-run --json
+exit 0
+--- stdout
+{"ok":true,"rev":5,"changed":4,"bbox":[3,2,2,2],"warnings":[],"dry_run":true}
+
+$ pxo fill 3,2 red --mask %eye
+exit 0
+--- stdout
+ok rev 5  +4px  bbox 3,2 2,2
+
+$ pxo fill 0,0 red --mask %eye --json
+exit 0
+--- stdout
+{"ok":true,"rev":5,"changed":0,"warnings":[]}
+
+$ pxo show
+exit 0
+--- stdout
+............
+..bbbbbbbb..
+..brrbbbbb..
+..brrbbbbb..
+..bbbbbbbb..
+..bbbbbbbb..
+..bbbbbbbb..
+............
+
+$ cat m.pxs
+px 0,0 ink --mask %eye
+px 4,2 ink --mask %eye
+px 11,7 ink
+dither 0,0 12,8 sky ice --level 0.5 --mask %eye
+px 5,5 ink --mask %head.top
+
+$ pxo run m.pxs --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"script_error","message":"line 5: usage: %head.top is a point, and mask needs a whole region or a layer","hint":"use %head, or a layer name","arg":"mask","line":5,"cause":"usage"}}
+
+$ pxo run m.pxs --continue-on-error --json
+exit 0
+--- stdout
+{"ok":true,"rev":6,"changed":5,"bbox":[3,2,9,6],"warnings":["line 5 skipped: usage: %head.top is a point, and mask needs a whole region or a layer (use %head, or a layer name)"]}
+
+$ pxo show
+exit 0
+--- stdout
+............
+..bbbbbbbb..
+..bsibbbbb..
+..bisbbbbb..
+..bbbbbbbb..
+..bbbbbbbb..
+..bbbbbbbb..
+...........o
+
+$ pxo log --limit 1
+exit 0
+--- stdout
+rev 6  t_0006  cli  2026-11-25T09:00:00Z  px 0,0 ink --mask %eye; px 4,2 ink --mask %eye; px 11,7 ink; dither 0,0,12,8 sky ice --mask %eye
+
+$ pxo rect 0,0 2,2 ink --mask %hed --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_region","message":"no region \"hed\"","hint":"did you mean \"head\"?","arg":"mask"}}
+
+$ pxo rect 0,0 2,2 ink --mask @nose --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"@nose is a point, and mask needs a whole region or a layer","hint":"use %nose, or a layer name","arg":"mask"}}
+
+$ pxo rect 0,0 2,2 ink --mask %head.center --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"%head.center is a point, and mask needs a whole region or a layer","hint":"use %head, or a layer name","arg":"mask"}}
+
+$ pxo rect 0,0 2,2 ink --mask nope --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_layer","message":"there is no layer \"nope\"","hint":"layers: main","arg":"mask"}}
+
+$ pxo rect 0,0 2,2 ink --mask head --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_layer","message":"there is no layer \"head\"","hint":"a region is written %head; layers: main","arg":"mask"}}
+
+$ pxo rect 0,0 2,2 ink --mask 3 --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_layer","message":"there is no layer 3","hint":"layers are 0..0","arg":"mask"}}
+
+$ pxo palette add k #ff0000 --mask %head
+exit 1
+--- stderr
+error[usage]: unknown flag --mask
+hint: see `pixopher palette add --help`
+
+$ pxo region set x 0,0 1,1 --mask %head
+exit 1
+--- stderr
+error[usage]: unknown flag --mask
+hint: see `pixopher region set --help`
+
+$ pxo show --mask %head
+exit 1
+--- stderr
+error[usage]: unknown flag --mask
+hint: see `pixopher show --help`
+
+$ pxo undo
+exit 0
+--- stdout
+ok rev 7  +5px  bbox 3,2 9,6  undid t_0006
+
+$ pxo show
+exit 0
+--- stdout
+............
+..bbbbbbbb..
+..brrbbbbb..
+..brrbbbbb..
+..bbbbbbbb..
+..bbbbbbbb..
+..bbbbbbbb..
+............
+

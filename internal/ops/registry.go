@@ -32,14 +32,19 @@ func (r *Registry) Register(op Op) {
 	if _, dup := r.ops[s.Name]; dup {
 		panic(fmt.Sprintf("ops: duplicate op %q", s.Name))
 	}
-	if s.Sym {
+	if s.Sym || s.Mask {
 		if !s.Mutates || s.Creates {
-			panic(fmt.Sprintf("ops: %s: only a mutating op that changes a document can take symmetry", s.Name))
+			panic(fmt.Sprintf("ops: %s: only a mutating op that changes a document can take symmetry or a mask", s.Name))
 		}
-		if _, ok := s.Arg(NoSymArg.Name); ok {
-			panic(fmt.Sprintf("ops: %s: the registry adds %q to an op that takes symmetry", s.Name, NoSymArg.Name))
+		for _, a := range []struct {
+			on  bool
+			arg ArgSpec
+		}{{s.Sym, NoSymArg}, {s.Mask, MaskArg}} {
+			if _, ok := s.Arg(a.arg.Name); a.on && ok {
+				panic(fmt.Sprintf("ops: %s: the registry adds %q to this op", s.Name, a.arg.Name))
+			}
 		}
-		op = symOp{op.(Mutator)}
+		op = flagOp{Mutator: op.(Mutator), sym: s.Sym, mask: s.Mask}
 	}
 	r.ops[s.Name] = op
 }
@@ -99,7 +104,7 @@ func (s *Spec) check() error {
 			return fmt.Errorf("ops: %s: argument %d has no name", s.Name, i)
 		case seen[a.Name]:
 			return fmt.Errorf("ops: %s: duplicate argument %q", s.Name, a.Name)
-		case a.Kind < KindString || a.Kind > KindNumber:
+		case a.Kind < KindString || a.Kind > KindMask:
 			return fmt.Errorf("ops: %s: argument %q has an unknown kind", s.Name, a.Name)
 		case a.Kind == KindEnum && len(a.Enum) == 0:
 			return fmt.Errorf("ops: %s: enum argument %q has no values", s.Name, a.Name)

@@ -1,0 +1,140 @@
+$ pxo new hero.pxo --size 32x32
+exit 0
+--- stdout
+ok rev 0  +0px
+
+$ cat 1-structure.pxs
+# Structure: symmetry, named regions and anchors, and the parts to stamp.
+# Everything after this is drawn on the left half only (x < 16); the
+# symmetry axis is the canvas center, x=16.
+sym x
+region set head 8,2 16,12
+region set torso 9,14 14,10
+region set arm_l 5,14 4,10
+region set leg_l 9,24 6,5
+anchor set eye_l 12,7
+anchor set crest 15,2
+anchor set hand_l 6,26
+anchor set foot_l 11,31
+part add eye <<
+iw
+ii
+ii
+>>
+part add plume <<
+.r
+rr
+rc
+rc
+>>
+part add glove <<
+.oo.
+oyyo
+oyyo
+>>
+part add boot <<
+.oooooo
+oaaaaaa
+ooooooo
+>>
+
+$ pxo run 1-structure.pxs -m structure
+exit 0
+--- stdout
+ok rev 1  +0px
+
+$ cat 2-body.pxs
+# Body: the helmet from a grid, then flat blue armor for the torso, arm and
+# leg, each filled through its region.
+grid 8,2 <<
+....oooo
+..oobbbb
+.obbbbbb
+.obbbbbb
+obbbbbbb
+obnnnnnn
+obnnnnnn
+obnnnnnn
+obbbbbbb
+.obbbbbb
+..oobbbb
+....oooo
+>>
+rect %torso.tl 7,10 blue
+rect %arm_l.tl 4,10 blue
+rect %leg_l.tl 6,5 navy
+
+$ pxo run 2-body.pxs -m body
+exit 0
+--- stdout
+ok rev 2  +442px  bbox 5,2 22,27
+
+$ cat 3-texture.pxs
+# Texture. --mask keeps a call inside one part, so the call can reach past
+# it: the dither below covers 16x10 pixels, and only the torso gets it. Under
+# symmetry the mirrored pixels stay inside the mask too, which is why the
+# torso region is centered on the axis.
+replace blue teal --mask %torso
+dither 0,14 16,10 teal green --level 0.25 --pattern bayer4 --mask %torso
+dither 10,4 6,3 blue sky --level 0.25 --pattern bayer4
+
+$ pxo run 3-texture.pxs -m texture
+exit 0
+--- stdout
+ok rev 3  +152px  bbox 9,4 14,20
+
+$ cat 4-details.pxs
+# Details: outlines and belt by region points, then the parts, placed by
+# anchors.
+line %torso.tl %torso.bl o
+line %arm_l.tl %arm_l.bl o
+line %arm_l.tl %arm_l.tr o
+line %leg_l.tl %leg_l.bl o
+line %leg_l.tr %leg_l.br o
+rect %torso.tl+0,6 7,2 dusk
+stamp eye @eye_l
+stamp plume @crest --align bc
+stamp glove @hand_l --align bc
+stamp boot @foot_l --align bc
+
+$ pxo run 4-details.pxs -m details
+exit 0
+--- stdout
+ok rev 4  +174px  bbox 4,0 24,32
+
+$ pxo show
+exit 0
+--- stdout
+..............rrrr..............
+..............rccr..............
+............oorccroo............
+..........oobbbbbbbboo..........
+.........osbsbsbbsbsbso.........
+.........obbbbbbbbbbbbo.........
+........obsbsbsbbsbsbsbo........
+........obnniwnnnnwinnbo........
+........obnniinnnniinnbo........
+........obnniinnnniinnbo........
+........obbbbbbbbbbbbbbo........
+.........obbbbbbbbbbbbo.........
+..........oobbbbbbbboo..........
+............oooooooo............
+.....ooooogtgtgttgtgtgooooo.....
+.....obbbottttttttttttobbbo.....
+.....obbbogtgtgttgtgtgobbbo.....
+.....obbbottttttttttttobbbo.....
+.....obbbogtgtgttgtgtgobbbo.....
+.....obbbottttttttttttobbbo.....
+.....obbbddddddddddddddbbbo.....
+.....obbbddddddddddddddbbbo.....
+.....obbbogtgtgttgtgtgobbbo.....
+.....obbbottttttttttttobbbo.....
+.....oo..onnnno..onnnno..oo.....
+....oyyo.onnnno..onnnno.oyyo....
+....oyyo.onnnno..onnnno.oyyo....
+.........onnnno..onnnno.........
+.........onnnno..onnnno.........
+.........oooooo..oooooo.........
+........oaaaaaa..aaaaaao........
+........ooooooo..ooooooo........
+

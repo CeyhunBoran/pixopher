@@ -36,10 +36,10 @@ func newBrush(ctx *Ctx, arg, text string) (*brush, error) {
 	return &brush{ctx: ctx, c: c}, nil
 }
 
-// set paints (x, y) and ignores points off the canvas. After a failure
+// set paints (x, y) and ignores points off the canvas or outside the mask. After a failure
 // (a full palette) it does nothing; the op returns b.err.
 func (b *brush) set(x, y int) {
-	if b.err != nil || !b.ctx.In(x, y) {
+	if b.err != nil || !b.ctx.Open(x, y) {
 		return
 	}
 	if !b.c.InPalette {
