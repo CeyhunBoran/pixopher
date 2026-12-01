@@ -71,7 +71,7 @@ symmetric and that, with symmetry off, they paint only `x < 16`.
 
 Goal: the human can watch.
 
-- [ ] `watch` with halfblock + ascii renderers, auto-fit, zoom/pan, checkerboard
+- [x] `watch` with halfblock + ascii renderers, auto-fit, zoom/pan, checkerboard (D90)
 - [ ] fsnotify-based updates, caption bar from the log, stroke flash
 - [ ] kitty graphics renderer with capability detection, and halfblock fallback; halfblock by default inside tmux (D74)
 - [ ] Viewer undo/redo (`--read-only` to disable)

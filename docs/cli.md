@@ -460,10 +460,17 @@ With `--json`:
 ### Live and integration
 
 ```
-pxo watch [file] [--mode auto|halfblock|kitty|sixel|ascii]   [M3]
+pxo watch [file] [--mode auto|halfblock|kitty|sixel|ascii]   [wip]
 pxo serve [files...] [--port 7777] [--open]                 [M7]
 pxo mcp [--root dir]                                        [M8]
 ```
+
+`watch` needs a terminal on stdout (`usage` otherwise). `--mode` takes
+`auto`, `halfblock` and `ascii` for now; `kitty` and `sixel` are `usage`
+errors until they land. `auto` is halfblock, or ascii under `NO_COLOR` or
+`TERM=dumb` (D90). It reads the file once at start. Keys: `+`/`-` (or `=`/`_`) zoom,
+`f` or `0` fit, `hjkl` or the arrows pan, `b` background (halfblock only), `q`,
+`esc` or `ctrl+c` quit.
 
 ### Import and export [M1, M4, M9]
 

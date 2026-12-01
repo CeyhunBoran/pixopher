@@ -20,7 +20,13 @@ Viewers consume a stream of **events**:
   socket). They get `op` events in real time, including paced replays of
   batches.
 
-## `pxo watch` (terminal viewer) [M3]
+## `pxo watch` (terminal viewer) [wip]
+
+Done so far (D90): the `halfblock` and `ascii` modes, auto-fit, `+`/`-`/`f`
+zoom, `hjkl` and arrow panning, the `b` background toggle, a header and key
+help, and `q` to quit. The document is read once when `watch` starts. Not
+built yet: live updates, the caption bar, stroke flash, `kitty`/`sixel`,
+undo/redo, the side panel and minimap, and the other toggles.
 
 ```
 ┌ hero.pxo  32x32  rev 13  layer body  frame 0/3 ──────────────────────────┐
@@ -41,8 +47,8 @@ Viewers consume a stream of **events**:
 | --- | --- | --- |
 | `kitty` | kitty graphics protocol, real pixels, crisp at any zoom | kitty, WezTerm, Ghostty, Konsole (detected via query) |
 | `sixel` | sixel images | xterm with sixel, foot, mlterm, some others |
-| `halfblock` | `▀` with truecolor fg/bg, giving 2 pixels per cell vertically | any truecolor terminal (alacritty, gnome-terminal, ...) |
-| `ascii` | palette keys as characters, like `show --grid` | no color, logging, accessibility |
+| `halfblock` [done] | `▀` with truecolor fg/bg, giving 2 pixels per cell vertically | any truecolor terminal (alacritty, gnome-terminal, ...) |
+| `ascii` [done] | palette keys as characters, like `show --grid` | no color, logging, accessibility |
 
 Transparent pixels are drawn on a checkerboard (toggle `b` for a dark, light
 or checker background).

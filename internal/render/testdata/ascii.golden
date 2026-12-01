@@ -1,0 +1,23 @@
+# zoom 1 (6x5)
+.aa.b.
+aha.bb
+...h..
+b.aa.h
+bb..aa
+# zoom 2, centered (16x12)
+
+  ..aaaa..bb..
+  ..aaaa..bb..
+  aahhaa..bbbb
+  aahhaa..bbbb
+  ......hh....
+  ......hh....
+  bb..aaaa..hh
+  bb..aaaa..hh
+  bbbb....aaaa
+  bbbb....aaaa
+
+# zoom 1 panned to 2,1 in a 3x3 window (3x3)
+a.b
+.h.
+aa.

@@ -1530,3 +1530,67 @@ body part that other calls also use. An op argument is the only form that
 works inside a `run` script, where the engine flags don't reach. Strict
 mirroring and a flood wall are the simplest rules that match what an
 editor's selection does.
+
+**D90: `watch` in M3 slice 1: halfblock and ascii, a one-shot read, bubbletea v2** (2026-12-01)
+- **Libraries**: `charm.land/bubbletea/v2` for the program (the architecture
+  table's pick; v2 has a different import path and API from v1), and
+  `golang.org/x/term` for the "is stdout a terminal" check. `lipgloss` is
+  not used yet. All pure Go.
+- **Packages**: `render` has the pure parts (view math, `Halfblock`,
+  `ASCII`), `tui` has the bubbletea model, and `watch` is a plain command in
+  `cli` (D35), not an op: it edits nothing. The model is tested through
+  `Update` and `Frame`, not through the bytes bubbletea writes.
+- **One read, one seam**: `watch` loads the document once with
+  `Backend.Load` (no lock, so it never blocks a writer). A newer revision
+  reaches the model as a `tui.DocMsg`; the fsnotify slice only has to send
+  it. There is no polling and no reload key in the meantime.
+- **`--mode`**: `auto`, `halfblock` and `ascii` work. `kitty` and `sixel` are
+  `usage` errors ("not available yet", arg `mode`) until their renderers
+  land; kitty is a later M3 slice, and sixel is not on the roadmap yet. No
+  new error code. `auto` is halfblock, or ascii when `NO_COLOR` is set or
+  `TERM` is `dumb`; there is no truecolor probe, since terminals that lack
+  it are rare and the user can say `--mode ascii`. A stdout that is not a
+  terminal is a `usage` error with a hint to use `show`.
+- **What is drawn**: halfblock draws the composite of the target frame
+  (what `export` writes). ascii draws the target cel's palette keys like
+  `show` does (D55), transparent as `.`, without a background, so the two
+  agree until M4 adds layers to the viewer.
+- **View math**: the screen is a grid of units, a half-cell in halfblock
+  (`cols x 2*rows`) and one key in ascii (`cols/KeyWidth x rows`). Zoom is an
+  integer from 1 to 64, and a pixel covers zoom x zoom units. Auto-fit is the
+  largest zoom at which the canvas fits, at least 1; a manual `+`/`-`
+  switches it off and `f` (or `0`) turns it on again. A canvas that fits is
+  centered and cannot be panned; a bigger one gets a viewport at the top
+  left (X, Y) that is clamped so panning stops with the last row or column
+  at the edge. `+`/`-` keep the center where it is. A pan key moves an eighth
+  of what is on screen, at least one pixel. Only the visible window is
+  encoded.
+- **Checkerboard**: squares are 2x2 units (two columns by one cell row, which
+  looks square), fixed on the screen and not on the canvas, in #999999 and
+  #666666. `b` cycles checker, dark (#202020) and light (#eeeeee). A
+  translucent pixel is blended over the background with the integer math of
+  `Composite`, so the bytes are the same on every OS.
+- **Halfblock cells**: `▀` with fg for the top and bg for the bottom half. A
+  half that is outside the canvas (an odd height, or the margin around a
+  small canvas) is left to the terminal: the bg is reset to the default, so
+  nothing of the terminal's own background is painted over.
+- **Color profile**: `tui.Run` passes `WithColorProfile(TrueColor)` in
+  halfblock mode. Bubbletea otherwise detects the profile from `COLORTERM`
+  and `NO_COLOR`, rounds the 24-bit colors to 256 where `COLORTERM` is unset
+  (often over SSH and in tmux) and strips them under `NO_COLOR`, which blanks
+  the canvas. ascii is the way to ask for no color, and `b` does nothing
+  there (its help row leaves it out). The model tests do not cover the
+  renderer's color handling; it was checked by running the binary in a pty
+  with and without `COLORTERM` and `NO_COLOR`.
+- **Chrome**: one header row (`name  WxH  rev N  zoom Zx  [at X,Y]  bg`,
+  with `at X,Y` only while the canvas does not fit) and one row of key help.
+- **Deferred**: the minimap and the palette/layers side panel from the
+  mockup, with the stroke flash, caption bar and `g r o s L t` toggles that
+  belong to later slices. `show --ansi` (cli.md) has no roadmap item; see
+  open-questions.md.
+*Why*: slice 1 is the part of the viewer that can be proved without a live
+file: the encoders and the view math are pure, so they are golden-tested,
+and the model keeps "a new document arrived" as one message so the watcher
+slice adds a source, not a code path. Kitty and sixel stay errors rather than
+silently falling back, so a user who asks for graphics is told they are not
+there.

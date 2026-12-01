@@ -17,6 +17,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/engine"
 	"github.com/CeyhunBoran/pixopher/internal/errs"
 	"github.com/CeyhunBoran/pixopher/internal/ops"
+	"github.com/CeyhunBoran/pixopher/internal/tui"
 )
 
 // config is what commands take from the outside world, so tests can
@@ -27,10 +28,18 @@ type config struct {
 	getenv  func(string) string
 	now     func() time.Time
 	stdin   io.Reader // run's script when it names none; os.Stdin when nil
+
+	// isTerminal and watch are what the viewer needs from the terminal:
+	// whether stdout is one, and showing a model on it.
+	isTerminal func(io.Writer) bool
+	watch      func(tui.Model) error
 }
 
 func defaultConfig() config {
-	return config{ops: ops.Default, backend: engine.Direct{}, getenv: os.Getenv, now: time.Now}
+	return config{
+		ops: ops.Default, backend: engine.Direct{}, getenv: os.Getenv, now: time.Now,
+		isTerminal: isTerminal, watch: tui.Run,
+	}
 }
 
 // state is shared by the commands of one run.
@@ -61,7 +70,7 @@ func newRoot(info BuildInfo, st *state) *cobra.Command {
 	})
 	root.AddCommand(newVersionCmd(info, st), newUseCmd(st))
 	root.AddCommand(newHistoryCmds(st)...)
-	root.AddCommand(newExportCmd(st), newRunCmd(st))
+	root.AddCommand(newExportCmd(st), newRunCmd(st), newWatchCmd(st))
 	for _, op := range st.cfg.ops.All() {
 		addOpCommand(root, op, st)
 	}

@@ -192,7 +192,7 @@ is all that undo and redo need. The log encoding of a `Change` is in D31.
 | --- | --- |
 | CLI | `github.com/spf13/cobra` |
 | TOML | `github.com/BurntSushi/toml` (parse only; the writer is hand-written, D23) |
-| TUI | `github.com/charmbracelet/bubbletea`, `lipgloss` |
+| TUI | `charm.land/bubbletea/v2` (D90), `lipgloss` if the side panel needs it; `golang.org/x/term` for the TTY check |
 | File watching | `github.com/fsnotify/fsnotify` |
 | File locks | `golang.org/x/sys` (`flock`, `LockFileEx`, D33) |
 | MCP | `github.com/modelcontextprotocol/go-sdk` |
