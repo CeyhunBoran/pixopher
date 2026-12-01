@@ -68,32 +68,34 @@ func TestAutoFitFollowsTheWindow(t *testing.T) {
 	if m.Frame() != "" {
 		t.Error("a frame before the window size is known")
 	}
-	// 80x27: the canvas gets 24 rows = 48 units; 16x16 fits at zoom 3.
+	// 80x27: the canvas gets 24 rows = 48 units; 16x16 fits at zoom 3, which
+	// halfblock rounds down to 2 so pixel edges stay on cell edges.
 	m = resize(t, m, 80, 27)
-	if m.view.Zoom != 3 {
-		t.Errorf("zoom after the first size = %d, want 3", m.view.Zoom)
+	if m.view.Zoom != 2 {
+		t.Errorf("zoom after the first size = %d, want 2", m.view.Zoom)
 	}
-	m = resize(t, m, 200, 43) // 80 rows of units: zoom 5
-	if m.view.Zoom != 5 {
-		t.Errorf("zoom after growing = %d, want 5", m.view.Zoom)
+	m = resize(t, m, 200, 43) // 80 rows of units: zoom 5, rounded to 4
+	if m.view.Zoom != 4 {
+		t.Errorf("zoom after growing = %d, want 4", m.view.Zoom)
 	}
 	// A manual zoom stops following the window, and f follows it again.
-	m = press(t, m, "-")
+	m = press(t, m, "+")
 	m = resize(t, m, 80, 27)
-	if m.view.Zoom != 4 {
-		t.Errorf("manual zoom after a resize = %d, want 4", m.view.Zoom)
+	if m.view.Zoom != 6 {
+		t.Errorf("manual zoom after a resize = %d, want 6", m.view.Zoom)
 	}
 	m = press(t, m, "f")
-	if m.view.Zoom != 3 {
-		t.Errorf("zoom after f = %d, want 3", m.view.Zoom)
+	if m.view.Zoom != 2 {
+		t.Errorf("zoom after f = %d, want 2", m.view.Zoom)
 	}
 }
 
 func TestZoomKeysAndLimits(t *testing.T) {
 	m := resize(t, New("s", sprite(t, 16, 16), Halfblock, render.BgChecker), 80, 27)
+	// Halfblock zooms in steps of 2 above 1, so edges stay on cell edges.
 	m = press(t, m, "+", "+", "=")
-	if m.view.Zoom != 6 {
-		t.Errorf("zoom = %d, want 6", m.view.Zoom)
+	if m.view.Zoom != 8 {
+		t.Errorf("zoom = %d, want 8", m.view.Zoom)
 	}
 	m = press(t, m, "-", "-", "-", "-", "-", "-", "-", "_")
 	if m.view.Zoom != 1 {
@@ -184,7 +186,7 @@ func TestDocMsgReplacesTheDocument(t *testing.T) {
 
 func TestHeaderShowsThePositionOnlyWhenPanning(t *testing.T) {
 	m := resize(t, New("hero.pxo", sprite(t, 16, 16), Halfblock, render.BgChecker), 80, 27)
-	if got := m.header(); got != "hero.pxo  16x16  rev 0  zoom 3x  checker" {
+	if got := m.header(); got != "hero.pxo  16x16  rev 0  zoom 2x  checker" {
 		t.Errorf("fit header = %q", got)
 	}
 	m = resize(t, New("hero.pxo", sprite(t, 100, 100), ASCII, render.BgChecker), 80, 27)

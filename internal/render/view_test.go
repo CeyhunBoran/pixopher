@@ -104,3 +104,24 @@ func TestBackgroundNext(t *testing.T) {
 		t.Errorf("cycle = %s", got)
 	}
 }
+
+// With an even zoom and an aligned start, the two units of every cell map to
+// the same canvas pixel (or to none), so no cell has a pixel edge inside it.
+func TestAxisAlignedKeepsEdgesOnCellEdges(t *testing.T) {
+	for _, c := range []struct{ size, z, n int }{{16, 2, 41}, {16, 4, 79}, {7, 6, 51}, {5, 2, 12}} {
+		ys := axisAligned(c.size, c.z, 0, c.n, 2)
+		for r := 0; r+1 < c.n; r += 2 {
+			if ys[r] != ys[r+1] {
+				t.Errorf("size %d zoom %d n %d: cell %d spans pixels %d and %d", c.size, c.z, c.n, r/2, ys[r], ys[r+1])
+			}
+		}
+	}
+}
+
+func TestFitEvenRoundsOddZoomsDown(t *testing.T) {
+	for _, c := range []struct{ uw, uh, want int }{{48, 48, 2}, {80, 80, 4}, {16, 16, 1}, {32, 32, 2}, {112, 112, 6}} {
+		if got := FitEven(16, 16, c.uw, c.uh); got != c.want {
+			t.Errorf("FitEven(16,16,%d,%d) = %d, want %d", c.uw, c.uh, got, c.want)
+		}
+	}
+}

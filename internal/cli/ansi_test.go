@@ -80,7 +80,7 @@ func TestShowANSIIgnoresNoColor(t *testing.T) {
 		return stdout.String()
 	}
 	plain, bare := out(nil), out(map[string]string{"NO_COLOR": "1", "TERM": "dumb"})
-	if plain != bare || !strings.Contains(plain, "\x1b[38;2;") {
+	if plain != bare || !strings.Contains(plain, "\x1b[48;2;") {
 		t.Errorf("NO_COLOR changed show --ansi, or it has no truecolor:\n%q\n%q", plain, bare)
 	}
 }

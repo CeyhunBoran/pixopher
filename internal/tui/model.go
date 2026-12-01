@@ -117,7 +117,11 @@ func (m Model) units() (uw, uh int) {
 func (m *Model) refit() {
 	uw, uh := m.units()
 	if m.auto {
-		m.view = render.View{Zoom: render.Fit(m.d.W, m.d.H, uw, uh)}
+		fit := render.Fit
+		if m.mode != ASCII {
+			fit = render.FitEven
+		}
+		m.view = render.View{Zoom: fit(m.d.W, m.d.H, uw, uh)}
 	}
 	m.view = m.view.Clamp(m.d.W, m.d.H, uw, uh)
 }
@@ -153,6 +157,26 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
+// stepZoom is the zoom one + (dir 1) or - (dir -1) away. Halfblock steps
+// through 1, 2, 4, 6, ... so that pixel edges stay on cell edges; ascii steps
+// by one.
+func (m Model) stepZoom(dir int) int {
+	z := m.view.Zoom
+	if m.mode == ASCII {
+		return z + dir
+	}
+	switch {
+	case dir > 0 && z == 1:
+		return 2
+	case dir > 0:
+		return z + 2 - z%2
+	case z <= 2:
+		return 1
+	default:
+		return z - 2 + z%2
+	}
+}
+
 func (m Model) key(k string) (tea.Model, tea.Cmd) {
 	uw, uh := m.units()
 	w, h := m.d.W, m.d.H
@@ -162,10 +186,10 @@ func (m Model) key(k string) (tea.Model, tea.Cmd) {
 		return m, tea.Quit
 	case "+", "=":
 		m.auto = false
-		m.view = m.view.ZoomTo(m.view.Zoom+1, w, h, uw, uh)
+		m.view = m.view.ZoomTo(m.stepZoom(+1), w, h, uw, uh)
 	case "-", "_":
 		m.auto = false
-		m.view = m.view.ZoomTo(m.view.Zoom-1, w, h, uw, uh)
+		m.view = m.view.ZoomTo(m.stepZoom(-1), w, h, uw, uh)
 	case "f", "0":
 		m.auto = true
 		m.refit()

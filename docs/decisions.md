@@ -1690,3 +1690,23 @@ Records what D91 left open.
 *Why*: it stays a flag of the op that already shows the canvas, so the CLI,
 batch scripts, schema and guide get it from the registry, and the bytes are
 the ones `watch` writes for the same pixels (D91).
+
+**D94: `watch` halfblock keeps pixel edges on cell edges** (2026-12-02)
+Amends the view math of D90.
+- **Why**: at an odd zoom, or with a canvas that starts on an odd unit, a
+  pixel edge falls in the middle of a terminal cell. That cell is a `▀` whose
+  top and bottom halves differ, and terminals draw a faint seam there (short
+  ticks along the edges of shapes and the canvas).
+- **What**: in halfblock the auto-fit zoom is rounded down to an even one
+  when it is above 2 (`render.FitEven`), `+` and `-` step through 1, 2, 4,
+  6, ... and the vertical start of a canvas that fits is a multiple of 2 units.
+  Every cell then shows one pixel (or none) in both halves. ascii mode is
+  unchanged: its unit is a whole key.
+- **Uniform cells**: a cell whose two halves have one color is written as a
+  space on that background, not a `▀`. Some fonts draw the half block a pixel
+  or two past its cell, which paints short ticks over the neighboring row
+  wherever the color changes; with no glyph there is nothing to overshoot.
+  This changes the bytes of `watch` and `show --ansi` (D91, D93).
+- **Not covered**: zoom 1 (a canvas too big to fit) cannot avoid mixed cells,
+  nor can `show --ansi --zoom` with an odd zoom (D93) or a canvas with an odd
+  height at zoom 1.

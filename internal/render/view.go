@@ -73,6 +73,18 @@ func Fit(w, h, uw, uh int) int {
 	return min(max(min(uw/w, uh/h), 1), MaxZoom)
 }
 
+// FitEven is Fit for halfblock, where two units share one terminal cell: an
+// odd zoom above 1 would put pixel edges in the middle of cells, and most
+// terminals draw a faint seam where a cell's two halves differ. It rounds an
+// odd zoom above 1 down to the even one below it.
+func FitEven(w, h, uw, uh int) int {
+	z := Fit(w, h, uw, uh)
+	if z > 2 && z%2 == 1 {
+		z--
+	}
+	return z
+}
+
 // span is how many whole canvas pixels fit in n units at zoom z.
 func span(n, z int) int { return max(n/z, 1) }
 
@@ -112,19 +124,25 @@ func (v View) Fits(w, h, uw, uh int) bool { return w*v.Zoom <= uw && h*v.Zoom <=
 
 // offset is where the canvas starts on an axis of n units when it is
 // smaller than the screen: the leftover is split evenly, and the extra unit
-// goes to the far side.
-func offset(size, z, n int) int {
+// goes to the far side. A start is a multiple of align, so that a pixel edge
+// can sit on a cell edge (align 2 for the vertical axis of halfblock).
+func offset(size, z, n, align int) int {
 	if size*z >= n {
 		return 0
 	}
-	return (n - size*z) / 2
+	o := (n - size*z) / 2
+	return o - o%align
 }
 
 // axis maps each of n screen units to a canvas pixel in [0, size), or -1
 // where nothing of the canvas is.
-func axis(size, z, pan, n int) []int {
+func axis(size, z, pan, n int) []int { return axisAligned(size, z, pan, n, 1) }
+
+// axisAligned is axis with the canvas start rounded down to a multiple of
+// align units.
+func axisAligned(size, z, pan, n, align int) []int {
 	m := make([]int, n)
-	o := offset(size, z, n)
+	o := offset(size, z, n, align)
 	for u := range m {
 		p := -1
 		if u >= o {

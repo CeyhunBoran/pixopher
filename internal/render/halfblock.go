@@ -13,13 +13,14 @@ import (
 // bg, so it carries two screen units vertically. Transparent pixels show the
 // background, and translucent ones are blended over it with the same
 // integer math as Composite, so the output is the same on every platform.
-// Cells with nothing of the canvas in them are left to the terminal. Rows
+// A cell whose halves have one color is a space on that background. Cells
+// with nothing of the canvas in them are left to the terminal. Rows
 // end with a reset. Pixels in fl (which may be nil) are drawn pulled toward
 // white or black, the stroke flash (D92).
 func Halfblock(img *image.NRGBA, v View, bg Background, fl *Flash, cols, rows int) []string {
 	w, h := img.Rect.Dx(), img.Rect.Dy()
 	uw, uh := cols, rows*2
-	xs, ys := axis(w, v.Zoom, v.X, uw), axis(h, v.Zoom, v.Y, uh)
+	xs, ys := axis(w, v.Zoom, v.X, uw), axisAligned(h, v.Zoom, v.Y, uh, 2)
 	unit := func(ux, uy int) (c [3]uint8, ok bool) {
 		x, y := xs[ux], ys[uy]
 		if x < 0 || y < 0 {
@@ -54,6 +55,12 @@ func Halfblock(img *image.NRGBA, v View, bg Background, fl *Flash, cols, rows in
 			top, tok := unit(x, 2*r)
 			bot, bok := unit(x, 2*r+1)
 			switch {
+			case tok && bok && top == bot:
+				// One color in both halves: a plain background, no glyph, so a
+				// font whose half block overshoots its cell cannot paint
+				// ticks over the neighboring row.
+				set("48", &back, &top)
+				sb.WriteString(" ")
 			case tok && bok:
 				set("38", &fg, &top)
 				set("48", &back, &bot)
