@@ -8,6 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/CeyhunBoran/pixopher/internal/engine"
 	"github.com/CeyhunBoran/pixopher/internal/tui"
 )
 
@@ -17,7 +18,7 @@ func watchRun(t *testing.T, env map[string]string, isTTY bool, args ...string) (
 	t.Helper()
 	cfg := testConfig(env)
 	cfg.isTerminal = func(io.Writer) bool { return isTTY }
-	cfg.watch = func(m tui.Model) error { shown = &m; return nil }
+	cfg.watch = func(m tui.Model, _ string, _ engine.Backend) error { shown = &m; return nil }
 	var out, errOut bytes.Buffer
 	code = execute(BuildInfo{}, cfg, append([]string{"watch"}, args...), &out, &errOut)
 	return code, shown, errOut.String()

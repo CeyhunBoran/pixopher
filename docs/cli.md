@@ -358,7 +358,7 @@ pxo onion <on|off> [--before 1 --after 1]          viewer setting stored in doc 
 
 ```
 pxo show [--grid] [--rulers] [--legend] [--full]   grid of palette keys   [done]
-         [--region rect|%r] [done]  [--ansi] [M3]  [--layer L|--composite] [--frame n] [M4]
+         [--region rect|%r] [done]  [--ansi [--bg checker|dark|light] [--zoom 1-8]] [done]  [--layer L|--composite] [--frame n] [M4]
 pxo get <x,y>                                        key, color and name at a pixel   [done]
          [--layer L|--composite] [M4]
 pxo stats                                            filled count, coverage, bbox, color counts   [done]
@@ -382,6 +382,22 @@ the `--json` forms are (each one line):
 
 `show --region` prints only that rect, clipped to the canvas (a rect off
 the canvas is `out_of_bounds`), instead of cropping to the content.
+
+`show --ansi` [done] prints the composite of the target frame as truecolor
+half-block text (two pixels per cell, the encoder `watch` uses), one line per
+row of cells, each ending with a reset. It works without a terminal, so an
+agent or a CI log can see color, and `NO_COLOR` does not strip it (D91).
+`--bg` is what shows through transparent pixels (`checker`, the default,
+`dark` or `light`), `--zoom 1..8` is the columns per pixel (default 1), and
+`--region` and the crop of canvases over 64 px to their content (`--full`
+turns it off) apply as for the grid. It can't be combined with `--grid`,
+`--rulers` or `--legend`, and `--bg` and `--zoom` need `--ansi` (`usage`,
+D93). No tiling: a row is as wide as the canvas times the zoom. Its `--json`
+form is one line, with the rows as strings that hold the escape sequences:
+
+```json
+{"ok":true,"origin":[0,0],"size":[8,6],"zoom":1,"ansi":["\u001b[38;2;153;153;153m...\u001b[0m","..."]}
+```
 `show`'s `origin` is the canvas position of the first key of `rows`, and
 its `legend` holds every key in `rows`; `--rulers` and `--legend` only
 change the human form. `stats` counts non-transparent pixels in `filled`,
@@ -468,7 +484,9 @@ pxo mcp [--root dir]                                        [M8]
 `watch` needs a terminal on stdout (`usage` otherwise). `--mode` takes
 `auto`, `halfblock` and `ascii` for now; `kitty` and `sixel` are `usage`
 errors until they land. `auto` is halfblock, or ascii under `NO_COLOR` or
-`TERM=dumb` (D90). It reads the file once at start. Keys: `+`/`-` (or `=`/`_`) zoom,
+`TERM=dumb` (D90). It follows the document: when another process changes the
+file or its history log, the view updates, flashes the changed pixels, and
+shows the newest step in a caption bar (D92). Keys: `+`/`-` (or `=`/`_`) zoom,
 `f` or `0` fit, `hjkl` or the arrows pan, `b` background (halfblock only), `q`,
 `esc` or `ctrl+c` quit.
 

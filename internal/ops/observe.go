@@ -2,6 +2,7 @@ package ops
 
 import (
 	"fmt"
+	"image"
 	"math"
 	"strconv"
 	"strings"
@@ -9,6 +10,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/color"
 	"github.com/CeyhunBoran/pixopher/internal/doc"
 	"github.com/CeyhunBoran/pixopher/internal/errs"
+	"github.com/CeyhunBoran/pixopher/internal/render"
 )
 
 func init() {
@@ -24,6 +26,8 @@ const (
 	// ShowTileWidth is the most pixels per printed row of show; wider
 	// output is printed in tiles of this many columns (D55).
 	ShowTileWidth = 128
+	// ShowMaxZoom is the largest --zoom of show --ansi (D93).
+	ShowMaxZoom = 8
 )
 
 // targetPixels returns the target cel's pixels, following a link, or nil
@@ -64,15 +68,18 @@ type showOp struct{}
 func (showOp) Spec() Spec {
 	return Spec{
 		Name: "show", Group: "observe",
-		Summary: "Print the canvas as a grid of palette keys",
+		Summary: "Print the canvas as a grid of palette keys, or with --ansi as color",
 		Args: []ArgSpec{
 			{Name: "grid", Kind: KindBool, Flag: true, Help: "print palette keys, one per pixel (the default)"},
 			{Name: "rulers", Kind: KindBool, Flag: true, Help: "number the columns and rows"},
 			{Name: "legend", Kind: KindBool, Flag: true, Help: "end with the name and color of each key shown"},
 			{Name: "full", Kind: KindBool, Flag: true, Help: fmt.Sprintf("don't crop canvases over %d px to their content", ShowCropOver)},
 			{Name: "region", Kind: KindRect, Flag: true, Help: "show only this rect or %region, clipped to the canvas"},
+			{Name: "ansi", Kind: KindBool, Flag: true, Help: "print the composite as truecolor half-block text instead of keys, for logs and agents that read color"},
+			{Name: "bg", Kind: KindEnum, Flag: true, Enum: []string{"checker", "dark", "light"}, Help: "with --ansi: what shows through transparent pixels (default checker)"},
+			{Name: "zoom", Kind: KindInt, Flag: true, Help: fmt.Sprintf("with --ansi: screen columns per pixel, 1..%d (default 1)", ShowMaxZoom)},
 		},
-		Examples: []string{"show --rulers --legend", "show --json", "show --region %head --rulers"},
+		Examples: []string{"show --rulers --legend", "show --json", "show --region %head --rulers", "show --ansi --bg dark"},
 	}
 }
 
@@ -99,6 +106,9 @@ type LegendEntry struct {
 // are cropped to their content unless --full is given; an empty one is
 // shown whole.
 func (showOp) Observe(d *doc.Doc, args Args) (Report, error) {
+	if err := checkShowFlags(args); err != nil {
+		return nil, err
+	}
 	pix := targetPixels(d)
 	area := doc.Rect{W: d.W, H: d.H}
 	if args.Has("region") {
@@ -112,6 +122,9 @@ func (showOp) Observe(d *doc.Doc, args Args) (Report, error) {
 		if bb, ok := contentBBox(d, pix); ok {
 			area = bb
 		}
+	}
+	if args.Bool("ansi") {
+		return showANSI(d, area, args), nil
 	}
 	r := ShowReport{
 		Origin: [2]int{area.X, area.Y}, Rows: make([]string, area.H), Legend: map[string]LegendEntry{},
@@ -136,6 +149,74 @@ func (showOp) Observe(d *doc.Doc, args Args) (Report, error) {
 		}
 	}
 	return &r, nil
+}
+
+// checkShowFlags rejects flags that don't go together: --ansi has no keys to
+// number or name, and --bg and --zoom only mean something with --ansi.
+func checkShowFlags(args Args) error {
+	if args.Bool("ansi") {
+		for _, f := range []string{"grid", "rulers", "legend"} {
+			if args.Bool(f) {
+				return errs.New(errs.Usage, "--ansi and --%s can't be combined", f).
+					WithHint("--ansi draws color instead of palette keys; drop one of them").WithArg("ansi")
+			}
+		}
+		if args.Has("zoom") {
+			if z := args.Int("zoom"); z < 1 || z > ShowMaxZoom {
+				return errs.New(errs.Usage, "--zoom %d is out of range", z).
+					WithHint("use a zoom from 1 to %d", ShowMaxZoom).WithArg("zoom")
+			}
+		}
+		return nil
+	}
+	for _, f := range []string{"bg", "zoom"} {
+		if args.Has(f) {
+			return errs.New(errs.Usage, "--%s only applies with --ansi", f).
+				WithHint("add --ansi to draw the canvas in color").WithArg(f)
+		}
+	}
+	return nil
+}
+
+// ShowANSIReport is the result of show --ansi. Its JSON form is the --json
+// output of `pxo show --ansi` (D93).
+type ShowANSIReport struct {
+	Origin [2]int   `json:"origin"` // canvas position of the first pixel drawn
+	Size   [2]int   `json:"size"`   // pixels drawn, wide and high
+	Zoom   int      `json:"zoom"`   // screen columns per pixel
+	ANSI   []string `json:"ansi"`   // one string per cell row, top first, each ending with a reset
+}
+
+// showANSI draws area of the composite of the target frame as halfblock
+// text, with the encoder `watch` uses (D91). It always writes truecolor:
+// asking for --ansi is the request for color, so NO_COLOR does not apply.
+func showANSI(d *doc.Doc, area doc.Rect, args Args) *ShowANSIReport {
+	_, frame := Target(d)
+	img, _ := render.Composite(d, frame)
+	zoom := 1
+	if args.Has("zoom") {
+		zoom = args.Int("zoom")
+	}
+	bg := render.BgChecker
+	switch args.String("bg") {
+	case "dark":
+		bg = render.BgDark
+	case "light":
+		bg = render.BgLight
+	}
+	rows := render.ANSI(img, image.Rect(area.X, area.Y, area.X+area.W, area.Y+area.H), zoom, bg)
+	if rows == nil {
+		rows = []string{}
+	}
+	return &ShowANSIReport{Origin: [2]int{area.X, area.Y}, Size: [2]int{area.W, area.H}, Zoom: zoom, ANSI: rows}
+}
+
+// Text is the rows, one per line.
+func (r *ShowANSIReport) Text() string {
+	if len(r.ANSI) == 0 {
+		return ""
+	}
+	return strings.Join(r.ANSI, "\n") + "\n"
 }
 
 // Text is the human form: the rows, in tiles of ShowTileWidth columns

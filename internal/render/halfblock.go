@@ -14,8 +14,9 @@ import (
 // background, and translucent ones are blended over it with the same
 // integer math as Composite, so the output is the same on every platform.
 // Cells with nothing of the canvas in them are left to the terminal. Rows
-// end with a reset.
-func Halfblock(img *image.NRGBA, v View, bg Background, cols, rows int) []string {
+// end with a reset. Pixels in fl (which may be nil) are drawn pulled toward
+// white or black, the stroke flash (D92).
+func Halfblock(img *image.NRGBA, v View, bg Background, fl *Flash, cols, rows int) []string {
 	w, h := img.Rect.Dx(), img.Rect.Dy()
 	uw, uh := cols, rows*2
 	xs, ys := axis(w, v.Zoom, v.X, uw), axis(h, v.Zoom, v.Y, uh)
@@ -25,13 +26,15 @@ func Halfblock(img *image.NRGBA, v View, bg Background, cols, rows int) []string
 			return c, false
 		}
 		c = bg.color(ux, uy)
-		p := img.Pix[(y*w+x)*4 : (y*w+x)*4+4]
-		if p[3] == 0 {
-			return c, true
+		if p := img.Pix[(y*w+x)*4 : (y*w+x)*4+4]; p[3] != 0 {
+			dst := []byte{c[0], c[1], c[2], 255}
+			over(dst, doc.RGBA{R: p[0], G: p[1], B: p[2], A: p[3]}, p[3])
+			c = [3]uint8{dst[0], dst[1], dst[2]}
 		}
-		dst := []byte{c[0], c[1], c[2], 255}
-		over(dst, doc.RGBA{R: p[0], G: p[1], B: p[2], A: p[3]}, p[3])
-		return [3]uint8{dst[0], dst[1], dst[2]}, true
+		if fl.Has(x, y) {
+			c = flashColor(c)
+		}
+		return c, true
 	}
 	out := make([]string, rows)
 	var sb strings.Builder

@@ -36,3 +36,11 @@ Each is a candidate, not a decision. See the roadmap milestone it would join.
   (M4, M9).
 - A pixel-art workbench command (`inspect`, `lint`, `shade`, flood-fill) as
   one entry point for review (M5, M6).
+
+## `watch` on file systems without change events
+
+`watch` relies on `fsnotify` (D92) and does not poll. On a file system that
+does not deliver events (some network and container mounts), the view would
+start fine and then never update, which is silent. Do we add a slow re-read
+(say every 2 s) as a safety net, a `--poll <interval>` flag, or only document
+it? Leaning to `--poll`, off by default.

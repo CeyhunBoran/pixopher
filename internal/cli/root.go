@@ -32,7 +32,7 @@ type config struct {
 	// isTerminal and watch are what the viewer needs from the terminal:
 	// whether stdout is one, and showing a model on it.
 	isTerminal func(io.Writer) bool
-	watch      func(tui.Model) error
+	watch      func(tui.Model, string, engine.Backend) error
 }
 
 func defaultConfig() config {

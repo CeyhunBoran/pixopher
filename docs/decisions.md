@@ -1610,3 +1610,83 @@ Settles the open question that D90 left about `show --ansi`.
 the only way to see the canvas in color without running the interactive
 viewer, and cli.md already promises it for M3. Moving it to M5 would mean
 changing a documented promise for no saving.
+
+**D92: `watch` follows the document: fsnotify, the caption bar and the stroke flash** (2026-12-02)
+- **Library**: `github.com/fsnotify/fsnotify` v1.9.0 (the architecture
+  table's pick). Pure Go.
+- **Watch the directory, not the file.** Writers replace the document by
+  renaming a temp file over it (D32), which leaves a watch on the file
+  itself pointing at the old inode. `tui.Follow` watches the document's
+  directory and keeps only events for `x.pxo` and `x.pxo.log`; the lock, the
+  temp files and other documents are ignored. A burst of events is debounced
+  for 10 ms into one read. `watch` arms the watcher before it takes over the
+  screen, so a watcher that can't start (no inotify watches left) is an `io`
+  error with a hint, not a viewer that silently never updates. There is no
+  polling fallback (see open-questions.md).
+- **The document is written before its log entry** (`engine.commit`), so a
+  read can see the new rev with a log that has not caught up. The two are
+  read separately: the document shows at once, the log append is a second
+  event, and the caption and flash follow with it. A log that can't be read
+  keeps the old caption. The follower reads once as soon as it starts, since
+  a change can land between the first load and the watch. A document that
+  can't be read (after three tries 20 ms apart) shows `! <error>` in the
+  caption bar until the next good read.
+- **What flashes**: the pixels of every history entry newer than the last rev
+  the viewer showed, from `undo.pixels`, in the shown frame. A `run` with step
+  markers is one write that moves the rev by several, so all its steps flash,
+  not only the last. The viewer's own first read flashes nothing. A rev that
+  goes down (`new --force`, a rollback) is a reload: no flash, and a caption
+  of a rev that is gone is dropped. A step that changes only the palette
+  flashes nothing. The flash lasts 600 ms and ends on one timer message, so an
+  idle viewer repaints nothing.
+- **Flash look**: a flashed pixel is pulled halfway toward white, or toward
+  black when it is light (luminance over 140), so it shows on any color,
+  white included. `ascii` uses reverse video, which survives `NO_COLOR`
+  (checked in a pty). `render.Halfblock` and `render.ASCII` take a `*Flash`
+  (nil is empty).
+- **Caption bar**: one more chrome row (`ChromeRows` is 3). Left:
+  `author ▸ "message"`, or the first op (`rect 0,0,2,2 o (+1 more)`) when
+  there is no message, or `undo of rev N`; `step N/N:` is added for a `run`
+  of several steps (the entries of a `run` are appended together, so the
+  viewer always sees the last). Right: `N px` (pixels in the entry's undo
+  deltas) and the age. The age is counted from the entry's `ts`, which has
+  whole seconds, so it reads `just now` under 2 s, then `9s ago`, `4m ago`,
+  `2h ago`; a one-second heartbeat keeps it moving. A cut message ends in `…`.
+  The mockup's `12ms ago` can't be shown from a log with second precision.
+- **Seams**: `tui.Run(model, path, backend)` starts the follower and the
+  program; `cli` passes the backend through `config.watch`. The model gets
+  time only from its messages (`DocMsg.At`, the ticks), so tests are exact.
+  `tui` now imports `pxofile` and `history`.
+- **Measured**: about 15 ms from `Direct.Apply` to the message with its log
+  entry (a `-race` test, which fails above 1 s so a slow CI does not flake),
+  and about 31 ms from starting `pxo rect` to its caption on screen, with the
+  built binary in a pty. The roadmap asks for 100 ms.
+*Why*: slice 1 left one seam (`DocMsg`); this adds the source behind it and
+the two things the live view is for, seeing where and being told what.
+
+**D93: `show --ansi` flags and shape** (2026-12-02)
+Records what D91 left open.
+- **Flags**: `--ansi`, `--bg checker|dark|light` (default checker, like
+  `watch`, so transparency shows) and `--zoom 1..8` (default 1: one column per
+  pixel, two pixels per cell high, which is square). More than 8 would make
+  rows hundreds of columns wide for little gain; use `export` for big images.
+- **With the grid flags**: `--ansi` with `--grid`, `--rulers` or `--legend`
+  is a `usage` error (arg `ansi`), as are `--bg` and `--zoom` without `--ansi`.
+  A zoom outside 1..8 is a `usage` error (arg `zoom`).
+- **With `--region`, `--full` and the crop**: the same area as the grid:
+  `--region` draws that rect, a canvas over 64 px is cropped to its content
+  unless `--full`. The area is copied out of the composite, so the checker
+  is fixed on the screen, not the canvas, as in `watch` (D90).
+- **No tiling**: the grid wraps into tiles of 128 columns (D55); an ANSI row
+  is as wide as the area times the zoom.
+- **Output**: one line per row of cells, each ending with a reset, and a
+  trailing newline. `--json` is `{"ok":true,"origin":[x,y],"size":[w,h],
+  "zoom":z,"ansi":[rows...]}`: the rows hold the escape sequences, which JSON
+  writes as `\u001b`. `size` is in pixels.
+- **A new package edge**: `ops` imports `render` (`render.Composite` and
+  `render.ANSI`). `render` imports only `doc`, so there is no cycle;
+  architecture.md says so. The alternative, a second compositing path in `ops`,
+  would have let `show --ansi` and `watch` disagree.
+*Why*: it stays a flag of the op that already shows the canvas, so the CLI,
+batch scripts, schema and guide get it from the registry, and the bytes are
+the ones `watch` writes for the same pixels (D91).

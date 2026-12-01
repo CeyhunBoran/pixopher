@@ -1,0 +1,154 @@
+package tui
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/CeyhunBoran/pixopher/internal/engine"
+	"github.com/CeyhunBoran/pixopher/internal/errs"
+)
+
+// follow starts a follower on path. It returns the channel its messages
+// arrive on, and stops the follower when the test ends.
+func follow(t *testing.T, path string) <-chan tea.Msg {
+	t.Helper()
+	f, err := Follow(path, engine.Direct{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	msgs := make(chan tea.Msg, 64)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		f.Run(ctx, func(m tea.Msg) { msgs <- m })
+	}()
+	t.Cleanup(func() {
+		cancel()
+		_ = f.Close()
+		select {
+		case <-done:
+		case <-time.After(5 * time.Second):
+			t.Error("the follower did not stop")
+		}
+	})
+	return msgs
+}
+
+// next waits for a message that satisfies ok, dropping the ones before it.
+func next(t *testing.T, msgs <-chan tea.Msg, what string, ok func(tea.Msg) bool) tea.Msg {
+	t.Helper()
+	timeout := time.After(5 * time.Second)
+	for {
+		select {
+		case m := <-msgs:
+			if ok(m) {
+				return m
+			}
+		case <-timeout:
+			t.Fatalf("no message for %s", what)
+		}
+	}
+}
+
+func isDoc(m tea.Msg) bool { _, ok := m.(DocMsg); return ok }
+
+func TestFollowerSendsTheStateThenEachChange(t *testing.T) {
+	path := newDoc(t)
+	msgs := follow(t, path)
+	first := next(t, msgs, "the first read", isDoc).(DocMsg)
+	if first.Doc.Rev != 0 || first.Log != nil || first.At.IsZero() {
+		t.Errorf("first read: rev %d, log %v, at %v", first.Doc.Rev, first.Log, first.At)
+	}
+	// Each write reaches the viewer, with its log entry, and fast: the
+	// roadmap asks for 100 ms from the command to the viewer.
+	for rev := 1; rev <= 3; rev++ {
+		start := time.Now()
+		draw(t, path, fmt.Sprintf("--- step\nrect %d,0 1,1 o", rev))
+		got := next(t, msgs, "the log entry", func(m tea.Msg) bool {
+			d, ok := m.(DocMsg)
+			return ok && len(d.Log) > 0 && d.Log[len(d.Log)-1].Rev == rev
+		}).(DocMsg)
+		lat := time.Since(start)
+		t.Logf("rev %d reached the viewer, with its log entry, %v after the command started", rev, lat)
+		if got.Doc.Rev != rev {
+			t.Errorf("rev %d: the message has rev %d", rev, got.Doc.Rev)
+		}
+		if lat > time.Second {
+			t.Errorf("rev %d took %v", rev, lat)
+		}
+	}
+}
+
+// TestFollowerSurvivesAnAtomicReplace: writers rename a temp file over the
+// document, so a watch on the file itself would go quiet after the first.
+func TestFollowerSurvivesAnAtomicReplace(t *testing.T) {
+	path := newDoc(t)
+	msgs := follow(t, path)
+	next(t, msgs, "the first read", isDoc)
+	for i := 1; i <= 5; i++ {
+		draw(t, path, fmt.Sprintf("rect %d,0 1,1 o", i)) // each run replaces the file
+		rev := i
+		next(t, msgs, "a replaced document", func(m tea.Msg) bool {
+			d, ok := m.(DocMsg)
+			return ok && d.Doc.Rev == rev
+		})
+	}
+}
+
+func TestFollowerIgnoresOtherFilesAndCatchesUpAfterABurst(t *testing.T) {
+	path := newDoc(t)
+	dir := filepath.Dir(path)
+	msgs := follow(t, path)
+	next(t, msgs, "the first read", isDoc)
+	for _, name := range []string{"notes.txt", "other.pxo", "hero.pxo.lock", ".hero.pxo.tmp123"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("x"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	select {
+	case m := <-msgs:
+		t.Errorf("a file that is not the document sent %T", m)
+	case <-time.After(15 * Debounce):
+	}
+	// After a burst of writes, the last message is the last rev.
+	for i := range 5 {
+		draw(t, path, fmt.Sprintf("rect %d,1 1,1 o", i))
+	}
+	next(t, msgs, "the burst", func(m tea.Msg) bool { d, ok := m.(DocMsg); return ok && d.Doc.Rev == 5 })
+}
+
+func TestFollowerReportsAMissingDocumentAndRecovers(t *testing.T) {
+	path := newDoc(t)
+	msgs := follow(t, path)
+	next(t, msgs, "the first read", isDoc)
+	saved, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	m := next(t, msgs, "an error", func(m tea.Msg) bool { _, ok := m.(ErrMsg); return ok }).(ErrMsg)
+	if e, _ := errors.AsType[*errs.Error](m.Err); e == nil || e.Code != errs.NoFile {
+		t.Errorf("error = %v, want no_file", m.Err)
+	}
+	if err := os.WriteFile(path, saved, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	next(t, msgs, "the document back", isDoc)
+}
+
+func TestFollowNeedsADirectory(t *testing.T) {
+	_, err := Follow(filepath.Join(t.TempDir(), "nope", "hero.pxo"), engine.Direct{})
+	if e, _ := errors.AsType[*errs.Error](err); e == nil || e.Code != errs.IO {
+		t.Errorf("error = %v, want io", err)
+	}
+}

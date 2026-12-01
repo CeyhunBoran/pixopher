@@ -131,7 +131,10 @@ Dependency direction (no cycles): `doc` ← `color`, `raster` ← `fx` ← `ops`
 uses `ops` and `pxofile` (for the log entries). `render`, `export`,
 `lint` and `importer` depend on `doc` and `color` only. `pxofile` depends on
 `doc` and `color`. `palettes` (the embedded built-ins) depends on `doc` and
-`pxofile`, and `ops` imports it (D53). Every package may import `errs`.
+`pxofile`, and `ops` imports it (D53). `ops` also imports `render`, for
+`show --ansi` (D93); `render` needs nothing above `doc`, so there is no cycle.
+`tui` reads `pxofile` and `history` for the caption bar (D92). Every package
+may import `errs`.
 
 ## The op registry
 

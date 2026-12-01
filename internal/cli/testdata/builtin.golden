@@ -330,7 +330,7 @@ Global Flags:
 $ pxo show --help
 exit 0
 --- stdout
-Print the canvas as a grid of palette keys
+Print the canvas as a grid of palette keys, or with --ansi as color
 
 Usage:
   pixopher show [flags]
@@ -339,8 +339,11 @@ Examples:
   pxo show --rulers --legend
   pxo show --json
   pxo show --region %head --rulers
+  pxo show --ansi --bg dark
 
 Flags:
+      --ansi          print the composite as truecolor half-block text instead of keys, for logs and agents that read color
+      --bg enum       with --ansi: what shows through transparent pixels (default checker) (one of: checker, dark, light)
   -f, --file string   document to act on (default: $PIXOPHER_FILE, the file set by use, or the only *.pxo here)
       --full          don't crop canvases over 64 px to their content
       --grid          print palette keys, one per pixel (the default)
@@ -348,6 +351,7 @@ Flags:
       --legend        end with the name and color of each key shown
       --region rect   show only this rect or %region, clipped to the canvas
       --rulers        number the columns and rows
+      --zoom int      with --ansi: screen columns per pixel, 1..8 (default 1)
 
 Global Flags:
       --json   machine-readable output (PIXOPHER_JSON=1 turns it on everywhere)

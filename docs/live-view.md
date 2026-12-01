@@ -22,11 +22,16 @@ Viewers consume a stream of **events**:
 
 ## `pxo watch` (terminal viewer) [wip]
 
-Done so far (D90): the `halfblock` and `ascii` modes, auto-fit, `+`/`-`/`f`
-zoom, `hjkl` and arrow panning, the `b` background toggle, a header and key
-help, and `q` to quit. The document is read once when `watch` starts. Not
-built yet: live updates, the caption bar, stroke flash, `kitty`/`sixel`,
-undo/redo, the side panel and minimap, and the other toggles.
+Done so far (D90, D92): the `halfblock` and `ascii` modes, auto-fit,
+`+`/`-`/`f` zoom, `hjkl` and arrow panning, the `b` background toggle, a
+header and key help, and `q` to quit. The view **follows the document**:
+`watch` watches the directory with `fsnotify` and updates within about 30 ms
+of another process starting a command, caption included (measured with the
+built binary in a pty; D92). The pixels the newest step
+changed flash for 600 ms, and a **caption bar** under the canvas shows who drew
+the step, its message (or its first op), how many pixels it changed and how
+long ago. Not built yet: `kitty`/`sixel`, undo/redo, the side panel and
+minimap, and the other toggles.
 
 ```
 ┌ hero.pxo  32x32  rev 13  layer body  frame 0/3 ──────────────────────────┐
@@ -37,7 +42,7 @@ undo/redo, the side panel and minimap, and the other toggles.
 │      ▀██▄▄▄▄▄▄██▀                       │ layers                         │
 │                                         │ ▸ body  ◉   shine ◉   ref ○    │
 ├─────────────────────────────────────────┴────────────────────────────────┤
-│ agent ▸ step 2/3: "first shading pass"                    +86px  12ms ago│
+│ agent ▸ step 3/3: "first shading pass"                      86 px  3s ago│
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -57,9 +62,13 @@ or checker background).
 
 - Auto-fit zoom, with `+`/`-` for integer zoom and arrow keys or `hjkl` to
   pan. A 1024x1024 canvas is shown with a viewport and a minimap.
-- **Stroke flash**: pixels changed by the latest op briefly highlight (an
-  inverted or bright border), so you see where the agent is drawing.
-- **Caption bar**: the current author, step and message, from the history log.
+- **Stroke flash** [done]: pixels changed by the latest step briefly highlight
+  (pulled halfway to white, or to black on light pixels; reverse video in
+  `ascii`), so you see where the agent is drawing. A `run` with several steps
+  flashes all of them.
+- **Caption bar** [done]: the current author, step and message, from the history log.
+  `step 3/3` shows for a `run` with step markers: its entries are appended
+  together, so the viewer always sees the last one.
 - Toggles: `g` pixel grid (kitty/sixel only), `r` regions/anchors overlay,
   `o` onion skin, `s` symmetry axis, `L` layer solo cycling, `space`
   play/pause animation (per-frame durations, tags), `t` tile 3x3 preview.

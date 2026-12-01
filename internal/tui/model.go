@@ -4,11 +4,13 @@ import (
 	"fmt"
 	"image"
 	"strings"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/CeyhunBoran/pixopher/internal/doc"
 	"github.com/CeyhunBoran/pixopher/internal/ops"
+	"github.com/CeyhunBoran/pixopher/internal/pxofile"
 	"github.com/CeyhunBoran/pixopher/internal/render"
 )
 
@@ -29,13 +31,37 @@ func (m Mode) String() string {
 	return "halfblock"
 }
 
-// ChromeRows is how many rows the header and the key help take; the canvas
-// gets the rest.
-const ChromeRows = 2
+// ChromeRows is how many rows the header, the caption bar and the key help
+// take; the canvas gets the rest.
+const ChromeRows = 3
 
-// DocMsg tells the viewer that a new revision of the document arrived. The
-// file watcher of the next slice sends it.
-type DocMsg struct{ Doc *doc.Doc }
+// FlashFor is how long the pixels of a new step stay highlighted (D92).
+const FlashFor = 600 * time.Millisecond
+
+// DocMsg tells the viewer that a revision of the document arrived. The
+// follower sends one when the viewer starts and one after each change to
+// the document or its log.
+type DocMsg struct {
+	Doc *doc.Doc
+	// Log is the effective history of Doc, oldest first (history.Build). It
+	// is nil when the log is missing or can't be read, and the viewer then
+	// keeps the caption it has. The document is written before its log
+	// entry, so Log may end at an older rev than Doc; the entry arrives
+	// with the next message.
+	Log []pxofile.Entry
+	At  time.Time // when it was read, the viewer's clock
+}
+
+// ErrMsg tells the viewer that the document can't be read. The caption bar
+// shows it until the next DocMsg.
+type ErrMsg struct{ Err error }
+
+// ageTick is the one-second heartbeat that keeps the "3s ago" in the
+// caption bar moving. flashEnd fires when the flash is due to stop.
+type (
+	ageTick  time.Time
+	flashEnd time.Time
+)
 
 // Model is the viewer. It holds the document and how it is shown, and it
 // never writes anything.
@@ -49,12 +75,19 @@ type Model struct {
 	view          render.View
 	auto          bool // the zoom follows the window until the user zooms
 	width, height int
+
+	now        time.Time // the viewer's clock: the newest time a message carried
+	shownRev   int       // the newest rev whose pixels were flashed, or were there at the start
+	flash      *render.Flash
+	flashUntil time.Time
+	caption    caption
+	err        string // why the document can't be read, or ""
 }
 
 // New returns a viewer of d, shown under name. The window size arrives as
 // a message.
 func New(name string, d *doc.Doc, mode Mode, bg render.Background) Model {
-	m := Model{name: name, mode: mode, bg: bg, auto: true}
+	m := Model{name: name, mode: mode, bg: bg, auto: true, shownRev: d.Rev}
 	m.setDoc(d)
 	return m
 }
@@ -90,7 +123,11 @@ func (m *Model) refit() {
 }
 
 // Init implements tea.Model.
-func (m Model) Init() tea.Cmd { return nil }
+func (m Model) Init() tea.Cmd { return tickAge() }
+
+func tickAge() tea.Cmd {
+	return tea.Tick(time.Second, func(t time.Time) tea.Msg { return ageTick(t) })
+}
 
 // Update implements tea.Model.
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -99,7 +136,17 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.width, m.height = msg.Width, msg.Height
 		m.refit()
 	case DocMsg:
-		m.setDoc(msg.Doc)
+		return m, m.arrive(msg)
+	case ErrMsg:
+		m.err = msg.Err.Error()
+	case ageTick:
+		m.now = time.Time(msg)
+		return m, tickAge()
+	case flashEnd:
+		m.now = time.Time(msg)
+		if !m.now.Before(m.flashUntil) {
+			m.flash = nil
+		}
 	case tea.KeyPressMsg:
 		return m.key(msg.String())
 	}
@@ -154,13 +201,14 @@ func (m Model) Frame() string {
 	rows := max(m.height-ChromeRows, 1)
 	var canvas []string
 	if m.mode == ASCII {
-		canvas = render.ASCII(m.d, m.pix, m.view, m.width, rows)
+		canvas = render.ASCII(m.d, m.pix, m.view, m.flash, m.width, rows)
 	} else {
-		canvas = render.Halfblock(m.img, m.view, m.bg, m.width, rows)
+		canvas = render.Halfblock(m.img, m.view, m.bg, m.flash, m.width, rows)
 	}
 	lines := make([]string, 0, m.height)
 	lines = append(lines, clip(m.header(), m.width))
 	lines = append(lines, canvas...)
+	lines = append(lines, m.captionBar())
 	h := help
 	if m.mode == ASCII {
 		h = asciiHelp

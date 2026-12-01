@@ -21,10 +21,11 @@ func newWatchCmd(st *state) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "watch [file]",
 		Short: "Show the document in the terminal",
-		Long: "Show the document in the terminal, fitted to the window. Keys: + and - zoom, f fits the\n" +
-			"window again, h j k l or the arrow keys pan, b cycles the background (checkerboard, dark,\n" +
-			"light) behind transparent pixels, q quits. The document is read once; it does not update\n" +
-			"live yet.\n\n" +
+		Long: "Show the document in the terminal, fitted to the window, and follow it: the view updates\n" +
+			"within a moment of every change from another process. The pixels of the newest step flash,\n" +
+			"and the bar under the canvas says who drew it and what they said (from the history log).\n" +
+			"Keys: + and - zoom, f fits the window again, h j k l or the arrow keys pan, b cycles the\n" +
+			"background (checkerboard, dark, light) behind transparent pixels, q quits.\n\n" +
 			"Modes: halfblock draws two pixels per cell in truecolor. ascii draws the palette keys like\n" +
 			"`show`, for terminals without color. auto is halfblock, or ascii when NO_COLOR is set or\n" +
 			"TERM is dumb.",
@@ -58,7 +59,7 @@ func newWatchCmd(st *state) *cobra.Command {
 				return errs.New(errs.Usage, "watch needs a terminal, but stdout is not one").
 					WithHint("run it in a terminal pane; to see the document in text use `pxo show`")
 			}
-			return st.cfg.watch(tui.New(filepath.Base(path), d, m, render.BgChecker))
+			return st.cfg.watch(tui.New(filepath.Base(path), d, m, render.BgChecker), path, st.cfg.backend)
 		},
 	}
 	cmd.Flags().StringVar(&mode, "mode", "auto", "how to draw: auto, halfblock or ascii")

@@ -68,18 +68,18 @@ func TestAutoFitFollowsTheWindow(t *testing.T) {
 	if m.Frame() != "" {
 		t.Error("a frame before the window size is known")
 	}
-	// 80x26: the canvas gets 24 rows = 48 units; 16x16 fits at zoom 3.
-	m = resize(t, m, 80, 26)
+	// 80x27: the canvas gets 24 rows = 48 units; 16x16 fits at zoom 3.
+	m = resize(t, m, 80, 27)
 	if m.view.Zoom != 3 {
 		t.Errorf("zoom after the first size = %d, want 3", m.view.Zoom)
 	}
-	m = resize(t, m, 200, 42) // 80 rows of units: zoom 5
+	m = resize(t, m, 200, 43) // 80 rows of units: zoom 5
 	if m.view.Zoom != 5 {
 		t.Errorf("zoom after growing = %d, want 5", m.view.Zoom)
 	}
 	// A manual zoom stops following the window, and f follows it again.
 	m = press(t, m, "-")
-	m = resize(t, m, 80, 26)
+	m = resize(t, m, 80, 27)
 	if m.view.Zoom != 4 {
 		t.Errorf("manual zoom after a resize = %d, want 4", m.view.Zoom)
 	}
@@ -90,7 +90,7 @@ func TestAutoFitFollowsTheWindow(t *testing.T) {
 }
 
 func TestZoomKeysAndLimits(t *testing.T) {
-	m := resize(t, New("s", sprite(t, 16, 16), Halfblock, render.BgChecker), 80, 26)
+	m := resize(t, New("s", sprite(t, 16, 16), Halfblock, render.BgChecker), 80, 27)
 	m = press(t, m, "+", "+", "=")
 	if m.view.Zoom != 6 {
 		t.Errorf("zoom = %d, want 6", m.view.Zoom)
@@ -109,7 +109,7 @@ func TestZoomKeysAndLimits(t *testing.T) {
 
 func TestPanKeysMoveAndClamp(t *testing.T) {
 	// 100x100 on 40 columns x 12 rows (24 units): zoom 1 and a viewport.
-	m := resize(t, New("s", sprite(t, 100, 100), Halfblock, render.BgChecker), 40, 14)
+	m := resize(t, New("s", sprite(t, 100, 100), Halfblock, render.BgChecker), 40, 15)
 	if m.view.Zoom != 1 || m.view.X != 0 || m.view.Y != 0 {
 		t.Fatalf("start view = %+v", m.view)
 	}
@@ -134,7 +134,7 @@ func TestPanKeysMoveAndClamp(t *testing.T) {
 }
 
 func TestPanDoesNothingWhenTheCanvasFits(t *testing.T) {
-	m := resize(t, New("s", sprite(t, 8, 8), Halfblock, render.BgChecker), 80, 26)
+	m := resize(t, New("s", sprite(t, 8, 8), Halfblock, render.BgChecker), 80, 27)
 	before := m.view
 	m = press(t, m, "l", "j", "right", "down")
 	if m.view != before {
@@ -143,7 +143,7 @@ func TestPanDoesNothingWhenTheCanvasFits(t *testing.T) {
 }
 
 func TestBackgroundToggleAndQuit(t *testing.T) {
-	m := resize(t, New("s", sprite(t, 8, 8), Halfblock, render.BgChecker), 80, 26)
+	m := resize(t, New("s", sprite(t, 8, 8), Halfblock, render.BgChecker), 80, 27)
 	m = press(t, m, "b")
 	if m.bg != render.BgDark || !strings.Contains(m.header(), "dark") {
 		t.Errorf("after b: bg %v, header %q", m.bg, m.header())
@@ -163,7 +163,7 @@ func TestBackgroundToggleAndQuit(t *testing.T) {
 }
 
 func TestDocMsgReplacesTheDocument(t *testing.T) {
-	m := resize(t, New("s", sprite(t, 8, 8), Halfblock, render.BgChecker), 80, 26)
+	m := resize(t, New("s", sprite(t, 8, 8), Halfblock, render.BgChecker), 80, 27)
 	big := sprite(t, 100, 100)
 	big.Rev = 7
 	next, _ := m.Update(DocMsg{Doc: big})
@@ -183,11 +183,11 @@ func TestDocMsgReplacesTheDocument(t *testing.T) {
 }
 
 func TestHeaderShowsThePositionOnlyWhenPanning(t *testing.T) {
-	m := resize(t, New("hero.pxo", sprite(t, 16, 16), Halfblock, render.BgChecker), 80, 26)
+	m := resize(t, New("hero.pxo", sprite(t, 16, 16), Halfblock, render.BgChecker), 80, 27)
 	if got := m.header(); got != "hero.pxo  16x16  rev 0  zoom 3x  checker" {
 		t.Errorf("fit header = %q", got)
 	}
-	m = resize(t, New("hero.pxo", sprite(t, 100, 100), ASCII, render.BgChecker), 80, 26)
+	m = resize(t, New("hero.pxo", sprite(t, 100, 100), ASCII, render.BgChecker), 80, 27)
 	if got := m.header(); got != "hero.pxo  100x100  rev 0  zoom 1x  at 0,0  ascii" {
 		t.Errorf("panning header = %q", got)
 	}
@@ -215,9 +215,9 @@ func TestFrameGolden(t *testing.T) {
 		m    Model
 		w, h int
 	}{
-		{"halfblock 12x7 in 40x9", New("s.pxo", sprite(t, 12, 7), Halfblock, render.BgChecker), 40, 9},
-		{"ascii 12x7 in 40x9", New("s.pxo", sprite(t, 12, 7), ASCII, render.BgChecker), 40, 9},
-		{"ascii 30x30 panned in 20x6", New("s.pxo", sprite(t, 30, 30), ASCII, render.BgChecker), 20, 6},
+		{"halfblock 12x7 in 40x10", New("s.pxo", sprite(t, 12, 7), Halfblock, render.BgChecker), 40, 10},
+		{"ascii 12x7 in 40x10", New("s.pxo", sprite(t, 12, 7), ASCII, render.BgChecker), 40, 10},
+		{"ascii 30x30 panned in 20x7", New("s.pxo", sprite(t, 30, 30), ASCII, render.BgChecker), 20, 7},
 	} {
 		m := resize(t, c.m, c.w, c.h)
 		if strings.HasPrefix(c.name, "ascii 30") {
@@ -229,7 +229,7 @@ func TestFrameGolden(t *testing.T) {
 }
 
 func TestAsciiHasNoBackground(t *testing.T) {
-	m := resize(t, New("s", sprite(t, 8, 8), ASCII, render.BgChecker), 80, 26)
+	m := resize(t, New("s", sprite(t, 8, 8), ASCII, render.BgChecker), 80, 27)
 	m = press(t, m, "b")
 	if m.bg != render.BgChecker {
 		t.Errorf("b changed the background to %v in ascii", m.bg)
