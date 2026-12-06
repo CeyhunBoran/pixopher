@@ -84,6 +84,8 @@ or checker background).
   sends no query; `--mode kitty` forces graphics for a tmux set up with
   `allow-passthrough on`, and wraps what it sends (D74, D95). `--mode sixel`
   is not built.
+- `--poll <interval>` [planned, D97] re-reads on a timer for file systems that
+  deliver no change events (some network and container mounts).
 - The viewer deletes its image when it quits, so none is left on the terminal.
 
 ## `pxo serve` web viewer [M7]

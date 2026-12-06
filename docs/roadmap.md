@@ -76,6 +76,7 @@ Goal: the human can watch.
 - [x] `show --ansi`: one frame of the document as truecolor halfblock text, for agents and logs (D91, D93)
 - [x] kitty graphics renderer with capability detection, and halfblock fallback; halfblock by default inside tmux (D74, D95)
 - [ ] Viewer undo/redo (`--read-only` to disable)
+- [ ] `watch --poll <interval>`: re-read on a timer for file systems without change events, off by default (D97)
 - [ ] goreleaser config, GitHub release binaries (linux/macos/windows × amd64/arm64), `pxo` alias in archives
 - [ ] `cmd/pxo` for `go install` users, and both install commands in the README (D73)
 - [ ] Retry the save rename on Windows when another process holds the file (D75)
@@ -140,6 +141,7 @@ matches its golden file.
 - [ ] `guide` and topics, `guide --install`, craft notes; the guide covers `undo`, `redo` and `log` too (D50)
 - [ ] `mcp` stdio server with the tools and resources in [agent-workflow.md](agent-workflow.md#mcp-server), `--root` sandboxing
 - [ ] MCP `look` returns inline image content
+- [ ] `pxo docs --markdown`: one page per op, an index and `llms.txt` from the registry, published with GitHub Pages, with a test that fails when the output drifts (D96)
 
 **Done when** an MCP client can create, draw, look, lint and export a sprite
 using only MCP tools, with viewers updating live.

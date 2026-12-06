@@ -1780,3 +1780,42 @@ probe and the uploads, `cli` picks the mode.
 *Consequences*: `render` gets `kitty.go`; `tui` gets the `Kitty` mode,
 `Graphics`, and a direct dependency on `ultraviolet` for the reply events;
 `halfblock.go`'s pixel math moved into `pixelOver`, with the same bytes.
+
+**D96: The published reference is generated from the op registry, as `pxo docs --markdown`** (2026-12-06)
+Settles the open question on published reference docs and `llms.txt`.
+- **What**: `pxo docs --markdown` writes one page per op, an index and an
+  `llms.txt`, from the same specs as `schema` and `guide`. CI publishes it with
+  GitHub Pages, and a test regenerates it and fails on any difference, so the
+  published pages cannot drift from the code.
+- **Later, not now**: a rendered site and an example gallery (built from the
+  golden transcripts and `export png`) are added on top of these pages once M4
+  has `export png`. They change nothing in the generator.
+*Why*: the generator has to share its source with `guide`, which is built in
+M8, so that is the only part to settle early. A site is cosmetic.
+*Consequences*: M8 gets a roadmap item for the generator and the drift test.
+
+**D97: `watch --poll <interval>` is a safety net for file systems without events** (2026-12-06)
+Settles the open question on `watch` and file systems without change events.
+- **What**: `--poll` takes a duration (for example `2s`) and makes the viewer
+  re-read the document and its log on that timer, in addition to `fsnotify`. It
+  is off by default, so the common case does no extra reads. The re-read is the
+  one the follower already does when it starts, and an unchanged rev changes
+  nothing on screen.
+- **Documented**: `watch --help` and live-view.md say that network and
+  container mounts may deliver no events and that `--poll` is the fix.
+*Why*: a viewer that starts fine and never updates looks like an agent that is
+not drawing, which is worse than a flag. A default poll would cost every user
+reads that almost none need.
+*Consequences*: an M3 roadmap item. D92's "there is no polling fallback" now
+reads "no polling unless asked".
+
+**D98: WezTerm and Konsole stay on halfblock under `auto`** (2026-12-06)
+Settles the open question on a second kitty path (D95).
+- **What**: for 0.1 there is no cursor-positioned image path. `--mode auto`
+  keeps these terminals on halfblock, which shows square pixels and works
+  everywhere. `--mode kitty` still forces graphics for anyone who wants to try.
+- **Revisit** only when someone using one of those terminals asks for it.
+*Why*: such a path would draw outside the cell renderer and clear its images by
+hand on every redraw, which is the stale-image failure D74 avoids, and it would
+double what has to be checked in a real terminal.
+
