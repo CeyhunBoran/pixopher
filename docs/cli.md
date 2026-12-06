@@ -489,7 +489,7 @@ can (kitty, Ghostty) and halfblock where it can't (D95). `--mode kitty` skips
 the question; in tmux it needs `set -g allow-passthrough on`. It follows the document: when another process changes the
 file or its history log, the view updates, flashes the changed pixels, and
 shows the newest step in a caption bar (D92). Keys: `+`/`-` (or `=`/`_`) zoom,
-`f` or `0` fit, `hjkl` or the arrows pan, `b` background (halfblock only), `q`,
+`f` or `0` fit, `hjkl` or the arrows pan, `b` background (not ascii), `q`,
 `esc` or `ctrl+c` quit.
 
 ### Import and export [M1, M4, M9]

@@ -1735,12 +1735,17 @@ probe and the uploads, `cli` picks the mode.
   terminal's. It is zlib-compressed (`o=z`) and sent in 4096-character
   chunks. At most 297 columns or rows (the diacritic table) are drawn.
 - **Updates**: re-sending the id replaces the image and its placement, so the
-  placeholders stay put. The model keeps a hash of the pixels and the cell
-  size of what the terminal holds and uploads only when it changes, so a
+  placeholders stay put. The model keeps a hash of the pixels and the size of
+  the image (in cells and in pixels) that the terminal holds and uploads only
+  when it changes, so a
   heartbeat, a repeated document and a window resize that only moves the
   canvas send nothing (the placeholders move; the image does not). Uploads go
   out with `tea.Raw`; two uploads in one batch have no guaranteed order, but
   each takes a rasterization, so they are far enough apart in practice.
+- **Measured**: a change to a 64x64 document fitted in a 200x50 cell window of
+  10x20 pixel cells (a 960x960 image) takes about 21 ms from the message to
+  the upload command (rasterize, hash, zlib, base64; i5-11400H), against the
+  100 ms the roadmap asks for. Not cached, since it is well under budget.
 - **Detection (`--mode auto`)**: `NO_COLOR` or `TERM=dumb` is ascii; `TMUX` is
   halfblock with no query (D74); otherwise the viewer starts in halfblock and
   `Init` sends, in one write, XTVERSION, a 1x1 graphics query

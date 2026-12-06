@@ -75,7 +75,7 @@ or checker background).
 - **Caption bar** [done]: the current author, step and message, from the history log.
   `step 3/3` shows for a `run` with step markers: its entries are appended
   together, so the viewer always sees the last one.
-- Toggles: `g` pixel grid (kitty/sixel only), `r` regions/anchors overlay,
+- Toggles: `g` pixel grid (kitty/sixel only, not built), `r` regions/anchors overlay,
   `o` onion skin, `s` symmetry axis, `L` layer solo cycling, `space`
   play/pause animation (per-frame durations, tags), `t` tile 3x3 preview.
 - `u`/`U` undo/redo from the viewer. This is the only write action, it is
