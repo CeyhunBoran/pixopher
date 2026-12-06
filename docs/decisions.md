@@ -1710,3 +1710,68 @@ Amends the view math of D90.
 - **Not covered**: zoom 1 (a canvas too big to fit) cannot avoid mixed cells,
   nor can `show --ansi --zoom` with an odd zoom (D93) or a canvas with an odd
   height at zoom 1.
+
+**D95: `watch --mode kitty` draws one image through Unicode placeholders; `auto` probes and falls back** (2026-12-06)
+Builds the kitty item of M3 on D74. `render.Kitty*` is pure, `tui` has the
+probe and the uploads, `cli` picks the mode.
+- **Why placeholders**: bubbletea v2 draws through a cell-diffing screen, so
+  an image placed with cursor movement would be mangled or overwritten by the
+  next frame, and writing around bubbletea breaks its cursor tracking. The
+  image is uploaded once as a *virtual placement* (`a=T,U=1`, with `c` and `r`
+  in cells) and the text layer holds a grid of `U+10EEEE` cells, each with a
+  row and a column diacritic and the image id as its 24-bit foreground color.
+  To the cell renderer they are ordinary width-1 cells (checked: ultraviolet
+  keeps the combining marks and the color), so diffing, the header, the caption
+  bar and resizes need no special case. The id (`0x505850`) is above 255 so it is
+  not read as a palette color, and the color profile is forced to truecolor in
+  every mode but ascii, or the id would be rounded.
+- **The image**: the screen unit is one real pixel (cells x the cell size in
+  pixels, from `CSI 16 t`, or 8x16 until the terminal answers), so zoom is a
+  whole number of screen pixels per canvas pixel, steps by one, and edges are
+  sharp at any zoom: no scaling is left to the terminal, which may filter it.
+  The raster uses the same colors as halfblock (`pixelOver`), with the same
+  checker squares and the stroke flash, and covers only the cells the canvas
+  touches; the rest is transparent and the rest of the screen is the
+  terminal's. It is zlib-compressed (`o=z`) and sent in 4096-character
+  chunks. At most 297 columns or rows (the diacritic table) are drawn.
+- **Updates**: re-sending the id replaces the image and its placement, so the
+  placeholders stay put. The model keeps a hash of the pixels and the cell
+  size of what the terminal holds and uploads only when it changes, so a
+  heartbeat, a repeated document and a window resize that only moves the
+  canvas send nothing (the placeholders move; the image does not). Uploads go
+  out with `tea.Raw`; two uploads in one batch have no guaranteed order, but
+  each takes a rasterization, so they are far enough apart in practice.
+- **Detection (`--mode auto`)**: `NO_COLOR` or `TERM=dumb` is ascii; `TMUX` is
+  halfblock with no query (D74); otherwise the viewer starts in halfblock and
+  `Init` sends, in one write, XTVERSION, a 1x1 graphics query
+  (`i=31,a=q`), `CSI 16 t` and, last, DA1. Terminals answer in order, so the
+  DA1 reply says the others are done: it switches to kitty only if the
+  graphics query was answered `OK` **and** the terminal's name starts with
+  `kitty` or `ghostty`, or the environment says so (`TERM` is `xterm-kitty` or
+  `xterm-ghostty`, `KITTY_WINDOW_ID` is set, or `TERM_PROGRAM` is `ghostty`).
+  Detection runs inside the program, never as a read of stdin before it,
+  because a blocked reader would steal keys from bubbletea. The fallback is
+  the halfblock the viewer was already in; there is no second code path.
+- **Why the name check**: WezTerm and Konsole answer the graphics query but do
+  not show placeholders, so a bare `OK` would give them a blank canvas. They
+  get halfblock under `auto`; `--mode kitty` forces it for anyone who knows
+  better (open-questions.md).
+- **`--mode kitty`** skips the probe and trusts the user, asking only for the
+  cell size. A terminal that can't do it shows blanks, which is what was
+  asked for. In tmux it wraps every upload and the delete in tmux's
+  passthrough (`allow-passthrough on`); the placeholders are text, so they
+  are the one kind of kitty image that survives tmux at all. This is
+  best effort and not covered by a test against a real tmux.
+- **Cleanup**: the image is deleted (`a=d,d=I`) when the user quits, while
+  the alt screen is still up, and again by `tui.Run` after the program ends
+  for any reason, so no stale image stays behind (D74's reason).
+- **Not done**: sixel stays a `usage` error (not on the roadmap), the `g`
+  pixel grid toggle, and a check against a real kitty or Ghostty: there is
+  no display in the build environment. The tests drive the model with
+  synthetic replies, the encoders are golden-tested, and the built binary was
+  run in a pty against a script that answers like kitty (queries sent, one
+  upload, placeholders drawn, image deleted on quit, nothing sent in tmux).
+  The M3 done-when stays open for the real kitty run.
+*Consequences*: `render` gets `kitty.go`; `tui` gets the `Kitty` mode,
+`Graphics`, and a direct dependency on `ultraviolet` for the reply events;
+`halfblock.go`'s pixel math moved into `pixelOver`, with the same bytes.

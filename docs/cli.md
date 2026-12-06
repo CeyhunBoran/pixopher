@@ -476,15 +476,17 @@ With `--json`:
 ### Live and integration
 
 ```
-pxo watch [file] [--mode auto|halfblock|kitty|sixel|ascii]   [wip]
+pxo watch [file] [--mode auto|halfblock|kitty|ascii]         [wip]
 pxo serve [files...] [--port 7777] [--open]                 [M7]
 pxo mcp [--root dir]                                        [M8]
 ```
 
 `watch` needs a terminal on stdout (`usage` otherwise). `--mode` takes
-`auto`, `halfblock` and `ascii` for now; `kitty` and `sixel` are `usage`
-errors until they land. `auto` is halfblock, or ascii under `NO_COLOR` or
-`TERM=dumb` (D90). It follows the document: when another process changes the
+`auto`, `halfblock`, `kitty` and `ascii`; `sixel` is a `usage` error until it
+lands. `auto` is ascii under `NO_COLOR` or `TERM=dumb` (D90), halfblock inside
+tmux (D74), and otherwise asks the terminal and uses kitty graphics where it
+can (kitty, Ghostty) and halfblock where it can't (D95). `--mode kitty` skips
+the question; in tmux it needs `set -g allow-passthrough on`. It follows the document: when another process changes the
 file or its history log, the view updates, flashes the changed pixels, and
 shows the newest step in a caption bar (D92). Keys: `+`/`-` (or `=`/`_`) zoom,
 `f` or `0` fit, `hjkl` or the arrows pan, `b` background (halfblock only), `q`,

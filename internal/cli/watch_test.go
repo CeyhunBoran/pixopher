@@ -61,6 +61,39 @@ func TestWatchShowsTheDocument(t *testing.T) {
 	}
 }
 
+func TestWatchModeChoice(t *testing.T) {
+	t.Chdir(t.TempDir())
+	writeDoc(t, "hero.pxo")
+	kitty := map[string]string{"TERM": "xterm-kitty"}
+	for _, c := range []struct {
+		name string
+		env  map[string]string
+		args []string
+		mode tui.Mode
+		gfx  tui.Graphics
+	}{
+		{"auto asks the terminal", nil, nil, tui.Halfblock, tui.Graphics{Probe: true}},
+		{"auto knows kitty by TERM", kitty, nil, tui.Halfblock, tui.Graphics{Probe: true, Hint: true}},
+		{"auto knows kitty by its window id", map[string]string{"KITTY_WINDOW_ID": "3"}, nil, tui.Halfblock, tui.Graphics{Probe: true, Hint: true}},
+		{"auto knows Ghostty by TERM_PROGRAM", map[string]string{"TERM_PROGRAM": "ghostty"}, nil, tui.Halfblock, tui.Graphics{Probe: true, Hint: true}},
+		{"auto in tmux is halfblock and sends no query (D74)", map[string]string{"TERM": "xterm-kitty", "TMUX": "/tmp/tmux-1/default,1,0"}, nil, tui.Halfblock, tui.Graphics{}},
+		{"auto beats the hint under NO_COLOR", map[string]string{"TERM": "xterm-kitty", "NO_COLOR": "1"}, nil, tui.ASCII, tui.Graphics{}},
+		{"kitty forced", nil, []string{"--mode", "kitty"}, tui.Kitty, tui.Graphics{}},
+		{"kitty forced in tmux wraps for passthrough", map[string]string{"TMUX": "x"}, []string{"--mode", "kitty"}, tui.Kitty, tui.Graphics{Tmux: true}},
+		{"kitty forced beats NO_COLOR", map[string]string{"NO_COLOR": "1"}, []string{"--mode", "kitty"}, tui.Kitty, tui.Graphics{}},
+		{"halfblock forced does not ask", kitty, []string{"--mode", "halfblock"}, tui.Halfblock, tui.Graphics{}},
+	} {
+		code, shown, stderr := watchRun(t, c.env, true, c.args...)
+		if code != 0 || shown == nil {
+			t.Errorf("%s: exit %d, stderr %q", c.name, code, stderr)
+			continue
+		}
+		if shown.Mode() != c.mode || shown.Graphics() != c.gfx {
+			t.Errorf("%s: mode %v graphics %+v, want %v %+v", c.name, shown.Mode(), shown.Graphics(), c.mode, c.gfx)
+		}
+	}
+}
+
 func TestWatchErrors(t *testing.T) {
 	t.Chdir(t.TempDir())
 	writeDoc(t, "hero.pxo")
@@ -71,7 +104,6 @@ func TestWatchErrors(t *testing.T) {
 		code  string
 	}{
 		{"not a terminal", false, []string{"hero.pxo"}, "usage"},
-		{"kitty is not built yet", true, []string{"--mode", "kitty"}, "usage"},
 		{"sixel is not built yet", true, []string{"--mode", "sixel"}, "usage"},
 		{"unknown mode", true, []string{"--mode", "braille"}, "usage"},
 		{"missing file", true, []string{"nope.pxo"}, "no_file"},

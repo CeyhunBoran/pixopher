@@ -22,7 +22,7 @@ Viewers consume a stream of **events**:
 
 ## `pxo watch` (terminal viewer) [wip]
 
-Done so far (D90, D92): the `halfblock` and `ascii` modes, auto-fit,
+Done so far (D90, D92, D95): the `halfblock`, `kitty` and `ascii` modes, auto-fit,
 `+`/`-`/`f` zoom, `hjkl` and arrow panning, the `b` background toggle, a
 header and key help, and `q` to quit. The view **follows the document**:
 `watch` watches the directory with `fsnotify` and updates within about 30 ms
@@ -30,7 +30,7 @@ of another process starting a command, caption included (measured with the
 built binary in a pty; D92). The pixels the newest step
 changed flash for 600 ms, and a **caption bar** under the canvas shows who drew
 the step, its message (or its first op), how many pixels it changed and how
-long ago. Not built yet: `kitty`/`sixel`, undo/redo, the side panel and
+long ago. Not built yet: `sixel`, undo/redo, the side panel and
 minimap, and the other toggles.
 
 ```
@@ -50,10 +50,16 @@ minimap, and the other toggles.
 
 | Mode | How | When |
 | --- | --- | --- |
-| `kitty` | kitty graphics protocol, real pixels, crisp at any zoom | kitty, WezTerm, Ghostty, Konsole (detected via query) |
+| `kitty` [done] | kitty graphics protocol with Unicode placeholders (D95): real pixels, crisp at any zoom | kitty and Ghostty (detected via query); WezTerm and Konsole take graphics but not placeholders, so `auto` leaves them on halfblock |
 | `sixel` | sixel images | xterm with sixel, foot, mlterm, some others |
 | `halfblock` [done] | `▀` with truecolor fg/bg, giving 2 pixels per cell vertically | any truecolor terminal (alacritty, gnome-terminal, ...) |
 | `ascii` [done] | palette keys as characters, like `show --grid` | no color, logging, accessibility |
+
+`auto` is ascii under `NO_COLOR` or `TERM=dumb`, halfblock inside tmux, and
+otherwise starts in halfblock, asks the terminal (its name, a 1x1 graphics
+query, its cell size) and switches to `kitty` when it answers (D95). A
+terminal that does not answer stays on halfblock. In kitty mode the zoom is a
+whole number of screen pixels per canvas pixel, so any zoom has sharp edges.
 
 Transparent pixels are drawn on a checkerboard (toggle `b` for a dark, light
 or checker background).
@@ -74,9 +80,11 @@ or checker background).
   play/pause animation (per-frame durations, tags), `t` tile 3x3 preview.
 - `u`/`U` undo/redo from the viewer. This is the only write action, it is
   disabled with `--read-only`, and it goes through the normal engine.
-- Works over SSH and in tmux. Inside tmux, `--mode auto` uses halfblock;
-  `--mode kitty` or `--mode sixel` forces graphics for a tmux set up with
-  passthrough (D74).
+- Works over SSH and in tmux. Inside tmux, `--mode auto` uses halfblock and
+  sends no query; `--mode kitty` forces graphics for a tmux set up with
+  `allow-passthrough on`, and wraps what it sends (D74, D95). `--mode sixel`
+  is not built.
+- The viewer deletes its image when it quits, so none is left on the terminal.
 
 ## `pxo serve` web viewer [M7]
 

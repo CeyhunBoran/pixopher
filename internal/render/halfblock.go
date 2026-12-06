@@ -8,6 +8,24 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/doc"
 )
 
+// pixelOver is what shows at canvas pixel (x, y) of img over the background
+// color base: base for a transparent pixel, the pixel blended over base with
+// the integer math of Composite for a translucent one, and then pulled toward
+// white or black when the stroke flash has the pixel (D92).
+func pixelOver(img *image.NRGBA, x, y int, base [3]uint8, fl *Flash) [3]uint8 {
+	w := img.Rect.Dx()
+	c := base
+	if p := img.Pix[(y*w+x)*4 : (y*w+x)*4+4]; p[3] != 0 {
+		dst := []byte{c[0], c[1], c[2], 255}
+		over(dst, doc.RGBA{R: p[0], G: p[1], B: p[2], A: p[3]}, p[3])
+		c = [3]uint8{dst[0], dst[1], dst[2]}
+	}
+	if fl.Has(x, y) {
+		c = flashColor(c)
+	}
+	return c
+}
+
 // Halfblock draws the part of img that v shows as cols x rows terminal
 // cells, one string per row. Each cell is a half block with truecolor fg and
 // bg, so it carries two screen units vertically. Transparent pixels show the
@@ -26,15 +44,7 @@ func Halfblock(img *image.NRGBA, v View, bg Background, fl *Flash, cols, rows in
 		if x < 0 || y < 0 {
 			return c, false
 		}
-		c = bg.color(ux, uy)
-		if p := img.Pix[(y*w+x)*4 : (y*w+x)*4+4]; p[3] != 0 {
-			dst := []byte{c[0], c[1], c[2], 255}
-			over(dst, doc.RGBA{R: p[0], G: p[1], B: p[2], A: p[3]}, p[3])
-			c = [3]uint8{dst[0], dst[1], dst[2]}
-		}
-		if fl.Has(x, y) {
-			c = flashColor(c)
-		}
+		c = pixelOver(img, x, y, bg.color(ux, uy), fl)
 		return c, true
 	}
 	out := make([]string, rows)

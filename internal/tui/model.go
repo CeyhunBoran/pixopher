@@ -17,16 +17,20 @@ import (
 // Mode is how the canvas is drawn.
 type Mode int
 
-// Modes. Kitty graphics come later (docs/roadmap.md, M3).
+// Modes.
 const (
 	Halfblock Mode = iota // a half block with truecolor fg and bg: 2 pixels per cell vertically
 	ASCII                 // palette keys as characters, like `show`
+	Kitty                 // the kitty graphics protocol: real pixels (D95)
 )
 
 // String is the --mode name.
 func (m Mode) String() string {
-	if m == ASCII {
+	switch m {
+	case ASCII:
 		return "ascii"
+	case Kitty:
+		return "kitty"
 	}
 	return "halfblock"
 }
@@ -82,6 +86,14 @@ type Model struct {
 	flashUntil time.Time
 	caption    caption
 	err        string // why the document can't be read, or ""
+
+	gfx      Graphics
+	probing  bool              // the capability query is out and its last answer has not come
+	found    probe             // what it has answered
+	cw, ch   int               // the size of a cell in pixels, once the terminal said (0: not yet)
+	kf       render.KittyFrame // the image and the cells it covers, in Kitty mode
+	sent     uint64            // a hash of the image the terminal holds
+	uploaded bool              // an image has been sent
 }
 
 // New returns a viewer of d, shown under name. The window size arrives as
@@ -107,8 +119,12 @@ func (m *Model) setDoc(d *doc.Doc) {
 // halfblock, palette keys for ascii.
 func (m Model) units() (uw, uh int) {
 	rows := max(m.height-ChromeRows, 1)
-	if m.mode == ASCII {
+	switch m.mode {
+	case ASCII:
 		return max(m.width/m.d.KeyWidth, 1), rows
+	case Kitty:
+		cw, ch := m.cell()
+		return max(m.width, 1) * cw, rows * ch
 	}
 	return max(m.width, 1), rows * 2
 }
@@ -118,7 +134,7 @@ func (m *Model) refit() {
 	uw, uh := m.units()
 	if m.auto {
 		fit := render.Fit
-		if m.mode != ASCII {
+		if m.mode == Halfblock {
 			fit = render.FitEven
 		}
 		m.view = render.View{Zoom: fit(m.d.W, m.d.H, uw, uh)}
@@ -126,15 +142,43 @@ func (m *Model) refit() {
 	m.view = m.view.Clamp(m.d.W, m.d.H, uw, uh)
 }
 
-// Init implements tea.Model.
-func (m Model) Init() tea.Cmd { return tickAge() }
+// Init implements tea.Model. It also sends the capability query when the
+// viewer is to find out whether the terminal does kitty graphics, and asks a
+// forced Kitty mode for the cell size.
+func (m Model) Init() tea.Cmd {
+	switch {
+	case m.probing:
+		return tea.Batch(tickAge(), tea.Raw(probeRequest))
+	case m.mode == Kitty:
+		return tea.Batch(tickAge(), tea.Raw(render.RequestCellSize))
+	}
+	return tickAge()
+}
 
 func tickAge() tea.Cmd {
 	return tea.Tick(time.Second, func(t time.Time) tea.Msg { return ageTick(t) })
 }
 
-// Update implements tea.Model.
+// Update implements tea.Model. In Kitty mode every change that can alter the
+// picture ends in an upload, if the image is not the one the terminal has.
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	next, cmd := m.update(msg)
+	nm, ok := next.(Model)
+	if !ok {
+		return next, cmd
+	}
+	m = nm
+	if _, tick := msg.(ageTick); tick {
+		return m, cmd // nothing on the canvas changed
+	}
+	if seq := m.rasterize(); seq != "" {
+		cmd = tea.Batch(cmd, upload(seq))
+	}
+	return m, cmd
+}
+
+func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	m.learn(msg)
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
@@ -158,11 +202,11 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 // stepZoom is the zoom one + (dir 1) or - (dir -1) away. Halfblock steps
-// through 1, 2, 4, 6, ... so that pixel edges stay on cell edges; ascii steps
-// by one.
+// through 1, 2, 4, 6, ... so that pixel edges stay on cell edges; ascii and
+// kitty (where a unit is a whole key or a whole screen pixel) step by one.
 func (m Model) stepZoom(dir int) int {
 	z := m.view.Zoom
-	if m.mode == ASCII {
+	if m.mode != Halfblock {
 		return z + dir
 	}
 	switch {
@@ -183,6 +227,11 @@ func (m Model) key(k string) (tea.Model, tea.Cmd) {
 	dx, dy := m.view.Step(uw, uh)
 	switch k {
 	case "q", "esc", "ctrl+c":
+		if seq := m.Cleanup(); seq != "" {
+			// Delete the image while the alt screen is still up; Run does it
+			// again after, in case the program ends some other way.
+			return m, tea.Sequence(tea.Raw(seq), tea.Quit)
+		}
 		return m, tea.Quit
 	case "+", "=":
 		m.auto = false
@@ -202,7 +251,7 @@ func (m Model) key(k string) (tea.Model, tea.Cmd) {
 	case "down", "j":
 		m.view = m.view.Pan(0, dy, w, h, uw, uh)
 	case "b":
-		if m.mode == Halfblock {
+		if m.mode != ASCII {
 			m.bg = m.bg.Next()
 		}
 	}
@@ -224,9 +273,12 @@ func (m Model) Frame() string {
 	}
 	rows := max(m.height-ChromeRows, 1)
 	var canvas []string
-	if m.mode == ASCII {
+	switch m.mode {
+	case ASCII:
 		canvas = render.ASCII(m.d, m.pix, m.view, m.flash, m.width, rows)
-	} else {
+	case Kitty:
+		canvas = render.KittyRows(render.KittyID, m.kf, rows)
+	default:
 		canvas = render.Halfblock(m.img, m.view, m.bg, m.flash, m.width, rows)
 	}
 	lines := make([]string, 0, m.height)
@@ -253,9 +305,12 @@ func (m Model) header() string {
 	if !m.view.Fits(m.d.W, m.d.H, uw, uh) {
 		parts = append(parts, fmt.Sprintf("at %d,%d", m.view.X, m.view.Y))
 	}
-	if m.mode == ASCII {
+	switch m.mode {
+	case ASCII:
 		parts = append(parts, "ascii")
-	} else {
+	case Kitty:
+		parts = append(parts, "kitty", m.bg.String())
+	default:
 		parts = append(parts, m.bg.String())
 	}
 	return strings.Join(parts, "  ")

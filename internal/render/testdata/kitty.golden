@@ -1,0 +1,18 @@
+# the frame
+col 2 row 0, 4x3 cells, image 8x6 px
+
+# upload (uncompressed, one chunk)
+\e_Ga=T,U=1,f=32,s=8,v=6,i=5265488,c=4,r=3,q=2,m=0;AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAZmZm/8goKP/IKCj/mZmZ/yg83P+ZmZn/AAAAAAAAAADIKCj/zMzM/8goKP9mZmb/KDzc/yg83P8AAAAAAAAAAJmZmf+ZmZn/mZmZ/7Ozs/9mZmb/ZmZm/wAAAAAAAAAAKDzc/2ZmZv/IKCj/yCgo/5mZmf/MzMz/AAAAAAAAAAAoPNz/KDzc/2ZmZv+ZmZn/yCgo/8goKP8AAAAA\e\
+# upload in tmux
+\ePtmux;\e\e_Ga=T,U=1,f=32,s=8,v=6,i=5265488,c=4,r=3,q=2,m=0;AAAAAAAAAAA=\e\e\\e\
+# delete
+\e_Ga=d,d=I,i=5265488,q=2\e\
+# placeholder rows (8 rows on screen)
+  \e[38;2;80;88;80m􎻮̅̅􎻮̅̍􎻮̅̎􎻮̅̐\e[0m|
+  \e[38;2;80;88;80m􎻮̍̅􎻮̍̍􎻮̍̎􎻮̍̐\e[0m|
+  \e[38;2;80;88;80m􎻮̎̅􎻮̎̍􎻮̎̎􎻮̎̐\e[0m|
+|
+|
+|
+|
+|

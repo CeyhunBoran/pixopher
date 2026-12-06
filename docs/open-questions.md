@@ -44,3 +44,15 @@ does not deliver events (some network and container mounts), the view would
 start fine and then never update, which is silent. Do we add a slow re-read
 (say every 2 s) as a safety net, a `--poll <interval>` flag, or only document
 it? Leaning to `--poll`, off by default.
+
+## Placeholders on WezTerm and Konsole
+
+`watch --mode auto` uses kitty graphics only on kitty and Ghostty (D95),
+because they show Unicode placeholders and WezTerm and Konsole, which take the
+rest of the protocol, do not. Both get halfblock under `auto`. Is it worth a
+second kitty path with cursor-positioned images for them, drawn outside the
+cell renderer and cleared by hand on every redraw, or is halfblock enough
+there? Also unchecked: whether kitty flickers when an image is re-sent under
+the same id (D95 expects it not to) and how tmux 3.4 and later treat the
+placeholder cells. Check these on a real kitty before the 0.1 release.
+
