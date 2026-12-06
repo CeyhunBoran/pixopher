@@ -4,12 +4,14 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 
 	"github.com/CeyhunBoran/pixopher/internal/engine"
 	"github.com/CeyhunBoran/pixopher/internal/errs"
+	"github.com/CeyhunBoran/pixopher/internal/history"
 	"github.com/CeyhunBoran/pixopher/internal/render"
 	"github.com/CeyhunBoran/pixopher/internal/tui"
 )
@@ -18,6 +20,7 @@ import (
 // so it is a plain command rather than an op (D35).
 func newWatchCmd(st *state) *cobra.Command {
 	var mode, file string
+	var readOnly bool
 	cmd := &cobra.Command{
 		Use:   "watch [file]",
 		Short: "Show the document in the terminal",
@@ -26,6 +29,9 @@ func newWatchCmd(st *state) *cobra.Command {
 			"and the bar under the canvas says who drew it and what they said (from the history log).\n" +
 			"Keys: + and - zoom, f fits the window again, h j k l or the arrow keys pan, b cycles the\n" +
 			"background (checkerboard, dark, light) behind transparent pixels, q quits.\n\n" +
+			"u undoes the latest transaction by anyone, and U redoes what u undid. They are the only\n" +
+			"keys that write, they act as author `viewer`, and --read-only turns them off. An undo that\n" +
+			"would overwrite later changes fails and says so; use `pxo undo --force` for those.\n\n" +
 			"Modes: halfblock draws two pixels per cell in truecolor. kitty draws real pixels with the\n" +
 			"kitty graphics protocol (kitty and Ghostty). ascii draws the palette keys like `show`, for\n" +
 			"terminals without color. auto is ascii when NO_COLOR is set or TERM is dumb, halfblock\n" +
@@ -62,12 +68,33 @@ func newWatchCmd(st *state) *cobra.Command {
 					WithHint("run it in a terminal pane; to see the document in text use `pxo show`")
 			}
 			v := tui.New(filepath.Base(path), d, m, render.BgChecker).WithGraphics(g)
+			if !readOnly {
+				v = v.WithUndo(st.viewerUndo(path))
+			}
 			return st.cfg.watch(v, path, st.cfg.backend)
 		},
 	}
 	cmd.Flags().StringVar(&mode, "mode", "auto", "how to draw: auto, halfblock, kitty or ascii")
+	cmd.Flags().BoolVar(&readOnly, "read-only", false, "turn off u and U: the viewer then never writes")
 	cmd.Flags().StringVarP(&file, "file", "f", "", "the document (default: see `pxo use`)")
 	return cmd
+}
+
+// viewerAuthor is who the viewer's undos and redos are written as (D99). It
+// is fixed rather than read from PIXOPHER_AUTHOR, which a shell may set to
+// the name of the agent that is drawing.
+const viewerAuthor = "viewer"
+
+// viewerUndo is what u and U do: undo the newest transaction by anyone, so
+// the person watching can take back what the agent drew, or redo what the
+// viewer undid. It never forces: a conflict is shown, and `pxo undo --force`
+// is the way past it (D99).
+func (st *state) viewerUndo(path string) tui.Undoer {
+	return func(redo bool) (time.Time, error) {
+		opt := engine.Options{Author: viewerAuthor, Now: st.cfg.now}
+		_, err := st.cfg.backend.Undo(path, history.Request{Redo: redo, N: 1, Any: !redo}, opt)
+		return st.cfg.now(), err
+	}
 }
 
 // watchMode turns --mode into the mode to draw with, and how to use kitty

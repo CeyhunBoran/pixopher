@@ -135,6 +135,15 @@ func (m Model) captionBar() string {
 	if m.err != "" {
 		return clip("! "+m.err, m.width)
 	}
+	if m.busy {
+		if m.redoing {
+			return "redoing…"
+		}
+		return "undoing…"
+	}
+	if m.status.text != "" && m.now.Before(m.status.until) {
+		return clip("! "+m.status.text, m.width)
+	}
 	c := m.caption
 	if c.rev == 0 {
 		return ""

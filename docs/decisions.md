@@ -1819,3 +1819,36 @@ Settles the open question on a second kitty path (D95).
 hand on every redraw, which is the stale-image failure D74 avoids, and it would
 double what has to be checked in a real terminal.
 
+**D99: The viewer's `u` and `U` undo anyone's work, as author `viewer`, and never force** (2026-12-06)
+Settles whose history the viewer undoes, and who it writes as.
+- **Keys**: `u` undoes one transaction and `U` (also reported as `shift+u`)
+  redoes one. Both are on unless `watch --read-only` is given, and the help
+  row only lists them when they are on. Only one runs at a time: a key
+  pressed while an undo is in flight is ignored, so a held key can't queue
+  many.
+- **Undo is `--any`** (D20, D50). The person watching is taking back what the
+  agent drew, and per-author undo would find nothing under the viewer's own
+  name. One press reverts a whole transaction, so a `run` comes back as one.
+  **Redo is not `--any`**: it pops the redo stack of the author that undid,
+  which is the viewer, so `U` brings back what `u` took away, even after the
+  agent has drawn something else, unless that later work overlaps it (then
+  it is an `undo_conflict`, as for `pxo redo`).
+- **Author is the fixed name `viewer`**, not `PIXOPHER_AUTHOR`: a shell may
+  have that set to the agent's name, and the viewer's entries must not be
+  taken for the agent's. It shows in the caption bar and `log`.
+- **No force.** An `undo_conflict` is shown with its hint for 3 seconds, and
+  nothing is written. `pxo undo --force` in another pane is the way past it.
+  A silent force from a single key could overwrite an agent's later work.
+- **The result is not applied by the viewer.** The follower sees the file
+  change (D92) and sends the usual message, so an undo flashes the reverted
+  pixels and updates the caption like any other writer. Only a failure,
+  which writes nothing and so sends no message, needs a status of its own.
+- **Docs**: live-view.md said both viewers were "read-only by default" and
+  also that `u`/`U` are on by default. It now says they write nothing except
+  an undo or redo the human asks for.
+
+*Why*: undo is the one thing a person watching wants to do right away when
+the agent draws something wrong, and the engine already makes it safe.
+
+*Consequences*: `tui.Model` is read-only unless given an `Undoer`
+(`WithUndo`); the engine and `history` are unchanged.

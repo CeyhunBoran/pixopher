@@ -476,7 +476,7 @@ With `--json`:
 ### Live and integration
 
 ```
-pxo watch [file] [--mode auto|halfblock|kitty|ascii]         [wip]
+pxo watch [file] [--mode auto|halfblock|kitty|ascii] [--read-only]  [wip]
 pxo serve [files...] [--port 7777] [--open]                 [M7]
 pxo mcp [--root dir]                                        [M8]
 ```
@@ -490,7 +490,8 @@ the question; in tmux it needs `set -g allow-passthrough on`. It follows the doc
 file or its history log, the view updates, flashes the changed pixels, and
 shows the newest step in a caption bar (D92). Keys: `+`/`-` (or `=`/`_`) zoom,
 `f` or `0` fit, `hjkl` or the arrows pan, `b` background (not ascii), `q`,
-`esc` or `ctrl+c` quit.
+`esc` or `ctrl+c` quit. `u` undoes the newest transaction by anyone and `U`
+redoes what `u` undid, as author `viewer` (D99); `--read-only` turns both off.
 
 ### Import and export [M1, M4, M9]
 

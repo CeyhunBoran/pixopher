@@ -1,7 +1,8 @@
 # Live view
 
-The human watches while the agent draws. There are two viewers. Both are
-read-only by default, and neither needs a GUI toolkit.
+The human watches while the agent draws. There are two viewers. They write
+nothing except an undo or redo the human asks for (`u`/`U` in `watch`, which
+`--read-only` turns off), and neither needs a GUI toolkit.
 
 ## Event model
 
@@ -22,16 +23,16 @@ Viewers consume a stream of **events**:
 
 ## `pxo watch` (terminal viewer) [wip]
 
-Done so far (D90, D92, D95): the `halfblock`, `kitty` and `ascii` modes, auto-fit,
-`+`/`-`/`f` zoom, `hjkl` and arrow panning, the `b` background toggle, a
-header and key help, and `q` to quit. The view **follows the document**:
+Done so far (D90, D92, D95, D99): the `halfblock`, `kitty` and `ascii` modes, auto-fit,
+`+`/`-`/`f` zoom, `hjkl` and arrow panning, the `b` background toggle,
+`u`/`U` undo and redo, a header and key help, and `q` to quit. The view **follows the document**:
 `watch` watches the directory with `fsnotify` and updates within about 30 ms
 of another process starting a command, caption included (measured with the
 built binary in a pty; D92). The pixels the newest step
 changed flash for 600 ms, and a **caption bar** under the canvas shows who drew
 the step, its message (or its first op), how many pixels it changed and how
-long ago. Not built yet: `sixel`, undo/redo, the side panel and
-minimap, and the other toggles.
+long ago. Not built yet: `sixel`, the side panel and minimap, and the other
+toggles.
 
 ```
 ┌ hero.pxo  32x32  rev 13  layer body  frame 0/3 ──────────────────────────┐
@@ -78,8 +79,15 @@ or checker background).
 - Toggles: `g` pixel grid (kitty/sixel only, not built), `r` regions/anchors overlay,
   `o` onion skin, `s` symmetry axis, `L` layer solo cycling, `space`
   play/pause animation (per-frame durations, tags), `t` tile 3x3 preview.
-- `u`/`U` undo/redo from the viewer. This is the only write action, it is
-  disabled with `--read-only`, and it goes through the normal engine.
+- `u`/`U` undo/redo from the viewer [done, D99]. This is the only write
+  action, it is disabled with `--read-only`, and it goes through the normal
+  engine as author `viewer`. `u` reverts the newest transaction by anyone, so
+  one press takes back a whole `run` of the agent's. `U` re-applies what the
+  viewer undid. The change then arrives like any other: the view updates, the
+  reverted pixels flash, and the caption bar reads `viewer ▸ undo of rev 12`.
+  A failure (`undo_conflict`, `no_history`, `locked`) shows its message and
+  hint in the caption bar for 3 seconds and writes nothing; the viewer never
+  forces, so use `pxo undo --force` for that.
 - Works over SSH and in tmux. Inside tmux, `--mode auto` uses halfblock and
   sends no query; `--mode kitty` forces graphics for a tmux set up with
   `allow-passthrough on`, and wraps what it sends (D74, D95). `--mode sixel`

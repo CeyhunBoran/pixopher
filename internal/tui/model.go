@@ -67,8 +67,9 @@ type (
 	flashEnd time.Time
 )
 
-// Model is the viewer. It holds the document and how it is shown, and it
-// never writes anything.
+// Model is the viewer. It holds the document and how it is shown. It writes
+// only through the Undoer it is given, for u and U (D99); without one it is
+// read-only.
 type Model struct {
 	name          string
 	d             *doc.Doc
@@ -94,6 +95,11 @@ type Model struct {
 	kf       render.KittyFrame // the image and the cells it covers, in Kitty mode
 	sent     uint64            // a hash of the image the terminal holds
 	uploaded bool              // an image has been sent
+
+	undo    Undoer // what u and U call; nil for a read-only viewer
+	busy    bool   // an undo or redo is running
+	redoing bool   // the one that is running is a redo
+	status  status // why the last one failed
 }
 
 // New returns a viewer of d, shown under name. The window size arrives as
@@ -187,6 +193,8 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, m.arrive(msg)
 	case ErrMsg:
 		m.err = msg.Err.Error()
+	case undoneMsg:
+		m.undone(msg)
 	case ageTick:
 		m.now = time.Time(msg)
 		return m, tickAge()
@@ -250,6 +258,10 @@ func (m Model) key(k string) (tea.Model, tea.Cmd) {
 		m.view = m.view.Pan(0, -dy, w, h, uw, uh)
 	case "down", "j":
 		m.view = m.view.Pan(0, dy, w, h, uw, uh)
+	case "u":
+		return m.undoKey(false)
+	case "U", "shift+u":
+		return m.undoKey(true)
 	case "b":
 		if m.mode != ASCII {
 			m.bg = m.bg.Next()
@@ -285,18 +297,22 @@ func (m Model) Frame() string {
 	lines = append(lines, clip(m.header(), m.width))
 	lines = append(lines, canvas...)
 	lines = append(lines, m.captionBar())
-	h := help
-	if m.mode == ASCII {
-		h = asciiHelp
-	}
-	lines = append(lines, clip(h, m.width))
+	lines = append(lines, clip(m.help(), m.width))
 	return strings.Join(lines, "\n")
 }
 
-const (
-	help      = "+/- zoom  f fit  hjkl or arrows pan  b background  q quit"
-	asciiHelp = "+/- zoom  f fit  hjkl or arrows pan  q quit" // ascii has no background
-)
+// help is the key help row. ascii has no background to cycle, and a
+// read-only viewer has no undo.
+func (m Model) help() string {
+	h := "+/- zoom  f fit  hjkl or arrows pan"
+	if m.mode != ASCII {
+		h += "  b background"
+	}
+	if m.undo != nil {
+		h += "  u undo  U redo"
+	}
+	return h + "  q quit"
+}
 
 func (m Model) header() string {
 	uw, uh := m.units()

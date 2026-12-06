@@ -119,3 +119,61 @@ func TestWatchErrors(t *testing.T) {
 		}
 	}
 }
+
+// watchAfterADraw runs `watch` on a document where the author "agent" has
+// drawn one transaction, and returns the viewer it shows.
+func watchAfterADraw(t *testing.T, args ...string) *tui.Model {
+	t.Helper()
+	t.Chdir(t.TempDir())
+	writeDoc(t, "hero.pxo")
+	var out, errOut bytes.Buffer
+	if code := execute(BuildInfo{}, testConfig(nil), []string{"mark", "1,1", "o", "--as", "agent", "-f", "hero.pxo"}, &out, &errOut); code != 0 {
+		t.Fatalf("mark: exit %d, %s", code, errOut.String())
+	}
+	// The shell's author is the agent's, as it can be in a real session.
+	code, shown, stderr := watchRun(t, map[string]string{"PIXOPHER_AUTHOR": "agent"}, true, append(args, "hero.pxo")...)
+	if code != 0 || shown == nil {
+		t.Fatalf("watch: exit %d, stderr %q", code, stderr)
+	}
+	return shown
+}
+
+func TestWatchUndoIsOnUnlessReadOnly(t *testing.T) {
+	if !watchAfterADraw(t).CanUndo() {
+		t.Error("watch cannot undo by default")
+	}
+	if watchAfterADraw(t, "--read-only").CanUndo() {
+		t.Error("--read-only can still undo")
+	}
+}
+
+// The viewer's u undoes what another author drew and writes as "viewer",
+// whatever PIXOPHER_AUTHOR says, then U redoes it (D99).
+func TestWatchUndoWritesAsTheViewer(t *testing.T) {
+	shown := watchAfterADraw(t)
+	logOf := func() string {
+		var out, errOut bytes.Buffer
+		if code := execute(BuildInfo{}, testConfig(nil), []string{"log", "--json", "-f", "hero.pxo"}, &out, &errOut); code != 0 {
+			t.Fatalf("log: exit %d, %s", code, errOut.String())
+		}
+		return out.String()
+	}
+	m := *shown
+	for _, c := range []struct {
+		key  tea.KeyPressMsg
+		want string
+	}{
+		{tea.KeyPressMsg{Code: 'u', Text: "u"}, `"author":"viewer","kind":"undo","target":1`},
+		{tea.KeyPressMsg{Code: 'U', Text: "U"}, `"author":"viewer","kind":"redo","target":1`},
+	} {
+		next, cmd := m.Update(c.key)
+		if cmd == nil {
+			t.Fatalf("%q started nothing", c.key.String())
+		}
+		next, _ = next.Update(cmd())
+		m = next.(tui.Model)
+		if got := logOf(); !strings.Contains(got, c.want) || !strings.Contains(got, `"ts":"2026-11-25T09:00:00Z"`) {
+			t.Errorf("after %q the log is %s, want %s", c.key.String(), got, c.want)
+		}
+	}
+}
