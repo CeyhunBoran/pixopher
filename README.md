@@ -12,6 +12,14 @@ come together live in your terminal or browser.
 ## Install
 
 ```sh
+go install github.com/CeyhunBoran/pixopher/cmd/pxo@latest
+pxo version
+```
+
+`pxo` is the short name that hints and docs use. The same program is also
+available under its full name, and you can install both:
+
+```sh
 go install github.com/CeyhunBoran/pixopher/cmd/pixopher@latest
 pixopher version
 ```

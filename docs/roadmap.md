@@ -78,7 +78,7 @@ Goal: the human can watch.
 - [x] Viewer undo/redo (`--read-only` to disable) (D99)
 - [x] `watch --poll <interval>`: re-read on a timer for file systems without change events, off by default (D97, D100)
 - [ ] goreleaser config, GitHub release binaries (linux/macos/windows × amd64/arm64), `pxo` alias in archives
-- [ ] `cmd/pxo` for `go install` users, and both install commands in the README (D73)
+- [x] `cmd/pxo` for `go install` users, and both install commands in the README (D73)
 - [ ] Retry the save rename on Windows when another process holds the file (D75)
 - [ ] `docs` updated with real screenshots/GIFs
 

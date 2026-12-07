@@ -1,6 +1,8 @@
 # CLI specification
 
-The binary is `pixopher`. The release packages also install `pxo` (same binary).
+The binary is `pixopher`. The release packages also install `pxo` (same binary),
+and `go install github.com/CeyhunBoran/pixopher/cmd/pxo@latest` installs it
+from source (D73).
 Examples use `pxo`.
 
 ## Conventions

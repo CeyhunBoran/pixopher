@@ -18,6 +18,14 @@ Each is a candidate, not a decision. See the roadmap milestone it would join.
 - Export of one asset as zip, spritesheet, Aseprite and GIF from one command
   (M4, M9).
 
+## Shell completion for `pxo`
+
+`pxo completion bash` prints a script registered for `pixopher`, because the
+root command name doesn't follow argv[0] (D73). So tab completion doesn't
+work for `pxo` yet. Options: release archives ship a second completion file
+generated for `pxo`, or `completion` takes a `--name` flag. Decide with the
+goreleaser item in M3.
+
 ## Kitty checks on a real terminal
 
 Not decisions, things to try before the 0.1 release (D95, D98): whether kitty

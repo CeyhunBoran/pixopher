@@ -99,7 +99,7 @@ the file changes on disk from outside (for example, a human hand-editing it).
 
 ```
 cmd/pixopher/          main
-cmd/pxo/               the same main under the short name, for `go install` users (D73) [M3]
+cmd/pxo/               the same main under the short name, for `go install` users (D73) [done]
 internal/
   errs/       stable error codes (*errs.Error), exit codes; no internal imports
   doc/        document model: Doc, Palette, Ramp, Layer, Frame, Cel, Region, Anchor, Part
