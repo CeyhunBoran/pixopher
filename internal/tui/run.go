@@ -23,7 +23,7 @@ import (
 // in kitty mode change the image id that the placeholder cells carry in their
 // color. Choosing ascii is how a user asks for no color (D90).
 func Run(m Model, path string, b engine.Backend) error {
-	f, err := Follow(path, b)
+	f, err := Follow(path, b, m.poll)
 	if err != nil {
 		return err
 	}

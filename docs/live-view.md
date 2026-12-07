@@ -23,9 +23,9 @@ Viewers consume a stream of **events**:
 
 ## `pxo watch` (terminal viewer) [wip]
 
-Done so far (D90, D92, D95, D99): the `halfblock`, `kitty` and `ascii` modes, auto-fit,
+Done so far (D90, D92, D95, D97, D99): the `halfblock`, `kitty` and `ascii` modes, auto-fit,
 `+`/`-`/`f` zoom, `hjkl` and arrow panning, the `b` background toggle,
-`u`/`U` undo and redo, a header and key help, and `q` to quit. The view **follows the document**:
+`u`/`U` undo and redo, `--poll` for mounts without change events, a header and key help, and `q` to quit. The view **follows the document**:
 `watch` watches the directory with `fsnotify` and updates within about 30 ms
 of another process starting a command, caption included (measured with the
 built binary in a pty; D92). The pixels the newest step
@@ -92,8 +92,11 @@ or checker background).
   sends no query; `--mode kitty` forces graphics for a tmux set up with
   `allow-passthrough on`, and wraps what it sends (D74, D95). `--mode sixel`
   is not built.
-- `--poll <interval>` [planned, D97] re-reads on a timer for file systems that
-  deliver no change events (some network and container mounts).
+- `--poll <interval>` [done, D97, D100] re-reads the document and its log on
+  a timer, as well as on change events. Some network and container mounts
+  deliver no events, and the view then never updates; `--poll 2s` fixes
+  that. It is off by default and takes `100ms` to `1m`. A re-read that finds
+  the same rev changes nothing on screen.
 - The viewer deletes its image when it quits, so none is left on the terminal.
 
 ## `pxo serve` web viewer [M7]

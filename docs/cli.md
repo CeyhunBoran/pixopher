@@ -476,7 +476,7 @@ With `--json`:
 ### Live and integration
 
 ```
-pxo watch [file] [--mode auto|halfblock|kitty|ascii] [--read-only]  [wip]
+pxo watch [file] [--mode auto|halfblock|kitty|ascii] [--read-only] [--poll <interval>]  [wip]
 pxo serve [files...] [--port 7777] [--open]                 [M7]
 pxo mcp [--root dir]                                        [M8]
 ```
@@ -492,6 +492,10 @@ shows the newest step in a caption bar (D92). Keys: `+`/`-` (or `=`/`_`) zoom,
 `f` or `0` fit, `hjkl` or the arrows pan, `b` background (not ascii), `q`,
 `esc` or `ctrl+c` quit. `u` undoes the newest transaction by anyone and `U`
 redoes what `u` undid, as author `viewer` (D99); `--read-only` turns both off.
+Some network and container mounts deliver no change events, so the view never
+updates there; `--poll <interval>` also re-reads the document on that timer
+(D97). It is off by default and takes `100ms` to `1m`, or `0` for off; any
+other value is a `usage` error (D100).
 
 ### Import and export [M1, M4, M9]
 

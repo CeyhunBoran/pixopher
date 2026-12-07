@@ -76,7 +76,7 @@ Goal: the human can watch.
 - [x] `show --ansi`: one frame of the document as truecolor halfblock text, for agents and logs (D91, D93)
 - [x] kitty graphics renderer with capability detection, and halfblock fallback; halfblock by default inside tmux (D74, D95)
 - [x] Viewer undo/redo (`--read-only` to disable) (D99)
-- [ ] `watch --poll <interval>`: re-read on a timer for file systems without change events, off by default (D97)
+- [x] `watch --poll <interval>`: re-read on a timer for file systems without change events, off by default (D97, D100)
 - [ ] goreleaser config, GitHub release binaries (linux/macos/windows × amd64/arm64), `pxo` alias in archives
 - [ ] `cmd/pxo` for `go install` users, and both install commands in the README (D73)
 - [ ] Retry the save rename on Windows when another process holds the file (D75)

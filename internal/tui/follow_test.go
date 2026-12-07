@@ -19,9 +19,26 @@ import (
 // arrive on, and stops the follower when the test ends.
 func follow(t *testing.T, path string) <-chan tea.Msg {
 	t.Helper()
-	f, err := Follow(path, engine.Direct{})
+	return followDeaf(t, path, 0, false)
+}
+
+// followDeaf is follow with a poll interval. When deaf, it takes the watch
+// off the directory before it starts, so no change event arrives: a mount
+// that delivers none.
+func followDeaf(t *testing.T, path string, poll time.Duration, deaf bool) <-chan tea.Msg {
+	t.Helper()
+	f, err := Follow(path, engine.Direct{}, poll)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if deaf {
+		abs, err := filepath.Abs(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := f.w.Remove(filepath.Dir(abs)); err != nil {
+			t.Fatal(err)
+		}
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	msgs := make(chan tea.Msg, 64)
@@ -147,8 +164,39 @@ func TestFollowerReportsAMissingDocumentAndRecovers(t *testing.T) {
 }
 
 func TestFollowNeedsADirectory(t *testing.T) {
-	_, err := Follow(filepath.Join(t.TempDir(), "nope", "hero.pxo"), engine.Direct{})
+	_, err := Follow(filepath.Join(t.TempDir(), "nope", "hero.pxo"), engine.Direct{}, 0)
 	if e, _ := errors.AsType[*errs.Error](err); e == nil || e.Code != errs.IO {
 		t.Errorf("error = %v, want io", err)
+	}
+}
+
+// On a file system without change events, only --poll sees a change (D97).
+// The control run shows that the setup really gets no events.
+func TestPollReadsWithoutEvents(t *testing.T) {
+	const poll = 50 * time.Millisecond
+	for _, c := range []struct {
+		name string
+		poll time.Duration
+	}{{"no poll", 0}, {"poll", poll}} {
+		t.Run(c.name, func(t *testing.T) {
+			path := newDoc(t)
+			msgs := followDeaf(t, path, c.poll, true)
+			next(t, msgs, "the first read", isDoc)
+			draw(t, path, "rect 1,1 1,1 o")
+			if c.poll == 0 {
+				select {
+				case m := <-msgs:
+					t.Fatalf("a follower without events or a poll sent %T", m)
+				case <-time.After(8 * poll):
+				}
+				return
+			}
+			start := time.Now()
+			next(t, msgs, "rev 1 from the poll", func(m tea.Msg) bool {
+				d, ok := m.(DocMsg)
+				return ok && d.Doc.Rev == 1 && len(d.Log) == 1
+			})
+			t.Logf("rev 1 arrived %v after the draw", time.Since(start))
+		})
 	}
 }

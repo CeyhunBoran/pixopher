@@ -19,7 +19,7 @@ import (
 // newWatchCmd is `watch [file]`, the terminal viewer. It edits no document,
 // so it is a plain command rather than an op (D35).
 func newWatchCmd(st *state) *cobra.Command {
-	var mode, file string
+	var mode, file, poll string
 	var readOnly bool
 	cmd := &cobra.Command{
 		Use:   "watch [file]",
@@ -36,8 +36,11 @@ func newWatchCmd(st *state) *cobra.Command {
 			"kitty graphics protocol (kitty and Ghostty). ascii draws the palette keys like `show`, for\n" +
 			"terminals without color. auto is ascii when NO_COLOR is set or TERM is dumb, halfblock\n" +
 			"inside tmux, and otherwise asks the terminal and uses kitty where it can, halfblock where\n" +
-			"it can't. In tmux, --mode kitty needs `set -g allow-passthrough on`.",
-		Example: "  pxo watch hero.pxo\n  pxo watch --mode ascii\n  pxo watch --mode kitty",
+			"it can't. In tmux, --mode kitty needs `set -g allow-passthrough on`.\n\n" +
+			"The view follows change events from the file system. Some network and container mounts\n" +
+			"deliver none, and the view then never updates; --poll 2s also re-reads the document every\n" +
+			"2 seconds there. It is off by default.",
+		Example: "  pxo watch hero.pxo\n  pxo watch --mode ascii\n  pxo watch --mode kitty\n  pxo watch --poll 2s",
 		Args: func(_ *cobra.Command, args []string) error {
 			if len(args) > 1 {
 				return errs.New(errs.Usage, "unexpected argument %q", args[1])
@@ -46,6 +49,10 @@ func newWatchCmd(st *state) *cobra.Command {
 		},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			m, g, err := st.watchMode(mode)
+			if err != nil {
+				return err
+			}
+			every, err := pollInterval(cmd, poll)
 			if err != nil {
 				return err
 			}
@@ -67,7 +74,7 @@ func newWatchCmd(st *state) *cobra.Command {
 				return errs.New(errs.Usage, "watch needs a terminal, but stdout is not one").
 					WithHint("run it in a terminal pane; to see the document in text use `pxo show`")
 			}
-			v := tui.New(filepath.Base(path), d, m, render.BgChecker).WithGraphics(g)
+			v := tui.New(filepath.Base(path), d, m, render.BgChecker).WithGraphics(g).WithPoll(every)
 			if !readOnly {
 				v = v.WithUndo(st.viewerUndo(path))
 			}
@@ -76,8 +83,34 @@ func newWatchCmd(st *state) *cobra.Command {
 	}
 	cmd.Flags().StringVar(&mode, "mode", "auto", "how to draw: auto, halfblock, kitty or ascii")
 	cmd.Flags().BoolVar(&readOnly, "read-only", false, "turn off u and U: the viewer then never writes")
+	cmd.Flags().StringVar(&poll, "poll", "", "also re-read on this interval, such as 2s, for mounts without change events")
 	cmd.Flags().StringVarP(&file, "file", "f", "", "the document (default: see `pxo use`)")
 	return cmd
+}
+
+// minPoll and maxPoll bound --poll (D100). Below minPoll the reads cost
+// more than they show: an event-less mount is the only reason to poll, and
+// a second of lag there is fine. Above maxPoll the view looks stuck again.
+const (
+	minPoll = 100 * time.Millisecond
+	maxPoll = time.Minute
+)
+
+// pollInterval turns --poll into how often the viewer re-reads: 0 when the
+// flag is not given or is 0, otherwise a duration from minPoll to maxPoll.
+func pollInterval(cmd *cobra.Command, flag string) (time.Duration, error) {
+	if !cmd.Flags().Changed("poll") {
+		return 0, nil
+	}
+	d, err := time.ParseDuration(flag)
+	if err == nil && d == 0 {
+		return 0, nil
+	}
+	if err != nil || d < minPoll || d > maxPoll {
+		return 0, errs.New(errs.Usage, "bad poll interval %q", flag).
+			WithHint("poll is a duration from 100ms to 1m, such as 2s, or 0 for off").WithArg("poll")
+	}
+	return d, nil
 }
 
 // viewerAuthor is who the viewer's undos and redos are written as (D99). It

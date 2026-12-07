@@ -5,6 +5,7 @@ import (
 	"io"
 	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -109,6 +110,10 @@ func TestWatchErrors(t *testing.T) {
 		{"missing file", true, []string{"nope.pxo"}, "no_file"},
 		{"two files", true, []string{"hero.pxo", "other.pxo"}, "usage"},
 		{"the file twice", true, []string{"-f", "hero.pxo", "hero.pxo"}, "usage"},
+		{"poll is not a duration", true, []string{"--poll", "often", "hero.pxo"}, "usage"},
+		{"negative poll", true, []string{"--poll", "-1s", "hero.pxo"}, "usage"},
+		{"poll too fast", true, []string{"--poll", "10ms", "hero.pxo"}, "usage"},
+		{"poll too slow", true, []string{"--poll", "2m", "hero.pxo"}, "usage"},
 	} {
 		code, shown, stderr := watchRun(t, nil, c.isTTY, c.args...)
 		if code == 0 || shown != nil {
@@ -136,6 +141,24 @@ func watchAfterADraw(t *testing.T, args ...string) *tui.Model {
 		t.Fatalf("watch: exit %d, stderr %q", code, stderr)
 	}
 	return shown
+}
+
+// --poll is off unless asked, and 0 is off too (D97, D100).
+func TestWatchPoll(t *testing.T) {
+	for _, c := range []struct {
+		args []string
+		want time.Duration
+	}{
+		{nil, 0},
+		{[]string{"--poll", "0"}, 0},
+		{[]string{"--poll", "2s"}, 2 * time.Second},
+		{[]string{"--poll", "100ms"}, 100 * time.Millisecond},
+		{[]string{"--poll", "1m"}, time.Minute},
+	} {
+		if got := watchAfterADraw(t, c.args...).Poll(); got != c.want {
+			t.Errorf("%v: poll %v, want %v", c.args, got, c.want)
+		}
+	}
 }
 
 func TestWatchUndoIsOnUnlessReadOnly(t *testing.T) {

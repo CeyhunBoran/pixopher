@@ -100,6 +100,8 @@ type Model struct {
 	busy    bool   // an undo or redo is running
 	redoing bool   // the one that is running is a redo
 	status  status // why the last one failed
+
+	poll time.Duration // how often Run re-reads without an event; 0: never (D97)
 }
 
 // New returns a viewer of d, shown under name. The window size arrives as

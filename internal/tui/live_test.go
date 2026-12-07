@@ -330,3 +330,27 @@ func TestAPaletteOnlyStepFlashesNothing(t *testing.T) {
 		t.Errorf("shown rev %d, want 1: the step must not flash again later", m.shownRev)
 	}
 }
+
+// A poll re-reads a document that has not changed. That must leave the
+// screen exactly as it was: no flash, the user's zoom and pan kept (D97).
+func TestAnUnchangedRevChangesNothing(t *testing.T) {
+	path := newDoc(t)
+	draw(t, path, "--- dot\nrect 1,1 2,2 o")
+	m := viewer(t, path, Halfblock)
+	at := t0.Add(2 * time.Second)
+	same := msgAt(t, path, at)
+	m, _ = send(m, same)
+	m, _ = send(m, flashEnd(at.Add(FlashFor)))
+	for _, k := range []string{"+", "+", "+", "l", "j"} {
+		m, _ = send(m, keyMsg(k))
+	}
+	before, view := m.Frame(), m.view
+	if view.X == 0 && view.Y == 0 {
+		t.Fatalf("the view did not pan: %+v", view)
+	}
+	// A fresh read, as a poll tick does, at the same clock so the age agrees.
+	m, cmd := send(m, msgAt(t, path, at))
+	if m.Frame() != before || m.view != view || m.flash != nil || cmd != nil {
+		t.Errorf("a re-read of the same rev changed the view: %+v -> %+v, flash %v, cmd %v", view, m.view, m.flash != nil, cmd != nil)
+	}
+}

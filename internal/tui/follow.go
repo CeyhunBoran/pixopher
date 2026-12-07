@@ -28,7 +28,8 @@ const (
 )
 
 // Follower watches a document and its history log and turns every change
-// into a DocMsg (D92).
+// into a DocMsg (D92). With a poll interval it also reads on that timer,
+// for file systems that deliver no change events (D97).
 //
 // It watches the directory, not the file: writers replace the document by
 // renaming a temp file over it, which leaves a watch on the old file
@@ -39,11 +40,14 @@ type Follower struct {
 	b    engine.Backend
 	w    *fsnotify.Watcher
 	base string
+	poll time.Duration // 0: read on events only
 }
 
 // Follow starts watching the document at path. It returns before the
 // terminal is taken over, so a watch that can't be set up is a plain error.
-func Follow(path string, b engine.Backend) (*Follower, error) {
+// A poll above 0 also re-reads the document on that interval, in addition
+// to the events (D97).
+func Follow(path string, b engine.Backend, poll time.Duration) (*Follower, error) {
 	abs, err := filepath.Abs(path)
 	if err != nil {
 		return nil, &errs.Error{Code: errs.IO, Message: "can't watch " + path + ": " + err.Error()}
@@ -59,7 +63,7 @@ func Follow(path string, b engine.Backend) (*Follower, error) {
 		return nil, (&errs.Error{Code: errs.IO, Message: "can't watch " + filepath.Dir(abs) + " for changes: " + err.Error()}).
 			WithHint("the system may be out of file watches (on Linux, raise fs.inotify.max_user_watches)")
 	}
-	return &Follower{path: path, b: b, w: w, base: filepath.Base(abs)}, nil
+	return &Follower{path: path, b: b, w: w, base: filepath.Base(abs), poll: poll}, nil
 }
 
 // Close stops watching. Run returns afterwards.
@@ -77,9 +81,17 @@ func (f *Follower) relevant(ev fsnotify.Event) bool {
 // Run sends the current state, then one message after each change, until
 // ctx is done or the follower is closed. It reads once right away because a
 // change can land between the viewer's first load and the watch starting.
+// A poll tick reads the way an event does, so a tick during a burst of
+// events costs no extra read, and a rev that has not changed changes nothing
+// on screen.
 func (f *Follower) Run(ctx context.Context, send func(tea.Msg)) {
 	send(f.read(ctx))
-	var timer <-chan time.Time
+	var timer, tick <-chan time.Time // a nil channel never fires
+	if f.poll > 0 {
+		t := time.NewTicker(f.poll)
+		defer t.Stop()
+		tick = t.C
+	}
 	for {
 		select {
 		case <-ctx.Done():
@@ -96,6 +108,10 @@ func (f *Follower) Run(ctx context.Context, send func(tea.Msg)) {
 				return
 			}
 			// Events may have been lost: read again to catch up.
+			if timer == nil {
+				timer = time.After(Debounce)
+			}
+		case <-tick:
 			if timer == nil {
 				timer = time.After(Debounce)
 			}
@@ -132,3 +148,13 @@ func (f *Follower) read(ctx context.Context) tea.Msg {
 	msg.At = time.Now()
 	return msg
 }
+
+// WithPoll makes Run re-read the document every d as well as on change
+// events, for file systems that deliver none (D97). 0 turns it off.
+func (m Model) WithPoll(d time.Duration) Model {
+	m.poll = d
+	return m
+}
+
+// Poll is how often Run re-reads the document without an event; 0 is never.
+func (m Model) Poll() time.Duration { return m.poll }

@@ -1852,3 +1852,28 @@ the agent draws something wrong, and the engine already makes it safe.
 
 *Consequences*: `tui.Model` is read-only unless given an `Undoer`
 (`WithUndo`); the engine and `history` are unchanged.
+
+**D100: `watch --poll` takes 100ms to 1m, and a poll tick reads like an event** (2026-12-07)
+Builds on D97.
+- **Range**: `--poll` is a Go duration from `100ms` to `1m`, or `0` for off
+  (the same as leaving it out). Anything else, a negative value included, is
+  a `usage` error with `arg: "poll"` and a hint, as `--pace` does (D63). It
+  is checked before the document is opened.
+- **A tick is an event**: it starts the same 10 ms debounce, so a tick that
+  lands in a burst of file events costs no extra read, and the read is the
+  one D92 describes (three tries, then `! <error>` in the caption bar).
+- **The watcher is still required.** With `--poll`, a directory that can't be
+  watched is still the `io` error of D92; the poll adds reads, it does not
+  replace the watch.
+- **The model carries the interval** (`tui.Model.WithPoll`), as it carries
+  the undoer (D99), and `tui.Run` hands it to the follower.
+
+*Why*: below about 100 ms the reads cost more than they show, and the only
+reason to poll is a mount where a second of lag is fine. Above a minute the
+view looks stuck again, which is what `--poll` is there to fix.
+
+*Consequences*: an unchanged rev arriving every tick must leave the screen
+alone. `arrive` already keeps a manual zoom and pan, flashes only revs newer
+than the last one shown, and kitty mode uploads only a changed image.
+`TestAnUnchangedRevChangesNothing` holds the first two for a fresh read, and
+`TestKittyUploadsOnlyWhatChanged` the third.
