@@ -11,6 +11,10 @@ come together live in your terminal or browser.
 
 ## Install
 
+Prebuilt binaries for linux, macOS and Windows (amd64 and arm64) are on the
+[releases page](https://github.com/CeyhunBoran/pixopher/releases) once 0.1 is
+tagged. Each archive holds both `pxo` and `pixopher`. With Go installed:
+
 ```sh
 go install github.com/CeyhunBoran/pixopher/cmd/pxo@latest
 pxo version

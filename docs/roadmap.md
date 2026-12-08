@@ -77,7 +77,7 @@ Goal: the human can watch.
 - [x] kitty graphics renderer with capability detection, and halfblock fallback; halfblock by default inside tmux (D74, D95)
 - [x] Viewer undo/redo (`--read-only` to disable) (D99)
 - [x] `watch --poll <interval>`: re-read on a timer for file systems without change events, off by default (D97, D100)
-- [ ] goreleaser config, GitHub release binaries (linux/macos/windows × amd64/arm64), `pxo` alias in archives
+- [x] goreleaser config, GitHub release binaries (linux/macos/windows × amd64/arm64), `pxo` alias in archives (D101)
 - [x] `cmd/pxo` for `go install` users, and both install commands in the README (D73)
 - [ ] Retry the save rename on Windows when another process holds the file (D75)
 - [ ] `docs` updated with real screenshots/GIFs
@@ -164,6 +164,7 @@ using only MCP tools, with viewers updating live.
 
 - [ ] Homebrew tap (goreleaser), Docker image (headless, for CI agents)
 - [ ] `.deb` / `.rpm` (goreleaser nfpm) and AUR package
+- [ ] Shell completion for both `pixopher` and `pxo`, installed by the packages above (D101)
 - [ ] Format version frozen at `pixopher = 1`, with a stability promise for the CLI, error codes and atlas JSON
 - [ ] Full docs pass: every `[planned]` marker is `[done]` or moved to a post-1.0 list
 

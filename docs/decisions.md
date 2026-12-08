@@ -1877,3 +1877,30 @@ alone. `arrive` already keeps a manual zoom and pan, flashes only revs newer
 than the last one shown, and kitty mode uploads only a changed image.
 `TestAnUnchangedRevChangesNothing` holds the first two for a fresh read, and
 `TestKittyUploadsOnlyWhatChanged` the third.
+
+**D101: Release archives hold both binaries, stamped with the tag and the commit date** (2026-12-08)
+Builds on D15, D21 and D73.
+- **Builds**: `.goreleaser.yaml` builds `cmd/pixopher` and `cmd/pxo` for
+  linux, darwin and windows on amd64 and arm64, with `CGO_ENABLED=0` and
+  `-trimpath`. Each archive (`tar.gz`, `zip` on Windows) holds both
+  binaries plus `LICENSE` and `README.md`, with a sha256 checksums file.
+- **Version stamp**: `main.version` is the tag with its leading `v`
+  (`v0.1.0`), as `go install ...@v0.1.0` reports through the build info
+  fallback, not goreleaser's default `.Version` without the `v`.
+  `main.date` is the commit date, not the build time, and file times are set
+  to the commit time, so rebuilding a tag gives the same binaries.
+- **Workflow**: `.github/workflows/release.yml` runs on a `v*` tag push,
+  runs the tests, then `goreleaser release --clean`. Nothing else publishes.
+- **No shell completion files in the archives.** The `pxo` completion
+  question moves to the M11 packages, which are what install completions.
+  `pixopher completion <shell>` works from an archive as before.
+
+*Why*: two real binaries, not a symlink, because zip archives and Windows
+have no portable symlink, and D73 already keeps the two mains identical.
+Matching the `go install` version format means `version` output doesn't
+depend on how the binary was installed. A tarball doesn't install anything,
+so completion files in it would only be copied by hand.
+
+*Consequences*: Homebrew, nfpm and Docker stay in M11. The config was not
+run through `goreleaser check` when it landed; run `goreleaser check` and
+`goreleaser release --snapshot --clean` before tagging 0.1.

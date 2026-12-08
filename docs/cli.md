@@ -2,7 +2,7 @@
 
 The binary is `pixopher`, and `pxo` is the same binary under a short name.
 `go install github.com/CeyhunBoran/pixopher/cmd/pxo@latest` installs `pxo`
-from source [done] (D73). Release packages will ship both binaries [M3].
+from source [done] (D73). Release archives ship both binaries [done] (D101).
 Examples use `pxo`.
 
 ## Conventions

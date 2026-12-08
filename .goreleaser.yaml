@@ -1,0 +1,51 @@
+# Release builds for pixopher (D15, D73, D101).
+# Check locally with `goreleaser check` and `goreleaser release --snapshot --clean`.
+version: 2
+
+project_name: pixopher
+
+# The two builds differ only in id, main and binary; every archive holds both.
+# The tag keeps its leading v, as `go install ...@v0.1.0` reports it, and the
+# date is the commit date, so a rebuild of a tag gives the same binaries.
+builds:
+  - id: pixopher
+    main: ./cmd/pixopher
+    binary: pixopher
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X main.version={{ .Tag }} -X main.commit={{ .FullCommit }} -X main.date={{ .CommitDate }}
+    mod_timestamp: "{{ .CommitTimestamp }}"
+  - id: pxo
+    main: ./cmd/pxo
+    binary: pxo
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X main.version={{ .Tag }} -X main.commit={{ .FullCommit }} -X main.date={{ .CommitDate }}
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+archives:
+  - ids: [pixopher, pxo]
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - README.md
+
+checksum:
+  name_template: "{{ .ProjectName }}_{{ .Version }}_checksums.txt"
+
+changelog:
+  sort: asc

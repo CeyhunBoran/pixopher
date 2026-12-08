@@ -22,9 +22,9 @@ Each is a candidate, not a decision. See the roadmap milestone it would join.
 
 `pxo completion bash` prints a script registered for `pixopher`, because the
 root command name doesn't follow argv[0] (D73). So tab completion doesn't
-work for `pxo` yet. Options: release archives ship a second completion file
+work for `pxo` yet. Options: the M11 packages ship a second completion file
 generated for `pxo`, or `completion` takes a `--name` flag. Decide with the
-goreleaser item in M3.
+M11 packaging items (D101).
 
 ## Kitty checks on a real terminal
 
