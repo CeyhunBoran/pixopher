@@ -53,7 +53,7 @@ Each command:
    bounding box, inverse ops).
 6. Writes the new file to a temp file in the same directory, then renames it
    over the original (atomic on POSIX; on Windows a rename blocked by
-   another process holding the file is retried briefly, D75).
+   another process holding the file is retried for about a second, D75, D102).
 7. Appends a history entry to `sprite.pxo.log`.
 8. Releases the lock and prints the result.
 

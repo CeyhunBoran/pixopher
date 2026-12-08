@@ -1904,3 +1904,26 @@ so completion files in it would only be copied by hand.
 *Consequences*: Homebrew, nfpm and Docker stay in M11. The config was not
 run through `goreleaser check` when it landed; run `goreleaser check` and
 `goreleaser release --snapshot --clean` before tagging 0.1.
+
+**D102: The Windows rename retry waits 1s in eight steps, for every atomic write** (2026-12-08)
+Fills in the rename half of D75.
+- **Errors**: only `ERROR_ACCESS_DENIED` and `ERROR_SHARING_VIOLATION`
+  from the final rename are retried, and only on Windows. Every other error,
+  and every error on other OSes, fails at once with `io` as before.
+- **Schedule**: a fixed table of waits, 10, 20, 40, 80, 150, 200, 250 and
+  250 ms, so at most nine attempts over one second. If the last attempt
+  fails, the write fails with `io` and the temp file is removed.
+- **Scope**: the retry sits in the engine's one atomic write, so it covers
+  document saves, `new`, exports and the current-file pointer alike.
+  Document saves and `new` retry under the document lock; exports and the
+  pointer take no lock, so their retry holds nothing up.
+- **Message**: a write that gives up on a sharing violation says
+  "another process has it open", the same text on every system locale.
+
+*Why*: a fixed table, not a deadline, lets the tests count attempts without
+a clock. One second is half the 2s default lock timeout, so a second writer
+waiting on the lock while the first one retries still gets in. Image viewers
+holding an export open are as common as scanners holding a document.
+
+*Consequences*: a retried save holds the document lock up to one second
+longer. The Windows tests that hold a file open run only in CI.

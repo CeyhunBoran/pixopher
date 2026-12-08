@@ -79,7 +79,7 @@ Goal: the human can watch.
 - [x] `watch --poll <interval>`: re-read on a timer for file systems without change events, off by default (D97, D100)
 - [x] goreleaser config, GitHub release binaries (linux/macos/windows × amd64/arm64), `pxo` alias in archives (D101)
 - [x] `cmd/pxo` for `go install` users, and both install commands in the README (D73)
-- [ ] Retry the save rename on Windows when another process holds the file (D75)
+- [x] Retry the save rename on Windows when another process holds the file (D75, D102)
 - [ ] `docs` updated with real screenshots/GIFs
 
 **Done when** `watch` in one pane updates within 100 ms of each command in

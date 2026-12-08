@@ -11,9 +11,10 @@ import (
 
 // writeAtomic replaces path with data: it writes a temp file in the same
 // directory, syncs it and renames it over path. Readers see either the old
-// or the new file, never a partial one. The rename is atomic on POSIX and
-// best-effort on Windows. An existing file keeps its permissions; a new one
-// gets 0644.
+// or the new file, never a partial one. The rename is atomic on POSIX. On
+// Windows it is retried for about a second while another process holds
+// path open (D75). An existing file keeps its permissions; a new one gets
+// 0644.
 func writeAtomic(path string, data []byte) (err error) {
 	mode := fs.FileMode(0o644)
 	if st, statErr := os.Stat(path); statErr == nil {
@@ -46,7 +47,7 @@ func writeAtomic(path string, data []byte) (err error) {
 	if err = f.Close(); err != nil {
 		return writeErr(path, err)
 	}
-	if err = os.Rename(tmp, path); err != nil {
+	if err = renameOver(tmp, path); err != nil {
 		return writeErr(path, err)
 	}
 	return nil
@@ -61,6 +62,8 @@ func writeErr(path string, err error) error {
 		cause = "permission denied"
 	} else if errors.Is(err, fs.ErrNotExist) {
 		cause = "its directory does not exist"
+	} else if renameBlocked(err) {
+		cause = "another process has it open"
 	} else if pe, ok := errors.AsType[*fs.PathError](err); ok {
 		cause = pe.Err.Error()
 	} else if le, ok := errors.AsType[*os.LinkError](err); ok {
