@@ -529,7 +529,8 @@ pxo version | completion <bash|zsh|fish|powershell> | help <cmd>   [M0]
 ```
 
 `version` prints one line, `pixopher <version> (commit <sha>, built <date>)`.
-With `--json` it prints
+`pxo --version` prints the same line, always as plain text, and only on the
+root command (there is no `-v`). With `--json`, `version` prints
 `{"ok": true, "version": "...", "commit": "...", "date": "..."}`. `use`
 prints `using <file>`, or `{"ok": true, "file": "<file>"}` with `--json`,
 where `<file>` is the stored path (D35).

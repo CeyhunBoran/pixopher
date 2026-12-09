@@ -28,6 +28,24 @@ func TestVersionPrintsLdflagsValues(t *testing.T) {
 	}
 }
 
+func TestVersionFlagMatchesCommand(t *testing.T) {
+	info := BuildInfo{Version: "v0.1.0", Commit: "abc1234", Date: "2026-11-23T10:00:00Z"}
+	_, want, _ := run(t, info, "version")
+	code, out, errOut := run(t, info, "--version")
+	if code != 0 || errOut != "" {
+		t.Fatalf("exit %d, stderr %q", code, errOut)
+	}
+	if out != want {
+		t.Fatalf("--version printed %q, version printed %q", out, want)
+	}
+	if code, _, _ := run(t, info, "-v"); code != 1 {
+		t.Fatalf("-v exit %d, want 1: it is not a flag", code)
+	}
+	if code, _, _ := run(t, info, "show", "--version"); code != 1 {
+		t.Fatalf("show --version exit %d, want 1: only the root has it", code)
+	}
+}
+
 func TestVersionRejectsArgs(t *testing.T) {
 	code, _, errOut := run(t, BuildInfo{}, "version", "extra")
 	if code != 1 {

@@ -64,6 +64,11 @@ func newRoot(info BuildInfo, st *state) *cobra.Command {
 		SilenceErrors: true,
 		SilenceUsage:  true,
 	}
+	// --version is the same line as the version command, as plain text. The
+	// flag is declared here, with no -v, so cobra does not add its own.
+	root.Version = info.String()
+	root.SetVersionTemplate("{{.Version}}\n")
+	root.Flags().Bool("version", false, "print the version, like the version command")
 	root.PersistentFlags().Bool("json", false, "machine-readable output (PIXOPHER_JSON=1 turns it on everywhere)")
 	root.SetFlagErrorFunc(func(_ *cobra.Command, err error) error {
 		return &errs.Error{Code: errs.Usage, Message: err.Error()}
