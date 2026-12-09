@@ -104,7 +104,7 @@ atlas and SVG (per frame), all covered by golden tests.
 
 - [x] Slice 1: `internal/lint`, the `lint` op (`--rule`, `--layer`/`--composite`, `--frame`, `--fail-on` with exit 5), and the rules `palette-overflow`, `off-palette`, `unused-color`, `orphan-pixel` (D111)
 - [x] Slice 2: `[lint]` thresholds (D77, D112), `near-duplicate-color`, `low-contrast-ramp`, `doubled-line`, `jaggy-line`
-- [ ] Slice 3: `stray-alpha`, `symmetry-break`, `lint --fix` for fixable rules, `--all-frames`, `--region`
+- [x] Slice 3: `stray-alpha`, `symmetry-break`, `lint fix` for fixable rules (D113), `--all-frames`, `--region`
 - [ ] Slice 4: the remaining rules in [lint.md](lint.md)
 - [ ] Slice 5: `diff` (rev or file, `--grid`)
 - [ ] Slice 6: `look` preview sheet (zooms, backgrounds, silhouette, changes since last look, frames strip)

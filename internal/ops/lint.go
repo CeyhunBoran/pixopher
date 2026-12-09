@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/CeyhunBoran/pixopher/internal/doc"
@@ -22,6 +23,8 @@ var lintArgs = []ArgSpec{
 	{Name: "layer", Kind: KindString, Flag: true, Help: "lint this layer's cel instead of the composite (name or index)"},
 	{Name: "composite", Kind: KindBool, Flag: true, Help: "lint the composite of the visible layers (the default); can't be combined with --layer"},
 	{Name: "frame", Kind: KindString, Flag: true, Help: "lint this frame (index or tag:<name>); default: the active frame"},
+	{Name: "all-frames", Kind: KindBool, Flag: true, Help: "lint every frame; the rules about the whole palette run once, and each finding about pixels names its frame; can't be combined with --frame"},
+	{Name: "region", Kind: KindRect, Flag: true, Help: "only report findings about pixels inside this rect or %region (clipped to the canvas); findings about the whole document are left out"},
 }
 
 type lintOp struct{}
@@ -31,17 +34,19 @@ func (lintOp) Spec() Spec {
 		Name: "lint", Group: "observe",
 		Summary:  "Check the document for common pixel art mistakes and print findings with coordinates",
 		Args:     lintArgs,
-		Examples: []string{"lint", "lint --json", "lint --fail-on warn", "lint --rule orphan-pixel", "lint --layer body --frame 1"},
+		Examples: []string{"lint", "lint --json", "lint --fail-on warn", "lint --rule orphan-pixel", "lint --layer body --frame 1", "lint --all-frames --fail-on warn", "lint --region %head"},
 	}
 }
 
 // LintReport is the result of lint. Its JSON form is the --json output of
-// `pxo lint` (docs/lint.md, D111); with --fail-on it is also the details of
-// the lint_failed error.
+// `pxo lint` (docs/lint.md, D111, D113); with --fail-on it is also the
+// details of the lint_failed error.
 type LintReport struct {
-	Frame    int            `json:"frame"`           // the frame linted
-	Layer    string         `json:"layer,omitempty"` // the layer linted; omitted for the composite
-	Findings []lint.Finding `json:"findings"`        // most serious first (lint.Run)
+	Frame    *int           `json:"frame,omitempty"`  // the frame linted; omitted with --all-frames
+	Frames   int            `json:"frames,omitempty"` // with --all-frames, how many frames were linted
+	Layer    string         `json:"layer,omitempty"`  // the layer linted; omitted for the composite
+	Region   *[4]int        `json:"region,omitempty"` // with --region, the rect as [x, y, w, h], clipped to the canvas
+	Findings []lint.Finding `json:"findings"`         // most serious first (lint.Sort)
 	Counts   LintCounts     `json:"counts"`
 	failOn   lint.Severity
 }
@@ -53,19 +58,57 @@ type LintCounts struct {
 	Info  int `json:"info"`
 }
 
-// Observe lints the chosen cel or composite.
-func (lintOp) Observe(d *doc.Doc, args Args) (Report, error) {
+// ruleList parses --rule: a comma-separated list of rule ids, each of which
+// must exist.
+func ruleList(args Args) ([]string, error) {
 	var only []string
-	if args.Has("rule") {
-		for id := range strings.SplitSeq(args.String("rule"), ",") {
-			if _, ok := lint.Lookup(id); !ok {
-				return nil, errs.New(errs.Usage, "there is no lint rule %q", id).
-					WithHint("the rules are %s", strings.Join(lint.IDs(), ", ")).WithArg("rule")
-			}
-			if !slices.Contains(only, id) {
-				only = append(only, id)
-			}
+	if !args.Has("rule") {
+		return nil, nil
+	}
+	for id := range strings.SplitSeq(args.String("rule"), ",") {
+		if _, ok := lint.Lookup(id); !ok {
+			return nil, errs.New(errs.Usage, "there is no lint rule %q", id).
+				WithHint("the rules are %s", strings.Join(lint.IDs(), ", ")).WithArg("rule")
 		}
+		if !slices.Contains(only, id) {
+			only = append(only, id)
+		}
+	}
+	return only, nil
+}
+
+// regionArg returns --region clipped to the canvas, and whether there was one.
+func regionArg(d *doc.Doc, args Args) (doc.Rect, bool, error) {
+	if !args.Has("region") {
+		return doc.Rect{}, false, nil
+	}
+	r := args.Rect("region")
+	c, ok := clipTo(d, r)
+	if !ok {
+		return doc.Rect{}, false, errs.New(errs.OutOfBounds, "rect %d,%d %d,%d is off the canvas", r.X, r.Y, r.W, r.H).
+			WithHint("canvas is %dx%d", d.W, d.H).WithArg("region")
+	}
+	return c, true, nil
+}
+
+// inRegion reports whether a finding with a position is about a pixel inside r.
+func inRegion(f lint.Finding, r doc.Rect) bool {
+	return f.At[0] >= r.X && f.At[1] >= r.Y && f.At[0] < r.X+r.W && f.At[1] < r.Y+r.H
+}
+
+// Observe lints the chosen cel or composite, of one frame or of every frame.
+func (lintOp) Observe(d *doc.Doc, args Args) (Report, error) {
+	only, err := ruleList(args)
+	if err != nil {
+		return nil, err
+	}
+	if args.Bool("all-frames") && args.Has("frame") {
+		return nil, errs.New(errs.Usage, "--all-frames and --frame can't be combined").
+			WithHint("--frame lints one frame; --all-frames lints every one").WithArg("all-frames")
+	}
+	region, hasRegion, err := regionArg(d, args)
+	if err != nil {
+		return nil, err
 	}
 	va := maps.Clone(args)
 	if va == nil {
@@ -74,15 +117,58 @@ func (lintOp) Observe(d *doc.Doc, args Args) (Report, error) {
 	if !va.Has("layer") {
 		va["composite"] = true // the default (D111)
 	}
-	view, err := readView(d, va)
-	if err != nil {
-		return nil, err
+	r := &LintReport{failOn: lint.Severity(args.String("fail-on"))}
+	if hasRegion {
+		r.Region = &[4]int{region.X, region.Y, region.W, region.H}
 	}
-	r := &LintReport{Frame: view.frame, failOn: lint.Severity(args.String("fail-on"))}
-	if view.solo {
-		r.Layer = d.Layers[view.layer].Name
+	frames := []int{-1} // -1: the one frame readView picks
+	if args.Bool("all-frames") {
+		frames = frames[:0]
+		for f := range d.Frames {
+			frames = append(frames, f)
+		}
+		r.Frames = len(frames)
 	}
-	r.Findings = lint.Run(&lint.Input{Doc: d, Pix: view.pix}, only)
+	for n, f := range frames {
+		if f >= 0 {
+			va["frame"] = strconv.Itoa(f)
+		}
+		view, err := readView(d, va)
+		if err != nil {
+			return nil, err
+		}
+		if n == 0 {
+			if view.solo {
+				r.Layer = d.Layers[view.layer].Name
+			}
+			if f < 0 {
+				r.Frame = &view.frame
+			}
+		}
+		in := &lint.Input{Doc: d, Pix: view.pix}
+		if hasRegion {
+			in.Region = region
+		}
+		scope := lint.AllRules
+		switch {
+		case hasRegion:
+			scope = lint.PixelRules // a finding about the whole document is not about a place
+		case f >= 0 && n > 0:
+			scope = lint.PixelRules // the whole-document rules ran with frame 0
+		}
+		for _, fd := range lint.RunScoped(in, only, scope) {
+			// A finding about pixels without a position (symmetry-break's
+			// total) is still about this frame and this region.
+			if hasRegion && fd.At != nil && !inRegion(fd, region) {
+				continue
+			}
+			if rule, _ := lint.Lookup(fd.Rule); f >= 0 && !rule.Whole {
+				fd.Frame = &f
+			}
+			r.Findings = append(r.Findings, fd)
+		}
+	}
+	lint.Sort(r.Findings)
 	if r.Findings == nil {
 		r.Findings = []lint.Finding{}
 	}
@@ -153,7 +239,13 @@ func (r *LintReport) Text() string {
 
 func at(f lint.Finding) string {
 	if f.At == nil {
+		if f.Frame != nil {
+			return fmt.Sprintf("f%d", *f.Frame)
+		}
 		return "-"
+	}
+	if f.Frame != nil {
+		return fmt.Sprintf("f%d %d,%d", *f.Frame, f.At[0], f.At[1])
 	}
 	return fmt.Sprintf("%d,%d", f.At[0], f.At[1])
 }

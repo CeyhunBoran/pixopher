@@ -1,0 +1,12 @@
+$ lint --rule symmetry-break --region 0,3,4,4
+{"frame":0,"region":[0,3,4,4],"findings":[{"rule":"symmetry-break","severity":"info","at":[0,3],"message":"\"ink\" here, but its mirror at 3,3 is empty","hint":"paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate"},{"rule":"symmetry-break","severity":"info","at":[0,4],"message":"\"ink\" here, but its mirror at 3,4 is empty","hint":"paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate"},{"rule":"symmetry-break","severity":"info","at":[0,5],"message":"\"ink\" here, but its mirror at 3,5 is empty","hint":"paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate"},{"rule":"symmetry-break","severity":"info","at":[0,6],"message":"\"ink\" here, but its mirror at 3,6 is empty","hint":"paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate"}],"counts":{"error":0,"warn":0,"info":4}}
+---
+info  symmetry-break  0,3  "ink" here, but its mirror at 3,3 is empty
+      hint: paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate
+info  symmetry-break  0,4  "ink" here, but its mirror at 3,4 is empty
+      hint: paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate
+info  symmetry-break  0,5  "ink" here, but its mirror at 3,5 is empty
+      hint: paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate
+info  symmetry-break  0,6  "ink" here, but its mirror at 3,6 is empty
+      hint: paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate
+4 findings (4 info)

@@ -34,18 +34,18 @@ exit 0
 warn  off-palette   -    "auto_00ff00" (key a) was added for a raw color and has no real name
       hint: name it with `palette rename a <name>`, or repaint it with `palette rm a --replace <color>`
 warn  orphan-pixel  3,2  single pixel of "skin_dark" surrounded by "skin"
-      hint: paint it skin to clean it up, or leave it if it is a deliberate detail such as an eye or a highlight
+      hint: paint it skin to clean it up (or `lint fix`), or leave it if it is a deliberate detail such as an eye or a highlight
 2 findings (2 warn)
 
 $ pxo lint --json
 exit 0
 --- stdout
-{"ok":true,"frame":0,"findings":[{"rule":"off-palette","severity":"warn","message":"\"auto_00ff00\" (key a) was added for a raw color and has no real name","hint":"name it with `palette rename a <name>`, or repaint it with `palette rm a --replace <color>`"},{"rule":"orphan-pixel","severity":"warn","at":[3,2],"message":"single pixel of \"skin_dark\" surrounded by \"skin\"","hint":"paint it skin to clean it up, or leave it if it is a deliberate detail such as an eye or a highlight"}],"counts":{"error":0,"warn":2,"info":0}}
+{"ok":true,"frame":0,"findings":[{"rule":"off-palette","severity":"warn","message":"\"auto_00ff00\" (key a) was added for a raw color and has no real name","hint":"name it with `palette rename a <name>`, or repaint it with `palette rm a --replace <color>`"},{"rule":"orphan-pixel","severity":"warn","at":[3,2],"message":"single pixel of \"skin_dark\" surrounded by \"skin\"","hint":"paint it skin to clean it up (or `lint fix`), or leave it if it is a deliberate detail such as an eye or a highlight"}],"counts":{"error":0,"warn":2,"info":0}}
 
 $ pxo lint --rule orphan-pixel --json
 exit 0
 --- stdout
-{"ok":true,"frame":0,"findings":[{"rule":"orphan-pixel","severity":"warn","at":[3,2],"message":"single pixel of \"skin_dark\" surrounded by \"skin\"","hint":"paint it skin to clean it up, or leave it if it is a deliberate detail such as an eye or a highlight"}],"counts":{"error":0,"warn":1,"info":0}}
+{"ok":true,"frame":0,"findings":[{"rule":"orphan-pixel","severity":"warn","at":[3,2],"message":"single pixel of \"skin_dark\" surrounded by \"skin\"","hint":"paint it skin to clean it up (or `lint fix`), or leave it if it is a deliberate detail such as an eye or a highlight"}],"counts":{"error":0,"warn":1,"info":0}}
 
 $ pxo lint --layer main --frame 0
 exit 0
@@ -53,7 +53,7 @@ exit 0
 warn  off-palette   -    "auto_00ff00" (key a) was added for a raw color and has no real name
       hint: name it with `palette rename a <name>`, or repaint it with `palette rm a --replace <color>`
 warn  orphan-pixel  3,2  single pixel of "skin_dark" surrounded by "skin"
-      hint: paint it skin to clean it up, or leave it if it is a deliberate detail such as an eye or a highlight
+      hint: paint it skin to clean it up (or `lint fix`), or leave it if it is a deliberate detail such as an eye or a highlight
 2 findings (2 warn)
 
 $ pxo lint --fail-on error
@@ -62,7 +62,7 @@ exit 0
 warn  off-palette   -    "auto_00ff00" (key a) was added for a raw color and has no real name
       hint: name it with `palette rename a <name>`, or repaint it with `palette rm a --replace <color>`
 warn  orphan-pixel  3,2  single pixel of "skin_dark" surrounded by "skin"
-      hint: paint it skin to clean it up, or leave it if it is a deliberate detail such as an eye or a highlight
+      hint: paint it skin to clean it up (or `lint fix`), or leave it if it is a deliberate detail such as an eye or a highlight
 2 findings (2 warn)
 
 $ pxo lint --fail-on warn
@@ -71,7 +71,7 @@ exit 5
 warn  off-palette   -    "auto_00ff00" (key a) was added for a raw color and has no real name
       hint: name it with `palette rename a <name>`, or repaint it with `palette rm a --replace <color>`
 warn  orphan-pixel  3,2  single pixel of "skin_dark" surrounded by "skin"
-      hint: paint it skin to clean it up, or leave it if it is a deliberate detail such as an eye or a highlight
+      hint: paint it skin to clean it up (or `lint fix`), or leave it if it is a deliberate detail such as an eye or a highlight
 2 findings (2 warn)
 --- stderr
 error[lint_failed]: 2 findings at or above warn
@@ -79,7 +79,7 @@ error[lint_failed]: 2 findings at or above warn
 $ pxo lint --fail-on warn --json
 exit 5
 --- stdout
-{"ok":false,"error":{"code":"lint_failed","message":"2 findings at or above warn","details":{"frame":0,"findings":[{"rule":"off-palette","severity":"warn","message":"\"auto_00ff00\" (key a) was added for a raw color and has no real name","hint":"name it with `palette rename a <name>`, or repaint it with `palette rm a --replace <color>`"},{"rule":"orphan-pixel","severity":"warn","at":[3,2],"message":"single pixel of \"skin_dark\" surrounded by \"skin\"","hint":"paint it skin to clean it up, or leave it if it is a deliberate detail such as an eye or a highlight"}],"counts":{"error":0,"warn":2,"info":0}}}}
+{"ok":false,"error":{"code":"lint_failed","message":"2 findings at or above warn","details":{"frame":0,"findings":[{"rule":"off-palette","severity":"warn","message":"\"auto_00ff00\" (key a) was added for a raw color and has no real name","hint":"name it with `palette rename a <name>`, or repaint it with `palette rm a --replace <color>`"},{"rule":"orphan-pixel","severity":"warn","at":[3,2],"message":"single pixel of \"skin_dark\" surrounded by \"skin\"","hint":"paint it skin to clean it up (or `lint fix`), or leave it if it is a deliberate detail such as an eye or a highlight"}],"counts":{"error":0,"warn":2,"info":0}}}}
 
 $ pxo lint --fail-on info --rule off-palette --json
 exit 5
@@ -94,7 +94,7 @@ no findings
 $ pxo lint --rule nope --json
 exit 1
 --- stdout
-{"ok":false,"error":{"code":"usage","message":"there is no lint rule \"nope\"","hint":"the rules are palette-overflow, off-palette, near-duplicate-color, low-contrast-ramp, unused-color, orphan-pixel, jaggy-line, doubled-line","arg":"rule"}}
+{"ok":false,"error":{"code":"usage","message":"there is no lint rule \"nope\"","hint":"the rules are palette-overflow, off-palette, near-duplicate-color, low-contrast-ramp, unused-color, orphan-pixel, jaggy-line, doubled-line, stray-alpha, symmetry-break","arg":"rule"}}
 
 $ pxo lint --layer main --composite --json
 exit 1
@@ -170,13 +170,13 @@ $ pxo lint
 exit 0
 --- stdout
 warn  doubled-line          15,6  corner pixel of "ink" makes the line two pixels thick here
-      hint: clear it or paint what is behind it: its two neighbors already touch diagonally, so the line stays connected
+      hint: clear it (or `lint fix`) or paint what is behind it: its two neighbors already touch diagonally, so the line stays connected
 warn  jaggy-line            6,2   uneven step on a line of "ink": 1 px between steps of 3 and 3 px
       hint: make this step about 3 px so the steps run 3, 3, 3; a step may differ from its neighbors by 1 px, or leave it if the bump is deliberate
 warn  low-contrast-ramp     -     ramp "skin": steps "skin1" and "skin2" differ by only 0.63, under 8
       hint: spread them with `palette set t <color>` so they read as two shades, or lower low_contrast_delta_e in the [lint] table if the ramp is meant to be subtle
 warn  near-duplicate-color  -     "ink" (key i) and "ink2" (key j) differ by only 0.83, under 3
-      hint: merge them with `palette rm j --replace i`, or lower near_duplicate_delta_e in the [lint] table if both are deliberate
+      hint: merge them with `palette rm j --replace i` (or `lint fix`), or lower near_duplicate_delta_e in the [lint] table if both are deliberate
 warn  near-duplicate-color  -     "skin1" (key s) and "skin2" (key t) differ by only 0.63, under 3
       hint: push them apart with `palette set t <color>`, or lower near_duplicate_delta_e in the [lint] table if both are deliberate
 5 findings (5 warn)
@@ -184,13 +184,13 @@ warn  near-duplicate-color  -     "skin1" (key s) and "skin2" (key t) differ by 
 $ pxo lint --json
 exit 0
 --- stdout
-{"ok":true,"frame":0,"findings":[{"rule":"doubled-line","severity":"warn","at":[15,6],"message":"corner pixel of \"ink\" makes the line two pixels thick here","hint":"clear it or paint what is behind it: its two neighbors already touch diagonally, so the line stays connected"},{"rule":"jaggy-line","severity":"warn","at":[6,2],"message":"uneven step on a line of \"ink\": 1 px between steps of 3 and 3 px","hint":"make this step about 3 px so the steps run 3, 3, 3; a step may differ from its neighbors by 1 px, or leave it if the bump is deliberate"},{"rule":"low-contrast-ramp","severity":"warn","message":"ramp \"skin\": steps \"skin1\" and \"skin2\" differ by only 0.63, under 8","hint":"spread them with `palette set t <color>` so they read as two shades, or lower low_contrast_delta_e in the [lint] table if the ramp is meant to be subtle"},{"rule":"near-duplicate-color","severity":"warn","message":"\"ink\" (key i) and \"ink2\" (key j) differ by only 0.83, under 3","hint":"merge them with `palette rm j --replace i`, or lower near_duplicate_delta_e in the [lint] table if both are deliberate"},{"rule":"near-duplicate-color","severity":"warn","message":"\"skin1\" (key s) and \"skin2\" (key t) differ by only 0.63, under 3","hint":"push them apart with `palette set t <color>`, or lower near_duplicate_delta_e in the [lint] table if both are deliberate"}],"counts":{"error":0,"warn":5,"info":0}}
+{"ok":true,"frame":0,"findings":[{"rule":"doubled-line","severity":"warn","at":[15,6],"message":"corner pixel of \"ink\" makes the line two pixels thick here","hint":"clear it (or `lint fix`) or paint what is behind it: its two neighbors already touch diagonally, so the line stays connected"},{"rule":"jaggy-line","severity":"warn","at":[6,2],"message":"uneven step on a line of \"ink\": 1 px between steps of 3 and 3 px","hint":"make this step about 3 px so the steps run 3, 3, 3; a step may differ from its neighbors by 1 px, or leave it if the bump is deliberate"},{"rule":"low-contrast-ramp","severity":"warn","message":"ramp \"skin\": steps \"skin1\" and \"skin2\" differ by only 0.63, under 8","hint":"spread them with `palette set t <color>` so they read as two shades, or lower low_contrast_delta_e in the [lint] table if the ramp is meant to be subtle"},{"rule":"near-duplicate-color","severity":"warn","message":"\"ink\" (key i) and \"ink2\" (key j) differ by only 0.83, under 3","hint":"merge them with `palette rm j --replace i` (or `lint fix`), or lower near_duplicate_delta_e in the [lint] table if both are deliberate"},{"rule":"near-duplicate-color","severity":"warn","message":"\"skin1\" (key s) and \"skin2\" (key t) differ by only 0.63, under 3","hint":"push them apart with `palette set t <color>`, or lower near_duplicate_delta_e in the [lint] table if both are deliberate"}],"counts":{"error":0,"warn":5,"info":0}}
 
 $ pxo lint --rule jaggy-line,doubled-line --fail-on warn
 exit 5
 --- stdout
 warn  doubled-line  15,6  corner pixel of "ink" makes the line two pixels thick here
-      hint: clear it or paint what is behind it: its two neighbors already touch diagonally, so the line stays connected
+      hint: clear it (or `lint fix`) or paint what is behind it: its two neighbors already touch diagonally, so the line stays connected
 warn  jaggy-line    6,2   uneven step on a line of "ink": 1 px between steps of 3 and 3 px
       hint: make this step about 3 px so the steps run 3, 3, 3; a step may differ from its neighbors by 1 px, or leave it if the bump is deliberate
 2 findings (2 warn)
@@ -200,12 +200,250 @@ error[lint_failed]: 2 findings at or above warn
 $ pxo lint --rule near-duplicate-color,low-contrast-ramp --json
 exit 0
 --- stdout
-{"ok":true,"frame":0,"findings":[{"rule":"low-contrast-ramp","severity":"warn","message":"ramp \"skin\": steps \"skin1\" and \"skin2\" differ by only 0.63, under 8","hint":"spread them with `palette set t <color>` so they read as two shades, or lower low_contrast_delta_e in the [lint] table if the ramp is meant to be subtle"},{"rule":"near-duplicate-color","severity":"warn","message":"\"ink\" (key i) and \"ink2\" (key j) differ by only 0.83, under 3","hint":"merge them with `palette rm j --replace i`, or lower near_duplicate_delta_e in the [lint] table if both are deliberate"},{"rule":"near-duplicate-color","severity":"warn","message":"\"skin1\" (key s) and \"skin2\" (key t) differ by only 0.63, under 3","hint":"push them apart with `palette set t <color>`, or lower near_duplicate_delta_e in the [lint] table if both are deliberate"}],"counts":{"error":0,"warn":3,"info":0}}
+{"ok":true,"frame":0,"findings":[{"rule":"low-contrast-ramp","severity":"warn","message":"ramp \"skin\": steps \"skin1\" and \"skin2\" differ by only 0.63, under 8","hint":"spread them with `palette set t <color>` so they read as two shades, or lower low_contrast_delta_e in the [lint] table if the ramp is meant to be subtle"},{"rule":"near-duplicate-color","severity":"warn","message":"\"ink\" (key i) and \"ink2\" (key j) differ by only 0.83, under 3","hint":"merge them with `palette rm j --replace i` (or `lint fix`), or lower near_duplicate_delta_e in the [lint] table if both are deliberate"},{"rule":"near-duplicate-color","severity":"warn","message":"\"skin1\" (key s) and \"skin2\" (key t) differ by only 0.63, under 3","hint":"push them apart with `palette set t <color>`, or lower near_duplicate_delta_e in the [lint] table if both are deliberate"}],"counts":{"error":0,"warn":3,"info":0}}
 
 $ pxo lint
 exit 0
 --- stdout
 warn  doubled-line  15,6  corner pixel of "ink" makes the line two pixels thick here
-      hint: clear it or paint what is behind it: its two neighbors already touch diagonally, so the line stays connected
+      hint: clear it (or `lint fix`) or paint what is behind it: its two neighbors already touch diagonally, so the line stays connected
 1 finding (1 warn)
+
+$ pxo new fix.pxo --size 8x6 --palette none
+exit 0
+--- stdout
+ok rev 0  +0px
+
+$ pxo use fix.pxo
+exit 0
+--- stdout
+using fix.pxo
+
+$ pxo palette add s #e0a080 skin
+exit 0
+--- stdout
+ok rev 1  +0px
+
+$ pxo palette add k #905040 skin_dark
+exit 0
+--- stdout
+ok rev 2  +0px
+
+$ pxo palette add g #60a0e080 glass
+exit 0
+--- stdout
+ok rev 3  +0px
+
+$ pxo palette add t #60a0e0 sky
+exit 0
+--- stdout
+ok rev 4  +0px
+
+$ pxo palette add h #ffffff28 haze
+exit 0
+--- stdout
+ok rev 5  +0px
+
+$ pxo fill 0,0 s
+exit 0
+--- stdout
+ok rev 6  +48px  bbox 0,0 8,6
+
+$ pxo px 3,3 k 1,1 glass 2,1 glass 6,5 haze
+exit 0
+--- stdout
+ok rev 7  +4px  bbox 1,1 6,5
+
+$ pxo frame add
+exit 0
+--- stdout
+ok rev 8  +0px
+
+$ pxo frame use 1
+exit 0
+--- stdout
+ok rev 9  +0px
+
+$ pxo px 0,0 glass
+exit 0
+--- stdout
+ok rev 10  +1px  bbox 0,0 1,1
+
+$ pxo frame use 0
+exit 0
+--- stdout
+ok rev 11  +0px
+
+$ pxo lint
+exit 0
+--- stdout
+warn  orphan-pixel  3,3  single pixel of "skin_dark" surrounded by "skin"
+      hint: paint it skin to clean it up (or `lint fix`), or leave it if it is a deliberate detail such as an eye or a highlight
+warn  stray-alpha   1,1  2 pixels use "glass", which is only 128/255 opaque
+      hint: make the color solid with `palette set g #60a0e0`, or `lint fix` to snap them (erased under half opaque, otherwise repainted with a solid palette color of the same RGB if there is one), or put stray-alpha in the [lint] disable list if see-through is deliberate
+warn  stray-alpha   6,5  1 pixel uses "haze", which is only 40/255 opaque
+      hint: make the color solid with `palette set h #ffffff`, or `lint fix` to snap them (erased under half opaque, otherwise repainted with a solid palette color of the same RGB if there is one), or put stray-alpha in the [lint] disable list if see-through is deliberate
+info  unused-color  -    1 palette color has no pixels: sky
+      hint: remove the ones you won't use with `palette rm <entry>` (or `lint fix --rule unused-color`), or keep them for later
+4 findings (3 warn, 1 info)
+
+$ pxo lint --all-frames
+exit 0
+--- stdout
+warn  orphan-pixel  f0 3,3  single pixel of "skin_dark" surrounded by "skin"
+      hint: paint it skin to clean it up (or `lint fix`), or leave it if it is a deliberate detail such as an eye or a highlight
+warn  stray-alpha   f0 1,1  2 pixels use "glass", which is only 128/255 opaque
+      hint: make the color solid with `palette set g #60a0e0`, or `lint fix` to snap them (erased under half opaque, otherwise repainted with a solid palette color of the same RGB if there is one), or put stray-alpha in the [lint] disable list if see-through is deliberate
+warn  stray-alpha   f0 6,5  1 pixel uses "haze", which is only 40/255 opaque
+      hint: make the color solid with `palette set h #ffffff`, or `lint fix` to snap them (erased under half opaque, otherwise repainted with a solid palette color of the same RGB if there is one), or put stray-alpha in the [lint] disable list if see-through is deliberate
+warn  stray-alpha   f1 0,0  1 pixel uses "glass", which is only 128/255 opaque
+      hint: make the color solid with `palette set g #60a0e0`, or `lint fix` to snap them (erased under half opaque, otherwise repainted with a solid palette color of the same RGB if there is one), or put stray-alpha in the [lint] disable list if see-through is deliberate
+info  unused-color  -       1 palette color has no pixels: sky
+      hint: remove the ones you won't use with `palette rm <entry>` (or `lint fix --rule unused-color`), or keep them for later
+5 findings (4 warn, 1 info)
+
+$ pxo lint --all-frames --json --rule stray-alpha,orphan-pixel
+exit 0
+--- stdout
+{"ok":true,"frames":2,"findings":[{"rule":"orphan-pixel","severity":"warn","frame":0,"at":[3,3],"message":"single pixel of \"skin_dark\" surrounded by \"skin\"","hint":"paint it skin to clean it up (or `lint fix`), or leave it if it is a deliberate detail such as an eye or a highlight"},{"rule":"stray-alpha","severity":"warn","frame":0,"at":[1,1],"message":"2 pixels use \"glass\", which is only 128/255 opaque","hint":"make the color solid with `palette set g #60a0e0`, or `lint fix` to snap them (erased under half opaque, otherwise repainted with a solid palette color of the same RGB if there is one), or put stray-alpha in the [lint] disable list if see-through is deliberate"},{"rule":"stray-alpha","severity":"warn","frame":0,"at":[6,5],"message":"1 pixel uses \"haze\", which is only 40/255 opaque","hint":"make the color solid with `palette set h #ffffff`, or `lint fix` to snap them (erased under half opaque, otherwise repainted with a solid palette color of the same RGB if there is one), or put stray-alpha in the [lint] disable list if see-through is deliberate"},{"rule":"stray-alpha","severity":"warn","frame":1,"at":[0,0],"message":"1 pixel uses \"glass\", which is only 128/255 opaque","hint":"make the color solid with `palette set g #60a0e0`, or `lint fix` to snap them (erased under half opaque, otherwise repainted with a solid palette color of the same RGB if there is one), or put stray-alpha in the [lint] disable list if see-through is deliberate"}],"counts":{"error":0,"warn":4,"info":0}}
+
+$ pxo lint --region 0,0,4,4
+exit 0
+--- stdout
+warn  orphan-pixel  3,3  single pixel of "skin_dark" surrounded by "skin"
+      hint: paint it skin to clean it up (or `lint fix`), or leave it if it is a deliberate detail such as an eye or a highlight
+warn  stray-alpha   1,1  2 pixels use "glass", which is only 128/255 opaque
+      hint: make the color solid with `palette set g #60a0e0`, or `lint fix` to snap them (erased under half opaque, otherwise repainted with a solid palette color of the same RGB if there is one), or put stray-alpha in the [lint] disable list if see-through is deliberate
+2 findings (2 warn)
+
+$ pxo lint --region 0,0,4,4 --json --all-frames --rule stray-alpha
+exit 0
+--- stdout
+{"ok":true,"frames":2,"region":[0,0,4,4],"findings":[{"rule":"stray-alpha","severity":"warn","frame":0,"at":[1,1],"message":"2 pixels use \"glass\", which is only 128/255 opaque","hint":"make the color solid with `palette set g #60a0e0`, or `lint fix` to snap them (erased under half opaque, otherwise repainted with a solid palette color of the same RGB if there is one), or put stray-alpha in the [lint] disable list if see-through is deliberate"},{"rule":"stray-alpha","severity":"warn","frame":1,"at":[0,0],"message":"1 pixel uses \"glass\", which is only 128/255 opaque","hint":"make the color solid with `palette set g #60a0e0`, or `lint fix` to snap them (erased under half opaque, otherwise repainted with a solid palette color of the same RGB if there is one), or put stray-alpha in the [lint] disable list if see-through is deliberate"}],"counts":{"error":0,"warn":2,"info":0}}
+
+$ pxo lint --region 20,20,2,2 --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"out_of_bounds","message":"rect 20,20 2,2 is off the canvas","hint":"canvas is 8x6","arg":"region"}}
+
+$ pxo lint --all-frames --frame 0 --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"--all-frames and --frame can't be combined","hint":"--frame lints one frame; --all-frames lints every one","arg":"all-frames"}}
+
+$ pxo sym x
+exit 0
+--- stdout
+ok rev 12  +0px
+
+$ pxo px 7,0 k --no-sym
+exit 0
+--- stdout
+ok rev 13  +1px  bbox 7,0 1,1
+
+$ pxo lint --rule symmetry-break
+exit 0
+--- stdout
+info  symmetry-break  0,0  "skin" here, but its mirror at 7,0 is "skin_dark"
+      hint: paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate
+info  symmetry-break  1,1  "glass" here, but its mirror at 6,1 is "skin"
+      hint: paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate
+info  symmetry-break  2,1  "glass" here, but its mirror at 5,1 is "skin"
+      hint: paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate
+info  symmetry-break  3,3  "skin_dark" here, but its mirror at 4,3 is "skin"
+      hint: paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate
+info  symmetry-break  1,5  "skin" here, but its mirror at 6,5 is "haze"
+      hint: paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate
+5 findings (5 info)
+
+$ pxo lint --rule symmetry-break --json
+exit 0
+--- stdout
+{"ok":true,"frame":0,"findings":[{"rule":"symmetry-break","severity":"info","at":[0,0],"message":"\"skin\" here, but its mirror at 7,0 is \"skin_dark\"","hint":"paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate"},{"rule":"symmetry-break","severity":"info","at":[1,1],"message":"\"glass\" here, but its mirror at 6,1 is \"skin\"","hint":"paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate"},{"rule":"symmetry-break","severity":"info","at":[2,1],"message":"\"glass\" here, but its mirror at 5,1 is \"skin\"","hint":"paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate"},{"rule":"symmetry-break","severity":"info","at":[3,3],"message":"\"skin_dark\" here, but its mirror at 4,3 is \"skin\"","hint":"paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate"},{"rule":"symmetry-break","severity":"info","at":[1,5],"message":"\"skin\" here, but its mirror at 6,5 is \"haze\"","hint":"paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate"}],"counts":{"error":0,"warn":0,"info":5}}
+
+$ pxo sym off
+exit 0
+--- stdout
+ok rev 14  +0px
+
+$ pxo lint --rule symmetry-break
+exit 0
+--- stdout
+no findings
+
+$ pxo lint fix --rule jaggy-line --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"lint rule \"jaggy-line\" has no fix","hint":"the fixable rules are near-duplicate-color, stray-alpha, orphan-pixel, doubled-line, unused-color","arg":"rule"}}
+
+$ pxo lint fix --dry-run
+exit 0
+--- stdout
+ok rev 15  +4px  bbox 1,1 6,5  (dry run)
+
+$ pxo info --json
+exit 0
+--- stdout
+{"ok":true,"rev":14,"size":[8,6],"key_width":1,"palette":5,"symmetry":{"mode":"off","axis_x":4,"axis_y":3},"layers":[{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal","active":true}],"frames":[{"duration_ms":100,"active":true},{"duration_ms":100,"active":false}],"tags":[],"regions":{},"anchors":{}}
+
+$ pxo lint fix -m tidy
+exit 0
+--- stdout
+ok rev 15  +4px  bbox 1,1 6,5
+
+$ pxo lint --fail-on warn --rule orphan-pixel,stray-alpha,near-duplicate-color,doubled-line
+exit 0
+--- stdout
+no findings
+
+$ pxo show
+exit 0
+--- stdout
+sssssssk
+sttsssss
+ssssssss
+ssssssss
+ssssssss
+ssssss.s
+
+$ pxo lint fix
+exit 0
+--- stdout
+ok rev 15  +0px
+
+$ pxo info --json
+exit 0
+--- stdout
+{"ok":true,"rev":15,"size":[8,6],"key_width":1,"palette":5,"symmetry":{"mode":"off","axis_x":4,"axis_y":3},"layers":[{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal","active":true}],"frames":[{"duration_ms":100,"active":true},{"duration_ms":100,"active":false}],"tags":[],"regions":{},"anchors":{}}
+
+$ pxo undo
+exit 0
+--- stdout
+ok rev 16  +4px  bbox 1,1 6,5  undid t_0015
+
+$ pxo show
+exit 0
+--- stdout
+sssssssk
+sggsssss
+ssssssss
+ssskssss
+ssssssss
+sssssshs
+
+$ pxo lint --rule orphan-pixel,stray-alpha
+exit 0
+--- stdout
+warn  orphan-pixel  3,3  single pixel of "skin_dark" surrounded by "skin"
+      hint: paint it skin to clean it up (or `lint fix`), or leave it if it is a deliberate detail such as an eye or a highlight
+warn  stray-alpha   1,1  2 pixels use "glass", which is only 128/255 opaque
+      hint: make the color solid with `palette set g #60a0e0`, or `lint fix` to snap them (erased under half opaque, otherwise repainted with a solid palette color of the same RGB if there is one), or put stray-alpha in the [lint] disable list if see-through is deliberate
+warn  stray-alpha   6,5  1 pixel uses "haze", which is only 40/255 opaque
+      hint: make the color solid with `palette set h #ffffff`, or `lint fix` to snap them (erased under half opaque, otherwise repainted with a solid palette color of the same RGB if there is one), or put stray-alpha in the [lint] disable list if see-through is deliberate
+3 findings (3 warn)
+
+$ pxo lint fix --rule unused-color --json
+exit 0
+--- stdout
+{"ok":true,"rev":17,"changed":1,"bbox":[6,5,1,1],"warnings":[]}
 

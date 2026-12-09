@@ -18,6 +18,48 @@ func colorsComparable(a, b doc.Entry) bool {
 	return a.Color.A != 0 && a.Color.A == b.Color.A
 }
 
+// Pair is two palette entries, A before B, and the ΔE between them.
+type Pair struct {
+	A, B doc.Index
+	DE   float64
+}
+
+// NearDuplicates returns the pairs of used palette colors closer than the
+// document's near_duplicate_delta_e, in palette order. It is what the rule
+// reports and what `lint fix` merges.
+func NearDuplicates(d *doc.Doc) []Pair {
+	limit := orDefault(d.Lint.NearDuplicateDE, DefaultNearDuplicateDE)
+	used := usage(d)
+	var out []Pair
+	for i := 1; i < d.Palette.Len(); i++ {
+		for j := i + 1; j < d.Palette.Len(); j++ {
+			a, b := d.Palette.Entries[i], d.Palette.Entries[j]
+			if used[i] == 0 || used[j] == 0 || !colorsComparable(a, b) {
+				continue
+			}
+			if de := color.DeltaE(a.Color, b.Color); de < limit {
+				out = append(out, Pair{A: doc.Index(i), B: doc.Index(j), DE: de})
+			}
+		}
+	}
+	return out
+}
+
+// Unused returns the palette entries no pixel uses, in palette order.
+func Unused(d *doc.Doc) []doc.Index {
+	var out []doc.Index
+	for i, n := range usage(d) {
+		if i > 0 && n == 0 {
+			out = append(out, doc.Index(i))
+		}
+	}
+	return out
+}
+
+// PartlyTransparent reports whether e has an alpha that is neither 0 nor
+// 255, the colors stray-alpha looks for.
+func PartlyTransparent(e doc.Entry) bool { return e.Color.A != 0 && e.Color.A != 255 }
+
 // nearDuplicateColor: two palette colors that are in use and closer than
 // [lint] near_duplicate_delta_e (ΔE in OKLab x 100). Like the other palette
 // rules it reads the whole document. Colors nobody uses are left to
@@ -28,7 +70,6 @@ func colorsComparable(a, b doc.Entry) bool {
 func nearDuplicateColor(in *Input) []Finding {
 	d := in.Doc
 	limit := orDefault(d.Lint.NearDuplicateDE, DefaultNearDuplicateDE)
-	used := usage(d)
 	inRamp := map[doc.Index]bool{}
 	for _, r := range d.Ramps {
 		for _, s := range r.Steps {
@@ -36,25 +77,16 @@ func nearDuplicateColor(in *Input) []Finding {
 		}
 	}
 	var out []Finding
-	for i := 1; i < d.Palette.Len(); i++ {
-		for j := i + 1; j < d.Palette.Len(); j++ {
-			a, b := d.Palette.Entries[i], d.Palette.Entries[j]
-			if used[i] == 0 || used[j] == 0 || !colorsComparable(a, b) {
-				continue
-			}
-			de := color.DeltaE(a.Color, b.Color)
-			if de >= limit {
-				continue
-			}
-			hint := fmt.Sprintf("merge them with `palette rm %s --replace %s`, or lower near_duplicate_delta_e in the [lint] table if both are deliberate", b.Key, a.Key)
-			if inRamp[doc.Index(i)] || inRamp[doc.Index(j)] {
-				hint = fmt.Sprintf("push them apart with `palette set %s <color>`, or lower near_duplicate_delta_e in the [lint] table if both are deliberate", b.Key)
-			}
-			out = append(out, Finding{
-				Message: fmt.Sprintf("%q (key %s) and %q (key %s) differ by only %.2f, under %s", a.Name, a.Key, b.Name, b.Key, de, limitText(limit)),
-				Hint:    hint,
-			})
+	for _, p := range NearDuplicates(d) {
+		a, b := d.Palette.Entries[p.A], d.Palette.Entries[p.B]
+		hint := fmt.Sprintf("merge them with `palette rm %s --replace %s` (or `lint fix`), or lower near_duplicate_delta_e in the [lint] table if both are deliberate", b.Key, a.Key)
+		if inRamp[p.A] || inRamp[p.B] {
+			hint = fmt.Sprintf("push them apart with `palette set %s <color>`, or lower near_duplicate_delta_e in the [lint] table if both are deliberate", b.Key)
 		}
+		out = append(out, Finding{
+			Message: fmt.Sprintf("%q (key %s) and %q (key %s) differ by only %.2f, under %s", a.Name, a.Key, b.Name, b.Key, p.DE, limitText(limit)),
+			Hint:    hint,
+		})
 	}
 	return out
 }

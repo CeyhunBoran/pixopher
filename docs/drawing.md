@@ -124,7 +124,7 @@ call.
   animation `@hand_r` moves and `stamp sword @hand_r` follows it.
 - [done] Regions are also masks: `rect 0,0 32,32 skin --mask %head` paints
   only inside the head (D89). Layers work too (`--mask body`).
-- [planned] `shade --mask %head` (M6) and `lint --region %head` (M5) use
+- [done] `lint --region %head` limits lint to the region; [planned] `shade --mask %head` (M6) uses
   the same regions.
 - [planned] Viewers can show regions and anchors as overlays (toggle in
   `watch` and the web viewer).

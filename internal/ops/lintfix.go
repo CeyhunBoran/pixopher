@@ -1,0 +1,230 @@
+package ops
+
+import (
+	"slices"
+	"strings"
+
+	"github.com/CeyhunBoran/pixopher/internal/doc"
+	"github.com/CeyhunBoran/pixopher/internal/errs"
+	"github.com/CeyhunBoran/pixopher/internal/lint"
+)
+
+func init() { Default.Register(lintFixOp{}) }
+
+// lintFixOp applies the fixes of the fixable lint rules (D113). It is its
+// own op, and not a flag of lint, because lint is an Observer and an op is
+// never both an Observer and a Mutator (D38, D52).
+type lintFixOp struct{}
+
+func (lintFixOp) Spec() Spec {
+	return Spec{
+		Name: "lint fix", Group: "document", Mutates: true, Mask: true,
+		Summary: "Fix what the fixable lint rules find: merge near-duplicate colors, absorb orphan pixels, clear doubled corners, snap stray alpha",
+		Args: []ArgSpec{
+			{Name: "rule", Kind: KindString, Flag: true, Help: "fix only these rules, a comma-separated list of fixable ids; unused-color removes palette entries, so it only runs when named here"},
+		},
+		Examples: []string{"lint fix", "lint fix --rule orphan-pixel", "lint fix --layer body --frame 1", "lint fix --rule unused-color", "lint fix --mask %head"},
+	}
+}
+
+// fixOrder is the order the rules are fixed in (D113): palette merges first,
+// because they renumber pixels, then the fixes of pixels, then the removal
+// of entries nobody uses, which the earlier fixes may have caused.
+var fixOrder = []string{"near-duplicate-color", "stray-alpha", "orphan-pixel", "doubled-line", "unused-color"}
+
+// Apply fixes the target cel and the palette. The pixel fixes write only the
+// target cel (--layer and --frame choose it), inside --mask when there is
+// one; a composite pixel can't be traced back to one cel, so lint fix never
+// looks at the composite. The palette fixes change the whole document, so
+// they don't run under a mask.
+func (lintFixOp) Apply(ctx *Ctx, args Args) error {
+	d := ctx.Doc
+	only, err := ruleList(args)
+	if err != nil {
+		return err
+	}
+	for _, id := range only {
+		if r, _ := lint.Lookup(id); !r.Fixable {
+			return errs.New(errs.Usage, "lint rule %q has no fix", id).
+				WithHint("the fixable rules are %s", strings.Join(fixOrder, ", ")).WithArg("rule")
+		}
+	}
+	want := func(id string) bool {
+		if len(only) > 0 {
+			return slices.Contains(only, id)
+		}
+		return id != "unused-color" && !slices.Contains(d.Lint.Disable, id)
+	}
+	whole := ctx.mask == nil
+
+	if whole && want("near-duplicate-color") {
+		if err := mergeNearDuplicates(ctx); err != nil {
+			return err
+		}
+	}
+	var pixelRules []string
+	for _, id := range []string{"stray-alpha", "orphan-pixel", "doubled-line"} {
+		if want(id) {
+			pixelRules = append(pixelRules, id)
+		}
+	}
+	if len(pixelRules) > 0 {
+		if err := fixPixels(ctx, pixelRules); err != nil {
+			return err
+		}
+	}
+	if whole && want("unused-color") {
+		return removeUnused(ctx)
+	}
+	return nil
+}
+
+// protectedEntry reports whether palette rm would refuse to remove entry k:
+// it is a step of a ramp or overridden by a variant.
+func protectedEntry(d *doc.Doc, k doc.Index) bool {
+	for _, r := range d.Ramps {
+		if slices.Contains(r.Steps, k) {
+			return true
+		}
+	}
+	name := d.Palette.Entries[k].Name
+	for _, v := range d.Variants {
+		if _, ok := v.Entries[name]; ok {
+			return true
+		}
+	}
+	return false
+}
+
+// removeEntry runs palette rm on entry k, repainting its pixels with
+// replace (or leaving it unused when replace is 0, which rm only allows for
+// an entry nobody uses).
+func removeEntry(ctx *Ctx, k, replace doc.Index) error {
+	a := Args{"entry": "key:" + ctx.Doc.Palette.Entries[k].Key}
+	if replace != doc.Transparent {
+		a["replace"] = "key:" + ctx.Doc.Palette.Entries[replace].Key
+	}
+	return paletteRmOp{}.Apply(ctx, a)
+}
+
+// mergeNearDuplicates merges each near-duplicate pair into its earlier
+// color, one pair at a time, looking again after each merge because the
+// palette has moved. A pair whose later color is a ramp step or overridden
+// by a variant is left for the person: palette rm refuses to remove those.
+func mergeNearDuplicates(ctx *Ctx) error {
+	d := ctx.Doc
+	for {
+		merged := false
+		for _, p := range lint.NearDuplicates(d) {
+			if protectedEntry(d, p.B) {
+				continue
+			}
+			if err := removeEntry(ctx, p.B, p.A); err != nil {
+				return err
+			}
+			merged = true
+			break
+		}
+		if !merged {
+			return nil
+		}
+	}
+}
+
+// removeUnused removes the palette entries no pixel uses, from the last to
+// the first so the indices still to remove don't move. Ramp steps and
+// variant overrides stay: they are designed, not forgotten.
+func removeUnused(ctx *Ctx) error {
+	d := ctx.Doc
+	unused := lint.Unused(d)
+	for _, k := range slices.Backward(unused) {
+		if protectedEntry(d, k) {
+			continue
+		}
+		if err := removeEntry(ctx, k, doc.Transparent); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// opaqueTwin returns the first fully opaque palette entry with the same RGB
+// as entry k, and false when there is none.
+func opaqueTwin(d *doc.Doc, k doc.Index) (doc.Index, bool) {
+	c := d.Palette.Entries[k].Color
+	for i, e := range d.Palette.Entries {
+		if i > 0 && e.Color.A == 255 && e.Color.R == c.R && e.Color.G == c.G && e.Color.B == c.B {
+			return doc.Index(i), true
+		}
+	}
+	return 0, false
+}
+
+// fixPixels lints the target cel with rules and repairs the findings in one
+// pass, reading a snapshot, so a fix never changes what another one sees. A
+// pixel is fixed once, by the first rule that claims it.
+//
+//   - stray-alpha snaps: a pixel under half opaque (alpha below 128) is
+//     erased, and a pixel from half up gets the fully opaque palette color
+//     with the same RGB. With no such color it is left, because adding one
+//     here would make off-palette ask for a name.
+//   - orphan-pixel absorbs: the pixel takes the color of the ring around it.
+//   - doubled-line clears the corner pixel. The rule never flags a corner
+//     next to a filled area (a pixel of a fill is a corner too, D69), so what is
+//     behind a flagged corner is empty.
+//
+// It fails with layer_locked when the layer is locked and there is
+// something to fix, like every op that writes pixels.
+func fixPixels(ctx *Ctx, rules []string) error {
+	d := ctx.Doc
+	pix := slices.Clone(d.Pixels(ctx.Layer, ctx.Frame))
+	if len(pix) == 0 {
+		return nil // an empty cel has nothing to fix
+	}
+	fixed := map[int]bool{}
+	set := func(x, y int, v doc.Index) {
+		if i := y*d.W + x; !fixed[i] && pix[i] != v {
+			fixed[i] = true
+			ctx.Set(x, y, v)
+		}
+	}
+	findings := lint.RunScoped(&lint.Input{Doc: d, Pix: pix}, rules, lint.PixelRules)
+	if len(findings) > 0 {
+		if err := writable(ctx); err != nil {
+			return err
+		}
+	}
+	// The findings are in the order of fixOrder, so that when two rules want
+	// the same pixel the first of them gets it.
+	slices.SortStableFunc(findings, func(a, b lint.Finding) int {
+		return slices.Index(fixOrder, a.Rule) - slices.Index(fixOrder, b.Rule)
+	})
+	snapped := false
+	for _, f := range findings {
+		switch f.Rule {
+		case "stray-alpha":
+			if snapped {
+				continue // a finding names one color; the first one snaps every such pixel
+			}
+			snapped = true
+			e := d.Palette.Entries
+			for i, p := range pix {
+				if p == doc.Transparent || !lint.PartlyTransparent(e[p]) {
+					continue
+				}
+				x, y := i%d.W, i/d.W
+				if e[p].Color.A < 128 {
+					set(x, y, doc.Transparent)
+				} else if twin, ok := opaqueTwin(d, p); ok {
+					set(x, y, twin)
+				}
+			}
+		case "orphan-pixel":
+			x, y := f.At[0], f.At[1]
+			set(x, y, pix[(y-1)*d.W+x-1]) // the ring is one color (orphanPixel)
+		case "doubled-line":
+			set(f.At[0], f.At[1], doc.Transparent)
+		}
+	}
+	return nil
+}

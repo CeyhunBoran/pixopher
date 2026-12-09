@@ -79,7 +79,7 @@ func TestRulesAreUnique(t *testing.T) {
 	if _, ok := Lookup("nope"); ok {
 		t.Error("Lookup found a rule that does not exist")
 	}
-	if !slices.Equal(IDs(), []string{"palette-overflow", "off-palette", "near-duplicate-color", "low-contrast-ramp", "unused-color", "orphan-pixel", "jaggy-line", "doubled-line"}) {
+	if !slices.Equal(IDs(), []string{"palette-overflow", "off-palette", "near-duplicate-color", "low-contrast-ramp", "unused-color", "orphan-pixel", "jaggy-line", "doubled-line", "stray-alpha", "symmetry-break"}) {
 		t.Errorf("IDs() = %v", IDs())
 	}
 }

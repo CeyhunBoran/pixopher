@@ -9,14 +9,16 @@ import (
 
 // rules is every rule, in the order docs/lint.md builds them.
 var rules = []Rule{
-	{ID: "palette-overflow", Severity: Error, Summary: "more colors used than [lint] max_colors", check: paletteOverflow},
-	{ID: "off-palette", Severity: Warn, Summary: "a used color that was added for a raw hex color and never named", check: offPalette},
-	{ID: "near-duplicate-color", Severity: Warn, Summary: "two used palette colors too close to tell apart", check: nearDuplicateColor},
-	{ID: "low-contrast-ramp", Severity: Warn, Summary: "neighboring ramp steps too close to tell apart", check: lowContrastRamp},
-	{ID: "unused-color", Severity: Info, Summary: "a palette color with no pixels", check: unusedColor},
-	{ID: "orphan-pixel", Severity: Warn, Summary: "a single pixel inside an area of another color", check: orphanPixel},
+	{ID: "palette-overflow", Whole: true, Severity: Error, Summary: "more colors used than [lint] max_colors", check: paletteOverflow},
+	{ID: "off-palette", Whole: true, Severity: Warn, Summary: "a used color that was added for a raw hex color and never named", check: offPalette},
+	{ID: "near-duplicate-color", Fixable: true, Whole: true, Severity: Warn, Summary: "two used palette colors too close to tell apart", check: nearDuplicateColor},
+	{ID: "low-contrast-ramp", Whole: true, Severity: Warn, Summary: "neighboring ramp steps too close to tell apart", check: lowContrastRamp},
+	{ID: "unused-color", Fixable: true, Whole: true, Severity: Info, Summary: "a palette color with no pixels", check: unusedColor},
+	{ID: "orphan-pixel", Fixable: true, Severity: Warn, Summary: "a single pixel inside an area of another color", check: orphanPixel},
 	{ID: "jaggy-line", Severity: Warn, Summary: "a 1-px line whose steps are uneven", check: jaggyLine},
-	{ID: "doubled-line", Severity: Warn, Summary: "a corner pixel that makes a 1-px line two pixels thick", check: doubledLine},
+	{ID: "doubled-line", Fixable: true, Severity: Warn, Summary: "a corner pixel that makes a 1-px line two pixels thick", check: doubledLine},
+	{ID: "stray-alpha", Fixable: true, Severity: Warn, Summary: "a partly see-through color on the pixels", check: strayAlpha},
+	{ID: "symmetry-break", Severity: Info, Summary: "a pixel that differs from its mirror image while symmetry is on", check: symmetryBreak},
 }
 
 // usage counts, for every palette entry, the pixels that use it in every
@@ -106,7 +108,7 @@ func unusedColor(in *Input) []Finding {
 	}
 	return []Finding{{
 		Message: fmt.Sprintf("%s no pixels: %s", count, list),
-		Hint:    "remove the ones you won't use with `palette rm <entry>`, or keep them for later",
+		Hint:    "remove the ones you won't use with `palette rm <entry>` (or `lint fix --rule unused-color`), or keep them for later",
 	}}
 }
 
@@ -148,7 +150,7 @@ func orphanPixel(in *Input) []Finding {
 			out = append(out, Finding{
 				At:      &[2]int{x, y},
 				Message: fmt.Sprintf("single pixel of %q surrounded by %q", pe.Name, ae.Name),
-				Hint: fmt.Sprintf("paint it %s to clean it up, or leave it if it is a deliberate detail such as an eye or a highlight",
+				Hint: fmt.Sprintf("paint it %s to clean it up (or `lint fix`), or leave it if it is a deliberate detail such as an eye or a highlight",
 					ae.Name),
 			})
 		}

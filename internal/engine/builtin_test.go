@@ -92,6 +92,7 @@ var builtinUndoCases = []struct {
 	{"sym", "potion", []string{"sym xy --axis-x 7.5"}},
 	{"sym-rect", "ink", []string{"sym xy", "rect 0,0 2,3 o"}},
 	{"mirror", "potion", []string{"mirror h --from right"}},
+	{"lint-fix", "potion", []string{"palette add j #1a1c2d ink2", "px 5,5 j", "palette add h #ffffff28 haze", "px 3,3 haze", "lint fix"}},
 	{"part-save", "potion", []string{"part save cap 6,0 4,3"}},
 	{"part-add", "potion", []string{"part add arrow oG.,.Rw"}},
 	{"part-rm", "potion", []string{"part rm bubble"}},

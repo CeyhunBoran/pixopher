@@ -1,0 +1,4 @@
+$ lint --region 5,3,20,20 --rule orphan-pixel,off-palette
+{"frame":0,"region":[5,3,2,2],"findings":[],"counts":{"error":0,"warn":0,"info":0}}
+---
+no findings

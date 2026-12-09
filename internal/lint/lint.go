@@ -45,7 +45,8 @@ const Blended = doc.Index(0xFFFF)
 type Finding struct {
 	Rule     string   `json:"rule"`
 	Severity Severity `json:"severity"`
-	At       *[2]int  `json:"at,omitempty"` // canvas x, y; omitted for a finding about the whole document
+	Frame    *int     `json:"frame,omitempty"` // with --all-frames, the frame of a finding about pixels; a pointer so frame 0 is kept
+	At       *[2]int  `json:"at,omitempty"`    // canvas x, y; omitted for a finding about the whole document
 	Message  string   `json:"message"`
 	Hint     string   `json:"hint"` // what to do about it
 }
@@ -56,6 +57,18 @@ type Input struct {
 	// Pix is the pixels being linted, row-major with len W*H: one cel, or a
 	// composite. It holds Blended for composite pixels that are no palette color.
 	Pix []doc.Index
+	// Region, when it has an area, limits where a rule that counts or lists
+	// pixels (stray-alpha, symmetry-break) looks. Rules still read the whole
+	// canvas for the neighbors they compare against, so a pixel at the edge of
+	// a region is not wrongly flagged; the caller keeps only the findings at
+	// positions inside it.
+	Region doc.Rect
+}
+
+// Inside reports whether x,y is in the region, or anywhere when there is none.
+func (in *Input) Inside(x, y int) bool {
+	r := in.Region
+	return r.W <= 0 || r.H <= 0 || x >= r.X && y >= r.Y && x < r.X+r.W && y < r.Y+r.H
 }
 
 // Rule is one lint rule.
@@ -63,8 +76,25 @@ type Rule struct {
 	ID       string
 	Severity Severity
 	Summary  string // one line, for help and errors
-	check    func(in *Input) []Finding
+	// Whole marks a rule about the whole document (every layer, frame and
+	// part) and not about the pixels being linted. With several frames it
+	// runs once.
+	Whole bool
+	// Fixable marks a rule that `lint fix` has a fix for.
+	Fixable bool
+	check   func(in *Input) []Finding
 }
+
+// Scope selects which rules RunScoped runs.
+type Scope int
+
+// Scopes: every rule, the rules about the whole document, or the rules about
+// the pixels being linted.
+const (
+	AllRules Scope = iota
+	WholeRules
+	PixelRules
+)
 
 // Rules returns every rule that exists, in the order docs/lint.md builds
 // them. The runner reports in a different order (see Run).
@@ -97,9 +127,16 @@ func IDs() []string {
 // Findings are ordered by severity (error, warn, info), then rule id, then
 // y, then x; a finding without a position comes first among its rule's, so
 // agents can diff the output between iterations.
-func Run(in *Input, only []string) []Finding {
+func Run(in *Input, only []string) []Finding { return RunScoped(in, only, AllRules) }
+
+// RunScoped is Run limited to the rules in scope. Findings from several
+// calls, one per frame, are put in order with Sort.
+func RunScoped(in *Input, only []string, scope Scope) []Finding {
 	var out []Finding
 	for _, r := range rules {
+		if scope == WholeRules && !r.Whole || scope == PixelRules && r.Whole {
+			continue
+		}
 		if len(only) > 0 && !slices.Contains(only, r.ID) {
 			continue
 		}
@@ -111,15 +148,30 @@ func Run(in *Input, only []string) []Finding {
 			out = append(out, f)
 		}
 	}
-	slices.SortStableFunc(out, func(a, b Finding) int {
+	Sort(out)
+	return out
+}
+
+// Sort puts findings in the order Run reports them: severity (error, warn,
+// info), rule id, frame, y, x. A finding without a frame or a position comes
+// first among its rule's.
+func Sort(fs []Finding) {
+	slices.SortStableFunc(fs, func(a, b Finding) int {
 		return cmp.Or(
 			cmp.Compare(a.Severity.Rank(), b.Severity.Rank()),
 			cmp.Compare(a.Rule, b.Rule),
+			cmp.Compare(frameOf(a), frameOf(b)),
 			cmp.Compare(posY(a), posY(b)),
 			cmp.Compare(posX(a), posX(b)),
 		)
 	})
-	return out
+}
+
+func frameOf(f Finding) int {
+	if f.Frame == nil {
+		return -1
+	}
+	return *f.Frame
 }
 
 func posY(f Finding) int {

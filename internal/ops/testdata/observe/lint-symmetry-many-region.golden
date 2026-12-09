@@ -1,0 +1,38 @@
+$ lint --rule symmetry-break --region 0,0,4,20
+{"frame":0,"region":[0,0,4,20],"findings":[{"rule":"symmetry-break","severity":"info","message":"20 pixels differ from their mirror image; the first 16 are listed","hint":"compare the two halves with `show --rulers`, or turn symmetry off with `sym off` if the drawing is not meant to be symmetric"},{"rule":"symmetry-break","severity":"info","at":[0,0],"message":"\"ink\" here, but its mirror at 3,0 is empty","hint":"paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate"},{"rule":"symmetry-break","severity":"info","at":[0,1],"message":"\"ink\" here, but its mirror at 3,1 is empty","hint":"paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate"},{"rule":"symmetry-break","severity":"info","at":[0,2],"message":"\"ink\" here, but its mirror at 3,2 is empty","hint":"paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate"},{"rule":"symmetry-break","severity":"info","at":[0,3],"message":"\"ink\" here, but its mirror at 3,3 is empty","hint":"paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate"},{"rule":"symmetry-break","severity":"info","at":[0,4],"message":"\"ink\" here, but its mirror at 3,4 is empty","hint":"paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate"},{"rule":"symmetry-break","severity":"info","at":[0,5],"message":"\"ink\" here, but its mirror at 3,5 is empty","hint":"paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate"},{"rule":"symmetry-break","severity":"info","at":[0,6],"message":"\"ink\" here, but its mirror at 3,6 is empty","hint":"paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate"},{"rule":"symmetry-break","severity":"info","at":[0,7],"message":"\"ink\" here, but its mirror at 3,7 is empty","hint":"paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate"},{"rule":"symmetry-break","severity":"info","at":[0,8],"message":"\"ink\" here, but its mirror at 3,8 is empty","hint":"paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate"},{"rule":"symmetry-break","severity":"info","at":[0,9],"message":"\"ink\" here, but its mirror at 3,9 is empty","hint":"paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate"},{"rule":"symmetry-break","severity":"info","at":[0,10],"message":"\"ink\" here, but its mirror at 3,10 is empty","hint":"paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate"},{"rule":"symmetry-break","severity":"info","at":[0,11],"message":"\"ink\" here, but its mirror at 3,11 is empty","hint":"paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate"},{"rule":"symmetry-break","severity":"info","at":[0,12],"message":"\"ink\" here, but its mirror at 3,12 is empty","hint":"paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate"},{"rule":"symmetry-break","severity":"info","at":[0,13],"message":"\"ink\" here, but its mirror at 3,13 is empty","hint":"paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate"},{"rule":"symmetry-break","severity":"info","at":[0,14],"message":"\"ink\" here, but its mirror at 3,14 is empty","hint":"paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate"},{"rule":"symmetry-break","severity":"info","at":[0,15],"message":"\"ink\" here, but its mirror at 3,15 is empty","hint":"paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate"}],"counts":{"error":0,"warn":0,"info":17}}
+---
+info  symmetry-break  -     20 pixels differ from their mirror image; the first 16 are listed
+      hint: compare the two halves with `show --rulers`, or turn symmetry off with `sym off` if the drawing is not meant to be symmetric
+info  symmetry-break  0,0   "ink" here, but its mirror at 3,0 is empty
+      hint: paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate
+info  symmetry-break  0,1   "ink" here, but its mirror at 3,1 is empty
+      hint: paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate
+info  symmetry-break  0,2   "ink" here, but its mirror at 3,2 is empty
+      hint: paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate
+info  symmetry-break  0,3   "ink" here, but its mirror at 3,3 is empty
+      hint: paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate
+info  symmetry-break  0,4   "ink" here, but its mirror at 3,4 is empty
+      hint: paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate
+info  symmetry-break  0,5   "ink" here, but its mirror at 3,5 is empty
+      hint: paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate
+info  symmetry-break  0,6   "ink" here, but its mirror at 3,6 is empty
+      hint: paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate
+info  symmetry-break  0,7   "ink" here, but its mirror at 3,7 is empty
+      hint: paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate
+info  symmetry-break  0,8   "ink" here, but its mirror at 3,8 is empty
+      hint: paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate
+info  symmetry-break  0,9   "ink" here, but its mirror at 3,9 is empty
+      hint: paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate
+info  symmetry-break  0,10  "ink" here, but its mirror at 3,10 is empty
+      hint: paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate
+info  symmetry-break  0,11  "ink" here, but its mirror at 3,11 is empty
+      hint: paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate
+info  symmetry-break  0,12  "ink" here, but its mirror at 3,12 is empty
+      hint: paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate
+info  symmetry-break  0,13  "ink" here, but its mirror at 3,13 is empty
+      hint: paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate
+info  symmetry-break  0,14  "ink" here, but its mirror at 3,14 is empty
+      hint: paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate
+info  symmetry-break  0,15  "ink" here, but its mirror at 3,15 is empty
+      hint: paint one side to match the other, or turn symmetry off with `sym off` if the difference is deliberate
+17 findings (17 info)

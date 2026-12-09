@@ -445,7 +445,8 @@ pxo get <x,y>                                        key, color and name at a pi
 pxo stats [--layer L|--composite] [--frame n]  filled count, coverage, bbox, color counts   [done]
 pxo diff [<rev>|<file>] [--grid]                     what changed since rev/file   [M5]
 pxo look [-o look.png] [--zoom 8] [--since-look]     preview sheet for multimodal agents   [M5]
-pxo lint [--rule r,r] [--fail-on warn] [--layer L|--composite] [--frame n|tag:name]   see lint.md   [wip]
+pxo lint [--rule r,r] [--fail-on warn] [--layer L|--composite] [--frame n|tag:name|--all-frames] [--region rect|%r]   see lint.md   [wip]
+pxo lint fix [--rule r,r] [--layer L] [--frame n|tag:name] [--mask %r|layer]   repairs the target cel and palette   [done]
 pxo schema [--json]                                  all op specs   [M8]
 pxo guide [topic]                                    agent manual   [M8]
 ```

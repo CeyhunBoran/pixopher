@@ -105,7 +105,7 @@ func doubledLine(in *Input) []Finding {
 			out = append(out, Finding{
 				At:      &[2]int{x, y},
 				Message: fmt.Sprintf("corner pixel of %q makes the line two pixels thick here", d.Palette.Entries[c].Name),
-				Hint:    "clear it or paint what is behind it: its two neighbors already touch diagonally, so the line stays connected",
+				Hint:    "clear it (or `lint fix`) or paint what is behind it: its two neighbors already touch diagonally, so the line stays connected",
 			})
 		}
 	}

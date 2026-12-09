@@ -1,0 +1,43 @@
+$ lint fix --rule orphan-pixel,stray-alpha
+changed 5  bbox 1,2 4,5  meta false
+--- document
+pixopher = 1
+size = [10, 7]
+rev = 0
+key_width = 1
+
+[palette]
+"." = ["#00000000", "transparent"]
+s = ["#e0a080", "skin"]
+k = ["#905040", "skin_dark"]
+i = ["#202030", "ink"]
+j = ["#222232", "ink2"]
+g = ["#60a0e080", "glass"]
+h = ["#ffffff28", "haze"]
+t = ["#60a0e0", "sky"]
+u = ["#010203", "unused"]
+
+[[layers]]
+name = "main"
+
+[[layers]]
+name = "top"
+
+[[frames]]
+duration_ms = 100
+
+[regions]
+head = [0, 0, 5, 4]
+
+[[cels]]
+layer = "main"
+frame = 0
+origin = [1, 1]
+grid = '''
+ssssss..
+ssssss..
+ssssss..
+......ii
+ttt....i
+.....j..
+'''

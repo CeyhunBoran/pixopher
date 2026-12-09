@@ -2317,3 +2317,62 @@ Second slice of M5. It records the numbers D77 asked for.
   (slice 3), and a way to set thresholds from the command line.
 *Why*: see each point. Agents act on every warning, so the defaults lean quiet
 and every number can be changed per document.
+
+**D113: `lint fix`, region and all-frames, and the alpha and symmetry rules** (2026-12-09)
+Third slice of M5.
+- **`lint fix`, not `lint --fix`.** The roadmap said `--fix`, but an op is
+  an Observer or a Mutator and never both (D38, D52), and `lint` is an
+  Observer. A flag that makes it write would need a core change to the
+  registry, the generated CLI, batch scripts and the schema. So the fix is
+  its own mutating op, `lint fix`, with the common `-m`, `--dry-run` and
+  `--expect-rev`, `--layer`, `--frame` and `--mask`. The generated CLI lets
+  an op that is also a group (`lint`, `lint fix`) take over its group command.
+  The user chose this on 2026-12-09.
+- **What it writes.** The target cel only (active layer and frame, or
+  `--layer`/`--frame`): a composite pixel can't be mapped to one cel.
+  Palette fixes change the whole document, so they are skipped under
+  `--mask`. A locked layer with something to fix is `layer_locked`.
+- **Order and stages.** Merges first (they renumber pixels), then the pixel
+  fixes on a snapshot (`stray-alpha`, `orphan-pixel`, `doubled-line`, and a
+  pixel is fixed once, by the first of them), then unused-entry removal. The
+  merges and removals call `palette rm`'s own code, so renumbering,
+  undo and ramps behave as they do there; ramp steps and variant colors are
+  skipped, because `palette rm` refuses them.
+- **`unused-color` is not fixed by default.** A new document's palette is
+  unused. Removing it with a plain `lint fix` would delete the colors a
+  person is about to draw with. It is removed only when named with `--rule`.
+- **Fixes.** Orphan: take the ring's color. Doubled corner: clear it
+  (the rule never flags a corner beside a filled area, since a fill's pixels
+  are corners too, so there is nothing behind it to paint). Near-duplicate:
+  the later color becomes the earlier. Stray alpha: under 128 erase; from 128
+  repaint with the opaque entry of the same RGB, or leave it when there is
+  none (adding one would trigger `off-palette`).
+- **Not a promise of a fixed point.** A second `lint fix` is a no-op on the
+  fixtures and in the tests, but a removed corner can in principle expose
+  another one in a long staircase; the rule is then run again.
+- **`stray-alpha`**: palette colors with alpha 1..254 on the linted pixels,
+  one finding per color at its first pixel with a count (as `unused-color`
+  sums its entries up, D111). Blended composite pixels are skipped. "Unless
+  allowed" is `[lint] disable`; a per-color list is an open question.
+- **`symmetry-break`**: the pixels, mirror maps and axes are the ones drawing
+  uses: `doc.Symmetry.Reflections` was moved out of `ops` so lint and `sym`
+  share one definition, and a test draws in every mode and checks no finding.
+  A pair is reported at its earlier pixel; the axis, a mirror off the canvas
+  and blended pixels are skipped. Sixteen are listed, then a first
+  positionless finding gives the total.
+- **`--region`**: rules see the whole canvas and the findings are kept when
+  their `at` is inside (the two rules that count or list pixels, `stray-alpha`
+  and `symmetry-break`, honor the region themselves, so a count or a cap
+  isn't spent outside it). Findings without a position are dropped: they are
+  not about a place. An unknown `%region` is `unknown_region`, a rect off the
+  canvas `out_of_bounds`.
+- **`--all-frames`**: conflicts with `--frame` (`usage`). The whole-document
+  rules run once. Findings get `frame` (a pointer, so frame 0 is written),
+  the report gets `frames` and drops `frame`, and the sort key is severity,
+  rule, frame, y, x. Single-frame output is byte for byte what it was. The
+  `fix` field on findings that D111 held back is dropped: `lint fix`'s own
+  result says what changed, and a rule's fixability is in lint.md.
+- **Left out**: `--all-frames` for `lint fix`, a fix for `off-palette` (needs
+  `palette tidy`), allow lists for `stray-alpha`. See open-questions.md.
+*Why*: see each point. The aim is that `lint`, then `lint fix`, then `lint`
+is a loop an agent can run without losing work it meant to keep.

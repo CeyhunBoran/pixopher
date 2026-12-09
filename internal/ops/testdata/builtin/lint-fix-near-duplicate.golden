@@ -1,0 +1,42 @@
+$ lint fix --rule near-duplicate-color
+changed 5  bbox 1,5 6,2  meta true
+--- document
+pixopher = 1
+size = [10, 7]
+rev = 0
+key_width = 1
+
+[palette]
+"." = ["#00000000", "transparent"]
+s = ["#e0a080", "skin"]
+k = ["#905040", "skin_dark"]
+i = ["#202030", "ink"]
+g = ["#60a0e080", "glass"]
+h = ["#ffffff28", "haze"]
+t = ["#60a0e0", "sky"]
+u = ["#010203", "unused"]
+
+[[layers]]
+name = "main"
+
+[[layers]]
+name = "top"
+
+[[frames]]
+duration_ms = 100
+
+[regions]
+head = [0, 0, 5, 4]
+
+[[cels]]
+layer = "main"
+frame = 0
+origin = [1, 1]
+grid = '''
+ssssss..
+ssskss..
+ssssss..
+......ii
+ggg....i
+h....i..
+'''

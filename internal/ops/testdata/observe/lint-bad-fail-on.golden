@@ -1,12 +1,12 @@
 $ lint --fail-on error
-{"frame":0,"findings":[{"rule":"palette-overflow","severity":"error","message":"3 colors used, limit is 2","hint":"merge close colors with `palette rm <entry> --replace <color>`, or raise max_colors in the [lint] table"},{"rule":"off-palette","severity":"warn","message":"\"auto_00ff00\" (key a) was added for a raw color and has no real name","hint":"name it with `palette rename a <name>`, or repaint it with `palette rm a --replace <color>`"},{"rule":"orphan-pixel","severity":"warn","at":[2,2],"message":"single pixel of \"skin_dark\" surrounded by \"skin\"","hint":"paint it skin to clean it up, or leave it if it is a deliberate detail such as an eye or a highlight"},{"rule":"unused-color","severity":"info","message":"1 palette color has no pixels: unused","hint":"remove the ones you won't use with `palette rm <entry>`, or keep them for later"}],"counts":{"error":1,"warn":2,"info":1}}
+{"frame":0,"findings":[{"rule":"palette-overflow","severity":"error","message":"3 colors used, limit is 2","hint":"merge close colors with `palette rm <entry> --replace <color>`, or raise max_colors in the [lint] table"},{"rule":"off-palette","severity":"warn","message":"\"auto_00ff00\" (key a) was added for a raw color and has no real name","hint":"name it with `palette rename a <name>`, or repaint it with `palette rm a --replace <color>`"},{"rule":"orphan-pixel","severity":"warn","at":[2,2],"message":"single pixel of \"skin_dark\" surrounded by \"skin\"","hint":"paint it skin to clean it up (or `lint fix`), or leave it if it is a deliberate detail such as an eye or a highlight"},{"rule":"unused-color","severity":"info","message":"1 palette color has no pixels: unused","hint":"remove the ones you won't use with `palette rm <entry>` (or `lint fix --rule unused-color`), or keep them for later"}],"counts":{"error":1,"warn":2,"info":1}}
 ---
 error palette-overflow  -    3 colors used, limit is 2
       hint: merge close colors with `palette rm <entry> --replace <color>`, or raise max_colors in the [lint] table
 warn  off-palette       -    "auto_00ff00" (key a) was added for a raw color and has no real name
       hint: name it with `palette rename a <name>`, or repaint it with `palette rm a --replace <color>`
 warn  orphan-pixel      2,2  single pixel of "skin_dark" surrounded by "skin"
-      hint: paint it skin to clean it up, or leave it if it is a deliberate detail such as an eye or a highlight
+      hint: paint it skin to clean it up (or `lint fix`), or leave it if it is a deliberate detail such as an eye or a highlight
 info  unused-color      -    1 palette color has no pixels: unused
-      hint: remove the ones you won't use with `palette rm <entry>`, or keep them for later
+      hint: remove the ones you won't use with `palette rm <entry>` (or `lint fix --rule unused-color`), or keep them for later
 4 findings (1 error, 2 warn, 1 info)

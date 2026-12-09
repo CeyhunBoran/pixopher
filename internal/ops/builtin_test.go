@@ -94,6 +94,44 @@ func fixture(t testing.TB, name string) *doc.Doc {
 		d := fixture(t, "potion")
 		d.Parts["tag"] = doc.Part{W: 3, H: 2, Pix: []doc.Index{1, 2, 3, 4, 5, 0}}
 		return d
+	case "lintfix":
+		// a 10x7 document drawn for lint fix: a patch of skin with a speck
+		// of skin_dark in it (an orphan at 4,2), a corner of ink that makes
+		// a line two pixels thick (8,4), a glass line at alpha 128 that has an
+		// opaque twin "sky" (1,5 to 3,5), a haze pixel at alpha 40 (1,6), a
+		// pixel of ink2, which is a shade off ink (6,6), and a color nothing
+		// uses. A second, empty layer "top" is above "main".
+		d, err := doc.New(10, 7)
+		if err != nil {
+			t.Fatal(err)
+		}
+		col := func(r, g, b, a uint8) doc.RGBA { return doc.RGBA{R: r, G: g, B: b, A: a} }
+		d.Palette.Entries = append(d.Palette.Entries,
+			doc.Entry{Key: "s", Name: "skin", Color: col(0xe0, 0xa0, 0x80, 255)},
+			doc.Entry{Key: "k", Name: "skin_dark", Color: col(0x90, 0x50, 0x40, 255)},
+			doc.Entry{Key: "i", Name: "ink", Color: col(0x20, 0x20, 0x30, 255)},
+			doc.Entry{Key: "j", Name: "ink2", Color: col(0x22, 0x22, 0x32, 255)},
+			doc.Entry{Key: "g", Name: "glass", Color: col(0x60, 0xa0, 0xe0, 128)},
+			doc.Entry{Key: "h", Name: "haze", Color: col(0xff, 0xff, 0xff, 40)},
+			doc.Entry{Key: "t", Name: "sky", Color: col(0x60, 0xa0, 0xe0, 255)},
+			doc.Entry{Key: "u", Name: "unused", Color: col(1, 2, 3, 255)})
+		for y := 1; y <= 3; y++ {
+			for x := 1; x <= 6; x++ {
+				d.SetPixel(0, 0, x, y, 1)
+			}
+		}
+		for _, p := range []struct{ x, y, v int }{
+			{4, 2, 2}, {7, 4, 3}, {8, 4, 3}, {8, 5, 3}, {1, 5, 5}, {2, 5, 5}, {3, 5, 5}, {1, 6, 6}, {6, 6, 4},
+		} {
+			d.SetPixel(0, 0, p.x, p.y, doc.Index(p.v))
+		}
+		d.Layers = append(d.Layers, doc.NewLayer("top"))
+		d.Regions["head"] = doc.Rect{X: 0, Y: 0, W: 5, H: 4}
+		return d
+	case "lintfix-disabled":
+		d := fixture(t, "lintfix")
+		d.Lint.Disable = []string{"orphan-pixel", "stray-alpha"}
+		return d
 	case "variants":
 		// potion with an entry outside every ramp, and a variant that
 		// overrides it and the glass ramp.
@@ -246,6 +284,17 @@ var builtinCases = []struct {
 	{"replace-unknown-hex", "potion", []string{"replace #abcdef ink"}},
 	{"replace-same", "potion", []string{"replace ink o"}},
 	{"default-draw", "default", []string{"px 0,0 ink 1,0 warm 2,0 green+1 3,0 gray:0 4,0 #ffcd75"}},
+	{"lint-fix", "lintfix", []string{"lint fix"}},
+	{"lint-fix-near-duplicate", "lintfix", []string{"lint fix --rule near-duplicate-color"}},
+	{"lint-fix-orphan", "lintfix", []string{"lint fix --rule orphan-pixel"}},
+	{"lint-fix-doubled", "lintfix", []string{"lint fix --rule doubled-line"}},
+	{"lint-fix-alpha", "lintfix", []string{"lint fix --rule stray-alpha"}},
+	{"lint-fix-unused", "lintfix", []string{"lint fix --rule unused-color"}},
+	{"lint-fix-two-rules", "lintfix", []string{"lint fix --rule orphan-pixel,stray-alpha"}},
+	{"lint-fix-mask", "lintfix", []string{"lint fix --mask %head"}},
+	{"lint-fix-layer", "lintfix", []string{"layer use top", "lint fix --layer main"}},
+	{"lint-fix-empty-layer", "lintfix", []string{"layer use top", "lint fix --rule orphan-pixel"}},
+	{"lint-fix-disabled", "lintfix-disabled", []string{"lint fix"}},
 	{"palette-add", "potion", []string{"palette add k #ffcc99 skin"}},
 	{"palette-add-alpha", "blank", []string{"palette add k #ff000080 glow"}},
 	{"palette-set", "potion", []string{"palette set glass #00ff00"}},
@@ -944,6 +993,35 @@ func observeFixture(t *testing.T, name string) *doc.Doc {
 		d := fixture(t, "potion")
 		d.Frames[0].Anchors = map[string]doc.Point{"cork": {X: 9, Y: 2}}
 		return d
+	case "lintframes":
+		// lintbad with a second frame: skin again with a speck at 3,3 and a
+		// glass pixel at alpha 128 at 0,0, so each frame has findings of its own.
+		d := observeFixture(t, "lintbad")
+		d.Palette.Entries = append(d.Palette.Entries, doc.Entry{Key: "g", Name: "glass", Color: doc.RGBA{R: 0x60, G: 0xa0, B: 0xe0, A: 0x80}})
+		d.Frames = append(d.Frames, doc.Frame{DurationMS: 100})
+		for y := range 5 {
+			for x := range 7 {
+				d.SetPixel(0, 1, x, y, 1)
+			}
+		}
+		d.SetPixel(0, 1, 3, 3, 2)
+		d.SetPixel(0, 1, 0, 0, 5)
+		return d
+	case "lintsym":
+		// a 4x20 document with symmetry x and one pixel at x=0 in every row
+		// of two frames, so each frame breaks symmetry 20 times.
+		d, err := doc.New(4, 20)
+		if err != nil {
+			t.Fatal(err)
+		}
+		d.Palette.Entries = append(d.Palette.Entries, ink)
+		d.Frames = append(d.Frames, doc.Frame{DurationMS: 100})
+		d.Symmetry = doc.Symmetry{Mode: doc.SymX, AxisX: 2, AxisY: 10}
+		for y := range 20 {
+			d.SetPixel(0, 0, 0, y, 1)
+			d.SetPixel(0, 1, 0, y, 1)
+		}
+		return d
 	case "lintbad-disabled":
 		d := observeFixture(t, "lintbad")
 		d.Lint.Disable = []string{"orphan-pixel", "unused-color"}
@@ -1041,6 +1119,17 @@ var observeCases = []struct{ name, fixture, line string }{
 	{"lint-bad-fail-on", "lintbad", "lint --fail-on error"},
 	{"lint-disabled", "lintbad-disabled", "lint"},
 	{"lint-disabled-named", "lintbad-disabled", "lint --rule orphan-pixel"},
+	{"lint-region", "lintbad", "lint --region 0,0,4,4"},
+	{"lint-region-one-pixel", "lintbad", "lint --region 2,2,1,1"},
+	{"lint-region-outside", "lintbad", "lint --region 0,0,2,2"},
+	{"lint-region-clipped", "lintbad", "lint --region 5,3,20,20 --rule orphan-pixel,off-palette"},
+	{"lint-all-frames", "lintframes", "lint --all-frames"},
+	{"lint-all-frames-region", "lintframes", "lint --all-frames --region 0,0,4,4 --rule orphan-pixel,stray-alpha"},
+	{"lint-all-frames-rules", "lintframes", "lint --all-frames --rule orphan-pixel"},
+	{"lint-symmetry-many", "lintsym", "lint --rule symmetry-break"},
+	{"lint-symmetry-many-region", "lintsym", "lint --rule symmetry-break --region 0,0,4,20"},
+	{"lint-symmetry-region-few", "lintsym", "lint --rule symmetry-break --region 0,3,4,4"},
+	{"lint-symmetry-many-all-frames", "lintsym", "lint --rule symmetry-break --all-frames"},
 	{"lint-clean", "blank", "lint --rule orphan-pixel,off-palette,palette-overflow"},
 	{"lint-potion", "potion", "lint"},
 	{"lint-composite", "blended", "lint"},

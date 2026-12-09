@@ -2,7 +2,7 @@
 
 `pxo lint` checks a document for common pixel art mistakes and reports them
 with coordinates. It gives agents an objective feedback loop: draw, lint,
-fix. Slices 1 and 2 of M5 built the runner and eight rules (marked
+fix. Slices 1 to 3 of M5 built the runner, `lint fix` and ten rules (marked
 **[done]** in the table below); the rest are **[planned]**.
 
 ```
@@ -17,14 +17,17 @@ warn  orphan-pixel      12,7  single pixel of "skin_dark" surrounded by "skin"
 A finding is one line, with its hint on the line below. A clean document
 prints `no findings`.
 
-`--json` prints one object (D111):
+`--json` prints one object (D111, D113):
 
 ```json
 {"ok":true,"frame":0,"findings":[{"rule":"orphan-pixel","severity":"warn","at":[12,7],"message":"...","hint":"..."}],"counts":{"error":1,"warn":1,"info":0}}
 ```
 
 `at` is the canvas position and is left out for a finding about the whole
-document. `layer` (the layer's name) is there only with `--layer`. A rule
+document. `layer` (the layer's name) is there only with `--layer`. `region`
+(`[x, y, w, h]`, clipped to the canvas) is there only with `--region`. With
+`--all-frames` the object has `frames` (how many were linted) and no
+`frame`, and a finding about pixels has `frame` (0 is written too). A rule
 that finds a region will add `rect` as `[x, y, w, h]` when the first such
 rule lands.
 
@@ -38,8 +41,56 @@ it. With it, a finding of that severity or a more serious one makes the exit
 code 5 and the error `lint_failed`. The findings still print (see
 [cli.md](cli.md#exit-codes-done)).
 
-Flags [planned]: `--region %r`, `--all-frames`, `--fix` (applies only rules
-marked fixable).
+- `--all-frames` [done] lints every frame. The rules about the whole document
+  (the palette rules) run once, so they are not repeated per frame; the
+  human form shows a pixel finding's frame as `f1 12,7`. It can't be combined
+  with `--frame`.
+- `--region x,y,w,h|%r` [done] reports only findings about pixels inside the
+  rect (clipped to the canvas; a rect entirely off it is `out_of_bounds`).
+  The rules still look at the whole canvas, so a pixel at the edge of the
+  region is judged by its real neighbors and not flagged for a ring that is
+  cut off. A finding about the whole document, such as `palette-overflow`,
+  is not about a place and is left out (D113).
+
+### Fixing [done]
+
+`lint fix` is its own command, not a flag of `lint`, because `lint` only
+reads and `lint fix` writes (D113). It is one undoable step, with the usual
+`-m`, `--dry-run` and `--expect-rev`. A second `lint fix` changes nothing and
+doesn't bump the rev.
+
+```
+pxo lint fix [--rule r,r] [--layer L] [--frame n|tag:name] [--mask %r|layer]
+```
+
+It fixes the **target cel** (the active layer and frame, or `--layer` and
+`--frame`), never the composite: a composite pixel can't be traced back to
+one cel. `--mask` limits the pixel fixes to a region, and then the palette
+fixes (which change the whole document) are skipped. The pass runs in a
+fixed order:
+
+1. `near-duplicate-color`: the later color is merged into the earlier one
+   (`palette rm <later> --replace <earlier>`, for the whole document), one
+   pair at a time. A pair whose later color is a ramp step or overridden by a
+   variant is skipped, because `palette rm` refuses those.
+2. `stray-alpha`: **snap** a half-see-through pixel. Under half opaque
+   (alpha below 128) it is erased; from half up it is repainted with the
+   fully opaque palette color that has the same RGB. With no such color it is
+   left, because adding one would make `off-palette` ask for a name: add
+   one with `palette add`, then run `lint fix` again.
+3. `orphan-pixel`: **absorb** the pixel, which takes the color of the ring
+   around it.
+4. `doubled-line`: the corner pixel is cleared.
+5. `unused-color`: the palette entries nobody uses are removed, except ramp
+   steps and variant colors. This one runs **only when named**
+   (`--rule unused-color`): a new document has a palette of colors nobody has
+   used yet, and fixing it by default would throw it away.
+
+With `--rule`, a named rule runs even if `[lint] disable` lists it; a rule
+with no fix (`jaggy-line`, `off-palette`, ...) is a `usage` error. Without
+it, every fixable rule but `unused-color` runs, except the ones in
+`[lint] disable`. On a locked layer with something to fix it fails with
+`layer_locked`, like drawing does.
 
 Config lives in the document's `[lint]` table. A rule in `disable` is
 skipped, unless `--rule` names it: asking for a rule is explicit. No command
@@ -82,17 +133,17 @@ the two pixels left still touch at their corners).
 | `off-palette` [done] | warn | auto entries from raw hex colors | `palette tidy` |
 | `near-duplicate-color` [done] | warn | two palette colors with ΔE (OKLab) below threshold | merge |
 | `low-contrast-ramp` [done] | warn | neighboring ramp steps too close to tell apart | no |
-| `unused-color` [done] | info | palette entries with no pixels | yes (remove) |
+| `unused-color` [done] | info | palette entries with no pixels | yes (remove), only when named |
 | `orphan-pixel` [done] | warn | a single pixel whose 8 neighbors are all one other color (noise) | yes (absorb) |
 | `jaggy-line` [done] | warn | 1-px line runs with inconsistent step lengths | no (hint gives a pattern) |
-| `doubled-line` [done] | warn | L-shaped corners in 1-px outlines that can be removed without breaking the outline: an L-corner pixel none of whose 4-neighbors is an L-corner too. Doubles that symmetry forces (a 2x2 block of mirror images) are not flagged, so pixopher's own shapes pass (D69) | yes, in slice 3 |
+| `doubled-line` [done] | warn | L-shaped corners in 1-px outlines that can be removed without breaking the outline: an L-corner pixel none of whose 4-neighbors is an L-corner too. Doubles that symmetry forces (a 2x2 block of mirror images) are not flagged, so pixopher's own shapes pass (D69) | yes (clear) |
 | `outline-gap` | warn | a break in an outline that otherwise encloses the shape | no |
 | `banding` | info | parallel color bands that line up stair-step with the edge | no |
 | `pillow-shading` | info | shading levels concentric with the silhouette (no light direction) | no |
 | `light-inconsistency` | info | highlights on the side facing away from `[meta] light` | no |
-| `stray-alpha` | warn | partially transparent pixels (alpha not 0 or 255) unless allowed | yes (snap) |
+| `stray-alpha` [done] | warn | pixels of a palette color with alpha not 0 or 255, unless `stray-alpha` is in `[lint] disable` | yes (snap) |
 | `silhouette-noise` | info | the silhouette at 1x has single-pixel protrusions or holes | no |
-| `symmetry-break` | info | with symmetry on, pixels that differ between the halves | no |
+| `symmetry-break` [done] | info | with symmetry on, pixels that differ from their mirror image | no |
 | `empty-layer` / `empty-frame` | info | nothing drawn | no |
 | `seam` (tile mode) | warn | left/right or top/bottom edges don't match | no |
 | `frame-jitter` (animation) | info | the silhouette's bbox shifts more than N px between frames without intent | no |
@@ -118,6 +169,27 @@ drawn from scratch in the tests.
   next to a blended composite color. A deliberate one-pixel detail, an eye
   in a face, is flagged too: that is why the hint offers to leave it, and
   why `[lint] disable` exists.
+
+### How the alpha and symmetry rules read (D113)
+
+- `stray-alpha` looks at the pixels being linted and checks the **palette
+  color** of each: alpha 0 (transparent) and 255 (solid) are fine, 1 to 254
+  is a stray. It makes **one finding per color**, at its first pixel in
+  reading order, with the number of pixels: a glass area is one line of
+  advice and not two hundred. A composite pixel that is the result of
+  blending (a layer's opacity or blend mode) is skipped; that is an effect
+  on purpose. Glass and shadow colors that are meant to be see-through are
+  allowed by putting `stray-alpha` in `[lint] disable`. A per-color allow
+  list is an open question.
+- `symmetry-break` does nothing while the document's symmetry is off. With
+  it on, it uses the same mirror maps drawing uses (`sym x`, `y`, `xy`, any
+  axis), so what pixopher draws with symmetry on never triggers it (a test
+  draws shapes in every mode). A pair is reported once, at the pixel that
+  comes first in reading order, naming its mirror. A pixel on the axis, a
+  pixel whose mirror falls off the canvas, and a blended pixel have nothing
+  to compare. With `xy` one odd pixel is reported by each of the three that
+  differ from it. At most 16 pixels are listed; if there are more, a first
+  finding without a position gives the total.
 
 ### How the style rules read (D112)
 

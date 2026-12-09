@@ -1,0 +1,222 @@
+package ops
+
+import (
+	"errors"
+	"fmt"
+	"testing"
+
+	"github.com/CeyhunBoran/pixopher/internal/doc"
+	"github.com/CeyhunBoran/pixopher/internal/errs"
+	"github.com/CeyhunBoran/pixopher/internal/lint"
+)
+
+// runLine runs script lines on d as one step and returns its change.
+func runLine(t *testing.T, d *doc.Doc, lines ...string) (Change, error) {
+	t.Helper()
+	ctx := NewCtx(d, d.ActiveLayer(), d.ActiveFrame())
+	for _, line := range lines {
+		c, err := call(t, line)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := Run(ctx, c); err != nil {
+			return Change{}, err
+		}
+	}
+	return ctx.Finish(), nil
+}
+
+// fixedRules are the rules lint fix repairs by default.
+var fixedRules = []string{"near-duplicate-color", "stray-alpha", "orphan-pixel", "doubled-line"}
+
+func lintCel(d *doc.Doc, rules ...string) []lint.Finding {
+	return lint.Run(&lint.Input{Doc: d, Pix: d.Pixels(d.ActiveLayer(), d.ActiveFrame())}, rules)
+}
+
+// TestLintFixClearsWhatItFixes: after lint fix the fixed rules find nothing,
+// and fixing again changes nothing, so the document's rev would not move.
+func TestLintFixClearsWhatItFixes(t *testing.T) {
+	d := fixture(t, "lintfix")
+	if got := lintCel(d, fixedRules...); len(got) < 5 {
+		t.Fatalf("the fixture should have findings for every fixable rule, got %d", len(got))
+	}
+	ch, err := runLine(t, d, "lint fix")
+	if err != nil || ch.Empty() {
+		t.Fatalf("fix: %v, empty %t", err, ch.Empty())
+	}
+	if got := lintCel(d, fixedRules...); len(got) != 0 {
+		t.Errorf("findings after the fix: %+v", got)
+	}
+	if err := d.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	if ch, err := runLine(t, d, "lint fix"); err != nil || !ch.Empty() {
+		t.Errorf("a second lint fix changed things: %v %+v", err, ch)
+	}
+}
+
+// TestLintFixLeavesUnusedColorsUnlessNamed: a fresh document has a palette of
+// colors nobody has used yet, and lint fix must not throw it away (D113).
+func TestLintFixLeavesUnusedColorsUnlessNamed(t *testing.T) {
+	d := fixture(t, "default")
+	n := d.Palette.Len()
+	if ch, err := runLine(t, d, "lint fix"); err != nil || !ch.Empty() || d.Palette.Len() != n {
+		t.Fatalf("lint fix on a fresh document: %v, %d entries of %d", err, d.Palette.Len(), n)
+	}
+	// The default palette's colors are all steps of ramps, which are designed
+	// and stay even when named.
+	if _, err := runLine(t, d, "lint fix --rule unused-color"); err != nil || d.Palette.Len() != n {
+		t.Fatalf("named: %v, %d entries left of %d", err, d.Palette.Len(), n)
+	}
+	if err := d.Validate(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestLintFixKeepsDesignedColors: palette rm refuses a ramp step or a
+// variant's color, so a merge or a removal that would need it is skipped.
+func TestLintFixKeepsDesignedColors(t *testing.T) {
+	d := fixture(t, "lintfix")
+	// ink2 (index 4) becomes a step of a ramp; unused (index 8) is overridden by a variant.
+	d.Ramps["inks"] = doc.Ramp{Steps: []doc.Index{3, 4}}
+	d.Variants["night"] = doc.Variant{Entries: map[string]doc.RGBA{"unused": {A: 0xff}}}
+	if _, err := runLine(t, d, "lint fix --rule near-duplicate-color,unused-color"); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := d.Palette.ByName("ink2"); !ok {
+		t.Error("ink2 is a ramp step and was merged away")
+	}
+	if _, ok := d.Palette.ByName("unused"); !ok {
+		t.Error("unused is overridden by a variant and was removed")
+	}
+	if err := d.Validate(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestLintFixMergesChains: three near colors merge into the first one, even
+// though each merge moves the palette.
+func TestLintFixMergesChains(t *testing.T) {
+	d, _ := doc.New(3, 1)
+	for i, c := range []uint8{0x20, 0x21, 0x22} {
+		d.Palette.Entries = append(d.Palette.Entries, doc.Entry{Key: string(rune('a' + i)), Name: fmt.Sprintf("c%d", i), Color: doc.RGBA{R: c, G: c, B: c, A: 255}})
+		d.SetPixel(0, 0, i, 0, doc.Index(i+1))
+	}
+	if _, err := runLine(t, d, "lint fix"); err != nil {
+		t.Fatal(err)
+	}
+	if d.Palette.Len() != 2 || d.Pixel(0, 0, 0, 0) != 1 || d.Pixel(0, 0, 1, 0) != 1 || d.Pixel(0, 0, 2, 0) != 1 {
+		t.Errorf("palette %d entries, pixels %v", d.Palette.Len(), d.Pixels(0, 0))
+	}
+}
+
+// TestLintFixStrayAlphaWithoutTwin: a half-opaque color with no opaque twin
+// is left alone, and one under half is erased.
+func TestLintFixStrayAlphaWithoutTwin(t *testing.T) {
+	d, _ := doc.New(3, 1)
+	d.Palette.Entries = append(d.Palette.Entries,
+		doc.Entry{Key: "g", Name: "glass", Color: doc.RGBA{R: 1, G: 2, B: 3, A: 200}},
+		doc.Entry{Key: "h", Name: "haze", Color: doc.RGBA{R: 1, G: 2, B: 3, A: 20}})
+	d.SetPixel(0, 0, 0, 0, 1)
+	d.SetPixel(0, 0, 2, 0, 2)
+	if _, err := runLine(t, d, "lint fix"); err != nil {
+		t.Fatal(err)
+	}
+	if d.Pixel(0, 0, 0, 0) != 1 || d.Pixel(0, 0, 2, 0) != doc.Transparent || d.Palette.Len() != 3 {
+		t.Errorf("pixels %v, %d entries", d.Pixels(0, 0), d.Palette.Len())
+	}
+}
+
+func TestLintFixErrors(t *testing.T) {
+	d := fixture(t, "lintfix")
+	_, err := runLine(t, d, "lint fix --rule jaggy-line")
+	if e, ok := errors.AsType[*errs.Error](err); !ok || e.Code != errs.Usage || e.Arg != "rule" {
+		t.Errorf("a rule with no fix: %#v", err)
+	}
+	_, err = runLine(t, d, "lint fix --rule nope")
+	if e, ok := errors.AsType[*errs.Error](err); !ok || e.Code != errs.Usage {
+		t.Errorf("an unknown rule: %#v", err)
+	}
+	d.Layers[0].Locked = true
+	_, err = runLine(t, d, "lint fix")
+	if e, ok := errors.AsType[*errs.Error](err); !ok || e.Code != errs.LayerLocked {
+		t.Errorf("a locked layer with something to fix: %#v", err)
+	}
+	// Palette-only fixing, or nothing to fix, is not an error on a locked layer.
+	if _, err := runLine(t, d, "lint fix --rule near-duplicate-color,unused-color"); err != nil {
+		t.Errorf("palette fixes on a locked layer: %v", err)
+	}
+}
+
+// TestLintRejectsBadFlags: --all-frames with --frame, and a region that is
+// off the canvas, are errors.
+func TestLintRejectsBadFlags(t *testing.T) {
+	d := fixture(t, "lintfix")
+	op, _ := Default.Lookup("lint")
+	for _, tt := range []struct {
+		line string
+		code errs.Code
+		arg  string
+	}{
+		{"lint --all-frames --frame 0", errs.Usage, "all-frames"},
+		{"lint --region 20,20,3,3", errs.OutOfBounds, "region"},
+		{"lint --region %nope", errs.UnknownRegion, "region"},
+	} {
+		_, rest := lookupLine(t, tt.line)
+		args, err := Parse(op.Spec().Args, rest)
+		if err == nil {
+			_, err = Observe(op.(Observer), d, args)
+		}
+		if e, ok := errors.AsType[*errs.Error](err); !ok || e.Code != tt.code || e.Arg != tt.arg {
+			t.Errorf("%s: %#v", tt.line, err)
+		}
+	}
+}
+
+// TestOwnDrawingPassesSymmetryBreak: whatever pixopher draws with symmetry
+// on is symmetric, so symmetry-break finds nothing in it, for every mode,
+// for an odd and an even canvas, and with the axis moved off center (D113).
+func TestOwnDrawingPassesSymmetryBreak(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		w, h int
+		sym  string
+	}{
+		{"x even", 16, 12, "sym x"},
+		{"x odd, axis through a pixel", 17, 12, "sym x --axis-x 8.5"},
+		{"y even", 16, 12, "sym y"},
+		{"xy odd", 17, 13, "sym xy --axis-x 8.5 --axis-y 6.5"},
+		{"xy off center", 20, 20, "sym xy --axis-x 6 --axis-y 9.5"},
+		{"x off center", 20, 12, "sym x --axis-x 5"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			d, _ := doc.New(tc.w, tc.h)
+			d.Palette.Entries = append(d.Palette.Entries,
+				doc.Entry{Key: "a", Name: "ink", Color: doc.RGBA{R: 1, A: 255}},
+				doc.Entry{Key: "b", Name: "sky", Color: doc.RGBA{B: 1, A: 255}})
+			if _, err := runLine(t, d,
+				tc.sym,
+				"fill 0,0 sky",
+				"line 1,2 6,5 ink",
+				"rect 2,6 4,3 ink --outline",
+				"ellipse 5,4 3,2 ink --outline",
+				"circle 7.5,7.5 2 sky",
+				"px 3,3 ink",
+				"polyline 1,9 3,11 5,9 ink",
+				"erase 4,4",
+			); err != nil {
+				t.Fatal(err)
+			}
+			if got := lintCel(d, "symmetry-break"); len(got) != 0 {
+				t.Errorf("pixopher's own symmetric drawing is flagged: %+v", got[0])
+			}
+			// Negative: a pixel drawn without symmetry breaks it.
+			if _, err := runLine(t, d, "px 1,1 ink --no-sym"); err != nil {
+				t.Fatal(err)
+			}
+			if got := lintCel(d, "symmetry-break"); len(got) == 0 {
+				t.Errorf("a pixel drawn with --no-sym is not flagged")
+			}
+		})
+	}
+}

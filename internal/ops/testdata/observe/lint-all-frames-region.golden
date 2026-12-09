@@ -1,0 +1,10 @@
+$ lint --all-frames --region 0,0,4,4 --rule orphan-pixel,stray-alpha
+{"frames":2,"region":[0,0,4,4],"findings":[{"rule":"orphan-pixel","severity":"warn","frame":0,"at":[2,2],"message":"single pixel of \"skin_dark\" surrounded by \"skin\"","hint":"paint it skin to clean it up (or `lint fix`), or leave it if it is a deliberate detail such as an eye or a highlight"},{"rule":"orphan-pixel","severity":"warn","frame":1,"at":[3,3],"message":"single pixel of \"skin_dark\" surrounded by \"skin\"","hint":"paint it skin to clean it up (or `lint fix`), or leave it if it is a deliberate detail such as an eye or a highlight"},{"rule":"stray-alpha","severity":"warn","frame":1,"at":[0,0],"message":"1 pixel uses \"glass\", which is only 128/255 opaque","hint":"make the color solid with `palette set g #60a0e0`, or `lint fix` to snap them (erased under half opaque, otherwise repainted with a solid palette color of the same RGB if there is one), or put stray-alpha in the [lint] disable list if see-through is deliberate"}],"counts":{"error":0,"warn":3,"info":0}}
+---
+warn  orphan-pixel  f0 2,2  single pixel of "skin_dark" surrounded by "skin"
+      hint: paint it skin to clean it up (or `lint fix`), or leave it if it is a deliberate detail such as an eye or a highlight
+warn  orphan-pixel  f1 3,3  single pixel of "skin_dark" surrounded by "skin"
+      hint: paint it skin to clean it up (or `lint fix`), or leave it if it is a deliberate detail such as an eye or a highlight
+warn  stray-alpha   f1 0,0  1 pixel uses "glass", which is only 128/255 opaque
+      hint: make the color solid with `palette set g #60a0e0`, or `lint fix` to snap them (erased under half opaque, otherwise repainted with a solid palette color of the same RGB if there is one), or put stray-alpha in the [lint] disable list if see-through is deliberate
+3 findings (3 warn)

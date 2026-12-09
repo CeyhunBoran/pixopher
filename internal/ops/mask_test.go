@@ -12,7 +12,7 @@ import (
 // maskOps are the ops that take --mask (D89).
 var maskOps = []string{
 	"px", "line", "rect", "fill", "erase", "replace", "clear", "gradient", "dither",
-	"grid", "stamp", "ellipse", "circle", "poly", "polyline", "mirror",
+	"grid", "stamp", "ellipse", "circle", "poly", "polyline", "mirror", "lint fix",
 }
 
 func TestMaskFlagOnWritingOps(t *testing.T) {

@@ -98,6 +98,17 @@ func addOpCommand(root *cobra.Command, op ops.Op, st *state) {
 			addHelpFlag(cmd.Flags(), a)
 		}
 	}
+	// An op that is also the group of others (lint, with lint fix) can be
+	// added after them. It takes over the group command made for them.
+	for _, c := range parent.Commands() {
+		if c.Name() == cmd.Name() {
+			for _, sub := range c.Commands() {
+				c.RemoveCommand(sub)
+				cmd.AddCommand(sub)
+			}
+			parent.RemoveCommand(c)
+		}
+	}
 	parent.AddCommand(cmd)
 }
 

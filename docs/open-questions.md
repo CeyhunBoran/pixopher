@@ -27,6 +27,21 @@ change a threshold other than "raise X in the [lint] table". Options: a
 history header), or flags on `new`. Decide with M8, when `schema` and the
 MCP tools make "an agent can't edit the file" matter.
 
+## Allowing see-through colors in `stray-alpha`
+
+`stray-alpha` is silenced for a whole document with `[lint] disable` (D113).
+A glass or shadow color that is deliberate in a document that also has
+accidental ones can't be allowed alone. Options: an `allow_alpha = ["glass"]`
+list in `[lint]` (a file-format change), or a name convention. Decide when
+`lint config` (above) is decided, since both change the `[lint]` table.
+
+## `lint fix` over every frame, and `off-palette`
+
+`lint fix` repairs one cel (D113). Fixing a whole animation needs an
+`--all-frames` (and `--all-layers`?) that walks every cel in one step. And
+`off-palette` has no fix until `palette tidy` exists (M10 or earlier, as
+palette work needs it). Decide with M10.
+
 ## Shell completion for `pxo`
 
 `pxo completion bash` prints a script registered for `pixopher`, because the

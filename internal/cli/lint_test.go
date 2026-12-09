@@ -77,5 +77,50 @@ func TestLintTranscript(t *testing.T) {
 	}
 	s.sh("lint")
 
+	// Slice 3: alpha and symmetry rules, --region and --all-frames, and lint fix.
+	// A half-see-through color with an opaque twin, a haze under half
+	// opaque, an orphan, and a pixel drawn off symmetry.
+	s.sh("new fix.pxo --size 8x6 --palette none")
+	s.sh("use fix.pxo")
+	s.sh("palette add s #e0a080 skin")
+	s.sh("palette add k #905040 skin_dark")
+	s.sh("palette add g #60a0e080 glass")
+	s.sh("palette add t #60a0e0 sky")
+	s.sh("palette add h #ffffff28 haze")
+	s.sh("fill 0,0 s")
+	s.sh("px 3,3 k 1,1 glass 2,1 glass 6,5 haze")
+	s.sh("frame add")
+	s.sh("frame use 1")
+	s.sh("px 0,0 glass")
+	s.sh("frame use 0")
+	s.sh("lint")
+	s.sh("lint --all-frames")
+	s.sh("lint --all-frames --json --rule stray-alpha,orphan-pixel")
+	s.sh("lint --region 0,0,4,4")
+	s.sh("lint --region 0,0,4,4 --json --all-frames --rule stray-alpha")
+	s.sh("lint --region 20,20,2,2 --json")
+	s.sh("lint --all-frames --frame 0 --json")
+	s.sh("sym x")
+	s.sh("px 7,0 k --no-sym")
+	s.sh("lint --rule symmetry-break")
+	s.sh("lint --rule symmetry-break --json")
+	s.sh("sym off")
+	s.sh("lint --rule symmetry-break")
+
+	// lint fix is its own mutating op: the usual flags, one undoable step,
+	// and nothing is written the second time.
+	s.sh("lint fix --rule jaggy-line --json")
+	s.sh("lint fix --dry-run")
+	s.sh("info --json")
+	s.sh("lint fix -m tidy")
+	s.sh("lint --fail-on warn --rule orphan-pixel,stray-alpha,near-duplicate-color,doubled-line")
+	s.sh("show")
+	s.sh("lint fix")
+	s.sh("info --json")
+	s.sh("undo")
+	s.sh("show")
+	s.sh("lint --rule orphan-pixel,stray-alpha")
+	s.sh("lint fix --rule unused-color --json")
+
 	golden.Check(t, filepath.Join(testdata, "lint.golden"), []byte(s.out.String()))
 }
