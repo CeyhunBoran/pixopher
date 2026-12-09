@@ -173,10 +173,10 @@ value Go's `strconv.ParseBool` reads as true counts (`1`, `t`, `true`,
 | 2 | domain error (bounds, color, missing layer, ...): every code not listed on another row |
 | 3 | conflict: `rev_conflict`, `locked`, `undo_conflict` |
 | 4 | I/O error: `io`, `no_file`, `server_unavailable` |
-| 5 | lint findings at or above `--fail-on` severity [M5] |
+| 5 | lint findings at or above `--fail-on` severity: `lint_failed` [done] |
 
 The exit code follows from the error code alone, so an agent can branch on
-either one (D29). Exit 5 comes with `lint`.
+either one (D29). Exit 5 is `lint --fail-on`: it is an error like the others, with one exception to the output rules above. The human form prints the findings on stdout and then the `error[lint_failed]` line on stderr, so they are not lost; `--json` prints only the error envelope, with the report as its `details` (D111).
 
 ### Error codes [done]
 
@@ -187,7 +187,8 @@ either one (D29). Exit 5 comes with `lint`.
 `palette_full`, `grid_mismatch`, `script_error` (wraps another error and adds
 `line` and `cause`), `io`, `unsupported_format`, `server_unavailable`, `already_exists`
 (a key or name is taken), `in_use` (removing something still used, D53;
-also the last layer or frame, D104).
+also the last layer or frame, D104), `lint_failed` (`lint --fail-on` found
+something that serious, D111).
 
 Every code is defined and mapped to its exit code. A code for a feature
 that doesn't exist yet (`unknown_region`, `unknown_part`, ...) is first
@@ -444,7 +445,7 @@ pxo get <x,y>                                        key, color and name at a pi
 pxo stats [--layer L|--composite] [--frame n]  filled count, coverage, bbox, color counts   [done]
 pxo diff [<rev>|<file>] [--grid]                     what changed since rev/file   [M5]
 pxo look [-o look.png] [--zoom 8] [--since-look]     preview sheet for multimodal agents   [M5]
-pxo lint [--rule r] [--fail-on warn] [--json]        see lint.md   [M5]
+pxo lint [--rule r,r] [--fail-on warn] [--layer L|--composite] [--frame n|tag:name]   see lint.md   [wip]
 pxo schema [--json]                                  all op specs   [M8]
 pxo guide [topic]                                    agent manual   [M8]
 ```

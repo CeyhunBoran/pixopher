@@ -1,0 +1,153 @@
+package lint
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/CeyhunBoran/pixopher/internal/doc"
+)
+
+// rules is every rule, in the order docs/lint.md builds them.
+var rules = []Rule{
+	{ID: "palette-overflow", Severity: Error, Summary: "more colors used than [lint] max_colors", check: paletteOverflow},
+	{ID: "off-palette", Severity: Warn, Summary: "a used color that was added for a raw hex color and never named", check: offPalette},
+	{ID: "unused-color", Severity: Info, Summary: "a palette color with no pixels", check: unusedColor},
+	{ID: "orphan-pixel", Severity: Warn, Summary: "a single pixel inside an area of another color", check: orphanPixel},
+}
+
+// usage counts, for every palette entry, the pixels that use it in every
+// cel of every layer (hidden ones too) and frame, and in every part. The
+// palette rules read the whole document and not the pixels being linted:
+// a color used only on a hidden layer or another frame is still used.
+func usage(d *doc.Doc) []int {
+	n := make([]int, d.Palette.Len())
+	add := func(pix []doc.Index) {
+		for _, v := range pix {
+			if int(v) < len(n) {
+				n[v]++
+			}
+		}
+	}
+	for _, c := range d.Cels {
+		if !c.Linked {
+			add(c.Pix)
+		}
+	}
+	for _, p := range d.Parts {
+		add(p.Pix)
+	}
+	return n
+}
+
+// paletteOverflow: with [lint] max_colors set, more distinct colors are in
+// use than it allows. Transparent is not a color.
+func paletteOverflow(in *Input) []Finding {
+	limit := in.Doc.Lint.MaxColors
+	if limit <= 0 {
+		return nil
+	}
+	used := 0
+	for _, n := range usage(in.Doc)[1:] {
+		if n > 0 {
+			used++
+		}
+	}
+	if used <= limit {
+		return nil
+	}
+	return []Finding{{
+		Message: fmt.Sprintf("%d colors used, limit is %d", used, limit),
+		Hint:    "merge close colors with `palette rm <entry> --replace <color>`, or raise max_colors in the [lint] table",
+	}}
+}
+
+// offPalette: a color in use that drawing added for a raw hex color
+// (docs/file-format.md#palette), named auto_rrggbb, and nobody has named.
+func offPalette(in *Input) []Finding {
+	var out []Finding
+	for i, n := range usage(in.Doc) {
+		e := in.Doc.Palette.Entries[i]
+		if i == 0 || n == 0 || !e.IsAuto() {
+			continue
+		}
+		out = append(out, Finding{
+			Message: fmt.Sprintf("%q (key %s) was added for a raw color and has no real name", e.Name, e.Key),
+			Hint: fmt.Sprintf("name it with `palette rename %s <name>`, or repaint it with `palette rm %s --replace <color>`",
+				e.Key, e.Key),
+		})
+	}
+	return out
+}
+
+// unusedColor: palette entries no pixel uses, auto entries too. All of them
+// are one finding, so a fresh document, whose palette is still unused, gets
+// one line of advice and not fifteen (D111).
+func unusedColor(in *Input) []Finding {
+	var names []string
+	for i, n := range usage(in.Doc) {
+		if i > 0 && n == 0 {
+			names = append(names, in.Doc.Palette.Entries[i].Name)
+		}
+	}
+	if len(names) == 0 {
+		return nil
+	}
+	list := strings.Join(names, ", ")
+	if len(names) > unusedListed {
+		list = strings.Join(names[:unusedListed], ", ") + fmt.Sprintf(", and %d more", len(names)-unusedListed)
+	}
+	count := fmt.Sprintf("%d palette colors have", len(names))
+	if len(names) == 1 {
+		count = "1 palette color has"
+	}
+	return []Finding{{
+		Message: fmt.Sprintf("%s no pixels: %s", count, list),
+		Hint:    "remove the ones you won't use with `palette rm <entry>`, or keep them for later",
+	}}
+}
+
+// unusedListed is how many names an unused-color message lists.
+const unusedListed = 6
+
+// orphanPixel: a pixel whose eight neighbors are all one other opaque
+// color, like a speck of dark skin in a patch of skin. Pixels on the
+// canvas edge have no full ring of neighbors and are skipped, and so is
+// every pixel next to a Blended one, whose color can't be compared. A lone
+// pixel in transparent space is not an orphan: stars and sparkles are
+// drawn that way, and floating specks are for a later rule.
+func orphanPixel(in *Input) []Finding {
+	d, pix := in.Doc, in.Pix
+	var out []Finding
+	for y := 1; y < d.H-1; y++ {
+		for x := 1; x < d.W-1; x++ {
+			p := pix[y*d.W+x]
+			if p == doc.Transparent || p == Blended {
+				continue
+			}
+			around := pix[(y-1)*d.W+x-1]
+			if around == doc.Transparent || around == Blended || around == p {
+				continue
+			}
+			ring := true
+			for dy := -1; dy <= 1 && ring; dy++ {
+				for dx := -1; dx <= 1; dx++ {
+					if (dx != 0 || dy != 0) && pix[(y+dy)*d.W+x+dx] != around {
+						ring = false
+						break
+					}
+				}
+			}
+			if !ring {
+				continue
+			}
+			pe, ae := d.Palette.Entries[p], d.Palette.Entries[around]
+			out = append(out, Finding{
+				At:      &[2]int{x, y},
+				Message: fmt.Sprintf("single pixel of %q surrounded by %q", pe.Name, ae.Name),
+				Hint: fmt.Sprintf("paint it %s to clean it up, or leave it if it is a deliberate detail such as an eye or a highlight",
+					ae.Name),
+			})
+		}
+	}
+	return out
+}

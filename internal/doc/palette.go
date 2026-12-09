@@ -159,3 +159,7 @@ func (p *Palette) freeKey(keyWidth int) (string, bool) {
 	}
 	return "", false
 }
+
+// IsAuto reports whether e was added for a raw color, by AutoEntry: its
+// name starts with "auto_". An entry the user named that way counts too.
+func (e Entry) IsAuto() bool { return strings.HasPrefix(e.Name, "auto_") }

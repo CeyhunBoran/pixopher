@@ -41,6 +41,7 @@ const (
 	ServerUnavailable  Code = "server_unavailable"
 	AlreadyExists      Code = "already_exists" // a key or name is taken (D53)
 	InUse              Code = "in_use"         // removing something still used or referenced (D53)
+	LintFailed         Code = "lint_failed"    // lint --fail-on found findings (D111)
 )
 
 // All returns every error code, in the order docs/cli.md lists them.
@@ -51,7 +52,7 @@ func All() []Code {
 		UnknownFrame, UnknownRegion, UnknownAnchor, UnknownPart,
 		LayerLocked, RevConflict, Locked, UndoConflict, NoHistory, TooLarge,
 		PaletteFull, GridMismatch, ScriptError, IO, UnsupportedFormat,
-		ServerUnavailable, AlreadyExists, InUse,
+		ServerUnavailable, AlreadyExists, InUse, LintFailed,
 	}
 }
 
@@ -74,6 +75,8 @@ func ExitCode(c Code) int {
 		return ExitConflict
 	case IO, NoFile, ServerUnavailable:
 		return ExitIO
+	case LintFailed:
+		return ExitLint
 	default:
 		return ExitDomain
 	}

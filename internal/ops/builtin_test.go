@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -943,6 +944,31 @@ func observeFixture(t *testing.T, name string) *doc.Doc {
 		d := fixture(t, "potion")
 		d.Frames[0].Anchors = map[string]doc.Point{"cork": {X: 9, Y: 2}}
 		return d
+	case "lintbad-disabled":
+		d := observeFixture(t, "lintbad")
+		d.Lint.Disable = []string{"orphan-pixel", "unused-color"}
+		return d
+	case "lintbad":
+		// a 7x5 patch of skin with a speck of skin_dark in it, an auto
+		// color on the edge, a color nothing uses, and a limit of 2 colors.
+		d, err := doc.New(7, 5)
+		if err != nil {
+			t.Fatal(err)
+		}
+		d.Palette.Entries = append(d.Palette.Entries,
+			doc.Entry{Key: "s", Name: "skin", Color: doc.RGBA{R: 0xe0, G: 0xa0, B: 0x80, A: 0xff}},
+			doc.Entry{Key: "k", Name: "skin_dark", Color: doc.RGBA{R: 0x90, G: 0x50, B: 0x40, A: 0xff}},
+			doc.Entry{Key: "a", Name: "auto_00ff00", Color: doc.RGBA{G: 0xff, A: 0xff}},
+			doc.Entry{Key: "u", Name: "unused", Color: doc.RGBA{R: 1, G: 2, B: 3, A: 0xff}})
+		for y := range 5 {
+			for x := range 7 {
+				d.SetPixel(0, 0, x, y, 1)
+			}
+		}
+		d.SetPixel(0, 0, 2, 2, 2)
+		d.SetPixel(0, 0, 6, 4, 3)
+		d.Lint.MaxColors = 2
+		return d
 	case "kw2-part":
 		d := observeFixture(t, "kw2")
 		d.Parts["pair"] = doc.Part{W: 3, H: 2, Pix: []doc.Index{1, 0, 2, 2, 1, 0}}
@@ -1010,6 +1036,16 @@ var observeCases = []struct{ name, fixture, line string }{
 	{"show-region-clipped", "potion", "show --region -2,-2,5,4"},
 	{"get-anchor", "potion", "get @cork+0,1"},
 	{"get-anchor-frame", "frame-target", "get @cork"},
+	{"lint-bad", "lintbad", "lint"},
+	{"lint-bad-json-rule", "lintbad", "lint --rule orphan-pixel,off-palette"},
+	{"lint-bad-fail-on", "lintbad", "lint --fail-on error"},
+	{"lint-disabled", "lintbad-disabled", "lint"},
+	{"lint-disabled-named", "lintbad-disabled", "lint --rule orphan-pixel"},
+	{"lint-clean", "blank", "lint --rule orphan-pixel,off-palette,palette-overflow"},
+	{"lint-potion", "potion", "lint"},
+	{"lint-composite", "blended", "lint"},
+	{"lint-layer", "blended", "lint --layer shine"},
+	{"lint-frame", "anim", "lint --frame 2 --rule orphan-pixel"},
 }
 
 // TestObserveGolden compares the JSON and human forms of show, get and
@@ -1062,6 +1098,77 @@ func TestGetErrors(t *testing.T) {
 		if !ok || e.Code != errs.OutOfBounds || e.Message != tc.msg || e.Arg != "at" ||
 			e.Hint != "canvas is 16x16; valid "+tc.msg[:1]+" is 0..15" {
 			t.Errorf("get %s: %#v", tc.at, err)
+		}
+	}
+}
+
+// TestLintFailure checks when lint --fail-on turns a report into the
+// lint_failed error, and that the error carries the report (D111).
+func TestLintFailure(t *testing.T) {
+	d := observeFixture(t, "lintbad")
+	op, _ := Default.Lookup("lint")
+	for _, tt := range []struct {
+		line string
+		want int // findings at or above the severity; 0 means no error
+	}{
+		{"lint", 0},
+		{"lint --fail-on error", 1},
+		{"lint --fail-on warn", 3},
+		{"lint --fail-on info", 4},
+		{"lint --fail-on error --rule orphan-pixel", 0},
+	} {
+		t.Run(tt.line, func(t *testing.T) {
+			_, rest := lookupLine(t, tt.line)
+			args, err := Parse(op.Spec().Args, rest)
+			if err != nil {
+				t.Fatal(err)
+			}
+			rep, err := Observe(op.(Observer), d, args)
+			if err != nil {
+				t.Fatal(err)
+			}
+			e := rep.(*LintReport).Failure()
+			if tt.want == 0 {
+				if e != nil {
+					t.Fatalf("got %v", e)
+				}
+				return
+			}
+			if e == nil || e.Code != errs.LintFailed || e.Details != rep {
+				t.Fatalf("got %+v", e)
+			}
+			if !strings.HasPrefix(e.Message, strconv.Itoa(tt.want)+" finding") {
+				t.Errorf("message %q, want %d findings", e.Message, tt.want)
+			}
+		})
+	}
+}
+
+// TestLintErrors checks the usage errors of lint.
+func TestLintErrors(t *testing.T) {
+	d := observeFixture(t, "blended")
+	op, _ := Default.Lookup("lint")
+	for _, tt := range []struct{ line, arg string }{
+		{"lint --rule nope", "rule"},
+		{"lint --rule orphan-pixel,nope", "rule"},
+		{"lint --layer shine --composite", "composite"},
+	} {
+		_, rest := lookupLine(t, tt.line)
+		args, err := Parse(op.Spec().Args, rest)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = Observe(op.(Observer), d, args)
+		e, ok := errors.AsType[*errs.Error](err)
+		if !ok || e.Code != errs.Usage || e.Arg != tt.arg {
+			t.Errorf("%s: got %v", tt.line, err)
+		}
+	}
+	for _, line := range []string{"lint --layer nope", "lint --frame 9"} {
+		_, rest := lookupLine(t, line)
+		args, _ := Parse(op.Spec().Args, rest)
+		if _, err := Observe(op.(Observer), d, args); err == nil {
+			t.Errorf("%s: no error", line)
 		}
 	}
 }

@@ -102,11 +102,13 @@ atlas and SVG (per frame), all covered by golden tests.
 
 ## M5: Seeing and judging → release 0.2
 
-- [ ] `look` preview sheet (zooms, backgrounds, silhouette, changes since last look, frames strip)
-- [ ] `diff` (rev or file, `--grid`)
-- [ ] `lint` with the rules in [lint.md](lint.md) (in this order: palette, orphan, doubled-line, jaggy, stray-alpha, symmetry-break, then the rest); thresholds tuned on fixtures, overridable in `[lint]` (D77)
-- [ ] `lint --fix` for fixable rules, `--fail-on`
-- [ ] `look --critique`
+- [x] Slice 1: `internal/lint`, the `lint` op (`--rule`, `--layer`/`--composite`, `--frame`, `--fail-on` with exit 5), and the rules `palette-overflow`, `off-palette`, `unused-color`, `orphan-pixel` (D111)
+- [ ] Slice 2: `[lint]` thresholds (D77), `near-duplicate-color`, `low-contrast-ramp`, `doubled-line`, `jaggy-line`
+- [ ] Slice 3: `stray-alpha`, `symmetry-break`, `lint --fix` for fixable rules, `--all-frames`, `--region`
+- [ ] Slice 4: the remaining rules in [lint.md](lint.md)
+- [ ] Slice 5: `diff` (rev or file, `--grid`)
+- [ ] Slice 6: `look` preview sheet (zooms, backgrounds, silhouette, changes since last look, frames strip)
+- [ ] Slice 7: `look --critique`, and the 0.2 release
 
 **Done when** every lint rule has positive and negative fixtures, and `look`
 output for a fixture matches its golden PNG.

@@ -265,6 +265,20 @@ func (st *state) runObserve(cmd *cobra.Command, op ops.Observer, args ops.Args, 
 	if err != nil {
 		return st.report(cmd, engine.Result{}, err)
 	}
+	if f, ok := rep.(interface{ Failure() *errs.Error }); ok {
+		if e := f.Failure(); e != nil {
+			// A failing report (lint --fail-on, D111) is an error, so
+			// --json prints only the error envelope, with the report in its
+			// details. The human form prints the report first, so the
+			// findings are not lost behind the one-line error.
+			if !*st.json {
+				if _, err := io.WriteString(cmd.OutOrStdout(), rep.Text()); err != nil {
+					return &errs.Error{Code: errs.IO, Message: err.Error()}
+				}
+			}
+			return e
+		}
+	}
 	if *st.json {
 		return writeReport(cmd.OutOrStdout(), rep)
 	}

@@ -1,0 +1,4 @@
+$ lint --rule orphan-pixel,off-palette,palette-overflow
+{"frame":0,"findings":[],"counts":{"error":0,"warn":0,"info":0}}
+---
+no findings

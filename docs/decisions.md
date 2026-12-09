@@ -2229,3 +2229,36 @@ Seventh slice of M4; `export` stays a plain command (D58) and grows these.
 *Why*: every format here is a few hundred lines of pure Go, and the options
 that make one file per thing say so in the path, so a script never has to
 guess which file is which.
+
+**D111: Lint runner, `lint_failed`, and the first rules** (2026-12-09)
+First slice of M5. The roadmap's M5 bullets became seven slices: lint
+runner and first rules, lint thresholds and style rules, `--fix` and
+alpha/symmetry rules, the other rules, `diff`, `look`, `look --critique`.
+- **Package**: `internal/lint` reads `doc` only. `ops/lint.go` computes the
+  pixels (the composite by default, as docs/lint.md says; `--layer` reads one
+  cel) with `readView`, and passes them with `lint.Blended` for composite
+  colors that are no palette entry. A rule skips pixels it can't compare.
+- **Output**: lint.md promised a bare JSON array, but every observer prints
+  an object (D52). It is `{"ok","frame","layer"?,"findings","counts"}`.
+  Findings are ordered by severity, rule, y, x (no position first). The
+  `fix` field waits for `--fix`. `--rule` is a comma-separated list, not a
+  repeated flag, because flags are single-valued in the op specs.
+- **Exit 5**: `--fail-on` has no default. When a finding is that serious
+  the op returns the error `lint_failed` (exit 5, a new code, minor change)
+  with the report as `details`. The output contract says an error prints
+  nothing on stdout, and an agent still needs the findings, so the
+  human form is the one exception: findings on stdout, then the one-line
+  error on stderr. `--json` prints only the envelope. The contract test
+  allows exactly that.
+- **Scope**: the palette rules read the whole document (all layers, hidden
+  ones, all frames and parts), so `--fix` can't delete a color that is used
+  somewhere the view doesn't show. `orphan-pixel` reads the linted pixels.
+- **Semantics**: `orphan-pixel` needs a full ring of eight on-canvas
+  opaque neighbors of one other color. `unused-color` is one finding listing
+  six names, not one per entry, because a fresh document has fifteen unused
+  colors and agents treat each line as work. A rule named by `--rule` runs
+  even when `[lint] disable` lists it.
+- **Left out**: `--region` and `--all-frames` (slice 3), per-rule thresholds
+  (slice 2). The off-palette hint doesn't mention `palette tidy`, which
+  isn't built.
+*Why*: see each point. Lint is advice, so the defaults avoid noise.

@@ -62,7 +62,9 @@ func checkContract(t *testing.T, line string, args []string, env map[string]stri
 		}
 		m := humanErr.FindStringSubmatch(stderr)
 		switch {
-		case stdout != "":
+		case stdout != "" && !strings.HasPrefix(stderr, "error[lint_failed]"):
+			// lint_failed is the one error that prints stdout: the
+			// findings (D111).
 			fail("an error wrote to stdout: %q", stdout)
 		case m == nil:
 			fail("stderr %q is not error[<code>]: ... with an optional hint line", stderr)

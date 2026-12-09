@@ -1,0 +1,123 @@
+$ pxo new hero.pxo --size 7x5 --palette none
+exit 0
+--- stdout
+ok rev 0  +0px
+
+$ pxo palette add s #e0a080 skin
+exit 0
+--- stdout
+ok rev 1  +0px
+
+$ pxo palette add k #905040 skin_dark
+exit 0
+--- stdout
+ok rev 2  +0px
+
+$ pxo fill 0,0 s
+exit 0
+--- stdout
+ok rev 3  +35px  bbox 0,0 7,5
+
+$ pxo px 3,2 k
+exit 0
+--- stdout
+ok rev 4  +1px  bbox 3,2 1,1
+
+$ pxo px 6,4 #00ff00
+exit 0
+--- stdout
+ok rev 5  +1px  bbox 6,4 1,1
+
+$ pxo lint
+exit 0
+--- stdout
+warn  off-palette   -    "auto_00ff00" (key a) was added for a raw color and has no real name
+      hint: name it with `palette rename a <name>`, or repaint it with `palette rm a --replace <color>`
+warn  orphan-pixel  3,2  single pixel of "skin_dark" surrounded by "skin"
+      hint: paint it skin to clean it up, or leave it if it is a deliberate detail such as an eye or a highlight
+2 findings (2 warn)
+
+$ pxo lint --json
+exit 0
+--- stdout
+{"ok":true,"frame":0,"findings":[{"rule":"off-palette","severity":"warn","message":"\"auto_00ff00\" (key a) was added for a raw color and has no real name","hint":"name it with `palette rename a <name>`, or repaint it with `palette rm a --replace <color>`"},{"rule":"orphan-pixel","severity":"warn","at":[3,2],"message":"single pixel of \"skin_dark\" surrounded by \"skin\"","hint":"paint it skin to clean it up, or leave it if it is a deliberate detail such as an eye or a highlight"}],"counts":{"error":0,"warn":2,"info":0}}
+
+$ pxo lint --rule orphan-pixel --json
+exit 0
+--- stdout
+{"ok":true,"frame":0,"findings":[{"rule":"orphan-pixel","severity":"warn","at":[3,2],"message":"single pixel of \"skin_dark\" surrounded by \"skin\"","hint":"paint it skin to clean it up, or leave it if it is a deliberate detail such as an eye or a highlight"}],"counts":{"error":0,"warn":1,"info":0}}
+
+$ pxo lint --layer main --frame 0
+exit 0
+--- stdout
+warn  off-palette   -    "auto_00ff00" (key a) was added for a raw color and has no real name
+      hint: name it with `palette rename a <name>`, or repaint it with `palette rm a --replace <color>`
+warn  orphan-pixel  3,2  single pixel of "skin_dark" surrounded by "skin"
+      hint: paint it skin to clean it up, or leave it if it is a deliberate detail such as an eye or a highlight
+2 findings (2 warn)
+
+$ pxo lint --fail-on error
+exit 0
+--- stdout
+warn  off-palette   -    "auto_00ff00" (key a) was added for a raw color and has no real name
+      hint: name it with `palette rename a <name>`, or repaint it with `palette rm a --replace <color>`
+warn  orphan-pixel  3,2  single pixel of "skin_dark" surrounded by "skin"
+      hint: paint it skin to clean it up, or leave it if it is a deliberate detail such as an eye or a highlight
+2 findings (2 warn)
+
+$ pxo lint --fail-on warn
+exit 5
+--- stdout
+warn  off-palette   -    "auto_00ff00" (key a) was added for a raw color and has no real name
+      hint: name it with `palette rename a <name>`, or repaint it with `palette rm a --replace <color>`
+warn  orphan-pixel  3,2  single pixel of "skin_dark" surrounded by "skin"
+      hint: paint it skin to clean it up, or leave it if it is a deliberate detail such as an eye or a highlight
+2 findings (2 warn)
+--- stderr
+error[lint_failed]: 2 findings at or above warn
+
+$ pxo lint --fail-on warn --json
+exit 5
+--- stdout
+{"ok":false,"error":{"code":"lint_failed","message":"2 findings at or above warn","details":{"frame":0,"findings":[{"rule":"off-palette","severity":"warn","message":"\"auto_00ff00\" (key a) was added for a raw color and has no real name","hint":"name it with `palette rename a <name>`, or repaint it with `palette rm a --replace <color>`"},{"rule":"orphan-pixel","severity":"warn","at":[3,2],"message":"single pixel of \"skin_dark\" surrounded by \"skin\"","hint":"paint it skin to clean it up, or leave it if it is a deliberate detail such as an eye or a highlight"}],"counts":{"error":0,"warn":2,"info":0}}}}
+
+$ pxo lint --fail-on info --rule off-palette --json
+exit 5
+--- stdout
+{"ok":false,"error":{"code":"lint_failed","message":"1 finding at or above info","details":{"frame":0,"findings":[{"rule":"off-palette","severity":"warn","message":"\"auto_00ff00\" (key a) was added for a raw color and has no real name","hint":"name it with `palette rename a <name>`, or repaint it with `palette rm a --replace <color>`"}],"counts":{"error":0,"warn":1,"info":0}}}}
+
+$ pxo lint --fail-on warn --rule unused-color
+exit 0
+--- stdout
+no findings
+
+$ pxo lint --rule nope --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"there is no lint rule \"nope\"","hint":"the rules are palette-overflow, off-palette, unused-color, orphan-pixel","arg":"rule"}}
+
+$ pxo lint --layer main --composite --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"--layer and --composite can't be combined","hint":"--layer reads one layer; --composite reads all the visible ones","arg":"composite"}}
+
+$ pxo lint --fail-on fatal --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"bad fail-on \"fatal\"","hint":"use one of: error, warn, info","arg":"fail-on"}}
+
+$ pxo lint --layer nope --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_layer","message":"there is no layer \"nope\"","hint":"layers: main","arg":"layer"}}
+
+$ pxo lint --frame 4 --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_frame","message":"there is no frame 4","hint":"frames are 0..0","arg":"frame"}}
+
+$ pxo info --json
+exit 0
+--- stdout
+{"ok":true,"rev":5,"size":[7,5],"key_width":1,"palette":3,"symmetry":{"mode":"off","axis_x":3.5,"axis_y":2.5},"layers":[{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal","active":true}],"frames":[{"duration_ms":100,"active":true}],"tags":[],"regions":{},"anchors":{}}
+
