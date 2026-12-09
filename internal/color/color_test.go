@@ -197,3 +197,35 @@ func TestClosest(t *testing.T) {
 		}
 	}
 }
+
+func TestOKLab(t *testing.T) {
+	near := func(got, want float64) bool { return got > want-1e-4 && got < want+1e-4 }
+	white := ToLab(doc.RGBA{R: 255, G: 255, B: 255, A: 255})
+	if !near(white.L, 1) || !near(white.A, 0) || !near(white.B, 0) {
+		t.Errorf("white = %+v, want L=1 a=b=0", white)
+	}
+	if black := ToLab(doc.RGBA{A: 255}); black != (Lab{}) {
+		t.Errorf("black = %+v, want all zero", black)
+	}
+	// Reference values for sRGB red from Ottosson's OKLab definition.
+	red := ToLab(doc.RGBA{R: 255, A: 255})
+	if !near(red.L, 0.62796) || !near(red.A, 0.22486) || !near(red.B, 0.12585) {
+		t.Errorf("red = %+v, want 0.62796 0.22486 0.12585", red)
+	}
+	w, k := doc.RGBA{R: 255, G: 255, B: 255, A: 255}, doc.RGBA{A: 255}
+	if d := DeltaE(k, w); !near(d, 100) {
+		t.Errorf("DeltaE(black, white) = %v, want 100", d)
+	}
+	if d := DeltaE(w, w); d != 0 {
+		t.Errorf("DeltaE(white, white) = %v, want 0", d)
+	}
+	if DeltaE(k, red2()) != DeltaE(red2(), k) {
+		t.Error("DeltaE is not symmetric")
+	}
+	// Alpha is ignored.
+	if DeltaE(doc.RGBA{R: 9, A: 255}, doc.RGBA{R: 9, A: 3}) != 0 {
+		t.Error("DeltaE looked at alpha")
+	}
+}
+
+func red2() doc.RGBA { return doc.RGBA{R: 255, A: 255} }

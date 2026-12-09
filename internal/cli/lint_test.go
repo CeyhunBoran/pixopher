@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -47,6 +48,34 @@ func TestLintTranscript(t *testing.T) {
 
 	// Lint reads and never writes: rev stays where it was.
 	s.sh("info --json")
+
+	// The style rules (D112): two colors a shade apart, a ramp whose steps
+	// look the same, a line with a bump, and a doubled corner. The pixels
+	// are drawn by hand, because pixopher's own lines have none of these.
+	s.sh("new art.pxo --size 16x8 --palette none")
+	s.sh("use art.pxo")
+	s.sh("palette add i #202030 ink")
+	s.sh("palette add j #222232 ink2")
+	s.sh("palette add s #e0a080 skin1")
+	s.sh("palette add t #e2a282 skin2")
+	s.sh("ramp add skin s t")
+	s.sh("px 0,0 i 1,0 i 2,0 i 3,1 i 4,1 i 5,1 i 6,2 i 7,3 i 8,3 i 9,3 i 10,4 i 11,4 i 12,4 i")
+	s.sh("px 14,6 i 15,6 i 15,7 i 0,7 j 2,7 s 4,7 t")
+	s.sh("lint")
+	s.sh("lint --json")
+	s.sh("lint --rule jaggy-line,doubled-line --fail-on warn")
+	s.sh("lint --rule near-duplicate-color,low-contrast-ramp --json")
+
+	// [lint] thresholds loosen a rule for this document. They are written
+	// by hand, so the file is edited here.
+	data, err := os.ReadFile("art.pxo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile("art.pxo", append(data, "\n[lint]\nnear_duplicate_delta_e = 0.5\nlow_contrast_delta_e = 0.5\njaggy_tolerance = 2\n"...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s.sh("lint")
 
 	golden.Check(t, filepath.Join(testdata, "lint.golden"), []byte(s.out.String()))
 }

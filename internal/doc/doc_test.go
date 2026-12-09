@@ -1,6 +1,7 @@
 package doc
 
 import (
+	"math"
 	"slices"
 	"strings"
 	"testing"
@@ -180,6 +181,10 @@ func TestValidateRejects(t *testing.T) {
 		{"variant unknown ramp", func(d *Doc) { d.Variants["v"] = Variant{Ramps: map[string][]RGBA{"r": nil}} }, "unknown ramp"},
 		{"part pixels", func(d *Doc) { d.Parts["p"] = Part{W: 2, H: 2, Pix: make([]Index, 3)} }, "3 pixels"},
 		{"lint unsorted", func(d *Doc) { d.Lint.Disable = []string{"b", "a"} }, "not sorted"},
+		{"lint de negative", func(d *Doc) { d.Lint.NearDuplicateDE = -1 }, "near_duplicate_delta_e"},
+		{"lint de nan", func(d *Doc) { d.Lint.LowContrastDE = math.NaN() }, "low_contrast_delta_e"},
+		{"lint de huge", func(d *Doc) { d.Lint.LowContrastDE = 101 }, "low_contrast_delta_e"},
+		{"lint tolerance", func(d *Doc) { d.Lint.JaggyTolerance = 65 }, "jaggy_tolerance"},
 		{"negative rev", func(d *Doc) { d.Rev = -1 }, "negative"},
 	}
 	for _, tt := range tests {

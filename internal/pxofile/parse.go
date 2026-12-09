@@ -70,8 +70,11 @@ type (
 		Direction *string `toml:"direction"`
 	}
 	rawLint struct {
-		MaxColors int      `toml:"max_colors"`
-		Disable   []string `toml:"disable"`
+		MaxColors       int      `toml:"max_colors"`
+		Disable         []string `toml:"disable"`
+		NearDuplicateDE float64  `toml:"near_duplicate_delta_e"`
+		LowContrastDE   float64  `toml:"low_contrast_delta_e"`
+		JaggyTolerance  int      `toml:"jaggy_tolerance"`
 	}
 	rawGrid struct {
 		Grid     *string  `toml:"grid"`
@@ -460,6 +463,9 @@ func buildVariants(d *doc.Doc, variants map[string]map[string]any) error {
 
 func buildLint(d *doc.Doc, l rawLint) error {
 	d.Lint.MaxColors = l.MaxColors
+	d.Lint.NearDuplicateDE = l.NearDuplicateDE
+	d.Lint.LowContrastDE = l.LowContrastDE
+	d.Lint.JaggyTolerance = l.JaggyTolerance
 	if len(l.Disable) > 0 {
 		dis := append([]string(nil), l.Disable...)
 		sort.Strings(dis)

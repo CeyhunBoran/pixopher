@@ -240,12 +240,21 @@ func (w *writer) variants() {
 
 func (w *writer) lint() {
 	l := w.d.Lint
-	if l.MaxColors == 0 && len(l.Disable) == 0 {
+	if l.MaxColors == 0 && len(l.Disable) == 0 && l.NearDuplicateDE == 0 && l.LowContrastDE == 0 && l.JaggyTolerance == 0 {
 		return
 	}
 	w.section("[lint]")
 	if l.MaxColors > 0 {
 		w.printf("max_colors = %d\n", l.MaxColors)
+	}
+	if l.NearDuplicateDE > 0 {
+		w.printf("near_duplicate_delta_e = %s\n", float(l.NearDuplicateDE))
+	}
+	if l.LowContrastDE > 0 {
+		w.printf("low_contrast_delta_e = %s\n", float(l.LowContrastDE))
+	}
+	if l.JaggyTolerance > 0 {
+		w.printf("jaggy_tolerance = %d\n", l.JaggyTolerance)
 	}
 	if len(l.Disable) > 0 {
 		qs := make([]string, len(l.Disable))
@@ -334,6 +343,16 @@ func bbox(pix []doc.Index, w, h int) (doc.Rect, bool) {
 		return doc.Rect{}, false
 	}
 	return doc.Rect{X: x0, Y: y0, W: x1 - x0 + 1, H: y1 - y0 + 1}, true
+}
+
+// float returns v as a TOML float: the shortest digits that read back the
+// same, with a ".0" when they would otherwise look like an integer.
+func float(v float64) string {
+	s := strconv.FormatFloat(v, 'f', -1, 64)
+	if !strings.Contains(s, ".") {
+		s += ".0"
+	}
+	return s
 }
 
 // quote returns s as a TOML basic string.

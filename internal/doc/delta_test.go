@@ -19,6 +19,7 @@ func richDoc(t *testing.T) *Doc {
 	d.Regions["r"] = Rect{0, 0, 2, 2}
 	d.Variants["night"] = Variant{Ramps: map[string][]RGBA{"ink": {{9, 9, 9, 255}}}, Entries: map[string]RGBA{}}
 	d.Lint.Disable = []string{"banding"}
+	d.Lint.JaggyTolerance = 2
 	d.Parts["p"] = Part{W: 1, H: 1, Pix: []Index{1}}
 	d.SetPixel(0, 0, 1, 1, 1)
 	d.Cels[CelKey{0, 1}] = &Cel{Linked: true, LinkFrame: 0}

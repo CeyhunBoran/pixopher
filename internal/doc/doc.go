@@ -196,7 +196,20 @@ type Variant struct {
 type LintConfig struct {
 	MaxColors int      // 0 means no limit
 	Disable   []string // rule names, sorted
+
+	// Thresholds of the rules that have one (D77, D112). Zero means the
+	// default, which lives in package lint, so a document that sets none of
+	// them is unchanged. The ΔE limits are in OKLab distance times 100.
+	NearDuplicateDE float64 // near-duplicate-color flags a pair closer than this
+	LowContrastDE   float64 // low-contrast-ramp flags neighbor steps closer than this
+	JaggyTolerance  int     // jaggy-line allows a step to differ from its neighbors by this many pixels
 }
+
+// Limits of the lint thresholds, checked by Validate.
+const (
+	MaxLintDE         = 100.0
+	MaxJaggyTolerance = 64
+)
 
 // Part is a reusable stamp with its own grid, using the document palette.
 type Part struct {

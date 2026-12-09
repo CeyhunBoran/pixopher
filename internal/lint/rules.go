@@ -11,8 +11,12 @@ import (
 var rules = []Rule{
 	{ID: "palette-overflow", Severity: Error, Summary: "more colors used than [lint] max_colors", check: paletteOverflow},
 	{ID: "off-palette", Severity: Warn, Summary: "a used color that was added for a raw hex color and never named", check: offPalette},
+	{ID: "near-duplicate-color", Severity: Warn, Summary: "two used palette colors too close to tell apart", check: nearDuplicateColor},
+	{ID: "low-contrast-ramp", Severity: Warn, Summary: "neighboring ramp steps too close to tell apart", check: lowContrastRamp},
 	{ID: "unused-color", Severity: Info, Summary: "a palette color with no pixels", check: unusedColor},
 	{ID: "orphan-pixel", Severity: Warn, Summary: "a single pixel inside an area of another color", check: orphanPixel},
+	{ID: "jaggy-line", Severity: Warn, Summary: "a 1-px line whose steps are uneven", check: jaggyLine},
+	{ID: "doubled-line", Severity: Warn, Summary: "a corner pixel that makes a 1-px line two pixels thick", check: doubledLine},
 }
 
 // usage counts, for every palette entry, the pixels that use it in every

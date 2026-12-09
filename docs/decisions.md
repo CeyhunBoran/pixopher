@@ -2262,3 +2262,58 @@ alpha/symmetry rules, the other rules, `diff`, `look`, `look --critique`.
   (slice 2). The off-palette hint doesn't mention `palette tidy`, which
   isn't built.
 *Why*: see each point. Lint is advice, so the defaults avoid noise.
+
+**D112: Lint thresholds, ΔE, and the four style rules** (2026-12-09)
+Second slice of M5. It records the numbers D77 asked for.
+- **Config keys** in `[lint]`, one per threshold and nothing else:
+  `near_duplicate_delta_e` (default 3), `low_contrast_delta_e` (default 8)
+  and `jaggy_tolerance` (default 1). A missing key or 0 means the default
+  (`lint.Default*`, exported so that `ramp gen`, when built, can reuse the ramp one), and the
+  writer omits a 0, so a document that sets none is unchanged and
+  `pixopher = 1` stays. They are validated on read and write: ΔE in 0..100,
+  tolerance an integer in 0..64. There is no op that sets them yet; they are
+  edited by hand (open-questions.md).
+- **ΔE** is the OKLab distance times 100 (`color.DeltaE`), so black to white
+  is 100 and about 2 is just visible. Measured ΔE in messages is printed
+  with `%.2f`, which keeps the bytes the same on every platform even where
+  the float math differs in the last bits. The defaults were picked from the
+  built-in palettes: the closest pair in `default` is 5.1 apart and its
+  closest ramp neighbors are 12.9, so a built-in palette gives no finding
+  (a test checks this for every built-in). 3 for duplicates is a little above
+  the least visible difference; 8 for ramp steps is where two shades stop
+  reading as two.
+- **near-duplicate-color** looks at used colors only, so a fresh document's
+  untouched palette is silent, and it needs equal alpha. It reports a pair
+  that is also a ramp's neighbors a second time as low-contrast-ramp: the
+  rules stay independent, so `disable`-ing one can't hide a problem the
+  other would have shown. Its hint is `palette set` for a ramp step,
+  because `palette rm` refuses a ramp step.
+- **doubled-line** ports D69's predicate to pixels. The roadmap's "2-px-thick
+  spots" are the same L-corner, so there is no second test. Two things
+  were added to the predicate, found by running it on box outlines and T
+  junctions: the pixel must have exactly the two arms (a T junction would
+  disconnect if the pixel went), and a corner whose two arms both run on
+  straight for two more pixels is a deliberate right angle and is kept (D67
+  keeps those in `polyline`). A pixel near a blended color is skipped.
+- **jaggy-line** measures steps along thin, walkable lines and flags a
+  step that is shorter than both neighbors by more than the tolerance, or
+  longer than both. Bresenham's own lines differ by at most one, so every
+  `line` passes at tolerance 1, and so do `rect`, `ellipse` and `circle`
+  outlines (`TestOwnShapesPassTheLineRules` covers many sizes). The more
+  literal reading "every adjacent pair differs by at most the tolerance" was
+  rejected: it would flag a bend where steps jump from 3 to 1, and a bend is
+  not a mistake. The ends of a line and the places a line bends are cut
+  short, so they only count as a lower bound. The hint names the length
+  that would make the steps regular.
+- **Fixtures**: each rule has hand-drawn positive and negative fixtures
+  (letter grids and color lists drawn for this): 29 cases for `jaggy-line`, 19 for
+  `doubled-line`, 12 for `near-duplicate-color` and 12 for
+  `low-contrast-ramp`. A CLI transcript shows all four rules and the
+  thresholds end to end, and a test checks every built-in palette gives no
+  color-rule finding. The hint of `near-duplicate-color` says to *lower*
+  its key to silence it (a pair is flagged when closer than the limit);
+  `low-contrast-ramp` also says lower; `palette-overflow` says raise.
+- **Left out**: `rect` on findings (no rule here finds a region), `--fix`
+  (slice 3), and a way to set thresholds from the command line.
+*Why*: see each point. Agents act on every warning, so the defaults lean quiet
+and every number can be changed per document.

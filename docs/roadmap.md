@@ -103,7 +103,7 @@ atlas and SVG (per frame), all covered by golden tests.
 ## M5: Seeing and judging → release 0.2
 
 - [x] Slice 1: `internal/lint`, the `lint` op (`--rule`, `--layer`/`--composite`, `--frame`, `--fail-on` with exit 5), and the rules `palette-overflow`, `off-palette`, `unused-color`, `orphan-pixel` (D111)
-- [ ] Slice 2: `[lint]` thresholds (D77), `near-duplicate-color`, `low-contrast-ramp`, `doubled-line`, `jaggy-line`
+- [x] Slice 2: `[lint]` thresholds (D77, D112), `near-duplicate-color`, `low-contrast-ramp`, `doubled-line`, `jaggy-line`
 - [ ] Slice 3: `stray-alpha`, `symmetry-break`, `lint --fix` for fixable rules, `--all-frames`, `--region`
 - [ ] Slice 4: the remaining rules in [lint.md](lint.md)
 - [ ] Slice 5: `diff` (rev or file, `--grid`)

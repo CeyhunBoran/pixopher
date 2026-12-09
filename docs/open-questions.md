@@ -18,6 +18,15 @@ Each is a candidate, not a decision. See the roadmap milestone it would join.
 - Export of one asset as zip, spritesheet, Aseprite and GIF from one command
   (M4, M9).
 
+## Setting `[lint]` from the command line
+
+The `[lint]` table (`max_colors`, `disable` and the thresholds of D112) can only
+be edited by hand in the `.pxo` file, and `lint` can't tell an agent how to
+change a threshold other than "raise X in the [lint] table". Options: a
+`lint config` op (an undoable, mutating one, since the table is in the
+history header), or flags on `new`. Decide with M8, when `schema` and the
+MCP tools make "an agent can't edit the file" matter.
+
 ## Shell completion for `pxo`
 
 `pxo completion bash` prints a script registered for `pixopher`, because the

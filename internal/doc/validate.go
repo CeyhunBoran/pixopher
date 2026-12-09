@@ -277,6 +277,17 @@ func (d *Doc) validateLint() error {
 	if d.Lint.MaxColors < 0 {
 		return invalid("lint max_colors %d is negative", d.Lint.MaxColors)
 	}
+	for _, t := range []struct {
+		key string
+		v   float64
+	}{{"near_duplicate_delta_e", d.Lint.NearDuplicateDE}, {"low_contrast_delta_e", d.Lint.LowContrastDE}} {
+		if math.IsNaN(t.v) || t.v < 0 || t.v > MaxLintDE {
+			return invalid("lint %s %v is not between 0 and %v", t.key, t.v, MaxLintDE)
+		}
+	}
+	if d.Lint.JaggyTolerance < 0 || d.Lint.JaggyTolerance > MaxJaggyTolerance {
+		return invalid("lint jaggy_tolerance %d is not between 0 and %d", d.Lint.JaggyTolerance, MaxJaggyTolerance)
+	}
 	if !sort.StringsAreSorted(d.Lint.Disable) {
 		return invalid("lint disable list is not sorted")
 	}

@@ -43,7 +43,11 @@ func grid(t *testing.T, rows ...string) (*doc.Doc, *Input) {
 			}
 		}
 	}
-	return d, &Input{Doc: d, Pix: d.Pixels(0, 0)}
+	pix := d.Pixels(0, 0)
+	if len(pix) == 0 {
+		pix = make([]doc.Index, d.W*d.H) // nothing drawn: all transparent
+	}
+	return d, &Input{Doc: d, Pix: pix}
 }
 
 // ids returns the rule ids and positions of fs, such as "orphan-pixel@2,1".
@@ -75,7 +79,7 @@ func TestRulesAreUnique(t *testing.T) {
 	if _, ok := Lookup("nope"); ok {
 		t.Error("Lookup found a rule that does not exist")
 	}
-	if !slices.Equal(IDs(), []string{"palette-overflow", "off-palette", "unused-color", "orphan-pixel"}) {
+	if !slices.Equal(IDs(), []string{"palette-overflow", "off-palette", "near-duplicate-color", "low-contrast-ramp", "unused-color", "orphan-pixel", "jaggy-line", "doubled-line"}) {
 		t.Errorf("IDs() = %v", IDs())
 	}
 }

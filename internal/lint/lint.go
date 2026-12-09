@@ -144,3 +144,21 @@ func Count(fs []Finding) map[Severity]int {
 	}
 	return c
 }
+
+// The default thresholds of the rules that have one (D77, D112). A document
+// overrides each in its [lint] table (docs/lint.md#thresholds). They are
+// exported so that `ramp gen`, when built, can keep its steps apart by the same ΔE.
+const (
+	DefaultNearDuplicateDE = 3.0 // near-duplicate-color: pairs closer than this (OKLab ΔE x 100)
+	DefaultLowContrastDE   = 8.0 // low-contrast-ramp: neighbor steps closer than this
+	DefaultJaggyTolerance  = 1   // jaggy-line: how many pixels a step may differ from its neighbors
+)
+
+// orDefault returns v, or def when v is zero, the document's way of saying
+// "not set".
+func orDefault[T float64 | int](v, def T) T {
+	if v == 0 {
+		return def
+	}
+	return v
+}

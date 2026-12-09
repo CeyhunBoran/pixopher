@@ -95,7 +95,8 @@ space:
 - chroma that drops at the extremes, so shadows and highlights don't get
   over-saturated,
 - a minimum ΔE between neighbors (`lint low-contrast-ramp` uses the same
-  threshold).
+  threshold, `lint.DefaultLowContrastDE`, 8, unless the document's `[lint]`
+  changes it; D112).
 
 ## Variants
 

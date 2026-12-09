@@ -132,7 +132,7 @@ func fullDoc(t *testing.T, kw int) *doc.Doc {
 		Ramps:   map[string][]doc.RGBA{"r": {{R: 1, G: 1, B: 1, A: 255}, {R: 2, G: 2, B: 2, A: 255}, {R: 3, G: 3, B: 3, A: 3}}},
 		Entries: map[string]doc.RGBA{d.Palette.Entries[3].Name: {R: 4, G: 4, B: 4, A: 255}},
 	}
-	d.Lint = doc.LintConfig{MaxColors: 8, Disable: []string{"a", "b"}}
+	d.Lint = doc.LintConfig{MaxColors: 8, Disable: []string{"a", "b"}, NearDuplicateDE: 2.5, LowContrastDE: 9, JaggyTolerance: 2}
 	d.Parts["p"] = doc.Part{W: 2, H: 1, Pix: []doc.Index{0, 3}}
 	pix := make([]doc.Index, 7*5)
 	pix[8], pix[9], pix[34] = 1, 2, 4
@@ -445,6 +445,38 @@ func TestActiveFrame(t *testing.T) {
 	d.SetActiveFrame(0)
 	if out, _ := Serialize(d); strings.Contains(string(out), "active_frame") {
 		t.Fatalf("the default is written:\n%s", out)
+	}
+}
+
+// TestLintThresholds: a [lint] table that holds only thresholds is kept, an
+// integer reads as a float, floats are written the same way every time, and
+// bad values are refused.
+func TestLintThresholds(t *testing.T) {
+	const head = "pixopher = 1\nsize = [2, 2]\nrev = 0\nkey_width = 1\n"
+	const rest = "\n[palette]\n\".\" = [\"#00000000\", \"transparent\"]\n\n[[layers]]\nname = \"ink\"\n\n[[frames]]\nduration_ms = 100\n"
+	d, err := Parse([]byte(head + "[lint]\nnear_duplicate_delta_e = 4\nlow_contrast_delta_e = 7.25\njaggy_tolerance = 2\n" + rest))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := doc.LintConfig{NearDuplicateDE: 4, LowContrastDE: 7.25, JaggyTolerance: 2}
+	if !reflect.DeepEqual(d.Lint, want) {
+		t.Fatalf("lint = %+v, want %+v", d.Lint, want)
+	}
+	out := mustSerialize(t, d)
+	if !strings.Contains(string(out), "[lint]\nnear_duplicate_delta_e = 4.0\nlow_contrast_delta_e = 7.25\njaggy_tolerance = 2\n") {
+		t.Fatalf("thresholds are not written in canonical form:\n%s", out)
+	}
+	if got := mustParse(t, out); !reflect.DeepEqual(got.Lint, want) || !bytes.Equal(mustSerialize(t, got), out) {
+		t.Fatalf("thresholds changed on the round trip: %+v", got.Lint)
+	}
+	d.Lint = doc.LintConfig{}
+	if out := mustSerialize(t, d); strings.Contains(string(out), "[lint]") {
+		t.Fatalf("empty lint config is written:\n%s", out)
+	}
+	for _, bad := range []string{"near_duplicate_delta_e = -1\n", "low_contrast_delta_e = 500\n", "jaggy_tolerance = 65\n", "jaggy_tolerance = 1.5\n", "jaggy_tolerance = \"1\"\n"} {
+		if _, err := Parse([]byte(head + "[lint]\n" + bad + rest)); err == nil {
+			t.Errorf("%q parsed", bad)
+		}
 	}
 }
 

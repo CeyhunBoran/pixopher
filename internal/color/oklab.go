@@ -1,0 +1,50 @@
+package color
+
+import (
+	"math"
+
+	"github.com/CeyhunBoran/pixopher/internal/doc"
+)
+
+// Lab is a color in OKLab: L is lightness (0 black, 1 white), a runs from
+// green (negative) to red, and b from blue (negative) to yellow. Equal
+// distances in OKLab look about equally different, which RGB distances do
+// not, so lint compares colors here.
+type Lab struct{ L, A, B float64 }
+
+// linear holds the sRGB-to-linear value of every 8-bit channel.
+var linear = func() (t [256]float64) {
+	for i := range t {
+		c := float64(i) / 255
+		if c <= 0.04045 {
+			t[i] = c / 12.92
+		} else {
+			t[i] = math.Pow((c+0.055)/1.055, 2.4)
+		}
+	}
+	return t
+}()
+
+// ToLab converts the color of c to OKLab. Alpha is ignored; callers decide
+// what a partly transparent color means.
+func ToLab(c doc.RGBA) Lab {
+	r, g, b := linear[c.R], linear[c.G], linear[c.B]
+	// The explicit float64 conversions stop the compiler from fusing a
+	// multiply and an add on some CPUs, so every platform rounds the same.
+	l := math.Cbrt(float64(0.4122214708*r) + float64(0.5363325363*g) + float64(0.0514459929*b))
+	m := math.Cbrt(float64(0.2119034982*r) + float64(0.6806995451*g) + float64(0.1073969566*b))
+	s := math.Cbrt(float64(0.0883024619*r) + float64(0.2817188376*g) + float64(0.6299787005*b))
+	return Lab{
+		L: float64(0.2104542553*l) + float64(0.7936177850*m) - float64(0.0040720468*s),
+		A: float64(1.9779984951*l) - float64(2.4285922050*m) + float64(0.4505937099*s),
+		B: float64(0.0259040371*l) + float64(0.7827717662*m) - float64(0.8086757660*s),
+	}
+}
+
+// DeltaE is the distance between two colors in OKLab, scaled by 100 so
+// black to white is 100. About 2 is the least difference the eye can tell
+// apart side by side.
+func DeltaE(a, b doc.RGBA) float64 {
+	x, y := ToLab(a), ToLab(b)
+	return 100 * math.Sqrt((x.L-y.L)*(x.L-y.L)+(x.A-y.A)*(x.A-y.A)+(x.B-y.B)*(x.B-y.B))
+}
