@@ -1,0 +1,274 @@
+$ pxo new hero.pxo --size 6x4 --json
+exit 0
+--- stdout
+{"ok":true,"rev":0,"changed":0,"warnings":[]}
+
+$ pxo layer add shine --json
+exit 0
+--- stdout
+{"ok":true,"rev":1,"changed":0,"warnings":[]}
+
+$ pxo layer add shadow --below main
+exit 0
+--- stdout
+ok rev 2  +0px
+
+$ pxo info
+exit 0
+--- stdout
+size     6x4
+rev      2
+palette  16 colors, key width 1
+symmetry off
+layers   shadow, main (active), shine
+frames   1 (100 ms)
+regions  none
+anchors  none
+
+$ pxo px 0,0 o 1,0 o
+exit 0
+--- stdout
+ok rev 3  +2px  bbox 0,0 2,1
+
+$ pxo layer use shine --json
+exit 0
+--- stdout
+{"ok":true,"rev":4,"changed":0,"warnings":[]}
+
+$ pxo px 2,1 w 3,1 w
+exit 0
+--- stdout
+ok rev 5  +2px  bbox 2,1 2,1
+
+$ pxo show
+exit 0
+--- stdout
+......
+..ww..
+......
+......
+
+$ pxo layer use main
+exit 0
+--- stdout
+ok rev 6  +0px
+
+$ pxo show
+exit 0
+--- stdout
+oo....
+......
+......
+......
+
+$ pxo info --json
+exit 0
+--- stdout
+{"ok":true,"rev":6,"size":[6,4],"key_width":1,"palette":16,"symmetry":{"mode":"off","axis_x":3,"axis_y":2},"layers":[{"name":"shadow","visible":true,"locked":false,"opacity":255,"blend":"normal","active":false},{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal","active":true},{"name":"shine","visible":true,"locked":false,"opacity":255,"blend":"normal","active":false}],"frames":[{"duration_ms":100}],"regions":{},"anchors":{}}
+
+$ pxo layer mv shine 0 --json
+exit 0
+--- stdout
+{"ok":true,"rev":7,"changed":8,"bbox":[0,0,4,2],"warnings":[]}
+
+$ pxo layer dup main
+exit 0
+--- stdout
+ok rev 8  +2px  bbox 0,0 2,1
+
+$ pxo layer rename main_copy ghost
+exit 0
+--- stdout
+ok rev 9  +0px
+
+$ pxo layer opacity ghost 128
+exit 0
+--- stdout
+ok rev 10  +0px
+
+$ pxo layer blend ghost multiply
+exit 0
+--- stdout
+ok rev 11  +0px
+
+$ pxo layer hide shadow
+exit 0
+--- stdout
+ok rev 12  +0px
+
+$ pxo layer lock shine
+exit 0
+--- stdout
+ok rev 13  +0px
+
+$ pxo info
+exit 0
+--- stdout
+size     6x4
+rev      13
+palette  16 colors, key width 1
+symmetry off
+layers   shine (locked), shadow (hidden), main (active), ghost (opacity 128, multiply)
+frames   1 (100 ms)
+regions  none
+anchors  none
+
+$ pxo info --json
+exit 0
+--- stdout
+{"ok":true,"rev":13,"size":[6,4],"key_width":1,"palette":16,"symmetry":{"mode":"off","axis_x":3,"axis_y":2},"layers":[{"name":"shine","visible":true,"locked":true,"opacity":255,"blend":"normal","active":false},{"name":"shadow","visible":false,"locked":false,"opacity":255,"blend":"normal","active":false},{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal","active":true},{"name":"ghost","visible":true,"locked":false,"opacity":128,"blend":"multiply","active":false}],"frames":[{"duration_ms":100}],"regions":{},"anchors":{}}
+
+$ pxo layer use shine
+exit 0
+--- stdout
+ok rev 14  +0px
+
+$ pxo px 4,3 r --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"layer_locked","message":"layer \"shine\" is locked","hint":"unlock the layer, or draw on another one"}}
+
+$ pxo layer unlock shine
+exit 0
+--- stdout
+ok rev 15  +0px
+
+$ pxo layer show shadow
+exit 0
+--- stdout
+ok rev 16  +0px
+
+$ cat tidy.pxs
+--- clean up
+layer use ghost
+px 5,3 b
+layer rm shadow
+px 5,2 b
+
+$ pxo run tidy.pxs --json
+exit 0
+--- stdout
+{"ok":true,"rev":17,"changed":6,"bbox":[0,0,6,4],"warnings":[]}
+
+$ pxo info
+exit 0
+--- stdout
+size     6x4
+rev      17
+palette  16 colors, key width 1
+symmetry off
+layers   shine, main, ghost (active, opacity 128, multiply)
+frames   1 (100 ms)
+regions  none
+anchors  none
+
+$ pxo log --limit 2
+exit 0
+--- stdout
+rev 17  t_0017  cli  2026-11-25T09:00:00Z  layer use ghost; px 5,3 b; layer rm shadow; px 5,2 b  -m 'clean up'
+rev 16  t_0016  cli  2026-11-25T09:00:00Z  layer show shadow
+
+$ pxo layer add main --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"already_exists","message":"layer \"main\" already exists","hint":"pick another name","arg":"name"}}
+
+$ pxo layer add 1up --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"invalid name \"1up\"","hint":"names are letters, digits and _, start with a letter or _, and are at most 64 characters; transparent, none, key and name are reserved","arg":"name"}}
+
+$ pxo layer add x --below nope --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_layer","message":"there is no layer \"nope\"","hint":"layers: shine, main, ghost","arg":"below"}}
+
+$ pxo layer rm nope --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_layer","message":"there is no layer \"nope\"","hint":"layers: shine, main, ghost","arg":"layer"}}
+
+$ pxo layer rm main_copy --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_layer","message":"there is no layer \"main_copy\"","hint":"layers: shine, main, ghost","arg":"layer"}}
+
+$ pxo layer mv ghost 9 --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"out_of_bounds","message":"index 9 is not a layer position","hint":"indices are 0..2, bottom first","arg":"index"}}
+
+$ pxo layer opacity ghost 300 --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"opacity 300 is outside 0..255","hint":"see `pixopher layer opacity --help`","arg":"value"}}
+
+$ pxo layer blend ghost overlay --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"bad mode \"overlay\"","hint":"use one of: normal, multiply, add, screen","arg":"mode"}}
+
+$ pxo layer rename ghost main --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"already_exists","message":"layer \"main\" already exists","hint":"pick another name","arg":"to"}}
+
+$ pxo layer lock ghost
+exit 0
+--- stdout
+ok rev 18  +0px
+
+$ pxo layer rm ghost --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"layer_locked","message":"layer \"ghost\" is locked","hint":"unlock the layer first; removing it would delete its pixels","arg":"layer"}}
+
+$ pxo px 0,0 o --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"layer_locked","message":"layer \"ghost\" is locked","hint":"unlock the layer, or draw on another one"}}
+
+$ pxo undo
+exit 0
+--- stdout
+ok rev 19  +0px  undid t_0018
+
+$ pxo undo
+exit 0
+--- stdout
+ok rev 20  +6px  bbox 0,0 6,4  undid t_0017
+
+$ pxo undo
+exit 0
+--- stdout
+ok rev 21  +0px  undid t_0016
+
+$ pxo info
+exit 0
+--- stdout
+size     6x4
+rev      21
+palette  16 colors, key width 1
+symmetry off
+layers   shine (active), shadow (hidden), main, ghost (opacity 128, multiply)
+frames   1 (100 ms)
+regions  none
+anchors  none
+
+$ pxo redo
+exit 0
+--- stdout
+ok rev 22  +0px  redid t_0016
+
+$ pxo info
+exit 0
+--- stdout
+size     6x4
+rev      22
+palette  16 colors, key width 1
+symmetry off
+layers   shine (active), shadow, main, ghost (opacity 128, multiply)
+frames   1 (100 ms)
+regions  none
+anchors  none
+

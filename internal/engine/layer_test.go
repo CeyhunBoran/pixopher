@@ -1,0 +1,127 @@
+package engine
+
+import (
+	"testing"
+
+	"github.com/CeyhunBoran/pixopher/internal/errs"
+	"github.com/CeyhunBoran/pixopher/internal/history"
+	"github.com/CeyhunBoran/pixopher/internal/ops"
+	"github.com/CeyhunBoran/pixopher/internal/pxofile"
+)
+
+// TestLayerStructureUndo: layer ops that renumber cels undo and redo through
+// the history log, with pixels on several layers, a following edit, and
+// the active layer moving with its layer (D104).
+func TestLayerStructureUndo(t *testing.T) {
+	steps := []struct{ name, lines string }{
+		{"rm a layer that is not the top", "layer rm shine"},
+		{"rm the bottom layer", "layer rm body"},
+		{"mv up", "layer mv body 2"},
+		{"mv down", "layer mv glow 0"},
+		{"dup", "layer dup shine"},
+		{"add below", "layer add mid --below body"},
+		{"add above", "layer add mid --above shine"},
+	}
+	for _, tt := range steps {
+		t.Run(tt.name, func(t *testing.T) {
+			path := potionFile(t)
+			// Content on three layers, with "shine" active.
+			setup := Step{}
+			for _, l := range []string{
+				"layer add glow", "layer use shine", "px 3,3 o 4,3 o", "layer use glow", "px 0,15 o", "layer use shine",
+			} {
+				setup.Calls = append(setup.Calls, builtinCall(t, l))
+			}
+			apply(t, path, "cli", setup)
+			before := read(t, path)
+
+			apply(t, path, "cli", Step{Calls: []ops.Call{builtinCall(t, tt.lines)}})
+			after := read(t, path)
+			if string(after) == string(before) {
+				t.Fatal("the step changed nothing")
+			}
+			if _, err := pxofile.Parse(after); err != nil {
+				t.Fatalf("result does not parse: %v", err)
+			}
+
+			undo(t, path, "cli", history.Request{})
+			sameDoc(t, read(t, path), before)
+			undo(t, path, "cli", history.Request{Redo: true})
+			sameDoc(t, read(t, path), after)
+			undo(t, path, "cli", history.Request{})
+			sameDoc(t, read(t, path), before)
+		})
+	}
+}
+
+// TestLayerRmThenDraw: after layer rm, drawing in the same script goes to
+// the layer that is active then, and undoing the whole run restores
+// everything.
+func TestLayerRmThenDraw(t *testing.T) {
+	path := newFile(t)
+	setup := Step{}
+	for _, l := range []string{"layer add a", "layer add b", "layer use a", "px 0,0 o", "layer use b", "px 1,1 o"} {
+		setup.Calls = append(setup.Calls, builtinCall(t, l))
+	}
+	apply(t, path, "cli", setup)
+	before := read(t, path)
+
+	run := Step{}
+	// b is active (index 2). Removing a moves b to index 1; the px must
+	// land on b, not on the new top layer or on main.
+	for _, l := range []string{"layer rm a", "px 2,2 o"} {
+		run.Calls = append(run.Calls, builtinCall(t, l))
+	}
+	apply(t, path, "cli", run)
+	d, err := pxofile.Parse(read(t, path))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := d.Layers[d.ActiveLayer()].Name; got != "b" {
+		t.Fatalf("active layer is %q, want b", got)
+	}
+	if d.Pixel(1, 0, 2, 2) == 0 || d.Pixel(1, 0, 1, 1) == 0 || d.Pixel(0, 0, 2, 2) != 0 {
+		t.Fatal("the pixel did not land on layer b")
+	}
+	undo(t, path, "cli", history.Request{})
+	sameDoc(t, read(t, path), before)
+}
+
+// TestUndoAfterOtherAuthorRestack: plain undo skips other authors' later
+// steps, so an older step's pixel deltas may index layers that another
+// author has since moved. Undoing it must be a conflict --force can't
+// override, never a write onto another layer (D49, D104).
+func TestUndoAfterOtherAuthorRestack(t *testing.T) {
+	for _, force := range []bool{false, true} {
+		path := potionFile(t)
+		setup := Step{}
+		for _, l := range []string{"layer use shine", "px 3,3 o"} {
+			setup.Calls = append(setup.Calls, builtinCall(t, l))
+		}
+		apply(t, path, "alice", setup)
+		// Same color on both layers' pixel, so the value check alone
+		// would not notice the move.
+		apply(t, path, "bob", Step{Calls: []ops.Call{builtinCall(t, "layer mv shine 0")}})
+		before := read(t, path)
+		e := undoErr(t, path, "alice", history.Request{Force: force}, errs.UndoConflict)
+		_ = e
+		sameDoc(t, read(t, path), before)
+	}
+}
+
+// TestUndoAfterOtherAuthorLayerProperty: a later step by another author that
+// doesn't change which layers exist or their order leaves an older step
+// undoable.
+func TestUndoAfterOtherAuthorLayerProperty(t *testing.T) {
+	path := potionFile(t)
+	apply(t, path, "alice", Step{Calls: []ops.Call{builtinCall(t, "px 0,15 o")}})
+	apply(t, path, "bob", Step{Calls: []ops.Call{builtinCall(t, "layer opacity shine 128")}})
+	undo(t, path, "alice", history.Request{})
+	d, err := pxofile.Parse(read(t, path))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.Pixel(0, 0, 0, 15) != 0 || d.Layers[1].Opacity != 128 {
+		t.Fatal("alice's pixel should be gone and bob's opacity kept")
+	}
+}

@@ -94,12 +94,12 @@ anchors  none
 $ pxo info --json
 exit 0
 --- stdout
-{"ok":true,"rev":9,"size":[16,16],"key_width":1,"palette":7,"symmetry":{"mode":"off","axis_x":8,"axis_y":8},"layers":[{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal"}],"frames":[{"duration_ms":100}],"regions":{},"anchors":{}}
+{"ok":true,"rev":9,"size":[16,16],"key_width":1,"palette":7,"symmetry":{"mode":"off","axis_x":8,"axis_y":8},"layers":[{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal","active":true}],"frames":[{"duration_ms":100}],"regions":{},"anchors":{}}
 
 $ pxo info hero.pxo --json
 exit 0
 --- stdout
-{"ok":true,"rev":9,"size":[16,16],"key_width":1,"palette":7,"symmetry":{"mode":"off","axis_x":8,"axis_y":8},"layers":[{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal"}],"frames":[{"duration_ms":100}],"regions":{},"anchors":{}}
+{"ok":true,"rev":9,"size":[16,16],"key_width":1,"palette":7,"symmetry":{"mode":"off","axis_x":8,"axis_y":8},"layers":[{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal","active":true}],"frames":[{"duration_ms":100}],"regions":{},"anchors":{}}
 
 $ pxo info -f hero.pxo
 exit 0
@@ -116,7 +116,7 @@ anchors  none
 $ pxo info
 exit 0
 --- stdout
-{"ok":true,"rev":9,"size":[16,16],"key_width":1,"palette":7,"symmetry":{"mode":"off","axis_x":8,"axis_y":8},"layers":[{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal"}],"frames":[{"duration_ms":100}],"regions":{},"anchors":{}}
+{"ok":true,"rev":9,"size":[16,16],"key_width":1,"palette":7,"symmetry":{"mode":"off","axis_x":8,"axis_y":8},"layers":[{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal","active":true}],"frames":[{"duration_ms":100}],"regions":{},"anchors":{}}
 
 $ pxo show --grid --rulers --legend
 exit 0

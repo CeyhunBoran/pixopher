@@ -50,6 +50,18 @@ func fixture(t testing.TB, name string) *doc.Doc {
 		d.SetPixel(1, 0, 6, 5, 3)  // G
 		d.SetPixel(1, 1, 0, 15, 5) // R on frame 1
 		return d
+	case "stacked":
+		// potion with a third layer "glow" (hidden and locked), pixels on
+		// all three layers, and the layer "shine" active.
+		d := fixture(t, "potion")
+		d.Layers = append(d.Layers, doc.NewLayer("glow"))
+		d.Layers[2].Visible, d.Layers[2].Locked = false, true
+		d.SetPixel(1, 0, 5, 5, 6)
+		d.SetPixel(1, 0, 6, 5, 3)
+		d.SetPixel(2, 0, 0, 15, 5)
+		d.SetPixel(2, 0, 1, 15, 5)
+		d.SetActiveLayer(1)
+		return d
 	case "parts":
 		// potion with a 3x2 part "tag" of six distinct pixels, ogG over
 		// rR. (the last one transparent).
@@ -308,6 +320,23 @@ var builtinCases = []struct {
 	{"stamp-saved", "potion", []string{"part save cap 6,0 4,3", "stamp cap 6,12 --flip v"}},
 	// potion has the regions flask (3,4 10,11) and neck (6,1 4,3) and the
 	// anchor cork (8,1); "linked" adds a second frame.
+	{"layer-add", "potion", []string{"layer add glow"}},
+	{"layer-add-below", "stacked", []string{"layer add mid --below shine"}},
+	{"layer-add-above", "stacked", []string{"layer add mid --above body"}},
+	{"layer-rm", "stacked", []string{"layer rm body"}},
+	{"layer-rm-active", "stacked", []string{"layer rm shine"}},
+	{"layer-rename", "stacked", []string{"layer rename shine glint"}},
+	{"layer-mv-up", "stacked", []string{"layer mv body 2"}},
+	{"layer-mv-down", "stacked", []string{"layer mv glow 0"}},
+	{"layer-dup", "stacked", []string{"layer dup shine"}},
+	{"layer-dup-named", "stacked", []string{"layer dup body body_alt"}},
+	{"layer-use", "stacked", []string{"layer use body"}},
+	{"layer-hide", "stacked", []string{"layer hide shine"}},
+	{"layer-show", "stacked", []string{"layer show glow"}},
+	{"layer-lock", "stacked", []string{"layer lock shine"}},
+	{"layer-unlock", "stacked", []string{"layer unlock glow"}},
+	{"layer-opacity", "stacked", []string{"layer opacity shine 128"}},
+	{"layer-blend", "stacked", []string{"layer blend shine multiply"}},
 	{"region-set", "potion", []string{"region set head 2,2 4,3"}},
 	{"region-set-move", "potion", []string{"region set neck 5,0 6,4"}},
 	{"region-set-ref", "potion", []string{"region set lip %neck.bl+0,1 4,1"}},
@@ -603,6 +632,26 @@ func TestBuiltinErrors(t *testing.T) {
 		{"potion", "px @cork+1048576,0 ink", errs.Usage, "at", "@cork+1048576,0 is at 1048584,1, beyond"},
 		{"potion", "px @cork+1,0 ink @nosuch ink", errs.UnknownAnchor, "at", `no anchor "nosuch"`},
 		{"locked", "erase @nosuch", errs.UnknownAnchor, "area", `no anchor "nosuch"`},
+		{"stacked", "layer add body", errs.AlreadyExists, "name", `layer "body" already exists`},
+		{"stacked", "layer add 9x", errs.Usage, "name", `invalid name "9x"`},
+		{"stacked", "layer add mid --below nosuch", errs.UnknownLayer, "below", `there is no layer "nosuch"`},
+		{"stacked", "layer add mid --below body --above shine", errs.Usage, "above", "--below and --above can't be used together"},
+		{"stacked", "layer rm nosuch", errs.UnknownLayer, "layer", `there is no layer "nosuch"`},
+		{"stacked", "layer rm 7", errs.UnknownLayer, "layer", "there is no layer 7"},
+		{"locked", "layer rm main", errs.InUse, "layer", `layer "main" is the only layer`},
+		{"stacked", "layer rm glow", errs.LayerLocked, "layer", `layer "glow" is locked`},
+		{"stacked", "layer rename shine body", errs.AlreadyExists, "to", `layer "body" already exists`},
+		{"stacked", "layer rename shine 1up", errs.Usage, "to", `invalid name "1up"`},
+		{"stacked", "layer mv shine 3", errs.OutOfBounds, "index", "index 3 is not a layer position"},
+		{"stacked", "layer mv shine -1", errs.OutOfBounds, "index", "index -1 is not a layer position"},
+		{"stacked", "layer dup shine body", errs.AlreadyExists, "name", `layer "body" already exists`},
+		{"stacked", "layer use nosuch", errs.UnknownLayer, "layer", `there is no layer "nosuch"`},
+		{"stacked", "layer opacity shine 256", errs.Usage, "value", "opacity 256 is outside 0..255"},
+		{"stacked", "layer opacity shine -1", errs.Usage, "value", "opacity -1 is outside 0..255"},
+		{"linked", "layer mv body 1", errs.InUse, "", `layer "body" has linked cels`},
+		{"linked", "layer rm body", errs.InUse, "", `layer "body" has linked cels`},
+		{"linked", "layer dup body", errs.InUse, "", `layer "body" has linked cels`},
+		{"linked", "layer add under --below body", errs.InUse, "", `layer "body" has linked cels`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.line, func(t *testing.T) {

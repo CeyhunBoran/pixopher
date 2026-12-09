@@ -78,7 +78,7 @@ func (w *writer) header() {
 
 func (w *writer) meta() {
 	m := w.d.Meta
-	if m.Title == "" && m.Created.IsZero() {
+	if m.Title == "" && m.Created.IsZero() && m.ActiveLayer == "" {
 		return
 	}
 	w.section("[meta]")
@@ -87,6 +87,9 @@ func (w *writer) meta() {
 	}
 	if !m.Created.IsZero() {
 		w.printf("created = %s\n", m.Created.UTC().Format(time.RFC3339Nano))
+	}
+	if m.ActiveLayer != "" {
+		w.printf("active_layer = %s\n", quote(m.ActiveLayer))
 	}
 }
 

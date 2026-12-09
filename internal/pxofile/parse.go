@@ -37,7 +37,8 @@ type (
 		Cels     []rawCel                  `toml:"cels"`
 	}
 	rawMeta struct {
-		Title string `toml:"title"`
+		Title       string `toml:"title"`
+		ActiveLayer string `toml:"active_layer"`
 		// any, not time.Time: a time.Time field is filled through
 		// UnmarshalText, which hides whether the value had an offset.
 		Created any `toml:"created"`
@@ -183,6 +184,7 @@ func build(raw *rawFile, md toml.MetaData) (*doc.Doc, error) {
 		func() error { return buildRamps(d, raw.Ramps) },
 		func() error { return buildSymmetry(d, raw.Symmetry) },
 		func() error { return buildLayers(d, raw.Layers) },
+		func() error { return buildActiveLayer(d, raw.Meta.ActiveLayer) },
 		func() error { return buildFrames(d, raw.Frames) },
 		func() error { return buildTags(d, raw.Tags) },
 		func() error { return buildMarkers(d, raw.Regions, raw.Anchors) },
@@ -345,6 +347,19 @@ func buildLayers(d *doc.Doc, layers []rawLayer) error {
 		}
 		d.Layers = append(d.Layers, l)
 	}
+	return nil
+}
+
+// buildActiveLayer sets the active layer from [meta], once the layers exist.
+func buildActiveLayer(d *doc.Doc, name string) error {
+	if name == "" {
+		return nil
+	}
+	i := d.LayerIndex(name)
+	if i < 0 {
+		return invalid("meta.active_layer %q is not a layer", name)
+	}
+	d.SetActiveLayer(i)
 	return nil
 }
 

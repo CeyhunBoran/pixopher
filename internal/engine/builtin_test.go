@@ -97,6 +97,19 @@ var builtinUndoCases = []struct {
 	{"part-rm", "potion", []string{"part rm bubble"}},
 	{"stamp", "potion", []string{"part add arrow oG.,.Rw", "stamp arrow 1,10 --flip h --rot 90 --align c"}},
 	{"stamp-sym", "potion", []string{"sym x", "stamp bubble 1,10 --opaque"}},
+	{"layer-add", "potion", []string{"layer add glow"}},
+	{"layer-add-below", "potion", []string{"layer add mid --below shine"}},
+	{"layer-rm", "ink", []string{"layer add top", "layer add up", "layer use top", "px 1,1 o", "layer rm top"}},
+	{"layer-rename", "potion", []string{"layer rename shine glint"}},
+	{"layer-mv", "ink", []string{"layer add top", "layer use top", "px 1,1 o", "layer mv top 0"}},
+	{"layer-dup", "potion", []string{"layer dup body"}},
+	{"layer-use", "potion", []string{"layer use shine"}},
+	{"layer-hide", "potion", []string{"layer hide shine"}},
+	{"layer-show", "hidden", []string{"layer show shine"}},
+	{"layer-lock", "potion", []string{"layer lock shine"}},
+	{"layer-unlock", "hidden", []string{"layer unlock shine"}},
+	{"layer-opacity", "potion", []string{"layer opacity shine 128"}},
+	{"layer-blend", "potion", []string{"layer blend shine screen"}},
 	{"region-set", "potion", []string{"region set lip %neck.bl+0,1 4,1"}},
 	{"region-rm", "potion", []string{"rect %neck ink", "region rm neck"}},
 	{"anchor-set", "potion", []string{"anchor set cork %neck.br"}},
@@ -114,8 +127,15 @@ func TestBuiltinUndoIdentity(t *testing.T) {
 	for _, tt := range builtinUndoCases {
 		t.Run(tt.name, func(t *testing.T) {
 			path := newFile(t)
-			if tt.file == "potion" {
+			switch tt.file {
+			case "potion":
 				path = potionFile(t)
+			case "hidden": // potion with its shine layer hidden and locked
+				path = potionFile(t)
+				data := bytes.Replace(read(t, path), []byte("name = \"shine\"\n"), []byte("name = \"shine\"\nvisible = false\nlocked = true\n"), 1)
+				if err := os.WriteFile(path, data, 0o644); err != nil {
+					t.Fatal(err)
+				}
 			}
 			orig := read(t, path)
 			s := Step{}

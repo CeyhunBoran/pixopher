@@ -166,6 +166,9 @@ func (d *Doc) validateLayers() error {
 			return invalid("layer %q has an empty blend mode", l.Name)
 		}
 	}
+	if a := d.Meta.ActiveLayer; a != "" && !seen[a] {
+		return invalid("active_layer %q is not a layer", a)
+	}
 	return nil
 }
 

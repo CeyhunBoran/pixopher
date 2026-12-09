@@ -87,6 +87,12 @@ type Doc struct {
 type Meta struct {
 	Title   string
 	Created time.Time // zero when unset
+
+	// ActiveLayer is the name of the layer that commands draw on when they
+	// are not told otherwise (D104). It is empty for the bottom layer, so a
+	// document has one form for each state. Use ActiveLayer and
+	// SetActiveLayer instead of reading it.
+	ActiveLayer string
 }
 
 // Ramp is an ordered list of palette entries, dark to light.
@@ -217,6 +223,25 @@ func (d *Doc) LayerIndex(name string) int {
 	return -1
 }
 
+// ActiveLayer returns the index of the active layer: the layer Meta.ActiveLayer
+// names, or the bottom layer when it is empty or names no layer.
+func (d *Doc) ActiveLayer() int {
+	if d.Meta.ActiveLayer == "" {
+		return 0
+	}
+	return max(d.LayerIndex(d.Meta.ActiveLayer), 0)
+}
+
+// SetActiveLayer makes layer i the active layer. The bottom layer is stored
+// as the empty name, which keeps one form for each state.
+func (d *Doc) SetActiveLayer(i int) {
+	if i <= 0 || i >= len(d.Layers) {
+		d.Meta.ActiveLayer = ""
+		return
+	}
+	d.Meta.ActiveLayer = d.Layers[i].Name
+}
+
 // Pixels returns the pixels of (layer, frame), following a link, or nil if
 // the cel is empty.
 func (d *Doc) Pixels(layer, frame int) []Index {
@@ -258,6 +283,17 @@ func (d *Doc) PruneEmptyCels() {
 			if t := d.Cels[CelKey{k.Layer, c.LinkFrame}]; t == nil || t.Linked {
 				delete(d.Cels, k)
 			}
+		}
+	}
+}
+
+// TrimCels removes the cels of layers and frames the document no longer has.
+// Undoing or redoing a step that adds or removes layers writes empty cels
+// beyond the new header before it is restored; this clears them.
+func (d *Doc) TrimCels() {
+	for k := range d.Cels {
+		if k.Layer >= len(d.Layers) || k.Frame >= len(d.Frames) {
+			delete(d.Cels, k)
 		}
 	}
 }

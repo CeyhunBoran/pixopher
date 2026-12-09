@@ -27,6 +27,7 @@ key_width = 1                # characters per pixel in grids (1 or 2)
 [meta]
 title = "potion"
 created = 2026-11-23T18:00:00Z
+active_layer = "shine"       # the layer commands draw on; omitted when it is the bottom layer
 
 [palette]                    # key = [color, name]
 "." = ["#00000000", "transparent"]  # "." is always transparent, reserved
@@ -192,6 +193,15 @@ shine = "#94b0c2"                            # single palette entry by name
 max_colors = 16
 disable = ["banding"]
 ```
+
+### Active layer
+
+`meta.active_layer` names the layer that drawing and reading commands
+target when they aren't told otherwise (D104). It is stored by name, so it
+survives reordering, and it must name a layer (`parse_error` otherwise).
+The bottom layer is the default: writers omit the key then, and a file
+that names the bottom layer reads the same as one that doesn't. It is
+additive, so `pixopher = 1` stays.
 
 ### Unknown keys
 

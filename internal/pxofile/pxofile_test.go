@@ -248,6 +248,7 @@ func TestParseErrors(t *testing.T) {
 		{"future version", "pixopher = 2\nsize = [1, 1]\n", errs.UnsupportedVersion, "version 2"},
 		{"future version, new schema", "pixopher = 2\nsize = \"big\"\n", errs.UnsupportedVersion, "version 2"},
 		{"unknown key", head + "[meta]\nmood = \"happy\"\n", errs.ParseError, `"meta.mood"`},
+		{"active layer missing", head + "[meta]\nactive_layer = \"nosuch\"\n", errs.ParseError, `active_layer "nosuch"`},
 		{"unknown top key", "pixopher = 1\nsize = [1, 1]\nzoom = 3\n", errs.ParseError, `"zoom"`},
 		{"no size", "pixopher = 1\n", errs.ParseError, "size"},
 		{"too large", "pixopher = 1\nsize = [1025, 4]\n", errs.TooLarge, "too large"},
@@ -393,5 +394,36 @@ func BenchmarkParse64(b *testing.B) {
 		if _, err := Parse(data); err != nil {
 			b.Fatal(err)
 		}
+	}
+}
+
+// TestActiveLayer: [meta] active_layer round-trips, the bottom layer is
+// the default and is never written, and a document that names it parses to
+// the same model as one that doesn't (D104).
+func TestActiveLayer(t *testing.T) {
+	const layers = "\n[[layers]]\nname = \"body\"\n\n[[layers]]\nname = \"shine\"\n"
+	const head = "pixopher = 1\nsize = [2, 2]\nrev = 0\nkey_width = 1\n"
+	parse := func(meta string) *doc.Doc {
+		t.Helper()
+		d, err := Parse([]byte(head + meta + "\n[palette]\n\".\" = [\"#00000000\", \"transparent\"]\n" + layers))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return d
+	}
+	top := parse("[meta]\nactive_layer = \"shine\"\n")
+	if top.ActiveLayer() != 1 || top.Meta.ActiveLayer != "shine" {
+		t.Fatalf("active layer is %d (%q), want shine", top.ActiveLayer(), top.Meta.ActiveLayer)
+	}
+	out, err := Serialize(top)
+	if err != nil || !strings.Contains(string(out), "[meta]\nactive_layer = \"shine\"\n") {
+		t.Fatalf("active_layer is not written: %v\n%s", err, out)
+	}
+	bottom, plain := parse("[meta]\nactive_layer = \"body\"\n"), parse("")
+	if !reflect.DeepEqual(bottom, plain) || bottom.Meta.ActiveLayer != "" {
+		t.Fatalf("naming the bottom layer is not the default:\n%+v\n%+v", bottom.Meta, plain.Meta)
+	}
+	if out, _ := Serialize(bottom); strings.Contains(string(out), "active_layer") || strings.Contains(string(out), "[meta]") {
+		t.Fatalf("the default is written:\n%s", out)
 	}
 }

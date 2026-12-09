@@ -88,12 +88,14 @@ release is downloadable.
 
 ## M4: Layers, frames, animation export
 
-- [ ] `layer` and `frame` command groups, `tag`, opacity/blend, linked cels
-- [ ] Compositing in `render`
-- [ ] `--layer` and `--composite` for `show`, `get` and `stats`, with blended pixels as `+` (D57)
-- [ ] `watch`: layer solo, animation playback, onion skin
-- [ ] Export: GIF, spritesheet + JSON atlas (incl. aseprite-compatible), SVG, JSON dump
-- [ ] Output path placeholders and multi-input export
+- [x] Slice 1: the active layer (`[meta] active_layer`, `ops.Target`) and the `layer` group: add, rm, rename, mv, dup, use, hide, show, lock, unlock, opacity, blend (D104)
+- [ ] Slice 2: `frame` group, the active frame, `tag`, `@set frame=tag:`, `--layer` and `--frame` flags on mutating ops
+- [ ] Slice 3: linked cels (kept in the undo record), `layer merge`, `layer flatten`
+- [ ] Slice 4: `--layer` and `--composite` for `show`, `get` and `stats`, with blended pixels as `+` (D57)
+- [ ] Slice 5: compositing in `render`, with the blend modes
+- [ ] Slice 6: `watch`: layer solo (`layer solo`), animation playback, onion skin
+- [ ] Slice 7: export: GIF, spritesheet + JSON atlas (incl. aseprite-compatible), SVG, JSON dump
+- [ ] Slice 7: output path placeholders and multi-input export
 
 **Done when** a 4-frame idle animation with 3 layers exports to GIF, sheet +
 atlas and SVG (per frame), all covered by golden tests.

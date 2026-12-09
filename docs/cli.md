@@ -58,7 +58,9 @@ with `no_file` and says so (D35).
   lines keep the references as written (D85).
 - `--layer <name|index>` and `--frame <index|tag:name>` choose the target. The
   default is the *active* layer/frame, which is stored in the document's
-  `[meta]` and set by `layer use` and `frame use`.
+  `[meta]` and set by `layer use` [done] and `frame use` [M4]. The `--layer` and
+  `--frame` flags on mutating commands come with the frame group; until then
+  `layer use` and `@set layer=` choose the layer.
 
 ### Colors
 
@@ -182,7 +184,9 @@ either one (D29). Exit 5 comes with `lint`.
 `layer_locked`, `rev_conflict`, `locked`, `undo_conflict`, `no_history`, `too_large`,
 `palette_full`, `grid_mismatch`, `script_error` (wraps another error and adds
 `line` and `cause`), `io`, `unsupported_format`, `server_unavailable`, `already_exists`
-(a key or name is taken), `in_use` (removing something still used, D53).
+(a key or name is taken), `in_use` (removing something still used, D53;
+also the last layer, and layers with linked cels that a layer command
+would move, D104).
 
 Every code is defined and mapped to its exit code. A code for a feature
 that doesn't exist yet (`unknown_region`, `unknown_part`, ...) is first
@@ -213,15 +217,16 @@ pxo migrate                           upgrade old format versions   [later]
 ```json
 {"ok": true, "rev": 12, "size": [16, 16], "key_width": 1, "palette": 6,
  "symmetry": {"mode": "x", "axis_x": 8, "axis_y": 8},
- "layers": [{"name": "body", "visible": true, "locked": false, "opacity": 255, "blend": "normal"},
-            {"name": "shine", "visible": false, "locked": false, "opacity": 255, "blend": "normal"}],
+ "layers": [{"name": "body", "visible": true, "locked": false, "opacity": 255, "blend": "normal", "active": true},
+            {"name": "shine", "visible": false, "locked": false, "opacity": 255, "blend": "normal", "active": false}],
  "frames": [{"duration_ms": 120}], "regions": {"flask": [3, 4, 10, 11]}, "anchors": {"cork": [8, 1]}}
 ```
 
 `palette` counts the entries other than transparent, `symmetry` has the
 mode (`off`, `x`, `y` or `xy`) and both axes, kept while the mode is off,
 `layers` are bottom
-first, and `regions` and `anchors` are `{}` when there are none. Without
+first, and exactly one has `"active": true`, the layer commands draw on
+(D104). `regions` and `anchors` are `{}` when there are none. Without
 `--json` it prints one labelled line each:
 
 ```
@@ -229,11 +234,13 @@ size     16x16
 rev      12
 palette  6 colors, key width 1
 symmetry x, axis x 8
-layers   body, shine (hidden)
+layers   body (active), shine (hidden)
 frames   1 (120 ms)
 regions  flask 3,4 10,11
 anchors  cork 8,1
 ```
+
+The text form marks the active layer only when there is more than one.
 
 ### Palette, ramps, variants
 
@@ -348,13 +355,35 @@ Details are in [drawing.md](drawing.md).
 ### Layers and frames [M4]
 
 ```
-pxo layer add <name> [--below L|--above L] | rm | rename | mv <name> <index> | dup
-pxo layer use <name> | hide | show | solo | lock | unlock | opacity <0-255> | blend <normal|multiply|add|screen>
+pxo layer add <name> [--below L|--above L]   new empty layer, on top by default   [done]
+pxo layer rm <layer>                         remove a layer with its pixels   [done]
+pxo layer rename <layer> <new>               [done]
+pxo layer mv <layer> <index>                 move to a stacking index, 0 is the bottom   [done]
+pxo layer dup <layer> [<name>]               copy just above the original, default name <layer>_copy   [done]
+pxo layer use <layer>                        make it the active layer   [done]
+pxo layer hide|show|lock|unlock <layer>      [done]
+pxo layer opacity <layer> <0-255>            [done]
+pxo layer blend <layer> <normal|multiply|add|screen>   stored; only normal is drawn so far   [done]
+pxo layer solo <layer>                       [M4, with watch]
 pxo layer merge <upper> [into <lower>] | flatten
 pxo frame add [--after n] [--dup] | rm <n> | mv <n> <to> | use <n> | duration <n> <ms>
 pxo tag add <name> <from>-<to> [--dir pingpong] | rm | list
 pxo onion <on|off> [--before 1 --after 1]          viewer setting stored in doc meta
 ```
+
+The `layer` commands are **[done]** (D104). `<layer>` is a name or an
+index (bottom is 0), like `@set layer=`. They are ops, so they work in
+`run` scripts, where `layer use` moves the target for the lines after it.
+The commands that only set a property (`use`, `hide`, `show`, `lock`,
+`unlock`, `opacity`, `blend`, `rename`) change the document header. `rm`,
+`mv`, `dup` and `add --below/--above` renumber the layers, and undo
+restores them, pixels included. Errors: `unknown_layer` (a name or index
+that doesn't exist), `already_exists` (a taken name), `layer_locked` (`rm`
+of a locked layer), `in_use` (`rm` of the last layer, or a restack of a
+layer with linked cels), `out_of_bounds` (`mv` to a bad index) and `usage`
+(a bad name, an opacity outside 0..255, `--below` with `--above`). Lock
+guards pixels only: a locked layer can still be renamed, moved,
+made translucent or hidden.
 
 ### Observation (non-mutating)
 
@@ -372,7 +401,7 @@ pxo guide [topic]                                    agent manual   [M8]
 ```
 
 `show`, `get` and `stats` read the target cel, the one drawing commands
-write, until `--layer` and `--composite` land (D55). On the document drawn
+write: the active layer (D104), until `--layer` and `--composite` land (D55). On the document drawn
 in [agent-workflow.md](agent-workflow.md#grid-read-letting-text-only-agents-see-done),
 the `--json` forms are (each one line):
 

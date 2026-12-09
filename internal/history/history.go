@@ -291,9 +291,21 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 	if len(pixels) > 0 && width != d.W {
 		return ops.Change{}, mismatch("it was written for a canvas %d wide, the document is %d wide", width, d.W)
 	}
+	if len(pixels) > 0 {
+		if err := c.checkLayers(d, t, meta, req.Redo); err != nil {
+			return ops.Change{}, mismatch("%s", err)
+		}
+	}
+	// A step that adds or removes layers (layer rm, dup, add) has pixels on
+	// layers the document has only before or only after it, so the header
+	// change counts too (D104).
+	layers := len(d.Layers)
+	if meta != nil {
+		layers = max(layers, len(meta.Before.Layers), len(meta.After.Layers))
+	}
 	for _, p := range pixels {
 		switch {
-		case p.Layer >= len(d.Layers):
+		case p.Layer >= layers:
 			return ops.Change{}, mismatch("layer %d doesn't exist", p.Layer)
 		case p.Frame >= len(d.Frames):
 			return ops.Change{}, mismatch("frame %d doesn't exist", p.Frame)
@@ -414,6 +426,7 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 	} else if err := c.merge(d, plan, pixels, to, toPal, set, stuck); err != nil {
 		return ops.Change{}, err
 	}
+	d.TrimCels()
 	if err := d.Validate(); err != nil {
 		return ops.Change{}, stuck("would leave an invalid document: %s", err).
 			WithHint("a later transaction depends on it; undo that one first. --force can't override this")
@@ -616,4 +629,50 @@ func plural(n int, one, many string) string {
 		return one
 	}
 	return many
+}
+
+// checkLayers fails when the layers of d are not the ones the entry's pixel
+// deltas index (D104): they carry layer indices, and a later layer step
+// (by another author, as plain undo skips those) may have renumbered them.
+// A step that changed the layers expects its own result, the layers after
+// it when undoing and before it when redoing. Any other step expects the
+// layers as they were when it ran, which the first later step that changed
+// the layers records as its before state. Without one nothing has changed.
+func (c Chain) checkLayers(d *doc.Doc, t pxofile.Entry, meta *doc.MetaDelta, redo bool) error {
+	var want []string
+	if meta != nil && !slices.Equal(layerNames(meta.Before), layerNames(meta.After)) {
+		want = layerNames(meta.After)
+		if redo {
+			want = layerNames(meta.Before)
+		}
+	} else {
+		i := slices.IndexFunc(c.Entries, func(e pxofile.Entry) bool { return e.Rev == t.Rev })
+		for _, e := range c.Entries[i+1:] {
+			if len(e.Undo.Meta) == 0 {
+				continue
+			}
+			m, err := pxofile.DecodeMeta(e.Undo.Meta)
+			if err != nil {
+				return err
+			}
+			if !slices.Equal(layerNames(m.Before), layerNames(m.After)) {
+				want = layerNames(m.Before)
+				break
+			}
+		}
+	}
+	if want != nil && !slices.Equal(want, layerNames(d)) {
+		return fmt.Errorf("it was written for layers %s, the document has %s; undo the later layer changes first",
+			strings.Join(want, ", "), strings.Join(layerNames(d), ", "))
+	}
+	return nil
+}
+
+// layerNames returns the names of d's layers, bottom first.
+func layerNames(d *doc.Doc) []string {
+	names := make([]string, len(d.Layers))
+	for i, l := range d.Layers {
+		names[i] = l.Name
+	}
+	return names
 }

@@ -34,9 +34,9 @@ type pixKey struct{ layer, frame, x, y int }
 
 // Target returns the cel that commands act on when no --layer or --frame
 // is given: drawing ops write it and show, get and stats read it (D55).
-// It is the first layer and frame until the active layer and frame land
-// (M4).
-func Target(*doc.Doc) (layer, frame int) { return 0, 0 }
+// It is the active layer (D104) and the first frame, until the active
+// frame lands (M4).
+func Target(d *doc.Doc) (layer, frame int) { return d.ActiveLayer(), 0 }
 
 // NewCtx starts a step on d, targeting the cel (layer, frame).
 func NewCtx(d *doc.Doc, layer, frame int) *Ctx {
@@ -178,6 +178,7 @@ func Revert(d *doc.Doc, ch Change) {
 	d.ApplyPixels(ch.Pixels, true)
 	if ch.Meta != nil {
 		d.SetHeader(ch.Meta.Before)
+		d.TrimCels()
 	}
 }
 
@@ -187,6 +188,7 @@ func Reapply(d *doc.Doc, ch Change) {
 		d.SetHeader(ch.Meta.After)
 	}
 	d.ApplyPixels(ch.Pixels, false)
+	d.TrimCels()
 }
 
 // NetPixels combines the pixel deltas of consecutive changes: for each pixel

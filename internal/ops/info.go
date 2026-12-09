@@ -47,6 +47,7 @@ type InfoLayer struct {
 	Locked  bool   `json:"locked"`
 	Opacity int    `json:"opacity"`
 	Blend   string `json:"blend"`
+	Active  bool   `json:"active"` // the layer commands draw on (D104)
 }
 
 // InfoFrame is one frame of an InfoReport.
@@ -65,7 +66,7 @@ func (infoOp) Observe(d *doc.Doc, _ Args) (Report, error) {
 		Anchors:  make(map[string][2]int, len(d.Anchors)),
 	}
 	for i, l := range d.Layers {
-		r.Layers[i] = InfoLayer{Name: l.Name, Visible: l.Visible, Locked: l.Locked, Opacity: int(l.Opacity), Blend: l.Blend}
+		r.Layers[i] = InfoLayer{Name: l.Name, Visible: l.Visible, Locked: l.Locked, Opacity: int(l.Opacity), Blend: l.Blend, Active: i == d.ActiveLayer()}
 	}
 	for i, f := range d.Frames {
 		r.Frames[i] = InfoFrame{DurationMS: f.DurationMS}
@@ -85,7 +86,7 @@ func (infoOp) Observe(d *doc.Doc, _ Args) (Report, error) {
 //	rev      12
 //	palette  6 colors, key width 1
 //	symmetry x, axis x 8
-//	layers   body, shine (hidden)
+//	layers   body (active), shine (hidden)
 //	frames   1 (120 ms)
 //	regions  flask 3,4 10,11; neck 6,1 4,3
 //	anchors  cork 8,1
@@ -104,6 +105,9 @@ func (r *InfoReport) Text() string {
 	layers := make([]string, len(r.Layers))
 	for i, l := range r.Layers {
 		var notes []string
+		if l.Active && len(r.Layers) > 1 { // with one layer there is nothing to tell apart
+			notes = append(notes, "active")
+		}
 		if !l.Visible {
 			notes = append(notes, "hidden")
 		}

@@ -1954,3 +1954,77 @@ screenshot of the real thing is what the 0.1 README needs.
 placeholder image as bare lines, so the shot needs a newer kitty from the
 official installer. The other checks in "Kitty checks on a real terminal"
 stay open.
+
+**D104: The active layer, and the layer group works by restacking cels** (2026-12-09)
+First slice of M4. It supersedes the "until M4" parts of D55 and D62: the
+default target is the active layer and frame 0 (the active frame comes
+with the frame group).
+- **Storage**: `[meta] active_layer = "<name>"`, by name, so reordering
+  can't point it at another layer. The bottom layer is the default and is
+  not written, and the model stores it as an empty name, so a state has one
+  form and an equal header means an equal state (the undo checks compare
+  headers). `ops.Target` reads it, so drawing, `show`, `get`, `stats`,
+  `export` and the viewers (the ASCII viewer shows the active layer's
+  cel; the other modes show the composite) follow `layer use`. A file whose
+  `active_layer` is no layer is `parse_error`. It is additive, so the format
+  stays `pixopher = 1`.
+- **`info`**: each layer has `"active": true|false` (D52 kept room for
+  it). The text form marks `(active)` only with more than one layer, so
+  single-layer documents print as before.
+- **Ops**: `layer add|rm|rename|mv|dup|use|hide|show|lock|unlock|opacity|
+  blend`, in the group `layers`. `<layer>` is a name or index. `use`, the
+  property ops and `rename` change the header only. `add` leaves the active
+  layer alone, `dup` puts the copy just above the original with its
+  settings and the name `<layer>_copy` (then `_copy2`, ...) unless given,
+  and `rm` of the active layer makes the layer below it active (the new bottom layer, when it was the bottom one).
+- **Restacking** (`rm`, `mv`, `dup`, `add --below/--above`) renumbers the
+  cels. It is done with pixel writes through `Ctx.SetAt` for every pixel
+  that differs, plus the header change, so the log format is unchanged and
+  undo uses the same deltas as any step. The log is larger for these
+  steps, in proportion to the pixels that move. `ctx.Layer` (set by `layer
+  use` or `@set`) and the active layer follow their layer, so the next
+  line of a script still draws where it did.
+- **Undo**: the layer bounds check of `history` counts the layers of the
+  step's header snapshots, not only the current ones, since undoing a `rm`
+  writes pixels to a layer the document doesn't have yet. After a step the
+  cels of layers or frames the document no longer has are dropped
+  (`Doc.TrimCels`), so the empty cels an inverse write leaves don't make the
+  document invalid. Pixel deltas carry layer indices, and plain undo skips
+  other authors' later steps, so `history` also checks that the layers are
+  the ones the deltas index, as a conflict `--force` can't override (D49
+  check 1). A step that changed the layers expects its own result: the
+  layers after it for an undo, before it for a redo. Any other step expects
+  the layers as the first later layer-changing step recorded them as its
+  before state, or the current ones when there is none. So a later
+  `layer mv`, `rm`, `add`, `dup` or `rename` by anyone blocks undoing an
+  earlier pixel step until that later step is undone.
+- **Linked cels**: a restack that would move, copy or overwrite a linked cel
+  fails with `in_use`, because the link state is in neither the header
+  nor the pixel deltas, so undo couldn't bring it back. Slice 3 (linked
+  cels) lifts this by putting links into the undo record.
+- **Lock** guards pixels only. `rm` of a locked layer is `layer_locked`
+  (it would delete pixels); rename, mv, opacity, blend, hide and dup of it
+  are allowed.
+- **Errors**: taken name `already_exists` (arg `name` or `to`), the last
+  layer `in_use`, `mv` to an index off the stack `out_of_bounds` (arg
+  `index`), a bad opacity `usage`. A property set to the value it has
+  changes nothing and writes no entry (D32).
+- **Blend modes** are stored (`normal`, `multiply`, `add`, `screen`) and
+  checked as an enum, but `render` still draws every layer as normal until
+  the compositing slice (D58).
+*Why*: restacking through pixel deltas reuses the log, the undo checks and
+the conflict reports as they are, which the other ways (a cel table in the
+log, whole-document snapshots) would not. Refusing linked cels keeps that
+honest until links are in the record.
+*Consequences*: the M4 slices are: 1 active layer and the layer group (this
+one), 2 frames, active frame, tags, `--layer` and `--frame` flags on
+mutating ops, 3 linked cels, `layer merge`, `flatten`, 4 `--layer` and
+`--composite` for `show`, `get`, `stats` and `fill --sample`, 5 blend modes
+in `render`, 6 `watch` solo, playback and onion skin, 7 exports and path
+placeholders.
+Known costs: `active_layer` is part of the header that undo compares as a
+whole, so another author's `layer use` makes undoing an earlier header step
+(`layer opacity`, `region set`, ...) a forceable conflict, and `--force`
+would revert their `layer use` too. Restacking logs every pixel that moves,
+which on a 1024x1024 document with several full layers is millions of
+deltas; keep it in mind for the D79 benchmark.
