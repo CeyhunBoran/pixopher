@@ -122,6 +122,7 @@ var builtinUndoCases = []struct {
 	{"cel-link", "potion", []string{"frame add", "frame add", "cel link body all 0"}},
 	{"cel-unlink", "potion", []string{"frame add", "cel link body 1 0", "cel unlink body 1"}},
 	{"px-through-link", "potion", []string{"frame add", "cel link body 1 0", "px 0,0 o --frame 1"}},
+	{"fill-composite", "potion", []string{"layer add over", "layer use over", "rect 0,0 16,16 liquid", "layer use body", "layer opacity over 128", "fill 6,1 o --sample composite"}},
 	{"layer-merge", "potion", []string{"layer use shine", "px 3,3 o", "layer merge shine"}},
 	{"layer-flatten", "potion", []string{"layer opacity shine 128", "layer use shine", "px 3,3 o", "layer flatten"}},
 	{"region-set", "potion", []string{"region set lip %neck.bl+0,1 4,1"}},

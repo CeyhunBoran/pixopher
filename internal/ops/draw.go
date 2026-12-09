@@ -4,6 +4,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/doc"
 	"github.com/CeyhunBoran/pixopher/internal/errs"
 	"github.com/CeyhunBoran/pixopher/internal/raster"
+	"github.com/CeyhunBoran/pixopher/internal/render"
 )
 
 func init() {
@@ -182,8 +183,9 @@ func (fillOp) Spec() Spec {
 			{Name: "color", Kind: KindColor, Required: true},
 			{Name: "contiguous", Kind: KindBool, Flag: true, Default: "true", Help: "only the connected area; false recolors every pixel of the seed color"},
 			{Name: "8", Kind: KindBool, Flag: true, Help: "connect diagonal neighbors too (8-connected)"},
+			{Name: "sample", Kind: KindEnum, Flag: true, Enum: []string{"layer", "composite"}, Default: "layer", Help: "what decides the area: the target layer's pixels, or the composite of the visible layers (colors that are no palette entry count as one more color); the paint always goes on the target layer"},
 		},
-		Examples: []string{"fill 8,8 liquid", "fill 0,0 . --8", "fill 3,3 ink --contiguous=false"},
+		Examples: []string{"fill 8,8 liquid", "fill 8,8 liquid --sample composite", "fill 0,0 . --8", "fill 3,3 ink --contiguous=false"},
 	}
 }
 
@@ -203,8 +205,13 @@ func (fillOp) Apply(ctx *Ctx, args Args) error {
 	if err != nil {
 		return err
 	}
-	seed := ctx.Pixel(at.X, at.Y)
-	if b.c.InPalette && b.c.Index == seed {
+	read := ctx.Pixel
+	if args.String("sample") == "composite" {
+		pix := compositeIndices(ctx.Doc, render.Composite(ctx.Doc, ctx.Frame))
+		read = func(x, y int) doc.Index { return pix[y*ctx.Doc.W+x] }
+	}
+	seed := read(at.X, at.Y)
+	if b.c.InPalette && b.c.Index == seed && args.String("sample") != "composite" {
 		return nil
 	}
 	// A mask is a wall for the flood, as a selection is in an editor: only
@@ -212,7 +219,7 @@ func (fillOp) Apply(ctx *Ctx, args Args) error {
 	if !ctx.Open(at.X, at.Y) {
 		return nil
 	}
-	same := func(x, y int) bool { return ctx.Open(x, y) && ctx.Pixel(x, y) == seed }
+	same := func(x, y int) bool { return ctx.Open(x, y) && read(x, y) == seed }
 	var pts []doc.Point
 	if args.Bool("contiguous") {
 		pts = raster.Flood(ctx.Doc.W, ctx.Doc.H, at, same, args.Bool("8"))

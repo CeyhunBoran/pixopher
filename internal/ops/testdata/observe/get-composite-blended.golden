@@ -1,0 +1,4 @@
+$ get 6,0 --composite
+{"at":[6,0],"color":"#151b1f"}
+---
++  #151b1f  blended

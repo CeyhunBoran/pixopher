@@ -2130,3 +2130,24 @@ returns only the image, and `export` has no blend warning.
 *Why*: the textbook formula, so the result matches what other editors show
 for the same layers, and "composite colors become auto entries" is how raw
 colors already enter a palette.
+
+**D108: `--layer`, `--composite` and `--frame` on observation, `fill --sample`** (2026-12-09)
+Fourth slice of M4; it finishes D55 and D57.
+- `show`, `get` and `stats` take `--layer` (a layer's own cel, hidden or not),
+  `--composite` (the visible layers, as `export` draws them) and `--frame`.
+  They read the target layer and frame without them. `--layer` with
+  `--composite` is `usage`. These are not the mask flags of mutating ops, so
+  they never change the stored active layer or frame.
+- A composite pixel is mapped to the first palette entry with exactly its
+  color; any other opaque or translucent color is *blended*: `+` repeated
+  key-width times in `show`, no key or name in `get`, and a `blended` count in
+  `stats` (part of `filled`, kept out of `colors`; omitted when 0). The
+  `show` legend lists `+` as `blended` without a color.
+- `show --ansi --layer` draws that layer alone, over the chosen background.
+- `fill --sample composite` floods over the composite's colors, with blended
+  pixels as one more color (the seed is never "already the paint color" in
+  this mode). Only the target layer is written. `--sample layer` is the
+  default and the old behavior.
+*Why*: the layer-only default keeps every old transcript stable, and
+reading the composite is what a fill needs to cover shapes made of several
+layers.

@@ -1,0 +1,12 @@
+$ stats --composite
+{"size":[16,16],"filled":24,"blended":4,"coverage":0.0938,"bbox":[0,0,12,16],"colors":[{"key":"o","name":"ink","color":"#1a1c2c","count":13},{"key":"g","name":"glass","color":"#38b764","count":3},{"key":"G","name":"glass_light","color":"#a7f070","count":2},{"key":"R","name":"liquid","color":"#ef7d57","count":2}]}
+---
+size     16x16
+filled   24 of 256 px (9.38%)
+bbox     0,0 12,16
+blended  4 px
+colors   4
+  13  o  #1a1c2c  ink
+   3  g  #38b764  glass
+   2  G  #a7f070  glass_light
+   2  R  #ef7d57  liquid

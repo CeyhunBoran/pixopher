@@ -263,7 +263,7 @@ pxo rect <x,y> <w,h> <color> [--outline]        filled unless --outline   [done]
 pxo ellipse <cx,cy> <rx,ry> <color> [--outline]   midpoint ellipse without doubled pixels, filled unless --outline; center whole or .5 (D66, D67, D69)   [done]
 pxo circle <cx,cy> <r> <color> [--outline]       an ellipse with rx = ry = r   [done]
 pxo poly <x,y> <x,y> <x,y> ... <color>            filled polygon (even-odd, pixel centers); vertices whole or .5   [done]
-pxo fill <x,y> <color> [--contiguous=true] [--8]   [done]  ([M4] --sample layer|composite)
+pxo fill <x,y> <color> [--contiguous=true] [--8]   [--sample layer|composite]   [done]
 pxo erase <rect|%region|x,y>                     to transparent   [done]
 pxo replace <from> <to> [--region rect|%r]       only inside the rect, clipped, with --region   [done]
 pxo grid <x,y> [grid] [--legend "a=skin b=ink"] [--opaque] <<'EOF' ... EOF   paint a letter grid (see agent-workflow.md)   [done]
@@ -431,10 +431,10 @@ made translucent or hidden.
 
 ```
 pxo show [--grid] [--rulers] [--legend] [--full]   grid of palette keys   [done]
-         [--region rect|%r] [done]  [--ansi [--bg checker|dark|light] [--zoom 1-8]] [done]  [--layer L|--composite] [--frame n] [M4]
+         [--region rect|%r] [done]  [--ansi [--bg checker|dark|light] [--zoom 1-8]] [done]  [--layer L|--composite] [--frame n] [done]
 pxo get <x,y>                                        key, color and name at a pixel   [done]
-         [--layer L|--composite] [M4]
-pxo stats                                            filled count, coverage, bbox, color counts   [done]
+         [--layer L|--composite] [--frame n] [done]
+pxo stats [--layer L|--composite] [--frame n]  filled count, coverage, bbox, color counts   [done]
 pxo diff [<rev>|<file>] [--grid]                     what changed since rev/file   [M5]
 pxo look [-o look.png] [--zoom 8] [--since-look]     preview sheet for multimodal agents   [M5]
 pxo lint [--rule r] [--fail-on warn] [--json]        see lint.md   [M5]
@@ -443,7 +443,8 @@ pxo guide [topic]                                    agent manual   [M8]
 ```
 
 `show`, `get` and `stats` read the target cel, the one drawing commands
-write: the active layer and frame (D104, D105), until `--layer` and `--composite` land (D55). On the document drawn
+write: the active layer and frame (D104, D105), unless `--layer`, `--composite`
+or `--frame` choose another (D108). On the document drawn
 in [agent-workflow.md](agent-workflow.md#grid-read-letting-text-only-agents-see-done),
 the `--json` forms are (each one line):
 
@@ -488,9 +489,18 @@ colors   3
    1  w  #f4f4f4  white
 ```
 
-With `--composite` [M4], a pixel whose composite color is not exactly a
-palette color shows as `+`. `get` then gives its color without a key, and
-`stats` counts it as `blended` (D57).
+`--layer <name|index>` reads that layer's cel even when it is hidden;
+`--composite` reads the composite of the visible layers, as `export` draws it
+(blend modes and opacity included), and `--frame <n|tag:name>` picks the
+frame; they can't be combined with each other (`--layer` with `--composite`
+is `usage`). With `--composite`, a pixel whose color is not exactly a palette
+color shows as `+` (as many characters as the key width), with `+ blended` in
+the legend. `get` then gives its color without a key or name, and `stats`
+counts these pixels as `blended`, part of `filled`, and leaves them out of
+`colors` (D57, D108). `show --ansi` with `--layer` draws that layer alone.
+`fill --sample composite` decides the area to fill from the composite
+instead of the target layer, so the paint covers what the eye sees as one
+area; the paint still goes on the target layer (D108).
 
 ### Batch
 

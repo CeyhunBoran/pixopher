@@ -30,13 +30,6 @@ const (
 	ShowMaxZoom = 8
 )
 
-// targetPixels returns the target cel's pixels, following a link, or nil
-// when the cel is empty.
-func targetPixels(d *doc.Doc) []doc.Index {
-	layer, frame := Target(d)
-	return d.Pixels(layer, frame)
-}
-
 // pixelAt reads pix (from targetPixels) at (x, y), which must be on the
 // canvas.
 func pixelAt(d *doc.Doc, pix []doc.Index, x, y int) doc.Index {
@@ -69,7 +62,7 @@ func (showOp) Spec() Spec {
 	return Spec{
 		Name: "show", Group: "observe",
 		Summary: "Print the canvas as a grid of palette keys, or with --ansi as color",
-		Args: []ArgSpec{
+		Args: append([]ArgSpec{
 			{Name: "grid", Kind: KindBool, Flag: true, Help: "print palette keys, one per pixel (the default)"},
 			{Name: "rulers", Kind: KindBool, Flag: true, Help: "number the columns and rows"},
 			{Name: "legend", Kind: KindBool, Flag: true, Help: "end with the name and color of each key shown"},
@@ -78,8 +71,8 @@ func (showOp) Spec() Spec {
 			{Name: "ansi", Kind: KindBool, Flag: true, Help: "print the composite as truecolor half-block text instead of keys, for logs and agents that read color"},
 			{Name: "bg", Kind: KindEnum, Flag: true, Enum: []string{"checker", "dark", "light"}, Help: "with --ansi: what shows through transparent pixels (default checker)"},
 			{Name: "zoom", Kind: KindInt, Flag: true, Help: fmt.Sprintf("with --ansi: screen columns per pixel, 1..%d (default 1)", ShowMaxZoom)},
-		},
-		Examples: []string{"show --rulers --legend", "show --json", "show --region %head --rulers", "show --ansi --bg dark"},
+		}, viewArgs...),
+		Examples: []string{"show --rulers --legend", "show --composite --legend", "show --layer shine --frame 2", "show --json", "show --region %head --rulers", "show --ansi --bg dark"},
 	}
 }
 
@@ -99,7 +92,7 @@ type ShowReport struct {
 // LegendEntry is the name and color of one key of a ShowReport.
 type LegendEntry struct {
 	Name  string `json:"name"`
-	Color string `json:"color"` // #rrggbb, or #rrggbbaa when not opaque
+	Color string `json:"color,omitempty"` // #rrggbb, or #rrggbbaa when not opaque; none for blended (D57)
 }
 
 // Observe prints the target cel. Canvases with a side over ShowCropOver
@@ -109,7 +102,11 @@ func (showOp) Observe(d *doc.Doc, args Args) (Report, error) {
 	if err := checkShowFlags(args); err != nil {
 		return nil, err
 	}
-	pix := targetPixels(d)
+	v, err := readView(d, args)
+	if err != nil {
+		return nil, err
+	}
+	pix := v.pix
 	area := doc.Rect{W: d.W, H: d.H}
 	if args.Has("region") {
 		r := args.Rect("region")
@@ -124,20 +121,27 @@ func (showOp) Observe(d *doc.Doc, args Args) (Report, error) {
 		}
 	}
 	if args.Bool("ansi") {
-		return showANSI(d, area, args), nil
+		return showANSI(d, v, area, args), nil
 	}
 	r := ShowReport{
 		Origin: [2]int{area.X, area.Y}, Rows: make([]string, area.H), Legend: map[string]LegendEntry{},
 		keyWidth: d.KeyWidth, rulers: args.Bool("rulers"), legend: args.Bool("legend"),
 	}
 	used := make([]bool, d.Palette.Len())
+	blended := strings.Repeat("+", d.KeyWidth)
+	haveBlended := false
 	var b strings.Builder
 	for y := range area.H {
 		b.Reset()
 		for x := range area.W {
-			v := pixelAt(d, pix, area.X+x, area.Y+y)
-			used[v] = true
-			b.WriteString(d.Palette.Entries[v].Key)
+			p := pixelAt(d, pix, area.X+x, area.Y+y)
+			if p == blendedIndex {
+				haveBlended = true
+				b.WriteString(blended)
+				continue
+			}
+			used[p] = true
+			b.WriteString(d.Palette.Entries[p].Key)
 		}
 		r.Rows[y] = b.String()
 	}
@@ -147,6 +151,10 @@ func (showOp) Observe(d *doc.Doc, args Args) (Report, error) {
 			r.Legend[e.Key] = LegendEntry{Name: e.Name, Color: color.Hex(e.Color)}
 			r.order = append(r.order, e.Key)
 		}
+	}
+	if haveBlended {
+		r.Legend[blended] = LegendEntry{Name: "blended"}
+		r.order = append(r.order, blended)
 	}
 	return &r, nil
 }
@@ -190,9 +198,14 @@ type ShowANSIReport struct {
 // showANSI draws area of the composite of the target frame as halfblock
 // text, with the encoder `watch` uses (D91). It always writes truecolor:
 // asking for --ansi is the request for color, so NO_COLOR does not apply.
-func showANSI(d *doc.Doc, area doc.Rect, args Args) *ShowANSIReport {
-	_, frame := Target(d)
-	img := render.Composite(d, frame)
+func showANSI(d *doc.Doc, v *view, area doc.Rect, args Args) *ShowANSIReport {
+	img := v.img
+	switch {
+	case v.solo:
+		img = render.CompositeWith(d, v.frame, render.Options{Layers: []int{v.layer}, IncludeHidden: true})
+	case img == nil:
+		img = render.Composite(d, v.frame)
+	}
 	zoom := 1
 	if args.Has("zoom") {
 		zoom = args.Int("zoom")
@@ -269,7 +282,7 @@ func (r *ShowReport) Text() string {
 		parts := make([]string, len(r.order))
 		for i, k := range r.order {
 			e := r.Legend[k]
-			if e.Name == doc.TransparentName {
+			if e.Name == doc.TransparentName || e.Color == "" {
 				parts[i] = k + " " + e.Name
 			} else {
 				parts[i] = k + " " + e.Name + " " + e.Color
@@ -286,10 +299,10 @@ func (getOp) Spec() Spec {
 	return Spec{
 		Name: "get", Group: "observe",
 		Summary: "Print the key, color and name at one pixel",
-		Args: []ArgSpec{
+		Args: append([]ArgSpec{
 			{Name: "at", Kind: KindPoint, Required: true, Help: "the pixel"},
-		},
-		Examples: []string{"get 5,3", "get 5,3 --json"},
+		}, viewArgs...),
+		Examples: []string{"get 5,3", "get 5,3 --json", "get 5,3 --composite"},
 	}
 }
 
@@ -297,9 +310,9 @@ func (getOp) Spec() Spec {
 // `pxo get` (docs/cli.md#observation-non-mutating, D55).
 type GetReport struct {
 	At    [2]int `json:"at"`
-	Key   string `json:"key"`
-	Name  string `json:"name"`
-	Color string `json:"color"` // #rrggbb, or #rrggbbaa when not opaque
+	Key   string `json:"key,omitempty"`  // none for a blended composite pixel (D57)
+	Name  string `json:"name,omitempty"` // none for a blended composite pixel
+	Color string `json:"color"`          // #rrggbb, or #rrggbbaa when not opaque
 }
 
 // Observe reads one pixel of the target cel.
@@ -308,12 +321,26 @@ func (getOp) Observe(d *doc.Doc, args Args) (Report, error) {
 	if err := inCanvas(d, "at", p); err != nil {
 		return nil, err
 	}
-	e := d.Palette.Entries[pixelAt(d, targetPixels(d), p.X, p.Y)]
+	v, err := readView(d, args)
+	if err != nil {
+		return nil, err
+	}
+	idx := v.at(d, p.X, p.Y)
+	if idx == blendedIndex {
+		px := v.img.NRGBAAt(p.X, p.Y)
+		return &GetReport{At: [2]int{p.X, p.Y}, Color: color.Hex(doc.RGBA{R: px.R, G: px.G, B: px.B, A: px.A})}, nil
+	}
+	e := d.Palette.Entries[idx]
 	return &GetReport{At: [2]int{p.X, p.Y}, Key: e.Key, Name: e.Name, Color: color.Hex(e.Color)}, nil
 }
 
 // Text is the human form, like a line of palette list: `o  #1a1c2c  ink`.
-func (r *GetReport) Text() string { return r.Key + "  " + r.Color + "  " + r.Name + "\n" }
+func (r *GetReport) Text() string {
+	if r.Key == "" {
+		return "+  " + r.Color + "  blended\n"
+	}
+	return r.Key + "  " + r.Color + "  " + r.Name + "\n"
+}
 
 type statsOp struct{}
 
@@ -321,7 +348,8 @@ func (statsOp) Spec() Spec {
 	return Spec{
 		Name: "stats", Group: "observe",
 		Summary:  "Print the filled pixel count, coverage, content bbox and the count of each color",
-		Examples: []string{"stats", "stats --json"},
+		Args:     viewArgs,
+		Examples: []string{"stats", "stats --json", "stats --composite"},
 	}
 }
 
@@ -329,10 +357,11 @@ func (statsOp) Spec() Spec {
 // of `pxo stats` (docs/cli.md#observation-non-mutating, D55).
 type StatsReport struct {
 	Size     [2]int       `json:"size"`
-	Filled   int          `json:"filled"`         // non-transparent pixels
-	Coverage float64      `json:"coverage"`       // filled / (w*h), rounded to 4 decimals
-	BBox     *[4]int      `json:"bbox,omitempty"` // [x, y, w, h] of the filled pixels; omitted when none
-	Colors   []StatsColor `json:"colors"`         // used entries in palette order, without transparent
+	Filled   int          `json:"filled"`            // non-transparent pixels
+	Blended  int          `json:"blended,omitempty"` // composite pixels that are no palette color; part of filled (D57)
+	Coverage float64      `json:"coverage"`          // filled / (w*h), rounded to 4 decimals
+	BBox     *[4]int      `json:"bbox,omitempty"`    // [x, y, w, h] of the filled pixels; omitted when none
+	Colors   []StatsColor `json:"colors"`            // used entries in palette order, without transparent
 }
 
 // StatsColor is one used palette entry of a StatsReport.
@@ -344,13 +373,22 @@ type StatsColor struct {
 }
 
 // Observe counts the target cel's pixels.
-func (statsOp) Observe(d *doc.Doc, _ Args) (Report, error) {
-	pix := targetPixels(d)
+func (statsOp) Observe(d *doc.Doc, args Args) (Report, error) {
+	view, err := readView(d, args)
+	if err != nil {
+		return nil, err
+	}
+	pix := view.pix
 	counts := make([]int, d.Palette.Len())
+	blended := 0
 	for _, v := range pix {
+		if v == blendedIndex {
+			blended++
+			continue
+		}
 		counts[v]++
 	}
-	r := StatsReport{Size: [2]int{d.W, d.H}, Colors: []StatsColor{}}
+	r := StatsReport{Size: [2]int{d.W, d.H}, Colors: []StatsColor{}, Blended: blended, Filled: blended}
 	for i := 1; i < len(counts); i++ {
 		if counts[i] > 0 {
 			e := d.Palette.Entries[i]
@@ -384,6 +422,9 @@ func (r *StatsReport) Text() string {
 		bbox = fmt.Sprintf("%d,%d %d,%d", r.BBox[0], r.BBox[1], r.BBox[2], r.BBox[3])
 	}
 	line("bbox", bbox)
+	if r.Blended > 0 {
+		line("blended", fmt.Sprintf("%d px", r.Blended))
+	}
 	line("colors", strconv.Itoa(len(r.Colors)))
 	nw, cw := 0, 0
 	for _, c := range r.Colors {

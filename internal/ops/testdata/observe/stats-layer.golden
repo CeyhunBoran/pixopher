@@ -1,0 +1,10 @@
+$ stats --layer shine
+{"size":[16,16],"filled":4,"coverage":0.0156,"bbox":[5,0,3,6],"colors":[{"key":"G","name":"glass_light","color":"#a7f070","count":2},{"key":"r","name":"liquid_dark","color":"#b13e53","count":1},{"key":"w","name":"shine","color":"#f4f4f4","count":1}]}
+---
+size     16x16
+filled   4 of 256 px (1.56%)
+bbox     5,0 3,6
+colors   3
+  2  G  #a7f070  glass_light
+  1  r  #b13e53  liquid_dark
+  1  w  #f4f4f4  shine
