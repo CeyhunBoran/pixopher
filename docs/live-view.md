@@ -39,7 +39,12 @@ toggles.
 *`pxo watch --mode halfblock` in alacritty, beside the shell that ran the
 commands. The recording script is [`media/record.sh`](media/record.sh), and
 [`media/watch-live.gif`](media/watch-live.gif) is the same session as it
-happens. There is no screenshot of `--mode kitty` yet (D103).*
+happens.*
+
+![pxo watch --mode kitty in kitty: the same character as real pixels at 18x zoom](media/watch-kitty.png)
+
+*`pxo watch --mode kitty` in kitty 0.51 (D103): real pixels, so the zoom is
+sharp.*
 
 The full layout planned for `watch`, with the side panel and layer list that
 are not built yet (the screenshot above is what exists today):

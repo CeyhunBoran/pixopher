@@ -1940,8 +1940,9 @@ Closes the last M3 item.
   prompt, host name or path shows. Input goes through a private tmux server,
   never to a window of the user's.
 - **Kitty**: `watch --mode kitty` needs Unicode placeholders, which kitty
-  has from 0.28. The script skips the kitty shot on an older kitty (or one
-  from `$KITTY`), and no kitty screenshot is committed yet.
+  has from 0.28. The script skips the kitty shot on an older kitty, and
+  `$KITTY` points it at a newer binary. The committed kitty shot is from
+  kitty 0.51.1.
 - **Not CI**: the images are screenshots of a desktop, so they are not
   byte-reproducible, and the determinism rule covers command output, not
   docs. Rerun the script by hand when the viewer's look changes.
@@ -1949,7 +1950,7 @@ Closes the last M3 item.
 *Why*: a script keeps the pictures honest and cheap to refresh, and a
 screenshot of the real thing is what the 0.1 README needs.
 
-*Consequences*: the kitty half of the M3 done-when (D95, D98) was not
-checked on this machine: its kitty is 0.21.2, which draws the placeholder
-image as bare lines. It stays in the "Kitty checks on a real terminal" open
-question.
+*Consequences*: the distro kitty here is 0.21.2, which draws the
+placeholder image as bare lines, so the shot needs a newer kitty from the
+official installer. The other checks in "Kitty checks on a real terminal"
+stay open.
