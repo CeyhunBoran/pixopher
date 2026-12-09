@@ -30,6 +30,9 @@ func (c *Ctx) restack(rs restack) error {
 	d.Layers = rs.layers
 	d.TrimCels() // the cels of dropped layers are empty now
 	d.SetActiveLayer(follow(rs.keep, rs.fall, active))
+	if d.Meta.SoloLayer != "" && d.LayerIndex(d.Meta.SoloLayer) < 0 {
+		d.Meta.SoloLayer = "" // the soloed layer is gone
+	}
 	c.Layer = follow(rs.keep, rs.fall, c.Layer)
 	return nil
 }

@@ -7,7 +7,6 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/CeyhunBoran/pixopher/internal/ops"
 	"github.com/CeyhunBoran/pixopher/internal/pxofile"
 	"github.com/CeyhunBoran/pixopher/internal/render"
 )
@@ -57,7 +56,7 @@ func (m *Model) arrive(msg DocMsg) tea.Cmd {
 	// One document write can carry several steps (a `run` with step
 	// markers), so flash everything since the last rev shown, not just the
 	// newest entry.
-	_, frame := ops.Target(msg.Doc)
+	frame := m.frame
 	fl := render.NewFlash(msg.Doc.W, msg.Doc.H)
 	for _, e := range msg.Log {
 		if e.Rev <= m.shownRev {

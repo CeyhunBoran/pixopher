@@ -78,7 +78,8 @@ func (w *writer) header() {
 
 func (w *writer) meta() {
 	m := w.d.Meta
-	if m.Title == "" && m.Created.IsZero() && m.ActiveLayer == "" && m.ActiveFrame == 0 {
+	if m.Title == "" && m.Created.IsZero() && m.ActiveLayer == "" && m.ActiveFrame == 0 &&
+		m.SoloLayer == "" && m.OnionBefore == 0 && m.OnionAfter == 0 {
 		return
 	}
 	w.section("[meta]")
@@ -93,6 +94,15 @@ func (w *writer) meta() {
 	}
 	if m.ActiveFrame != 0 {
 		w.printf("active_frame = %d\n", m.ActiveFrame)
+	}
+	if m.SoloLayer != "" {
+		w.printf("solo_layer = %s\n", quote(m.SoloLayer))
+	}
+	if m.OnionBefore != 0 {
+		w.printf("onion_before = %d\n", m.OnionBefore)
+	}
+	if m.OnionAfter != 0 {
+		w.printf("onion_after = %d\n", m.OnionAfter)
 	}
 }
 

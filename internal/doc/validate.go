@@ -169,6 +169,12 @@ func (d *Doc) validateLayers() error {
 	if a := d.Meta.ActiveLayer; a != "" && !seen[a] {
 		return invalid("active_layer %q is not a layer", a)
 	}
+	if s := d.Meta.SoloLayer; s != "" && !seen[s] {
+		return invalid("solo_layer %q is not a layer", s)
+	}
+	if b, a := d.Meta.OnionBefore, d.Meta.OnionAfter; b < 0 || b > MaxOnion || a < 0 || a > MaxOnion {
+		return invalid("onion_before and onion_after must be 0..%d, got %d and %d", MaxOnion, b, a)
+	}
 	return nil
 }
 

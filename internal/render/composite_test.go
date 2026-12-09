@@ -168,3 +168,35 @@ func TestCompositeWithOptions(t *testing.T) {
 		t.Errorf("only layer 0 should leave pixel 1 empty: %v", got)
 	}
 }
+
+func TestOnion(t *testing.T) {
+	d := testDoc(t)
+	d.Frames = append(d.Frames, doc.Frame{DurationMS: 100}, doc.Frame{DurationMS: 100})
+	d.Cels[doc.CelKey{Frame: 0}] = &doc.Cel{Pix: []doc.Index{1, 0}} // red on pixel 0
+	d.Cels[doc.CelKey{Frame: 1}] = &doc.Cel{Pix: []doc.Index{0, 2}} // blue on pixel 1
+	d.Cels[doc.CelKey{Frame: 2}] = &doc.Cel{Pix: []doc.Index{2, 0}} // blue on pixel 0
+
+	img := Onion(d, 1, 1, 1, Options{})
+	// Pixel 0 is empty in frame 1 and filled in both neighbors; the nearer
+	// frame after is drawn last, over the one before.
+	if got := img.NRGBAAt(0, 0); got.A <= onionAlpha || got.B <= got.R {
+		t.Errorf("ghost of frame 2 over frame 0: %v", got)
+	}
+	// Pixel 1 is the shown frame's own, untouched.
+	if got := img.NRGBAAt(1, 0); got != (color.NRGBA{B: 255, A: 255}) {
+		t.Errorf("own pixel: %v", got)
+	}
+	// One frame back only: red ghost, and none past the first frame.
+	if got := Onion(d, 1, 1, 0, Options{}).NRGBAAt(0, 0); got != (color.NRGBA{R: 0xe0, G: 0x50, B: 0x50, A: onionAlpha}) {
+		t.Errorf("before ghost: %v", got)
+	}
+	if got := Onion(d, 0, 2, 0, Options{}).NRGBAAt(1, 0); got.A != 0 {
+		t.Errorf("a ghost past the first frame: %v", got)
+	}
+	// Two frames away is half as strong.
+	d.Cels[doc.CelKey{Frame: 0}] = &doc.Cel{Pix: []doc.Index{1, 1}}
+	d.Cels[doc.CelKey{Frame: 1}] = &doc.Cel{}
+	if got := Onion(d, 2, 2, 0, Options{}).NRGBAAt(1, 0); got.A != onionAlpha/2 {
+		t.Errorf("a ghost two frames away: %v", got)
+	}
+}

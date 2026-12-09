@@ -369,7 +369,7 @@ pxo layer use <layer>                        make it the active layer   [done]
 pxo layer hide|show|lock|unlock <layer>      [done]
 pxo layer opacity <layer> <0-255>            [done]
 pxo layer blend <layer> <normal|multiply|add|screen>   [done]
-pxo layer solo <layer>                       [M4, with watch]
+pxo layer solo <layer> | unsolo              show only this layer in watch (viewer setting, D109)   [done]
 pxo layer merge <upper> [--into <lower>]     paint a layer onto the one below (or --into), then remove it   [done]
 pxo layer flatten                            bake the visible layers of every frame into one layer   [done]
 pxo cel link <layer> <frames> <from>         share one frame's pixels across frames (N, a-b or all)   [done]
@@ -379,8 +379,15 @@ pxo frame rm <n> | mv <n> <to> | use <n>     [done]
 pxo frame duration <n> <ms>                  1..60000   [done]
 pxo tag add <name> <from>-<to> [--dir forward|reverse|pingpong]   [done]
 pxo tag rm <name> | list                     [done]
-pxo onion <on|off> [--before 1 --after 1]          viewer setting stored in doc meta
+pxo onion <on|off> [--before 1 --after 1]          viewer setting stored in doc meta (D109)   [done]
 ```
+
+`layer solo`, `layer unsolo` and `onion` are **[done]** (D109) and are viewer
+settings: they are stored in `[meta]`, undo like any step, and only `watch`
+uses them (`render`, `export`, `show` and the rest ignore them). `onion on`
+ghosts `--before` and `--after` frames (0..8, default 1 each, not both 0);
+`onion off` clears both. Renaming the soloed layer keeps it soloed, and
+removing it clears the solo.
 
 `layer flatten` is **[done]** (D107): it paints each frame's composite, as `export`
 draws it, on the bottom layer and removes the others (hidden ones too). Colors

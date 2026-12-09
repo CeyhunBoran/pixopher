@@ -3,6 +3,7 @@ package tui
 import (
 	"fmt"
 	"image"
+	"slices"
 	"strings"
 	"time"
 
@@ -102,6 +103,19 @@ type Model struct {
 	status  status // why the last one failed
 
 	poll time.Duration // how often Run re-reads without an event; 0: never (D97)
+
+	// What is shown of the document (D109). solo and the onion counts start
+	// as the document's settings and change with the keys, until the
+	// document's own setting changes.
+	solo           string
+	onionB, onionA int
+	docSolo        string // the document's setting when last read, to see it change
+	docOnion       [2]int
+	frame          int // the frame on the canvas: the active one, or the one being played
+	playing        bool
+	playGen        int
+	seq            []int // the frames playback goes through
+	pos            int   // where in seq
 }
 
 // New returns a viewer of d, shown under name. The window size arrives as
@@ -113,14 +127,46 @@ func New(name string, d *doc.Doc, mode Mode, bg render.Background) Model {
 }
 
 func (m *Model) setDoc(d *doc.Doc) {
+	first := m.d == nil
 	m.d = d
-	layer, frame := ops.Target(d)
-	if m.mode == ASCII {
-		m.pix = d.Pixels(layer, frame)
-	} else {
-		m.img = render.Composite(d, frame)
+	if first || d.Meta.SoloLayer != m.docSolo {
+		m.solo = d.Meta.SoloLayer
 	}
+	if first || [2]int{d.Meta.OnionBefore, d.Meta.OnionAfter} != m.docOnion {
+		m.onionB, m.onionA = d.Meta.OnionBefore, d.Meta.OnionAfter
+	}
+	m.docSolo, m.docOnion = d.Meta.SoloLayer, [2]int{d.Meta.OnionBefore, d.Meta.OnionAfter}
+	if m.playing && (len(m.seq) == 0 || slices.Max(m.seq) >= len(d.Frames)) {
+		m.playing = false // the frames it was playing are gone
+	}
+	m.redraw()
 	m.refit()
+}
+
+// target is the layer and frame commands act on, in this document.
+func (m *Model) target() (layer, frame int) { return ops.Target(m.d) }
+
+// redraw makes the picture of the canvas: the frame shown (the one being
+// played, or the active one), the layer shown alone if there is one, and
+// the onion skin around it, which playback leaves out.
+func (m *Model) redraw() {
+	layer, frame := m.target()
+	if m.playing {
+		frame = m.seq[m.pos]
+	}
+	m.frame = frame
+	var opt render.Options
+	if i := m.d.LayerIndex(m.solo); m.solo != "" && i >= 0 {
+		layer, opt = i, render.Options{Layers: []int{i}, IncludeHidden: true}
+	}
+	switch {
+	case m.mode == ASCII:
+		m.pix = m.d.Pixels(layer, frame)
+	case m.onionB+m.onionA > 0 && !m.playing:
+		m.img = render.Onion(m.d, frame, m.onionB, m.onionA, opt)
+	default:
+		m.img = render.CompositeWith(m.d, frame, opt)
+	}
 }
 
 // units is the screen grid the canvas is drawn on: half-cells for
@@ -200,6 +246,8 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case ageTick:
 		m.now = time.Time(msg)
 		return m, tickAge()
+	case playTick:
+		return m, m.advance(msg)
 	case flashEnd:
 		m.now = time.Time(msg)
 		if !m.now.Before(m.flashUntil) {
@@ -268,6 +316,12 @@ func (m Model) key(k string) (tea.Model, tea.Cmd) {
 		if m.mode != ASCII {
 			m.bg = m.bg.Next()
 		}
+	case " ", "space":
+		return m, m.togglePlay()
+	case "o":
+		m.toggleOnion()
+	case "L", "shift+l":
+		m.cycleSolo()
 	}
 	return m, nil
 }
@@ -310,6 +364,12 @@ func (m Model) help() string {
 	if m.mode != ASCII {
 		h += "  b background"
 	}
+	if len(m.d.Frames) > 1 {
+		h += "  space play  o onion"
+	}
+	if len(m.d.Layers) > 1 {
+		h += "  L solo"
+	}
 	if m.undo != nil {
 		h += "  u undo  U redo"
 	}
@@ -322,6 +382,17 @@ func (m Model) header() string {
 		fmt.Sprintf("zoom %dx", m.view.Zoom)}
 	if !m.view.Fits(m.d.W, m.d.H, uw, uh) {
 		parts = append(parts, fmt.Sprintf("at %d,%d", m.view.X, m.view.Y))
+	}
+	if m.playing {
+		parts = append(parts, fmt.Sprintf("playing %d/%d", m.frame, len(m.d.Frames)-1))
+	} else if len(m.d.Frames) > 1 {
+		parts = append(parts, fmt.Sprintf("frame %d/%d", m.frame, len(m.d.Frames)-1))
+	}
+	if m.solo != "" && m.d.LayerIndex(m.solo) >= 0 {
+		parts = append(parts, "solo "+m.solo)
+	}
+	if m.onionB+m.onionA > 0 {
+		parts = append(parts, fmt.Sprintf("onion %d/%d", m.onionB, m.onionA))
 	}
 	switch m.mode {
 	case ASCII:

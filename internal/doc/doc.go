@@ -97,7 +97,18 @@ type Meta struct {
 	// ActiveFrame is the index of the frame commands act on when they are
 	// not told otherwise (D105). 0 is the default.
 	ActiveFrame int
+
+	// SoloLayer is the name of the layer the viewer shows alone, or "" for
+	// all of them (D109). Only watch reads it.
+	SoloLayer string
+
+	// OnionBefore and OnionAfter are how many frames before and after the
+	// shown one the viewer draws as a tinted ghost (D109). 0 and 0 is off.
+	OnionBefore, OnionAfter int
 }
+
+// MaxOnion is the most frames of onion skin on each side.
+const MaxOnion = 8
 
 // Ramp is an ordered list of palette entries, dark to light.
 type Ramp struct {

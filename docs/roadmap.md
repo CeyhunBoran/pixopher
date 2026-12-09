@@ -93,7 +93,7 @@ release is downloadable.
 - [x] Slice 3: linked cels (`cel link`, `cel unlink`, kept in the undo record) and `layer merge` (D106); `layer flatten` moved to slice 5, which has the compositing it needs
 - [x] Slice 4: `--layer`, `--composite` and `--frame` for `show`, `get` and `stats`, with blended pixels as `+` (D57), and `fill --sample` (D108)
 - [x] Slice 5: compositing in `render`, with the blend modes, and `layer flatten` (D107)
-- [ ] Slice 6: `watch`: layer solo (`layer solo`), animation playback, onion skin
+- [x] Slice 6: `watch`: layer solo (`layer solo`), animation playback, onion skin (D109)
 - [ ] Slice 7: export: GIF, spritesheet + JSON atlas (incl. aseprite-compatible), SVG, JSON dump
 - [ ] Slice 7: output path placeholders and multi-input export
 

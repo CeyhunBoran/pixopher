@@ -447,3 +447,25 @@ func TestActiveFrame(t *testing.T) {
 		t.Fatalf("the default is written:\n%s", out)
 	}
 }
+
+func TestViewerSettings(t *testing.T) {
+	const head = "pixopher = 1\nsize = [2, 2]\nrev = 0\nkey_width = 1\n"
+	const rest = "\n[palette]\n\".\" = [\"#00000000\", \"transparent\"]\n\n[[layers]]\nname = \"ink\"\n\n[[frames]]\nduration_ms = 100\n"
+	d, err := Parse([]byte(head + "[meta]\nsolo_layer = \"ink\"\nonion_before = 2\nonion_after = 1\n" + rest))
+	if err != nil || d.Meta.SoloLayer != "ink" || d.Meta.OnionBefore != 2 || d.Meta.OnionAfter != 1 {
+		t.Fatalf("err %v, meta %+v", err, d)
+	}
+	out, err := Serialize(d)
+	if err != nil || !strings.Contains(string(out), "[meta]\nsolo_layer = \"ink\"\nonion_before = 2\nonion_after = 1\n") {
+		t.Fatalf("settings are not written: %v\n%s", err, out)
+	}
+	d.Meta.SoloLayer, d.Meta.OnionBefore, d.Meta.OnionAfter = "", 0, 0
+	if out, _ := Serialize(d); strings.Contains(string(out), "[meta]") {
+		t.Fatalf("the defaults are written:\n%s", out)
+	}
+	for _, bad := range []string{"solo_layer = \"nope\"\n", "onion_before = 9\n", "onion_after = -1\n"} {
+		if _, err := Parse([]byte(head + "[meta]\n" + bad + rest)); err == nil {
+			t.Errorf("%q parsed", bad)
+		}
+	}
+}

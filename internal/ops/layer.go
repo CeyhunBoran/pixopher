@@ -30,8 +30,7 @@ func init() {
 	}
 }
 
-// Blend modes a layer can have (docs/cli.md). Only normal is drawn so far;
-// the rest are stored (D104).
+// Blend modes a layer can have (docs/cli.md, D107).
 var blendModes = []string{doc.DefaultBlend, "multiply", "add", "screen"}
 
 var layerArgSpec = ArgSpec{Name: "layer", Kind: KindString, Required: true, Help: "layer name or index"}
@@ -186,6 +185,9 @@ func (layerRenameOp) Apply(ctx *Ctx, a Args) error {
 		return err
 	}
 	active := d.ActiveLayer()
+	if d.Meta.SoloLayer == d.Layers[i].Name {
+		d.Meta.SoloLayer = to
+	}
 	d.Layers[i].Name = to
 	d.SetActiveLayer(active) // the stored name follows the rename
 	return nil

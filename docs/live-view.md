@@ -92,8 +92,17 @@ or checker background).
   `step 3/3` shows for a `run` with step markers: its entries are appended
   together, so the viewer always sees the last one.
 - Toggles: `g` pixel grid (kitty/sixel only, not built), `r` regions/anchors overlay,
-  `o` onion skin, `s` symmetry axis, `L` layer solo cycling, `space`
-  play/pause animation (per-frame durations, tags), `t` tile 3x3 preview.
+  `s` symmetry axis, `t` tile 3x3 preview. Animation keys **[done, D109]**:
+  `space` plays and pauses the animation with each frame's own duration (it
+  loops the tag that holds the active frame, in its direction, or all the
+  frames forward), `o` onion skin on and off, `L` layer solo cycling (none,
+  then each layer from the bottom). The header shows `frame n/m` (or
+  `playing n/m`), `solo <layer>` and `onion b/a`; the help row lists the keys
+  when there is more than one frame or layer. The keys change this viewer
+  only. `pxo layer solo <layer>` and `pxo onion on` store the same settings
+  in the document, so every viewer starts with them; a viewer takes up a new
+  value of a setting the moment it changes in the document. Playback shows
+  no onion skin. Solo shows its layer even when it is hidden.
 - `u`/`U` undo/redo from the viewer [done, D99]. This is the only write
   action, it is disabled with `--read-only`, and it goes through the normal
   engine as author `viewer`. `u` reverts the newest transaction by anyone, so

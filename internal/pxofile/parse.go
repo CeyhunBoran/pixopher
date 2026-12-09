@@ -40,6 +40,9 @@ type (
 		Title       string `toml:"title"`
 		ActiveLayer string `toml:"active_layer"`
 		ActiveFrame int    `toml:"active_frame"`
+		SoloLayer   string `toml:"solo_layer"`
+		OnionBefore int    `toml:"onion_before"`
+		OnionAfter  int    `toml:"onion_after"`
 		// any, not time.Time: a time.Time field is filled through
 		// UnmarshalText, which hides whether the value had an offset.
 		Created any `toml:"created"`
@@ -171,6 +174,8 @@ func build(raw *rawFile, md toml.MetaData) (*doc.Doc, error) {
 	}
 	d.Meta.Title = raw.Meta.Title
 	d.Meta.ActiveFrame = raw.Meta.ActiveFrame // checked by Validate, once the frames exist
+	d.Meta.SoloLayer = raw.Meta.SoloLayer     // checked by Validate, with the layers
+	d.Meta.OnionBefore, d.Meta.OnionAfter = raw.Meta.OnionBefore, raw.Meta.OnionAfter
 	if raw.Meta.Created != nil {
 		c, ok := raw.Meta.Created.(time.Time)
 		// The TOML library gives offset-less values these zone names. Their

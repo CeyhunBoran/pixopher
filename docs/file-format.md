@@ -29,6 +29,9 @@ title = "potion"
 created = 2026-11-23T18:00:00Z
 active_layer = "shine"       # the layer commands draw on; omitted when it is the bottom layer
 active_frame = 1             # the frame they act on; omitted when it is 0
+solo_layer = "shine"         # the layer watch shows alone; omitted when none (D109)
+onion_before = 1             # frames of onion skin before the shown one; omitted when 0
+onion_after = 2              # and after it
 
 [palette]                    # key = [color, name]
 "." = ["#00000000", "transparent"]  # "." is always transparent, reserved
@@ -208,6 +211,10 @@ additive, so `pixopher = 1` stays.
 
 `meta.active_frame` is the index of the active frame (D105), omitted when
 it is 0, and must be a frame (`parse_error` otherwise).
+
+`meta.solo_layer` (a layer name), `meta.onion_before` and `meta.onion_after`
+(0..8 each) are viewer settings (D109): only `watch` reads them, and they
+are omitted at their defaults, no solo layer and 0.
 
 ### Unknown keys
 

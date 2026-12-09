@@ -2151,3 +2151,30 @@ Fourth slice of M4; it finishes D55 and D57.
 *Why*: the layer-only default keeps every old transcript stable, and
 reading the composite is what a fill needs to cover shapes made of several
 layers.
+
+**D109: Viewer settings and animation in `watch`** (2026-12-09)
+Sixth slice of M4.
+- **Stored settings**: `[meta]` gets `solo_layer` (a layer name), `onion_before`
+  and `onion_after` (0..8). Ops `layer solo <layer>`, `layer unsolo` and `onion
+  on|off [--before n] [--after n]` set them (`on` defaults to 1 and 1, and not
+  both 0). They are header-only steps, so they undo like the active layer
+  does, and another author changing one is a forceable header conflict for
+  an older step (D104). A rename of the soloed layer carries the setting,
+  and removing the layer (also by merge or flatten) clears it. Nothing but
+  `watch` reads them: `render`, `export` and the observation ops ignore them.
+- **Onion skin** is `render.Onion`: each neighbor frame's composite becomes
+  one tint (red before, blue after) at 110/255 of its pixel alpha for the
+  adjacent frame and 1/n of that n frames away, farthest first, with the
+  shown frame drawn on top. Frames past the ends are skipped; nothing wraps.
+- **Viewer keys** `space`, `o` and `L` (see live-view.md) change only the
+  viewer. The viewer starts from the document's settings and takes the
+  document's value again whenever that value changes between two reads.
+- **Playback** runs in the viewer, never writes, and ignores the stored
+  active frame while it runs. Each frame lasts its `duration_ms`. It plays
+  the first tag that holds the active frame in its direction (pingpong goes
+  up and back without repeating the end frames), and with no such tag all
+  frames forward. It stops when a read of the document no longer has the
+  frames it plays. Playback draws no onion skin.
+*Why*: settings stored in the document are shared the way "which layer is
+active" is, and keeping the keys viewer-only keeps `u`/`U` the only write
+from the viewer (D99).
