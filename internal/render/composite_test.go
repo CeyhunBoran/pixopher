@@ -27,17 +27,14 @@ func testDoc(t *testing.T) *doc.Doc {
 
 func at(t *testing.T, d *doc.Doc, x int) color.NRGBA {
 	t.Helper()
-	img, _ := Composite(d, 0)
+	img := Composite(d, 0)
 	return img.NRGBAAt(x, 0)
 }
 
 func TestCompositeSingleLayerKeepsPaletteColors(t *testing.T) {
 	d := testDoc(t)
 	d.Cels[doc.CelKey{}] = &doc.Cel{Pix: []doc.Index{1, 3}}
-	img, warnings := Composite(d, 0)
-	if len(warnings) != 0 {
-		t.Fatalf("warnings %q", warnings)
-	}
+	img := Composite(d, 0)
 	want := []byte{255, 0, 0, 255, 255, 255, 255, 128}
 	if !slices.Equal(img.Pix, want) {
 		t.Fatalf("pix %v, want %v", img.Pix, want)
@@ -47,7 +44,7 @@ func TestCompositeSingleLayerKeepsPaletteColors(t *testing.T) {
 func TestCompositeTransparentIsZero(t *testing.T) {
 	d := testDoc(t)
 	d.Cels[doc.CelKey{}] = &doc.Cel{Pix: []doc.Index{4, 0}}
-	img, _ := Composite(d, 0)
+	img := Composite(d, 0)
 	if !slices.Equal(img.Pix, make([]byte, 8)) {
 		t.Fatalf("pix %v, want all zero", img.Pix)
 	}
@@ -108,27 +105,66 @@ func TestCompositeFollowsLinksAndFrames(t *testing.T) {
 	d.Frames = append(d.Frames, doc.Frame{DurationMS: 100})
 	d.Cels[doc.CelKey{Frame: 0}] = &doc.Cel{Pix: []doc.Index{1, 0}}
 	d.Cels[doc.CelKey{Frame: 1}] = &doc.Cel{Linked: true, LinkFrame: 0}
-	img, _ := Composite(d, 1)
+	img := Composite(d, 1)
 	if got, want := img.NRGBAAt(0, 0), (color.NRGBA{R: 255, A: 255}); got != want {
 		t.Errorf("linked cel: %v, want %v", got, want)
 	}
 }
 
-func TestCompositeWarnsOnOtherBlendModes(t *testing.T) {
+// blendDoc has a backdrop layer with a mid color on pixel 0 and nothing on
+// pixel 1, and a top layer with a mid color on both, in the given mode.
+func blendDoc(t *testing.T, mode string, opacity uint8) *doc.Doc {
+	t.Helper()
 	d := testDoc(t)
-	d.Layers[0].Blend = "multiply"
-	d.Cels[doc.CelKey{}] = &doc.Cel{Pix: []doc.Index{1, 0}}
-	img, warnings := Composite(d, 0)
-	want := []string{`layer "main": blend mode "multiply" is not supported yet; drawn as normal`}
-	if !slices.Equal(warnings, want) {
-		t.Fatalf("warnings %q, want %q", warnings, want)
+	d.Palette.Entries = append(d.Palette.Entries,
+		doc.Entry{Key: "p", Name: "plum", Color: doc.RGBA{R: 200, G: 100, B: 50, A: 255}},
+		doc.Entry{Key: "q", Name: "sky", Color: doc.RGBA{R: 100, G: 150, B: 250, A: 255}})
+	d.Layers = append(d.Layers, doc.NewLayer("top"))
+	d.Layers[1].Blend, d.Layers[1].Opacity = mode, opacity
+	d.Cels[doc.CelKey{Layer: 0}] = &doc.Cel{Pix: []doc.Index{5, 0}} // plum
+	d.Cels[doc.CelKey{Layer: 1}] = &doc.Cel{Pix: []doc.Index{6, 6}} // sky
+	return d
+}
+
+func TestCompositeBlendModes(t *testing.T) {
+	tests := []struct {
+		mode     string
+		opacity  uint8
+		over     color.NRGBA // pixel 0: sky over plum
+		overNone color.NRGBA // pixel 1: sky over nothing
+	}{
+		{"normal", 255, color.NRGBA{R: 100, G: 150, B: 250, A: 255}, color.NRGBA{R: 100, G: 150, B: 250, A: 255}},
+		{"multiply", 255, color.NRGBA{R: 78, G: 59, B: 49, A: 255}, color.NRGBA{R: 100, G: 150, B: 250, A: 255}},
+		{"screen", 255, color.NRGBA{R: 222, G: 191, B: 251, A: 255}, color.NRGBA{R: 100, G: 150, B: 250, A: 255}},
+		{"add", 255, color.NRGBA{R: 255, G: 250, B: 255, A: 255}, color.NRGBA{R: 100, G: 150, B: 250, A: 255}},
+		{"multiply", 128, color.NRGBA{R: 139, G: 79, B: 49, A: 255}, color.NRGBA{R: 100, G: 150, B: 250, A: 128}},
 	}
-	if got := img.NRGBAAt(0, 0); got != (color.NRGBA{R: 255, A: 255}) {
-		t.Fatalf("pixel %v, want red", got)
+	for _, tt := range tests {
+		t.Run(tt.mode, func(t *testing.T) {
+			img := Composite(blendDoc(t, tt.mode, tt.opacity), 0)
+			if got := img.NRGBAAt(0, 0); got != tt.over {
+				t.Errorf("over a backdrop: %v, want %v", got, tt.over)
+			}
+			if got := img.NRGBAAt(1, 0); got != tt.overNone {
+				t.Errorf("over nothing: %v, want %v", got, tt.overNone)
+			}
+		})
 	}
-	// An empty layer draws nothing, so it doesn't warn.
-	d.Cels = map[doc.CelKey]*doc.Cel{}
-	if _, warnings := Composite(d, 0); len(warnings) != 0 {
-		t.Fatalf("empty layer warned: %q", warnings)
+}
+
+func TestCompositeWithOptions(t *testing.T) {
+	d := blendDoc(t, "normal", 255)
+	d.Layers[1].Visible = false
+	if got := CompositeWith(d, 0, Options{}).NRGBAAt(0, 0); got != (color.NRGBA{R: 200, G: 100, B: 50, A: 255}) {
+		t.Errorf("hidden layer drawn: %v", got)
+	}
+	if got := CompositeWith(d, 0, Options{IncludeHidden: true}).NRGBAAt(0, 0); got != (color.NRGBA{R: 100, G: 150, B: 250, A: 255}) {
+		t.Errorf("IncludeHidden: %v", got)
+	}
+	if got := CompositeWith(d, 0, Options{Layers: []int{1}, IncludeHidden: true}).NRGBAAt(1, 0); got.A != 255 {
+		t.Errorf("only layer 1: %v", got)
+	}
+	if got := CompositeWith(d, 0, Options{Layers: []int{0}}).NRGBAAt(1, 0); got.A != 0 {
+		t.Errorf("only layer 0 should leave pixel 1 empty: %v", got)
 	}
 }

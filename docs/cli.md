@@ -368,10 +368,10 @@ pxo layer dup <layer> [<name>]               copy just above the original, defau
 pxo layer use <layer>                        make it the active layer   [done]
 pxo layer hide|show|lock|unlock <layer>      [done]
 pxo layer opacity <layer> <0-255>            [done]
-pxo layer blend <layer> <normal|multiply|add|screen>   stored; only normal is drawn so far   [done]
+pxo layer blend <layer> <normal|multiply|add|screen>   [done]
 pxo layer solo <layer>                       [M4, with watch]
 pxo layer merge <upper> [--into <lower>]     paint a layer onto the one below (or --into), then remove it   [done]
-pxo layer flatten                            [M4, with compositing]
+pxo layer flatten                            bake the visible layers of every frame into one layer   [done]
 pxo cel link <layer> <frames> <from>         share one frame's pixels across frames (N, a-b or all)   [done]
 pxo cel unlink <layer> <frames>              give linked cels their own pixels   [done]
 pxo frame add [--after n] [--dup]            new empty frame, at the end by default; --dup copies the frame it follows   [done]
@@ -381,6 +381,12 @@ pxo tag add <name> <from>-<to> [--dir forward|reverse|pingpong]   [done]
 pxo tag rm <name> | list                     [done]
 pxo onion <on|off> [--before 1 --after 1]          viewer setting stored in doc meta
 ```
+
+`layer flatten` is **[done]** (D107): it paints each frame's composite, as `export`
+draws it, on the bottom layer and removes the others (hidden ones too). Colors
+the palette lacks, from translucent or blended layers, become auto entries
+(`palette_full` when there is no free key); any locked layer is
+`layer_locked`. Blend modes are drawn by `render` and `export` (D107).
 
 `cel link` and `layer merge` are **[done]** (D106). A linked cel shows the
 pixels of the same layer's cel in another frame, for layers that don't change

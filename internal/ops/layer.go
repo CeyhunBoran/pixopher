@@ -2,10 +2,12 @@ package ops
 
 import (
 	"fmt"
+	"image"
 	"slices"
 
 	"github.com/CeyhunBoran/pixopher/internal/doc"
 	"github.com/CeyhunBoran/pixopher/internal/errs"
+	"github.com/CeyhunBoran/pixopher/internal/render"
 )
 
 // The layer group (docs/cli.md#layers-and-frames-m4, D104). Layers are
@@ -16,7 +18,7 @@ import (
 
 func init() {
 	for _, op := range []Op{
-		layerAddOp{}, layerRmOp{}, layerMergeOp{}, layerRenameOp{}, layerMvOp{}, layerDupOp{},
+		layerAddOp{}, layerRmOp{}, layerMergeOp{}, layerFlattenOp{}, layerRenameOp{}, layerMvOp{}, layerDupOp{},
 		layerUseOp{},
 		layerFlagOp{name: "hide", summary: "Hide a layer from the composite; its pixels stay", set: func(l *doc.Layer) { l.Visible = false }},
 		layerFlagOp{name: "show", summary: "Show a hidden layer again", set: func(l *doc.Layer) { l.Visible = true }},
@@ -433,4 +435,78 @@ func (c *Ctx) unlinkCel(layer, frame int) {
 			c.SetAt(layer, frame, p%d.W, p/d.W, v)
 		}
 	}
+}
+
+// ---- flatten
+
+type layerFlattenOp struct{}
+
+func (layerFlattenOp) Spec() Spec {
+	return Spec{
+		Name: "layer flatten", Group: "layers", Mutates: true,
+		Summary:  "Bake the visible layers of every frame into one layer, as the composite shows them",
+		Examples: []string{"layer flatten"},
+	}
+}
+
+// Apply paints the composite of each frame on the bottom layer, which keeps
+// its name, and removes the others. Hidden layers are dropped, as the
+// composite doesn't show them. A composite color that is no palette entry,
+// from a translucent or blended layer, becomes an auto entry (D107), the
+// way a raw hex color does, and the first entry with the exact color is
+// used otherwise (D57).
+func (layerFlattenOp) Apply(ctx *Ctx, _ Args) error {
+	d := ctx.Doc
+	for _, l := range d.Layers {
+		if l.Locked {
+			return errs.New(errs.LayerLocked, "layer %q is locked", l.Name).
+				WithHint("unlock it first; flattening rewrites every layer")
+		}
+	}
+	imgs := make([]*image.NRGBA, len(d.Frames))
+	for f := range d.Frames {
+		imgs[f] = render.Composite(d, f)
+	}
+	for f := range d.Frames {
+		ctx.unlinkCel(0, f)
+	}
+	pal := &d.Palette
+	known := map[doc.RGBA]doc.Index{}
+	for f, img := range imgs {
+		for p := range d.W * d.H {
+			px := img.Pix[p*4 : p*4+4]
+			c := doc.RGBA{R: px[0], G: px[1], B: px[2], A: px[3]}
+			cur := d.Pixel(0, f, p%d.W, p/d.W)
+			var idx doc.Index
+			switch i, ok := known[c]; {
+			case c.A == 0:
+				idx = doc.Transparent
+			case int(cur) < len(pal.Entries) && cur != doc.Transparent && pal.Entries[cur].Color == c:
+				idx = cur // already that color: keep the entry
+			case ok:
+				idx = i
+			default:
+				if i, ok := pal.ByColor(c); ok {
+					idx = i
+				} else {
+					e, err := pal.AutoEntry(c, d.KeyWidth)
+					if err != nil {
+						return err
+					}
+					pal.Entries = append(pal.Entries, e)
+					idx = doc.Index(len(pal.Entries) - 1)
+				}
+				known[c] = idx
+			}
+			if idx != cur {
+				ctx.SetAt(0, f, p%d.W, p/d.W, idx)
+			}
+		}
+	}
+	base := doc.NewLayer(d.Layers[0].Name)
+	rs := restack{layers: []doc.Layer{base}, src: []int{0}, keep: make([]int, len(d.Layers)), fall: 0}
+	for j := 1; j < len(rs.keep); j++ {
+		rs.keep[j] = -1
+	}
+	return ctx.restack(rs)
 }

@@ -16,7 +16,7 @@ import (
 
 func TestKittyGeometry(t *testing.T) {
 	d := viewDoc(t)
-	img, _ := Composite(d, 0)
+	img := Composite(d, 0)
 	// 10x6 cells of 2x4 pixels is a 20x24 pixel screen; the 6x5 canvas at
 	// zoom 2 is 12x10 pixels, centered at (4, 7).
 	f, ok := Kitty(img, View{Zoom: 2}, BgDark, nil, 10, 6, 2, 4)
@@ -52,7 +52,7 @@ func TestKittyGeometry(t *testing.T) {
 
 func TestKittyCheckerMatchesHalfblock(t *testing.T) {
 	d := viewDoc(t)
-	img, _ := Composite(d, 0)
+	img := Composite(d, 0)
 	// Cells of 1x2 pixels make a screen pixel a half-cell, so the image is
 	// the halfblock picture and its checker has the same squares.
 	f, _ := Kitty(img, View{Zoom: 2}, BgChecker, nil, 14, 6, 1, 2)
@@ -75,7 +75,7 @@ func TestKittyCheckerMatchesHalfblock(t *testing.T) {
 
 func TestKittyFlashAndPan(t *testing.T) {
 	d := viewDoc(t)
-	img, _ := Composite(d, 0)
+	img := Composite(d, 0)
 	fl := NewFlash(d.W, d.H)
 	fl.Add(1, 0)
 	f, _ := Kitty(img, View{Zoom: 1}, BgDark, fl, 6, 5, 1, 1)
@@ -104,7 +104,7 @@ func TestKittyCutsAtTheLimitOfPlaceholders(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	img, _ := Composite(d, 0)
+	img := Composite(d, 0)
 	f, ok := Kitty(img, View{Zoom: 1}, BgDark, nil, 400, 2, 1, 1)
 	if !ok || f.Cols != maxKittyCells || f.Img.Rect.Dx() != maxKittyCells {
 		t.Fatalf("cols = %d, image %v; want %d", f.Cols, f.Img.Rect, maxKittyCells)
@@ -188,7 +188,7 @@ func TestKittyTmuxWrap(t *testing.T) {
 
 func TestKittyGolden(t *testing.T) {
 	d := viewDoc(t)
-	img, _ := Composite(d, 0)
+	img := Composite(d, 0)
 	f, _ := Kitty(img, View{Zoom: 1}, BgChecker, nil, 8, 4, 2, 2)
 	var b strings.Builder
 	fmt.Fprintf(&b, "# the frame\ncol %d row %d, %dx%d cells, image %dx%d px\n",

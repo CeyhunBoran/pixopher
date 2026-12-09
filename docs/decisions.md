@@ -2104,3 +2104,29 @@ Third slice of M4. It supersedes the linked-cel refusal in D104 and D105.
   layers into palette colors needs the compositing.
 *Why*: link deltas next to pixel deltas keep the log additive, and "give it
 pixels, then move it" keeps every restack on the one path.
+
+**D107: Blend modes in `render`, and `layer flatten`** (2026-12-09)
+Fifth slice of M4 (built before the fourth, which shows composites). It
+replaces the "drawn as normal, with a warning" of D58: `render.Composite`
+returns only the image, and `export` has no blend warning.
+- **Math**: with the backdrop pixel (color b, alpha ab) and a layer pixel
+  (color s, alpha sa = pixel alpha x layer opacity), the layer is drawn
+  source-over at sa with the color `(1-ab)*s + ab*B(b, s)` per channel, where
+  B is `normal` s, `multiply` b*s, `screen` b+s-b*s and `add` min(1, b+s).
+  Over nothing every mode gives s. All integer, rounded to nearest, so the
+  bytes are the same everywhere. A hidden layer, or one with opacity 0, is
+  not drawn.
+- **API**: `render.CompositeWith(d, frame, Options{Layers, IncludeHidden})`
+  draws only some layers, or hidden ones too, for `--layer`, solo and
+  export; `Composite` is the default.
+- **`layer flatten`** paints each frame's composite on the bottom layer, which
+  keeps its name and gets the default settings, and removes the others.
+  Hidden layers are dropped. A pixel keeps its palette entry when the
+  composite has that entry's exact color, else the first entry with the exact
+  color is used (D57), else an auto entry (`auto_<hex>`, as for a raw hex
+  color) is added; a full palette is `palette_full`. Cels the bottom layer
+  shares with other frames get their own pixels first. Any locked layer is
+  `layer_locked`.
+*Why*: the textbook formula, so the result matches what other editors show
+for the same layers, and "composite colors become auto entries" is how raw
+colors already enter a palette.

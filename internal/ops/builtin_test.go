@@ -62,6 +62,15 @@ func fixture(t testing.TB, name string) *doc.Doc {
 		d.SetPixel(2, 0, 1, 15, 5)
 		d.SetActiveLayer(1)
 		return d
+	case "blended":
+		// stacked with every layer visible and unlocked, "shine" half
+		// transparent over a multiply blend, and its pixels over body's.
+		d := fixture(t, "stacked")
+		d.Layers[2].Visible, d.Layers[2].Locked = true, false
+		d.Layers[1].Opacity, d.Layers[1].Blend = 128, "multiply"
+		d.SetPixel(1, 0, 6, 0, 3) // over the body's ink
+		d.SetPixel(1, 0, 7, 1, 4) // over the body's ramp
+		return d
 	case "anim":
 		// potion with four frames: body on frame 0 (from the file), shine
 		// pixels on frames 1 and 2, a locked-free glow layer on frame 3, the
@@ -386,6 +395,10 @@ var builtinCases = []struct {
 	{"layer-merge-down-into-top", "stacked", []string{"layer unlock glow", "layer show glow", "layer merge body --into glow"}},
 	{"layer-merge-linked", "linked", []string{"layer merge shine"}},
 	{"layer-merge-into-owner", "linked", []string{"layer merge shine --into body"}},
+	{"layer-flatten", "blended", []string{"layer flatten"}},
+	{"layer-flatten-anim", "anim", []string{"cel link body 1-2 0", "layer flatten"}},
+	{"layer-flatten-linked", "linked", []string{"layer flatten"}},
+	{"layer-flatten-single", "potion", []string{"layer rm shine", "layer opacity body 128", "layer flatten"}},
 	{"region-set", "potion", []string{"region set head 2,2 4,3"}},
 	{"region-set-move", "potion", []string{"region set neck 5,0 6,4"}},
 	{"region-set-ref", "potion", []string{"region set lip %neck.bl+0,1 4,1"}},
@@ -708,6 +721,7 @@ func TestBuiltinErrors(t *testing.T) {
 		{"stacked", "layer merge glow", errs.Usage, "layer", `layer "glow" is hidden, translucent or blended`},
 		{"stacked", "layer merge shine --into glow", errs.LayerLocked, "into", `layer "glow" is locked`},
 		{"stacked", "layer merge nope", errs.UnknownLayer, "layer", `there is no layer "nope"`},
+		{"stacked", "layer flatten", errs.LayerLocked, "", `layer "glow" is locked`},
 		{"anim", "frame add --after 9", errs.UnknownFrame, "after", "there is no frame 9"},
 		{"anim", "frame add --after tag:nope", errs.UnknownFrame, "after", `there is no tag "nope"`},
 		{"anim", "frame rm 4", errs.UnknownFrame, "frame", "there is no frame 4"},

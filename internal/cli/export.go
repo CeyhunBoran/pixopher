@@ -61,7 +61,8 @@ func (st *state) runExport(cmd *cobra.Command, args, _ ops.Args, path string) er
 			WithArg("scale")
 	}
 	_, frame := ops.Target(d)
-	img, warnings := render.Composite(d, frame)
+	img := render.Composite(d, frame)
+	var warnings []string
 	prefer := make([]doc.RGBA, len(d.Palette.Entries))
 	for i, e := range d.Palette.Entries {
 		prefer[i] = e.Color

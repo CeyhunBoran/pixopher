@@ -192,7 +192,7 @@ type ShowANSIReport struct {
 // asking for --ansi is the request for color, so NO_COLOR does not apply.
 func showANSI(d *doc.Doc, area doc.Rect, args Args) *ShowANSIReport {
 	_, frame := Target(d)
-	img, _ := render.Composite(d, frame)
+	img := render.Composite(d, frame)
 	zoom := 1
 	if args.Has("zoom") {
 		zoom = args.Int("zoom")

@@ -118,7 +118,7 @@ func (m *Model) setDoc(d *doc.Doc) {
 	if m.mode == ASCII {
 		m.pix = d.Pixels(layer, frame)
 	} else {
-		m.img, _ = render.Composite(d, frame)
+		m.img = render.Composite(d, frame)
 	}
 	m.refit()
 }

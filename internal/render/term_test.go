@@ -59,7 +59,7 @@ func visible(lines []string) string {
 
 func TestHalfblockGolden(t *testing.T) {
 	d := viewDoc(t)
-	img, _ := Composite(d, 0)
+	img := Composite(d, 0)
 	var b strings.Builder
 	for _, c := range []struct {
 		name       string
@@ -81,7 +81,7 @@ func TestHalfblockGolden(t *testing.T) {
 
 func TestHalfblockBlendsTranslucentPixelsOverTheBackground(t *testing.T) {
 	d := viewDoc(t)
-	img, _ := Composite(d, 0)
+	img := Composite(d, 0)
 	// Pixel (3,2) is white at alpha 128. Over the light background (238)
 	// it is (255*128 + 238*127 + 127) / 255 = 247; over dark (32) it is
 	// (255*128 + 32*127 + 127) / 255 = 144.
@@ -99,7 +99,7 @@ func TestHalfblockBlendsTranslucentPixelsOverTheBackground(t *testing.T) {
 
 func TestHalfblockLeavesOutsideTheCanvasToTheTerminal(t *testing.T) {
 	d := viewDoc(t)
-	img, _ := Composite(d, 0)
+	img := Composite(d, 0)
 	rows := Halfblock(img, View{Zoom: 1}, BgDark, nil, 6, 3)
 	// The 6th unit is below the canvas, so the last cell row has only top
 	// halves and no background is set on it.
@@ -182,7 +182,7 @@ func TestFlashSet(t *testing.T) {
 // black when it is light, whatever it is drawn on (D92).
 func TestFlashContrasts(t *testing.T) {
 	d := viewDoc(t)
-	img, _ := Composite(d, 0)
+	img := Composite(d, 0)
 	f := NewFlash(d.W, d.H)
 	f.Add(1, 0) // red (200,40,40): dark, so toward white
 	f.Add(4, 0) // blue (40,60,220): dark, so toward white
@@ -209,7 +209,7 @@ func TestFlashContrasts(t *testing.T) {
 
 func TestANSIFrame(t *testing.T) {
 	d := viewDoc(t)
-	img, _ := Composite(d, 0)
+	img := Composite(d, 0)
 	full := image.Rect(0, 0, 6, 5)
 	// Zoom 1 is what `watch` draws for the same pixels in a 6x3 window.
 	if got, want := ANSI(img, full, 1, BgChecker), Halfblock(img, View{Zoom: 1}, BgChecker, nil, 6, 3); !slices.Equal(got, want) {
