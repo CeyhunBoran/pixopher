@@ -34,9 +34,8 @@ type pixKey struct{ layer, frame, x, y int }
 
 // Target returns the cel that commands act on when no --layer or --frame
 // is given: drawing ops write it and show, get and stats read it (D55).
-// It is the active layer (D104) and the first frame, until the active
-// frame lands (M4).
-func Target(d *doc.Doc) (layer, frame int) { return d.ActiveLayer(), 0 }
+// It is the active layer (D104) and the active frame (D105).
+func Target(d *doc.Doc) (layer, frame int) { return d.ActiveLayer(), d.ActiveFrame() }
 
 // NewCtx starts a step on d, targeting the cel (layer, frame).
 func NewCtx(d *doc.Doc, layer, frame int) *Ctx {

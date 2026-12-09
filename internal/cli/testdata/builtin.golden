@@ -94,12 +94,12 @@ anchors  none
 $ pxo info --json
 exit 0
 --- stdout
-{"ok":true,"rev":9,"size":[16,16],"key_width":1,"palette":7,"symmetry":{"mode":"off","axis_x":8,"axis_y":8},"layers":[{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal","active":true}],"frames":[{"duration_ms":100}],"regions":{},"anchors":{}}
+{"ok":true,"rev":9,"size":[16,16],"key_width":1,"palette":7,"symmetry":{"mode":"off","axis_x":8,"axis_y":8},"layers":[{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal","active":true}],"frames":[{"duration_ms":100,"active":true}],"tags":[],"regions":{},"anchors":{}}
 
 $ pxo info hero.pxo --json
 exit 0
 --- stdout
-{"ok":true,"rev":9,"size":[16,16],"key_width":1,"palette":7,"symmetry":{"mode":"off","axis_x":8,"axis_y":8},"layers":[{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal","active":true}],"frames":[{"duration_ms":100}],"regions":{},"anchors":{}}
+{"ok":true,"rev":9,"size":[16,16],"key_width":1,"palette":7,"symmetry":{"mode":"off","axis_x":8,"axis_y":8},"layers":[{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal","active":true}],"frames":[{"duration_ms":100,"active":true}],"tags":[],"regions":{},"anchors":{}}
 
 $ pxo info -f hero.pxo
 exit 0
@@ -116,7 +116,7 @@ anchors  none
 $ pxo info
 exit 0
 --- stdout
-{"ok":true,"rev":9,"size":[16,16],"key_width":1,"palette":7,"symmetry":{"mode":"off","axis_x":8,"axis_y":8},"layers":[{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal","active":true}],"frames":[{"duration_ms":100}],"regions":{},"anchors":{}}
+{"ok":true,"rev":9,"size":[16,16],"key_width":1,"palette":7,"symmetry":{"mode":"off","axis_x":8,"axis_y":8},"layers":[{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal","active":true}],"frames":[{"duration_ms":100,"active":true}],"tags":[],"regions":{},"anchors":{}}
 
 $ pxo show --grid --rulers --legend
 exit 0
@@ -273,7 +273,9 @@ Flags:
       --dry-run          report the change without writing anything
       --expect-rev int   fail with rev_conflict unless the document is at this rev
   -f, --file string      document to act on (default: $PIXOPHER_FILE, the file set by use, or the only *.pxo here)
+      --frame string     draw on this frame (index or tag:<name>) for this call; default: the active frame
   -h, --help             help for px
+      --layer string     draw on this layer (name or index) for this call; default: the active layer
       --mask mask        only change pixels inside this %region, or where this layer has pixels (in the target frame)
   -m, --message string   caption for this transaction
       --no-sym           ignore the document's symmetry for this call

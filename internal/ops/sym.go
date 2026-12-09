@@ -30,7 +30,7 @@ func (o flagOp) Spec() Spec {
 		s.Args = append(s.Args, NoSymArg)
 	}
 	if o.mask {
-		s.Args = append(s.Args, MaskArg)
+		s.Args = append(s.Args, MaskArg, LayerArg, FrameArg)
 	}
 	return s
 }
@@ -56,6 +56,15 @@ type symSkipper interface {
 // References in c.Args (@anchor, %region) are resolved against the document
 // as it is when the call runs, reading anchors of the target frame (D85).
 func Run(ctx *Ctx, c Call) error {
+	// Only ops that take the flags: other ops have their own arguments
+	// called layer or frame.
+	if c.Op.Spec().Mask && (c.Args.Has(LayerArg.Name) || c.Args.Has(FrameArg.Name)) {
+		restore, err := ctx.retarget(c.Args)
+		if err != nil {
+			return err
+		}
+		defer restore()
+	}
 	args, err := Resolve(ctx.Doc, ctx.Frame, c.Op.Spec(), c.Args)
 	if err != nil {
 		return err

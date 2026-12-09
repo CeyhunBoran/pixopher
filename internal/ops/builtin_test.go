@@ -62,6 +62,22 @@ func fixture(t testing.TB, name string) *doc.Doc {
 		d.SetPixel(2, 0, 1, 15, 5)
 		d.SetActiveLayer(1)
 		return d
+	case "anim":
+		// potion with four frames: body on frame 0 (from the file), shine
+		// pixels on frames 1 and 2, a locked-free glow layer on frame 3, the
+		// tags idle 0-1 and walk 2-3 (pingpong), and frame 1 active.
+		d := fixture(t, "potion")
+		d.Frames = []doc.Frame{{DurationMS: 120}, {DurationMS: 80}, {DurationMS: 80}, {DurationMS: 200}}
+		d.Tags = []doc.Tag{
+			{Name: "idle", From: 0, To: 1, Direction: doc.DirForward},
+			{Name: "walk", From: 2, To: 3, Direction: doc.DirPingpong},
+		}
+		d.SetPixel(1, 1, 5, 5, 6)
+		d.SetPixel(1, 2, 6, 5, 3)
+		d.SetPixel(1, 2, 6, 6, 3)
+		d.SetPixel(0, 3, 0, 0, 1)
+		d.SetActiveFrame(1)
+		return d
 	case "parts":
 		// potion with a 3x2 part "tag" of six distinct pixels, ogG over
 		// rR. (the last one transparent).
@@ -337,6 +353,22 @@ var builtinCases = []struct {
 	{"layer-unlock", "stacked", []string{"layer unlock glow"}},
 	{"layer-opacity", "stacked", []string{"layer opacity shine 128"}},
 	{"layer-blend", "stacked", []string{"layer blend shine multiply"}},
+	{"frame-add", "anim", []string{"frame add"}},
+	{"frame-add-after", "anim", []string{"frame add --after 0"}},
+	{"frame-add-dup", "anim", []string{"frame add --after 2 --dup"}},
+	{"frame-add-tag-start", "anim", []string{"frame add --after tag:walk --dup"}},
+	{"frame-rm", "anim", []string{"frame rm 2"}},
+	{"frame-rm-active", "anim", []string{"frame rm 1"}},
+	{"frame-rm-tag-gone", "anim", []string{"frame rm 3", "frame rm 2"}},
+	{"frame-mv-up", "anim", []string{"frame mv 0 3"}},
+	{"frame-mv-down", "anim", []string{"frame mv 3 0"}},
+	{"frame-use", "anim", []string{"frame use tag:walk"}},
+	{"frame-duration", "anim", []string{"frame duration 1 250"}},
+	{"tag-add", "anim", []string{"tag add all 0-3 --dir reverse"}},
+	{"tag-add-one", "anim", []string{"tag add blink 2"}},
+	{"tag-rm", "anim", []string{"tag rm walk"}},
+	{"px-layer-frame", "anim", []string{"px 1,1 ink --layer shine --frame 3"}},
+	{"px-frame-tag", "anim", []string{"px 2,2 ink --frame tag:walk"}},
 	{"region-set", "potion", []string{"region set head 2,2 4,3"}},
 	{"region-set-move", "potion", []string{"region set neck 5,0 6,4"}},
 	{"region-set-ref", "potion", []string{"region set lip %neck.bl+0,1 4,1"}},
@@ -610,7 +642,7 @@ func TestBuiltinErrors(t *testing.T) {
 		{"potion", "anchor set none 1,1", errs.Usage, "name", `invalid name "none"`},
 		{"potion", "anchor set tip 1,1 --frame 0", errs.UnknownAnchor, "name", `no anchor "tip"`},
 		{"potion", "anchor set cork 1,1 --frame 1", errs.UnknownFrame, "frame", "there is no frame 1"},
-		{"potion", "anchor set cork 1,1 --frame tag:idle", errs.UnknownFrame, "frame", `there is no tag "idle"`},
+		{"potion", "anchor set cork 1,1 --frame tag:nope", errs.UnknownFrame, "frame", `there is no tag "nope"`},
 		{"potion", "anchor set cork 1,1 --frame x", errs.Usage, "frame", `frame "x" is not a frame index or tag:<name>`},
 		{"potion", "anchor rm nosuch", errs.UnknownAnchor, "name", `no anchor "nosuch"`},
 		{"potion", "px @crok ink", errs.UnknownAnchor, "at", `no anchor "crok"`},
@@ -648,6 +680,22 @@ func TestBuiltinErrors(t *testing.T) {
 		{"stacked", "layer use nosuch", errs.UnknownLayer, "layer", `there is no layer "nosuch"`},
 		{"stacked", "layer opacity shine 256", errs.Usage, "value", "opacity 256 is outside 0..255"},
 		{"stacked", "layer opacity shine -1", errs.Usage, "value", "opacity -1 is outside 0..255"},
+		{"anim", "frame add --after 9", errs.UnknownFrame, "after", "there is no frame 9"},
+		{"anim", "frame add --after tag:nope", errs.UnknownFrame, "after", `there is no tag "nope"`},
+		{"anim", "frame rm 4", errs.UnknownFrame, "frame", "there is no frame 4"},
+		{"anim", "frame mv 0 4", errs.UnknownFrame, "to", "there is no frame 4"},
+		{"anim", "frame use x", errs.Usage, "frame", `frame "x" is not a frame index or tag:<name>`},
+		{"anim", "frame duration 0 0", errs.Usage, "ms", "duration 0 ms is outside 1..60000"},
+		{"anim", "frame duration 0 60001", errs.Usage, "ms", "duration 60001 ms is outside 1..60000"},
+		{"anim", "tag add idle 0-1", errs.AlreadyExists, "name", `tag "idle" already exists`},
+		{"anim", "tag add 1x 0-1", errs.Usage, "name", `invalid name "1x"`},
+		{"anim", "tag add t 3-1", errs.Usage, "range", `range "3-1"`},
+		{"anim", "tag add t a-b", errs.Usage, "range", `range "a-b"`},
+		{"anim", "tag add t 2-9", errs.UnknownFrame, "range", "there is no frame 9"},
+		{"anim", "tag rm nope", errs.UnknownFrame, "name", `there is no tag "nope"`},
+		{"anim", "px 0,0 ink --frame 9", errs.UnknownFrame, "frame", "there is no frame 9"},
+		{"anim", "px 0,0 ink --layer nope", errs.UnknownLayer, "layer", `there is no layer "nope"`},
+		{"locked", "frame rm 0", errs.InUse, "frame", "frame 0 is the only frame"},
 		{"linked", "layer mv body 1", errs.InUse, "", `layer "body" has linked cels`},
 		{"linked", "layer rm body", errs.InUse, "", `layer "body" has linked cels`},
 		{"linked", "layer dup body", errs.InUse, "", `layer "body" has linked cels`},
@@ -870,6 +918,8 @@ func lookupLine(t testing.TB, line string) (Op, []string) {
 
 // observeCases are TestObserveGolden's cases.
 var observeCases = []struct{ name, fixture, line string }{
+	{"tag-list", "anim", "tag list"},
+	{"tag-list-none", "blank", "tag list"},
 	{"show", "potion", "show"},
 	{"show-rulers-legend", "potion", "show --grid --rulers --legend"},
 	{"show-linked", "linked", "show --legend"},

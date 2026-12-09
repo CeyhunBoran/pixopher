@@ -1,0 +1,274 @@
+$ pxo new walk.pxo --size 6x4 --json
+exit 0
+--- stdout
+{"ok":true,"rev":0,"changed":0,"warnings":[]}
+
+$ pxo px 0,0 o 1,0 o
+exit 0
+--- stdout
+ok rev 1  +2px  bbox 0,0 2,1
+
+$ pxo frame add --dup --json
+exit 0
+--- stdout
+{"ok":true,"rev":2,"changed":2,"bbox":[0,0,2,1],"warnings":[]}
+
+$ pxo frame use 1 --json
+exit 0
+--- stdout
+{"ok":true,"rev":3,"changed":0,"warnings":[]}
+
+$ pxo px 2,1 r
+exit 0
+--- stdout
+ok rev 4  +1px  bbox 2,1 1,1
+
+$ pxo show
+exit 0
+--- stdout
+oo....
+..r...
+......
+......
+
+$ pxo frame add --after 0 --dup
+exit 0
+--- stdout
+ok rev 5  +4px  bbox 0,0 3,2
+
+$ pxo frame duration 2 250
+exit 0
+--- stdout
+ok rev 6  +0px
+
+$ pxo tag add idle 0-1
+exit 0
+--- stdout
+ok rev 7  +0px
+
+$ pxo tag add run 2 --dir pingpong --json
+exit 0
+--- stdout
+{"ok":true,"rev":8,"changed":0,"warnings":[]}
+
+$ pxo tag list
+exit 0
+--- stdout
+idle  0-1 forward
+run   2-2 pingpong
+
+$ pxo tag list --json
+exit 0
+--- stdout
+{"ok":true,"tags":[{"name":"idle","from":0,"to":1,"direction":"forward"},{"name":"run","from":2,"to":2,"direction":"pingpong"}]}
+
+$ pxo info
+exit 0
+--- stdout
+size     6x4
+rev      8
+palette  16 colors, key width 1
+symmetry off
+layers   main
+frames   3 (100, 100, 250 ms), active 2
+tags     idle 0-1, run 2-2 pingpong
+regions  none
+anchors  none
+
+$ pxo info --json
+exit 0
+--- stdout
+{"ok":true,"rev":8,"size":[6,4],"key_width":1,"palette":16,"symmetry":{"mode":"off","axis_x":3,"axis_y":2},"layers":[{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal","active":true}],"frames":[{"duration_ms":100,"active":false},{"duration_ms":100,"active":false},{"duration_ms":250,"active":true}],"tags":[{"name":"idle","from":0,"to":1,"direction":"forward"},{"name":"run","from":2,"to":2,"direction":"pingpong"}],"regions":{},"anchors":{}}
+
+$ pxo frame mv 2 0 --json
+exit 0
+--- stdout
+{"ok":true,"rev":9,"changed":2,"bbox":[2,1,1,1],"warnings":[]}
+
+$ pxo tag list
+exit 0
+--- stdout
+idle  1-2 forward
+run   0-0 pingpong
+
+$ pxo show
+exit 0
+--- stdout
+oo....
+..r...
+......
+......
+
+$ pxo frame use tag:run
+exit 0
+--- stdout
+ok rev 9  +0px
+
+$ pxo show
+exit 0
+--- stdout
+oo....
+..r...
+......
+......
+
+$ pxo layer add top
+exit 0
+--- stdout
+ok rev 10  +0px
+
+$ pxo px 5,3 b --layer top --frame 0
+exit 0
+--- stdout
+ok rev 11  +1px  bbox 5,3 1,1
+
+$ pxo px 4,3 b --frame tag:idle
+exit 0
+--- stdout
+ok rev 12  +1px  bbox 4,3 1,1
+
+$ pxo show
+exit 0
+--- stdout
+oo....
+..r...
+......
+......
+
+$ pxo frame use 0
+exit 0
+--- stdout
+ok rev 12  +0px
+
+$ pxo show
+exit 0
+--- stdout
+oo....
+..r...
+......
+......
+
+$ cat anim.pxs
+--- second frame
+@set frame=tag:run
+px 3,3 w
+frame rm 0
+px 3,2 w
+
+$ pxo run anim.pxs --json
+exit 0
+--- stdout
+{"ok":true,"rev":13,"changed":7,"bbox":[0,0,6,4],"warnings":[]}
+
+$ pxo tag list
+exit 0
+--- stdout
+idle  0-1 forward
+
+$ pxo info
+exit 0
+--- stdout
+size     6x4
+rev      13
+palette  16 colors, key width 1
+symmetry off
+layers   main (active), top
+frames   2 (100, 100 ms), active 0
+tags     idle 0-1
+regions  none
+anchors  none
+
+$ pxo log --limit 1
+exit 0
+--- stdout
+rev 13  t_0013  cli  2026-11-25T09:00:00Z  @set frame=tag:run; px 3,3 w; frame rm 0; px 3,2 w  -m 'second frame'
+
+$ pxo frame add --after 9 --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_frame","message":"there is no frame 9","hint":"frames are 0..1","arg":"after"}}
+
+$ pxo frame rm 7 --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_frame","message":"there is no frame 7","hint":"frames are 0..1","arg":"frame"}}
+
+$ pxo frame mv 0 9 --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_frame","message":"there is no frame 9","hint":"frames are 0..1","arg":"to"}}
+
+$ pxo frame use tag:nope --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_frame","message":"there is no tag \"nope\"","hint":"tags: idle","arg":"frame"}}
+
+$ pxo frame duration 0 0 --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"duration 0 ms is outside 1..60000","hint":"see `pixopher frame duration --help`","arg":"ms"}}
+
+$ pxo tag add idle 0-1 --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"already_exists","message":"tag \"idle\" already exists","hint":"pick another name, or remove the tag first","arg":"name"}}
+
+$ pxo tag add bad 2-1 --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"range \"2-1\" is not <from>-<to> with from at most to","hint":"for example 0-3, or 2 for one frame","arg":"range"}}
+
+$ pxo tag add far 0-9 --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_frame","message":"there is no frame 9","hint":"frames are 0..1","arg":"range"}}
+
+$ pxo tag rm nope --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_frame","message":"there is no tag \"nope\"","hint":"tags: idle","arg":"name"}}
+
+$ pxo px 0,0 o --frame 9 --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_frame","message":"there is no frame 9","hint":"frames are 0..1","arg":"frame"}}
+
+$ pxo px 0,0 o --layer nope --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_layer","message":"there is no layer \"nope\"","hint":"layers: main, top","arg":"layer"}}
+
+$ pxo undo
+exit 0
+--- stdout
+ok rev 14  +7px  bbox 0,0 6,4  undid t_0013
+
+$ pxo undo
+exit 0
+--- stdout
+ok rev 15  +1px  bbox 4,3 1,1  undid t_0012
+
+$ pxo info
+exit 0
+--- stdout
+size     6x4
+rev      15
+palette  16 colors, key width 1
+symmetry off
+layers   main (active), top
+frames   3 (250, 100, 100 ms), active 0
+tags     idle 1-2, run 0-0 pingpong
+regions  none
+anchors  none
+
+$ pxo redo
+exit 0
+--- stdout
+ok rev 16  +1px  bbox 4,3 1,1  redid t_0012
+
+$ pxo tag list
+exit 0
+--- stdout
+idle  1-2 forward
+run   0-0 pingpong
+

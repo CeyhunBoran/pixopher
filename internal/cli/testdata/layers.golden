@@ -64,7 +64,7 @@ oo....
 $ pxo info --json
 exit 0
 --- stdout
-{"ok":true,"rev":6,"size":[6,4],"key_width":1,"palette":16,"symmetry":{"mode":"off","axis_x":3,"axis_y":2},"layers":[{"name":"shadow","visible":true,"locked":false,"opacity":255,"blend":"normal","active":false},{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal","active":true},{"name":"shine","visible":true,"locked":false,"opacity":255,"blend":"normal","active":false}],"frames":[{"duration_ms":100}],"regions":{},"anchors":{}}
+{"ok":true,"rev":6,"size":[6,4],"key_width":1,"palette":16,"symmetry":{"mode":"off","axis_x":3,"axis_y":2},"layers":[{"name":"shadow","visible":true,"locked":false,"opacity":255,"blend":"normal","active":false},{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal","active":true},{"name":"shine","visible":true,"locked":false,"opacity":255,"blend":"normal","active":false}],"frames":[{"duration_ms":100,"active":true}],"tags":[],"regions":{},"anchors":{}}
 
 $ pxo layer mv shine 0 --json
 exit 0
@@ -116,7 +116,7 @@ anchors  none
 $ pxo info --json
 exit 0
 --- stdout
-{"ok":true,"rev":13,"size":[6,4],"key_width":1,"palette":16,"symmetry":{"mode":"off","axis_x":3,"axis_y":2},"layers":[{"name":"shine","visible":true,"locked":true,"opacity":255,"blend":"normal","active":false},{"name":"shadow","visible":false,"locked":false,"opacity":255,"blend":"normal","active":false},{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal","active":true},{"name":"ghost","visible":true,"locked":false,"opacity":128,"blend":"multiply","active":false}],"frames":[{"duration_ms":100}],"regions":{},"anchors":{}}
+{"ok":true,"rev":13,"size":[6,4],"key_width":1,"palette":16,"symmetry":{"mode":"off","axis_x":3,"axis_y":2},"layers":[{"name":"shine","visible":true,"locked":true,"opacity":255,"blend":"normal","active":false},{"name":"shadow","visible":false,"locked":false,"opacity":255,"blend":"normal","active":false},{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal","active":true},{"name":"ghost","visible":true,"locked":false,"opacity":128,"blend":"multiply","active":false}],"frames":[{"duration_ms":100,"active":true}],"tags":[],"regions":{},"anchors":{}}
 
 $ pxo layer use shine
 exit 0

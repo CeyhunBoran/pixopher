@@ -39,6 +39,7 @@ type (
 	rawMeta struct {
 		Title       string `toml:"title"`
 		ActiveLayer string `toml:"active_layer"`
+		ActiveFrame int    `toml:"active_frame"`
 		// any, not time.Time: a time.Time field is filled through
 		// UnmarshalText, which hides whether the value had an offset.
 		Created any `toml:"created"`
@@ -169,6 +170,7 @@ func build(raw *rawFile, md toml.MetaData) (*doc.Doc, error) {
 		d.Palette = doc.NewPalette(d.KeyWidth)
 	}
 	d.Meta.Title = raw.Meta.Title
+	d.Meta.ActiveFrame = raw.Meta.ActiveFrame // checked by Validate, once the frames exist
 	if raw.Meta.Created != nil {
 		c, ok := raw.Meta.Created.(time.Time)
 		// The TOML library gives offset-less values these zone names. Their

@@ -125,3 +125,63 @@ func TestUndoAfterOtherAuthorLayerProperty(t *testing.T) {
 		t.Fatal("alice's pixel should be gone and bob's opacity kept")
 	}
 }
+
+// TestFrameStructureUndo: frame ops that renumber cels undo and redo through
+// the log with pixels on several frames and layers, and the tags and the
+// active frame move with their frames (D105).
+func TestFrameStructureUndo(t *testing.T) {
+	steps := []struct{ name, line string }{
+		{"rm", "frame rm 1"},
+		{"rm first", "frame rm 0"},
+		{"rm last", "frame rm 2"},
+		{"mv up", "frame mv 0 2"},
+		{"mv down", "frame mv 2 0"},
+		{"add", "frame add"},
+		{"add after first", "frame add --after 0"},
+		{"dup", "frame add --after 1 --dup"},
+	}
+	for _, tt := range steps {
+		t.Run(tt.name, func(t *testing.T) {
+			path := potionFile(t)
+			setup := Step{}
+			for _, l := range []string{
+				"frame add", "frame add", "tag add rest 1-2",
+				"px 3,3 o --layer shine --frame 1", "px 4,3 o --layer shine --frame 2", "px 0,15 o --frame 2", "frame use 1",
+			} {
+				setup.Calls = append(setup.Calls, builtinCall(t, l))
+			}
+			apply(t, path, "cli", setup)
+			before := read(t, path)
+
+			apply(t, path, "cli", Step{Calls: []ops.Call{builtinCall(t, tt.line)}})
+			after := read(t, path)
+			if string(after) == string(before) {
+				t.Fatal("the step changed nothing")
+			}
+			undo(t, path, "cli", history.Request{})
+			sameDoc(t, read(t, path), before)
+			undo(t, path, "cli", history.Request{Redo: true})
+			sameDoc(t, read(t, path), after)
+			undo(t, path, "cli", history.Request{})
+			sameDoc(t, read(t, path), before)
+		})
+	}
+}
+
+// TestUndoAfterOtherAuthorFrameRestack: another author's later frame step
+// blocks undoing an older pixel step, even with --force, until it is
+// undone itself.
+func TestUndoAfterOtherAuthorFrameRestack(t *testing.T) {
+	path := potionFile(t)
+	apply(t, path, "alice", Step{Calls: []ops.Call{builtinCall(t, "frame add")}})
+	apply(t, path, "alice", Step{Calls: []ops.Call{builtinCall(t, "px 3,3 o --frame 1")}})
+	apply(t, path, "bob", Step{Calls: []ops.Call{builtinCall(t, "frame mv 1 0")}})
+	before := read(t, path)
+	for _, force := range []bool{false, true} {
+		_ = undoErr(t, path, "alice", history.Request{Force: force}, errs.UndoConflict)
+		sameDoc(t, read(t, path), before)
+	}
+	// Once bob's step is undone, alice's can be.
+	undo(t, path, "bob", history.Request{})
+	undo(t, path, "alice", history.Request{})
+}

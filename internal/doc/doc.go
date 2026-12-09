@@ -93,6 +93,10 @@ type Meta struct {
 	// document has one form for each state. Use ActiveLayer and
 	// SetActiveLayer instead of reading it.
 	ActiveLayer string
+
+	// ActiveFrame is the index of the frame commands act on when they are
+	// not told otherwise (D105). 0 is the default.
+	ActiveFrame int
 }
 
 // Ramp is an ordered list of palette entries, dark to light.
@@ -240,6 +244,23 @@ func (d *Doc) SetActiveLayer(i int) {
 		return
 	}
 	d.Meta.ActiveLayer = d.Layers[i].Name
+}
+
+// ActiveFrame returns the index of the active frame, or 0 when
+// Meta.ActiveFrame is outside the document's frames.
+func (d *Doc) ActiveFrame() int {
+	if f := d.Meta.ActiveFrame; f > 0 && f < len(d.Frames) {
+		return f
+	}
+	return 0
+}
+
+// SetActiveFrame makes frame f the active frame.
+func (d *Doc) SetActiveFrame(f int) {
+	if f <= 0 || f >= len(d.Frames) {
+		f = 0
+	}
+	d.Meta.ActiveFrame = f
 }
 
 // Pixels returns the pixels of (layer, frame), following a link, or nil if

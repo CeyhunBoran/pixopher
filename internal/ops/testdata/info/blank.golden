@@ -1,4 +1,4 @@
-{"rev":0,"size":[8,8],"key_width":1,"palette":0,"symmetry":{"mode":"off","axis_x":4,"axis_y":4},"layers":[{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal","active":true}],"frames":[{"duration_ms":100}],"regions":{},"anchors":{}}
+{"rev":0,"size":[8,8],"key_width":1,"palette":0,"symmetry":{"mode":"off","axis_x":4,"axis_y":4},"layers":[{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal","active":true}],"frames":[{"duration_ms":100,"active":true}],"tags":[],"regions":{},"anchors":{}}
 ---
 size     8x8
 rev      0

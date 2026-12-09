@@ -21,6 +21,35 @@ var setSpec = Spec{
 	},
 }
 
+// LayerArg and FrameArg are the flags the registry adds to every op whose
+// spec has Mask, the ops that write pixels of the target cel: they choose
+// the cel for this call only (D105). The layer is a name or an index, the
+// frame an index or tag:<name>.
+var (
+	LayerArg = ArgSpec{Name: "layer", Kind: KindString, Flag: true, Help: "draw on this layer (name or index) for this call; default: the active layer"}
+	FrameArg = ArgSpec{Name: "frame", Kind: KindString, Flag: true, Help: "draw on this frame (index or tag:<name>) for this call; default: the active frame"}
+)
+
+// retarget points ctx at the cel that c's --layer and --frame name, and
+// returns what restores the target. It does nothing for a call without
+// them.
+func (c *Ctx) retarget(a Args) (restore func(), err error) {
+	layer, frame := c.Layer, c.Frame
+	if a.Has(LayerArg.Name) {
+		if layer, err = layerArg(c.Doc, LayerArg.Name, a.String(LayerArg.Name)); err != nil {
+			return nil, err
+		}
+	}
+	if a.Has(FrameArg.Name) {
+		if frame, err = frameArg(c.Doc, FrameArg.Name, a.String(FrameArg.Name)); err != nil {
+			return nil, err
+		}
+	}
+	oldLayer, oldFrame := c.Layer, c.Frame
+	c.Layer, c.Frame = layer, frame
+	return func() { c.Layer, c.Frame = oldLayer, oldFrame }, nil
+}
+
 type setOp struct{}
 
 func (setOp) Spec() Spec { return setSpec }
@@ -46,11 +75,16 @@ func (setOp) Apply(ctx *Ctx, a Args) error {
 }
 
 // frameArg finds the frame that v names: an index, or tag:<name> for the
-// first frame of a tag. Errors name arg.
+// first frame of a tag (D105). Errors name arg.
 func frameArg(d *doc.Doc, arg, v string) (int, error) {
 	if validTag(v) {
-		// Tags arrive with frames in M4; until then no document has one.
-		return 0, errs.New(errs.UnknownFrame, "there is no tag %q", strings.TrimPrefix(v, "tag:")).WithArg(arg)
+		name := strings.TrimPrefix(v, "tag:")
+		for _, t := range d.Tags {
+			if t.Name == name {
+				return t.From, nil
+			}
+		}
+		return 0, unknownTag(d, arg, name)
 	}
 	if !isIndex(v) {
 		return 0, errs.New(errs.Usage, "%s %q is not a frame index or tag:<name>", arg, v).WithArg(arg)
@@ -61,6 +95,20 @@ func frameArg(d *doc.Doc, arg, v string) (int, error) {
 			WithHint("frames are 0..%d", len(d.Frames)-1).WithArg(arg)
 	}
 	return n, nil
+}
+
+// unknownTag is the error for a tag that doesn't exist: unknown_frame, as
+// a tag stands for a frame.
+func unknownTag(d *doc.Doc, arg, name string) error {
+	names := make([]string, len(d.Tags))
+	for i, t := range d.Tags {
+		names[i] = t.Name
+	}
+	e := errs.New(errs.UnknownFrame, "there is no tag %q", name).WithArg(arg)
+	if len(names) == 0 {
+		return e.WithHint("this document has no tags; add one with tag add")
+	}
+	return e.WithHint("tags: %s", strings.Join(names, ", "))
 }
 
 // layerArg finds the layer that v names: an index, or else a name. Errors

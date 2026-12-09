@@ -249,6 +249,8 @@ func TestParseErrors(t *testing.T) {
 		{"future version, new schema", "pixopher = 2\nsize = \"big\"\n", errs.UnsupportedVersion, "version 2"},
 		{"unknown key", head + "[meta]\nmood = \"happy\"\n", errs.ParseError, `"meta.mood"`},
 		{"active layer missing", head + "[meta]\nactive_layer = \"nosuch\"\n", errs.ParseError, `active_layer "nosuch"`},
+		{"active frame out of range", head + "[meta]\nactive_frame = 3\n", errs.ParseError, "active_frame 3"},
+		{"active frame negative", head + "[meta]\nactive_frame = -1\n", errs.ParseError, "active_frame -1"},
 		{"unknown top key", "pixopher = 1\nsize = [1, 1]\nzoom = 3\n", errs.ParseError, `"zoom"`},
 		{"no size", "pixopher = 1\n", errs.ParseError, "size"},
 		{"too large", "pixopher = 1\nsize = [1025, 4]\n", errs.TooLarge, "too large"},
@@ -424,6 +426,24 @@ func TestActiveLayer(t *testing.T) {
 		t.Fatalf("naming the bottom layer is not the default:\n%+v\n%+v", bottom.Meta, plain.Meta)
 	}
 	if out, _ := Serialize(bottom); strings.Contains(string(out), "active_layer") || strings.Contains(string(out), "[meta]") {
+		t.Fatalf("the default is written:\n%s", out)
+	}
+}
+
+// TestActiveFrame: [meta] active_frame round-trips and 0 is never written.
+func TestActiveFrame(t *testing.T) {
+	const head = "pixopher = 1\nsize = [2, 2]\nrev = 0\nkey_width = 1\n"
+	const rest = "\n[palette]\n\".\" = [\"#00000000\", \"transparent\"]\n\n[[frames]]\nduration_ms = 100\n\n[[frames]]\nduration_ms = 100\n"
+	d, err := Parse([]byte(head + "[meta]\nactive_frame = 1\n" + rest))
+	if err != nil || d.ActiveFrame() != 1 {
+		t.Fatalf("err %v, active frame %v", err, d)
+	}
+	out, err := Serialize(d)
+	if err != nil || !strings.Contains(string(out), "[meta]\nactive_frame = 1\n") {
+		t.Fatalf("active_frame is not written: %v\n%s", err, out)
+	}
+	d.SetActiveFrame(0)
+	if out, _ := Serialize(d); strings.Contains(string(out), "active_frame") {
 		t.Fatalf("the default is written:\n%s", out)
 	}
 }

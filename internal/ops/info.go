@@ -2,6 +2,7 @@ package ops
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -28,6 +29,7 @@ type InfoReport struct {
 	Symmetry InfoSymmetry      `json:"symmetry"`
 	Layers   []InfoLayer       `json:"layers"` // bottom first
 	Frames   []InfoFrame       `json:"frames"`
+	Tags     []TagInfo         `json:"tags"`
 	Regions  map[string][4]int `json:"regions"` // name to [x, y, w, h]
 	Anchors  map[string][2]int `json:"anchors"` // name to [x, y], default positions
 }
@@ -52,7 +54,8 @@ type InfoLayer struct {
 
 // InfoFrame is one frame of an InfoReport.
 type InfoFrame struct {
-	DurationMS int `json:"duration_ms"`
+	DurationMS int  `json:"duration_ms"`
+	Active     bool `json:"active"` // the frame commands act on (D105)
 }
 
 // Observe reports the document's structure. It never reads pixels.
@@ -62,6 +65,7 @@ func (infoOp) Observe(d *doc.Doc, _ Args) (Report, error) {
 		Symmetry: InfoSymmetry{Mode: d.Symmetry.Mode, AxisX: d.Symmetry.AxisX, AxisY: d.Symmetry.AxisY},
 		Layers:   make([]InfoLayer, len(d.Layers)),
 		Frames:   make([]InfoFrame, len(d.Frames)),
+		Tags:     []TagInfo{},
 		Regions:  make(map[string][4]int, len(d.Regions)),
 		Anchors:  make(map[string][2]int, len(d.Anchors)),
 	}
@@ -69,7 +73,10 @@ func (infoOp) Observe(d *doc.Doc, _ Args) (Report, error) {
 		r.Layers[i] = InfoLayer{Name: l.Name, Visible: l.Visible, Locked: l.Locked, Opacity: int(l.Opacity), Blend: l.Blend, Active: i == d.ActiveLayer()}
 	}
 	for i, f := range d.Frames {
-		r.Frames[i] = InfoFrame{DurationMS: f.DurationMS}
+		r.Frames[i] = InfoFrame{DurationMS: f.DurationMS, Active: i == d.ActiveFrame()}
+	}
+	for _, t := range d.Tags {
+		r.Tags = append(r.Tags, TagInfo{Name: t.Name, From: t.From, To: t.To, Direction: t.Direction})
 	}
 	for name, v := range d.Regions {
 		r.Regions[name] = [4]int{v.X, v.Y, v.W, v.H}
@@ -88,6 +95,7 @@ func (infoOp) Observe(d *doc.Doc, _ Args) (Report, error) {
 //	symmetry x, axis x 8
 //	layers   body (active), shine (hidden)
 //	frames   1 (120 ms)
+//	tags     idle 0-3, walk 4-9 pingpong
 //	regions  flask 3,4 10,11; neck 6,1 4,3
 //	anchors  cork 8,1
 func (r *InfoReport) Text() string {
@@ -131,7 +139,21 @@ func (r *InfoReport) Text() string {
 	for i, f := range r.Frames {
 		durations[i] = fmt.Sprint(f.DurationMS)
 	}
-	line("frames", fmt.Sprintf("%d (%s ms)", len(r.Frames), strings.Join(durations, ", ")))
+	frames := fmt.Sprintf("%d (%s ms)", len(r.Frames), strings.Join(durations, ", "))
+	if i := slices.IndexFunc(r.Frames, func(f InfoFrame) bool { return f.Active }); i >= 0 && len(r.Frames) > 1 {
+		frames += fmt.Sprintf(", active %d", i)
+	}
+	line("frames", frames)
+	if len(r.Tags) > 0 {
+		tags := make([]string, len(r.Tags))
+		for i, t := range r.Tags {
+			tags[i] = fmt.Sprintf("%s %d-%d", t.Name, t.From, t.To)
+			if t.Direction != doc.DefaultDirection {
+				tags[i] += " " + t.Direction
+			}
+		}
+		line("tags", strings.Join(tags, ", "))
+	}
 
 	regions := make([]string, 0, len(r.Regions))
 	for _, name := range doc.SortedKeys(r.Regions) {

@@ -39,7 +39,7 @@ func (r *Registry) Register(op Op) {
 		for _, a := range []struct {
 			on  bool
 			arg ArgSpec
-		}{{s.Sym, NoSymArg}, {s.Mask, MaskArg}} {
+		}{{s.Sym, NoSymArg}, {s.Mask, MaskArg}, {s.Mask, LayerArg}, {s.Mask, FrameArg}} {
 			if _, ok := s.Arg(a.arg.Name); a.on && ok {
 				panic(fmt.Sprintf("ops: %s: the registry adds %q to this op", s.Name, a.arg.Name))
 			}

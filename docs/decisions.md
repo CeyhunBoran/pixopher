@@ -2028,3 +2028,41 @@ whole, so another author's `layer use` makes undoing an earlier header step
 would revert their `layer use` too. Restacking logs every pixel that moves,
 which on a 1024x1024 document with several full layers is millions of
 deltas; keep it in mind for the D79 benchmark.
+
+**D105: Frames, tags and the target flags** (2026-12-09)
+Second slice of M4.
+- **Active frame**: `[meta] active_frame = <index>`, omitted at 0. `ops.Target`
+  returns the active layer and frame. A value outside the frames is
+  `parse_error`.
+- **Ops**: `frame add|rm|mv|use|duration` and `tag add|rm|list`. A frame is an
+  index or `tag:<name>` (the first frame of the tag), also in `@set
+  frame=`. `frame add` puts the frame after `--after` (default the last)
+  and `--dup` copies its pixels, duration and anchors; the active layer and
+  frame don't change. Durations are 1..60000 ms (`usage` outside).
+- **Restacking frames** works like layers (D104), with the same cel mover
+  (`Ctx.moveCels`), and the same `in_use` for linked cels. The active frame
+  and a script's target frame follow their frame, or fall back to the frame
+  before a removed one. `frame rm` is `layer_locked` when a locked layer has
+  pixels in the frame, and `in_use` for the last frame.
+- **Tags** cover the new positions of the frames they covered, from the first
+  to the last, so a frame added inside a tag joins it, one added next to it
+  doesn't, a `mv` can widen a tag over the frames in between, and a tag
+  whose frames are all removed goes. `tag add <name> <from>-<to>` (or one
+  number) takes `--dir forward|reverse|pingpong`; a taken name is
+  `already_exists`, `from > to` or a malformed range `usage`, a range past
+  the last frame `unknown_frame`. Unknown tags are `unknown_frame` (they
+  stand for a frame), also for `tag rm`. Tags keep the order they were added in.
+- **`--layer` and `--frame`** are added by the registry to every op that takes
+  `--mask`, the ops that write the target cel, and choose the cel for that
+  call only. They are in the logged line, so entries replay on their own.
+- **Undo**: pixel deltas carry frame indices, and frames have no names to
+  compare as layers do (D104), so `history` refuses, with a conflict
+  `--force` can't override, to undo a step while a later normal entry in
+  effect (not undone since) has a `frame add`, `rm` or `mv` line. The frame
+  bounds check counts the frames of the step's header snapshots too.
+- **`info`**: frames get `"active"`, and `tags` lists name, from, to and
+  direction. The text form adds `, active N` with several frames and a
+  `tags` line when there are tags.
+*Why*: the same restack path keeps the log format and undo as they are.
+*Consequences*: blocking undo by log lines is conservative: an unrelated
+later frame step by anyone holds back earlier pixel steps until it is undone.

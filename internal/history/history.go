@@ -295,19 +295,23 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 		if err := c.checkLayers(d, t, meta, req.Redo); err != nil {
 			return ops.Change{}, mismatch("%s", err)
 		}
+		if err := c.checkFrames(t); err != nil {
+			return ops.Change{}, mismatch("%s", err)
+		}
 	}
 	// A step that adds or removes layers (layer rm, dup, add) has pixels on
 	// layers the document has only before or only after it, so the header
 	// change counts too (D104).
-	layers := len(d.Layers)
+	layers, frames := len(d.Layers), len(d.Frames)
 	if meta != nil {
 		layers = max(layers, len(meta.Before.Layers), len(meta.After.Layers))
+		frames = max(frames, len(meta.Before.Frames), len(meta.After.Frames))
 	}
 	for _, p := range pixels {
 		switch {
 		case p.Layer >= layers:
 			return ops.Change{}, mismatch("layer %d doesn't exist", p.Layer)
-		case p.Frame >= len(d.Frames):
+		case p.Frame >= frames:
 			return ops.Change{}, mismatch("frame %d doesn't exist", p.Frame)
 		case p.Y >= d.H:
 			return ops.Change{}, mismatch("pixel %d,%d is outside the %dx%d canvas", p.X, p.Y, d.W, d.H)
@@ -675,4 +679,21 @@ func layerNames(d *doc.Doc) []string {
 		names[i] = l.Name
 	}
 	return names
+}
+
+// checkFrames fails when a later step renumbered frames. Frames have no
+// names to compare, so unlike checkLayers this looks at the log: a later
+// normal entry in effect whose lines include frame add, rm or mv. When
+// that step has been undone it no longer counts (D105).
+func (c Chain) checkFrames(t pxofile.Entry) error {
+	i := slices.IndexFunc(c.Entries, func(e pxofile.Entry) bool { return e.Rev == t.Rev })
+	for _, e := range c.Entries[i+1:] {
+		if e.Kind != "" || c.Undone(e.Rev) {
+			continue
+		}
+		if slices.ContainsFunc(e.Ops, ops.RestacksFrames) {
+			return fmt.Errorf("a later step (rev %d, %s) added, removed or moved frames; undo it first", e.Rev, e.Tx)
+		}
+	}
+	return nil
 }

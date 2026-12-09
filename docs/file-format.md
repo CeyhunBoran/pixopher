@@ -28,6 +28,7 @@ key_width = 1                # characters per pixel in grids (1 or 2)
 title = "potion"
 created = 2026-11-23T18:00:00Z
 active_layer = "shine"       # the layer commands draw on; omitted when it is the bottom layer
+active_frame = 1             # the frame they act on; omitted when it is 0
 
 [palette]                    # key = [color, name]
 "." = ["#00000000", "transparent"]  # "." is always transparent, reserved
@@ -202,6 +203,9 @@ survives reordering, and it must name a layer (`parse_error` otherwise).
 The bottom layer is the default: writers omit the key then, and a file
 that names the bottom layer reads the same as one that doesn't. It is
 additive, so `pixopher = 1` stays.
+
+`meta.active_frame` is the index of the active frame (D105), omitted when
+it is 0, and must be a frame (`parse_error` otherwise).
 
 ### Unknown keys
 

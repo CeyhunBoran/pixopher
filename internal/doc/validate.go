@@ -176,6 +176,9 @@ func (d *Doc) validateFrames() error {
 	if len(d.Frames) == 0 {
 		return invalid("document has no frames")
 	}
+	if f := d.Meta.ActiveFrame; f < 0 || f >= len(d.Frames) {
+		return invalid("active_frame %d is not a frame (0..%d)", f, len(d.Frames)-1)
+	}
 	for i, f := range d.Frames {
 		if f.DurationMS < 1 {
 			return invalid("frame %d duration_ms must be at least 1, got %d", i, f.DurationMS)

@@ -58,9 +58,11 @@ with `no_file` and says so (D35).
   lines keep the references as written (D85).
 - `--layer <name|index>` and `--frame <index|tag:name>` choose the target. The
   default is the *active* layer/frame, which is stored in the document's
-  `[meta]` and set by `layer use` [done] and `frame use` [M4]. The `--layer` and
-  `--frame` flags on mutating commands come with the frame group; until then
-  `layer use` and `@set layer=` choose the layer.
+  `[meta]` and set by `layer use` and `frame use` [done]. The ops that write pixels of the target
+  cel (every op that takes `--mask`) also take `--layer` and `--frame`, which
+  choose the cel for that one call and leave the active layer and frame
+  alone [done, D105]. A frame is an index or `tag:<name>`, the first frame of
+  a tag.
 
 ### Colors
 
@@ -219,14 +221,16 @@ pxo migrate                           upgrade old format versions   [later]
  "symmetry": {"mode": "x", "axis_x": 8, "axis_y": 8},
  "layers": [{"name": "body", "visible": true, "locked": false, "opacity": 255, "blend": "normal", "active": true},
             {"name": "shine", "visible": false, "locked": false, "opacity": 255, "blend": "normal", "active": false}],
- "frames": [{"duration_ms": 120}], "regions": {"flask": [3, 4, 10, 11]}, "anchors": {"cork": [8, 1]}}
+ "frames": [{"duration_ms": 120, "active": true}],
+ "tags": [{"name": "idle", "from": 0, "to": 0, "direction": "forward"}], "regions": {"flask": [3, 4, 10, 11]}, "anchors": {"cork": [8, 1]}}
 ```
 
 `palette` counts the entries other than transparent, `symmetry` has the
 mode (`off`, `x`, `y` or `xy`) and both axes, kept while the mode is off,
 `layers` are bottom
 first, and exactly one has `"active": true`, the layer commands draw on
-(D104). `regions` and `anchors` are `{}` when there are none. Without
+(D104). `frames` have exactly one `"active": true` (D105), `tags` is `[]` when there
+are none, and `regions` and `anchors` are `{}` when there are none. Without
 `--json` it prints one labelled line each:
 
 ```
@@ -236,11 +240,13 @@ palette  6 colors, key width 1
 symmetry x, axis x 8
 layers   body (active), shine (hidden)
 frames   1 (120 ms)
+tags     idle 0-0
 regions  flask 3,4 10,11
 anchors  cork 8,1
 ```
 
-The text form marks the active layer only when there is more than one.
+The text form marks the active layer and frame (`, active 1`) only when there is
+more than one, and prints `tags` only when there are some.
 
 ### Palette, ramps, variants
 
@@ -366,10 +372,26 @@ pxo layer opacity <layer> <0-255>            [done]
 pxo layer blend <layer> <normal|multiply|add|screen>   stored; only normal is drawn so far   [done]
 pxo layer solo <layer>                       [M4, with watch]
 pxo layer merge <upper> [into <lower>] | flatten
-pxo frame add [--after n] [--dup] | rm <n> | mv <n> <to> | use <n> | duration <n> <ms>
-pxo tag add <name> <from>-<to> [--dir pingpong] | rm | list
+pxo frame add [--after n] [--dup]            new empty frame, at the end by default; --dup copies the frame it follows   [done]
+pxo frame rm <n> | mv <n> <to> | use <n>     [done]
+pxo frame duration <n> <ms>                  1..60000   [done]
+pxo tag add <name> <from>-<to> [--dir forward|reverse|pingpong]   [done]
+pxo tag rm <name> | list                     [done]
 pxo onion <on|off> [--before 1 --after 1]          viewer setting stored in doc meta
 ```
+
+The `frame` and `tag` commands are **[done]** too (D105). `<n>` is a frame
+index or `tag:<name>`. `frame add` puts the frame after `--after` (default
+the last one), and `--dup` also copies its duration and anchors. `rm`, `mv`
+and `add` renumber the frames: the tags move with them (a tag covers the new
+positions of its old frames, so a frame added inside a tag joins it, and a
+tag whose frames are all gone is removed), and so do the active frame and a
+script's target frame. `rm` of a frame that a locked layer has pixels in is
+`layer_locked`, `rm` of the last frame `in_use`, an unknown frame or tag
+`unknown_frame`, a bad duration `usage`. Tag names are unique
+(`already_exists`), a bad range is `usage`, and a range past the last frame
+`unknown_frame`. Frame steps can't be undone while a later frame step stands
+(D105).
 
 The `layer` commands are **[done]** (D104). `<layer>` is a name or an
 index (bottom is 0), like `@set layer=`. They are ops, so they work in
@@ -401,7 +423,7 @@ pxo guide [topic]                                    agent manual   [M8]
 ```
 
 `show`, `get` and `stats` read the target cel, the one drawing commands
-write: the active layer (D104), until `--layer` and `--composite` land (D55). On the document drawn
+write: the active layer and frame (D104, D105), until `--layer` and `--composite` land (D55). On the document drawn
 in [agent-workflow.md](agent-workflow.md#grid-read-letting-text-only-agents-see-done),
 the `--json` forms are (each one line):
 

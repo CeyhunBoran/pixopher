@@ -89,7 +89,7 @@ release is downloadable.
 ## M4: Layers, frames, animation export
 
 - [x] Slice 1: the active layer (`[meta] active_layer`, `ops.Target`) and the `layer` group: add, rm, rename, mv, dup, use, hide, show, lock, unlock, opacity, blend (D104)
-- [ ] Slice 2: `frame` group, the active frame, `tag`, `@set frame=tag:`, `--layer` and `--frame` flags on mutating ops
+- [x] Slice 2: `frame` group, the active frame, `tag`, `@set frame=tag:`, `--layer` and `--frame` flags on mutating ops (D105)
 - [ ] Slice 3: linked cels (kept in the undo record), `layer merge`, `layer flatten`
 - [ ] Slice 4: `--layer` and `--composite` for `show`, `get` and `stats`, with blended pixels as `+` (D57)
 - [ ] Slice 5: compositing in `render`, with the blend modes
