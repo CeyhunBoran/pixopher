@@ -9,21 +9,23 @@ come together live in your terminal or browser.
 under tmux, follows the document and shows the step's caption. Recorded from a
 real terminal by [`docs/media/record.sh`](docs/media/record.sh).*
 
-> **Status: M3 done, 0.1 not tagged yet.** You can create a document, draw
-> with primitives, symmetry, regions, anchors and parts, read it back with
-> `show`, `get` and `stats`, export PNG, undo and redo, and watch it all live
-> with `watch` in the terminal. The design lives in [`docs/`](docs/README.md),
-> and the build order is in [`docs/roadmap.md`](docs/roadmap.md).
+> **Status: 0.1 released.** You can create a document, draw with primitives,
+> symmetry, regions, anchors and parts, read it back with `show`, `get` and
+> `stats`, export PNG, undo and redo, and watch it all live with `watch` in
+> the terminal. Layers, frames, animation, `look`, `lint`, the web viewer and
+> the MCP server are still to come. The design lives in
+> [`docs/`](docs/README.md), and the build order is in
+> [`docs/roadmap.md`](docs/roadmap.md).
 
 ## Install
 
 Prebuilt binaries for linux, macOS and Windows (amd64 and arm64) are on the
-[releases page](https://github.com/CeyhunBoran/pixopher/releases) once 0.1 is
-tagged. Each archive holds both `pxo` and `pixopher`. With Go installed:
+[releases page](https://github.com/CeyhunBoran/pixopher/releases). Each
+archive holds both `pxo` and `pixopher`. With Go installed:
 
 ```sh
 go install github.com/CeyhunBoran/pixopher/cmd/pxo@latest
-pxo version
+pxo version        # or: pxo --version
 ```
 
 `pxo` is the short name that hints and docs use. The same program is also
@@ -44,6 +46,18 @@ go build -ldflags "-X main.version=$(git describe --tags --always) \
 
 Without ldflags, `version` falls back to the module version and VCS
 information that Go embeds in the binary.
+
+## Try it
+
+```sh
+pxo new hero.pxo --size 32x32
+pxo watch hero.pxo          # in one pane: follows every change
+pxo rect 4,4 10,10 blue     # in another pane
+pxo undo
+```
+
+`pxo --help` lists every command, and [`docs/cli.md`](docs/cli.md) is the full
+reference.
 
 ## Planned features
 
