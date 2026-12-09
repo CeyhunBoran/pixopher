@@ -80,7 +80,7 @@ Goal: the human can watch.
 - [x] goreleaser config, GitHub release binaries (linux/macos/windows × amd64/arm64), `pxo` alias in archives (D101)
 - [x] `cmd/pxo` for `go install` users, and both install commands in the README (D73)
 - [x] Retry the save rename on Windows when another process holds the file (D75, D102)
-- [ ] `docs` updated with real screenshots/GIFs
+- [x] `docs` updated with real screenshots/GIFs (D103; the kitty one waits on a kitty 0.28 or newer)
 
 **Done when** `watch` in one pane updates within 100 ms of each command in
 another pane, in alacritty (halfblock) and kitty (graphics), and the 0.1

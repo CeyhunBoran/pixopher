@@ -1927,3 +1927,29 @@ holding an export open are as common as scanners holding a document.
 
 *Consequences*: a retried save holds the document lock up to one second
 longer. The Windows tests that hold a file open run only in CI.
+
+**D103: Doc media are recorded from real terminals by a script, checked in, and refreshed by hand** (2026-12-09)
+Closes the last M3 item.
+- **Source**: `docs/media/record.sh` builds `pxo`, draws the M2 test
+  character from `internal/cli/testdata/character` into a scratch document,
+  and grabs the windows of a real alacritty (halfblock, under tmux, shell on
+  the left and `watch` on the right) and a real kitty (graphics) with
+  ImageMagick's `import`. The GIF is the keyframes (typed, flash, settled)
+  joined by ffmpeg with one palette.
+- **Isolation**: terminals, tmux and bash run with no user config, so no
+  prompt, host name or path shows. Input goes through a private tmux server,
+  never to a window of the user's.
+- **Kitty**: `watch --mode kitty` needs Unicode placeholders, which kitty
+  has from 0.28. The script skips the kitty shot on an older kitty (or one
+  from `$KITTY`), and no kitty screenshot is committed yet.
+- **Not CI**: the images are screenshots of a desktop, so they are not
+  byte-reproducible, and the determinism rule covers command output, not
+  docs. Rerun the script by hand when the viewer's look changes.
+
+*Why*: a script keeps the pictures honest and cheap to refresh, and a
+screenshot of the real thing is what the 0.1 README needs.
+
+*Consequences*: the kitty half of the M3 done-when (D95, D98) was not
+checked on this machine: its kitty is 0.21.2, which draws the placeholder
+image as bare lines. It stays in the "Kitty checks on a real terminal" open
+question.

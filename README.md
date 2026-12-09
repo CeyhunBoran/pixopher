@@ -3,11 +3,17 @@
 A pixel art CLI that AI agents can draw with, while you watch the drawing
 come together live in your terminal or browser.
 
-> **Status: M1 done, not released yet.** You can create a document, draw
-> pixels, lines, rectangles and fills, manage the palette, read it back
-> with `show`, `get` and `stats`, export PNG, and undo and redo. The design
-> lives in [`docs/`](docs/README.md), and the build order is in
-> [`docs/roadmap.md`](docs/roadmap.md).
+![An agent draws a character with pxo run in the left pane while pxo watch updates in the right pane](docs/media/watch-live.gif)
+
+*Left: an agent runs batch scripts. Right: `pxo watch`, in the same terminal
+under tmux, follows the document and shows the step's caption. Recorded from a
+real terminal by [`docs/media/record.sh`](docs/media/record.sh).*
+
+> **Status: M3 done, 0.1 not tagged yet.** You can create a document, draw
+> with primitives, symmetry, regions, anchors and parts, read it back with
+> `show`, `get` and `stats`, export PNG, undo and redo, and watch it all live
+> with `watch` in the terminal. The design lives in [`docs/`](docs/README.md),
+> and the build order is in [`docs/roadmap.md`](docs/roadmap.md).
 
 ## Install
 

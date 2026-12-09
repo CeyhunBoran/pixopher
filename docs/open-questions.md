@@ -32,4 +32,8 @@ Not decisions, things to try before the 0.1 release (D95, D98): whether kitty
 flickers when an image is re-sent under the same id (D95 expects it not to),
 how tmux 3.4 and later treat the placeholder cells with `--mode kitty` and
 `allow-passthrough on`, and that alacritty prints no stray characters from the
-`auto` probe. Once checked, delete this entry.
+`auto` probe. Also take the kitty screenshot: run `docs/media/record.sh` on
+kitty 0.28 or newer (or Ghostty with `KITTY` pointing at it) and add
+`watch-kitty.png` to `docs/live-view.md` (D103). What does `auto` do on
+kitty 0.21, which has graphics but no placeholders? Once checked, delete this
+entry.

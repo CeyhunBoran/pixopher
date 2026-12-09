@@ -34,6 +34,16 @@ the step, its message (or its first op), how many pixels it changed and how
 long ago. Not built yet: `sixel`, the side panel and minimap, and the other
 toggles.
 
+![pxo watch in alacritty under tmux: the finished character on a checkerboard, with the caption bar and key help below](media/watch-halfblock.png)
+
+*`pxo watch --mode halfblock` in alacritty, beside the shell that ran the
+commands. The recording script is [`media/record.sh`](media/record.sh), and
+[`media/watch-live.gif`](media/watch-live.gif) is the same session as it
+happens. There is no screenshot of `--mode kitty` yet (D103).*
+
+The full layout planned for `watch`, with the side panel and layer list that
+are not built yet (the screenshot above is what exists today):
+
 ```
 ┌ hero.pxo  32x32  rev 13  layer body  frame 0/3 ──────────────────────────┐
 │                                         │ palette                        │
