@@ -106,7 +106,7 @@ atlas and SVG (per frame), all covered by golden tests.
 - [x] Slice 2: `[lint]` thresholds (D77, D112), `near-duplicate-color`, `low-contrast-ramp`, `doubled-line`, `jaggy-line`
 - [x] Slice 3: `stray-alpha`, `symmetry-break`, `lint fix` for fixable rules (D113), `--all-frames`, `--region`
 - [x] Slice 4: the remaining rules in [lint.md](lint.md) that don't need later features: `outline-gap`, `banding`, `pillow-shading`, `silhouette-noise`, `empty-layer`, `empty-frame`, `frame-jitter` (D114). `light-inconsistency` moved to M6 and `seam` stays in M10
-- [ ] Slice 5: `diff` (rev or file, `--grid`)
+- [x] Slice 5: `diff` (rev or file, `--grid`), and `history.At` to rebuild a rev (D115)
 - [ ] Slice 6: `look` preview sheet (zooms, backgrounds, silhouette, changes since last look, frames strip)
 - [ ] Slice 7: `look --critique`, and the 0.2 release
 

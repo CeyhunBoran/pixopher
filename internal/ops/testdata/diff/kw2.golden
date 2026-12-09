@@ -1,0 +1,8 @@
+$ diff --grid
+{"from":"rev 0","to":"rev 1","frame":0,"layer":"main","changed":1,"bbox":[4,2,1,1],"cells":[{"x":4,"y":2,"before":"..","after":"oo"}],"cels":[{"layer":"main","frame":0,"changed":1}],"header":[],"origin":[4,2],"rows":["oo"]}
+---
+diff rev 0 -> rev 1  (layer main, frame 0)
+changed 1 px  bbox 4,2 1,1
+origin 4,2
+oo
+legend: oo ink #1a1c2c

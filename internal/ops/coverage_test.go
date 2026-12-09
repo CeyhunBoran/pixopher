@@ -52,6 +52,7 @@ func TestEveryOpHasGolden(t *testing.T) {
 		"new":          "TestNewGolden",
 		"info":         "TestInfoGolden",
 		"palette list": "TestPaletteListGolden",
+		"diff":         "TestDiffGolden",
 	}
 	for _, tt := range builtinCases {
 		c, err := call(t, tt.lines[len(tt.lines)-1])

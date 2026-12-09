@@ -1,0 +1,19 @@
+$ diff --grid
+{"from":"rev 12","to":"rev 13","frame":0,"layer":"body","changed":130,"bbox":[0,0,12,12],"cells":[{"x":0,"y":0,"before":".","after":"o"},{"x":1,"y":0,"before":".","after":"o"},{"x":2,"y":0,"before":".","after":"o"},{"x":3,"y":0,"before":".","after":"o"},{"x":4,"y":0,"before":".","after":"o"},{"x":5,"y":0,"before":".","after":"o"},{"x":10,"y":0,"before":".","after":"o"},{"x":11,"y":0,"before":".","after":"o"},{"x":0,"y":1,"before":".","after":"o"},{"x":1,"y":1,"before":".","after":"o"},{"x":2,"y":1,"before":".","after":"o"},{"x":3,"y":1,"before":".","after":"o"},{"x":4,"y":1,"before":".","after":"o"},{"x":5,"y":1,"before":".","after":"o"},{"x":7,"y":1,"before":"G","after":"o"},{"x":8,"y":1,"before":"g","after":"o"},{"x":10,"y":1,"before":".","after":"o"},{"x":11,"y":1,"before":".","after":"o"},{"x":0,"y":2,"before":".","after":"o"},{"x":1,"y":2,"before":".","after":"o"},{"x":2,"y":2,"before":".","after":"o"},{"x":3,"y":2,"before":".","after":"o"},{"x":4,"y":2,"before":".","after":"o"},{"x":5,"y":2,"before":".","after":"o"},{"x":10,"y":2,"before":".","after":"o"},{"x":11,"y":2,"before":".","after":"o"},{"x":0,"y":3,"before":".","after":"o"},{"x":1,"y":3,"before":".","after":"o"},{"x":2,"y":3,"before":".","after":"o"},{"x":3,"y":3,"before":".","after":"o"},{"x":4,"y":3,"before":".","after":"o"},{"x":6,"y":3,"before":".","after":"o"},{"x":7,"y":3,"before":".","after":"o"},{"x":8,"y":3,"before":".","after":"o"},{"x":9,"y":3,"before":".","after":"o"},{"x":11,"y":3,"before":".","after":"o"},{"x":0,"y":4,"before":".","after":"o"},{"x":1,"y":4,"before":".","after":"o"},{"x":2,"y":4,"before":".","after":"o"},{"x":3,"y":4,"before":".","after":"o"},{"x":5,"y":4,"before":".","after":"o"},{"x":6,"y":4,"before":"g","after":"o"},{"x":7,"y":4,"before":"G","after":"o"},{"x":8,"y":4,"before":"G","after":"o"},{"x":9,"y":4,"before":"g","after":"o"},{"x":10,"y":4,"before":".","after":"o"},{"x":0,"y":5,"before":".","after":"o"},{"x":1,"y":5,"before":".","after":"o"},{"x":2,"y":5,"before":".","after":"o"},{"x":3,"y":5,"before":".","after":"o"},{"x":4,"y":5,"before":".","after":"o"},{"x":5,"y":5,"before":".","after":"o"},{"x":6,"y":5,"before":".","after":"o"},{"x":7,"y":5,"before":".","after":"o"},{"x":8,"y":5,"before":".","after":"o"},{"x":9,"y":5,"before":".","after":"o"},{"x":10,"y":5,"before":".","after":"o"},{"x":11,"y":5,"before":".","after":"o"},{"x":0,"y":6,"before":".","after":"o"},{"x":1,"y":6,"before":".","after":"o"},{"x":2,"y":6,"before":".","after":"o"},{"x":3,"y":6,"before":".","after":"o"},{"x":4,"y":6,"before":".","after":"o"},{"x":5,"y":6,"before":".","after":"o"}],"more":66,"cels":[{"layer":"body","frame":0,"changed":130}],"header":[],"origin":[0,0],"rows":["oooooo    oo","oooooo oo oo","oooooo    oo","ooooo oooo o","oooo oooooo ","oooooooooooo","oooooooooooo","oooooooooooo","oooooooooooo","oooooooooooo","oooooooooooo","oooooooooooo"]}
+---
+diff rev 12 -> rev 13  (layer body, frame 0)
+changed 130 px  bbox 0,0 12,12
+origin 0,0
+oooooo    oo
+oooooo oo oo
+oooooo    oo
+ooooo oooo o
+oooo oooooo
+oooooooooooo
+oooooooooooo
+oooooooooooo
+oooooooooooo
+oooooooooooo
+oooooooooooo
+oooooooooooo
+legend: o ink #1a1c2c

@@ -1,0 +1,9 @@
+$ diff
+{"from":"rev 12","to":"rev 13","frame":0,"layer":"body","changed":3,"bbox":[6,1,4,4],"cells":[{"x":8,"y":1,"before":"g","after":"g"},{"x":6,"y":4,"before":"g","after":"g"},{"x":9,"y":4,"before":"g","after":"g"}],"cels":[{"layer":"body","frame":0,"changed":3}],"header":["palette g glass #38b764 -> #00ff00"]}
+---
+diff rev 12 -> rev 13  (layer body, frame 0)
+changed 3 px  bbox 6,1 4,4
+  8,1  g -> g
+  6,4  g -> g
+  9,4  g -> g
+palette g glass #38b764 -> #00ff00

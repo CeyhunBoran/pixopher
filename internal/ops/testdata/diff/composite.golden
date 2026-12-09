@@ -1,0 +1,10 @@
+$ diff --composite --grid
+{"from":"rev 12","to":"rev 13","frame":0,"changed":2,"bbox":[0,0,7,1],"cells":[{"x":0,"y":0,"before":".","after":"#1a1c2c80"},{"x":6,"y":0,"before":"#151b1f","after":"#a7f07080"}],"cels":[{"layer":"body","frame":0,"changed":1},{"layer":"shine","frame":0,"changed":1}],"header":[],"origin":[0,0],"rows":["+     +"]}
+---
+diff rev 12 -> rev 13  (composite, frame 0)
+changed 2 px  bbox 0,0 7,1
+origin 0,0
++     +
+legend: + blended
+cel body frame 0: 1 px changed
+cel shine frame 0: 1 px changed

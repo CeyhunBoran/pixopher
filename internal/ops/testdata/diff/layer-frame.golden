@@ -1,0 +1,7 @@
+$ diff --layer shine --frame 1
+{"from":"rev 12","to":"rev 13","frame":1,"layer":"shine","changed":1,"bbox":[5,6,1,1],"cells":[{"x":5,"y":6,"before":".","after":"o"}],"cels":[{"layer":"shine","frame":1,"changed":1},{"layer":"shine","frame":2,"changed":1}],"header":[]}
+---
+diff rev 12 -> rev 13  (layer shine, frame 1)
+changed 1 px  bbox 5,6 1,1
+  5,6  . -> o
+cel shine frame 2: 1 px changed

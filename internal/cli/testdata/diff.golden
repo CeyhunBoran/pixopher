@@ -1,0 +1,261 @@
+$ pxo new hero.pxo --size 6x4 --palette none
+exit 0
+--- stdout
+ok rev 0  +0px
+
+$ pxo palette add o #1a1c2c ink
+exit 0
+--- stdout
+ok rev 1  +0px
+
+$ pxo palette add r #b13e53 red
+exit 0
+--- stdout
+ok rev 2  +0px
+
+$ pxo diff
+exit 0
+--- stdout
+diff rev 1 -> rev 2  (layer main, frame 0)
+no pixels changed
+palette +r red #b13e53
+
+$ pxo px 1,1 o 2,1 o
+exit 0
+--- stdout
+ok rev 3  +2px  bbox 1,1 2,1
+
+$ pxo rect 0,0 3,2 r
+exit 0
+--- stdout
+ok rev 4  +6px  bbox 0,0 3,2
+
+$ pxo diff
+exit 0
+--- stdout
+diff rev 3 -> rev 4  (layer main, frame 0)
+changed 6 px  bbox 0,0 3,2
+  0,0  . -> r
+  1,0  . -> r
+  2,0  . -> r
+  0,1  . -> r
+  1,1  o -> r
+  2,1  o -> r
+
+$ pxo diff --json
+exit 0
+--- stdout
+{"ok":true,"from":"rev 3","to":"rev 4","frame":0,"layer":"main","changed":6,"bbox":[0,0,3,2],"cells":[{"x":0,"y":0,"before":".","after":"r"},{"x":1,"y":0,"before":".","after":"r"},{"x":2,"y":0,"before":".","after":"r"},{"x":0,"y":1,"before":".","after":"r"},{"x":1,"y":1,"before":"o","after":"r"},{"x":2,"y":1,"before":"o","after":"r"}],"cels":[{"layer":"main","frame":0,"changed":6}],"header":[]}
+
+$ pxo diff --grid
+exit 0
+--- stdout
+diff rev 3 -> rev 4  (layer main, frame 0)
+changed 6 px  bbox 0,0 3,2
+origin 0,0
+rrr
+rrr
+legend: r red #b13e53
+
+$ pxo diff --grid --json
+exit 0
+--- stdout
+{"ok":true,"from":"rev 3","to":"rev 4","frame":0,"layer":"main","changed":6,"bbox":[0,0,3,2],"cells":[{"x":0,"y":0,"before":".","after":"r"},{"x":1,"y":0,"before":".","after":"r"},{"x":2,"y":0,"before":".","after":"r"},{"x":0,"y":1,"before":".","after":"r"},{"x":1,"y":1,"before":"o","after":"r"},{"x":2,"y":1,"before":"o","after":"r"}],"cels":[{"layer":"main","frame":0,"changed":6}],"header":[],"origin":[0,0],"rows":["rrr","rrr"]}
+
+$ pxo diff 2
+exit 0
+--- stdout
+diff rev 2 -> rev 4  (layer main, frame 0)
+changed 6 px  bbox 0,0 3,2
+  0,0  . -> r
+  1,0  . -> r
+  2,0  . -> r
+  0,1  . -> r
+  1,1  . -> r
+  2,1  . -> r
+
+$ pxo diff 2 --json
+exit 0
+--- stdout
+{"ok":true,"from":"rev 2","to":"rev 4","frame":0,"layer":"main","changed":6,"bbox":[0,0,3,2],"cells":[{"x":0,"y":0,"before":".","after":"r"},{"x":1,"y":0,"before":".","after":"r"},{"x":2,"y":0,"before":".","after":"r"},{"x":0,"y":1,"before":".","after":"r"},{"x":1,"y":1,"before":".","after":"r"},{"x":2,"y":1,"before":".","after":"r"}],"cels":[{"layer":"main","frame":0,"changed":6}],"header":[]}
+
+$ pxo diff 0 --grid
+exit 0
+--- stdout
+diff rev 0 -> rev 4  (layer main, frame 0)
+changed 6 px  bbox 0,0 3,2
+origin 0,0
+rrr
+rrr
+legend: r red #b13e53
+palette +o ink #1a1c2c
+palette +r red #b13e53
+
+$ pxo diff 4
+exit 0
+--- stdout
+diff rev 4 -> rev 4  (layer main, frame 0)
+no pixels changed
+
+$ pxo diff 4 --json
+exit 0
+--- stdout
+{"ok":true,"from":"rev 4","to":"rev 4","frame":0,"layer":"main","changed":0,"cells":[],"cels":[],"header":[]}
+
+$ pxo layer add shine
+exit 0
+--- stdout
+ok rev 5  +0px
+
+$ pxo px 5,3 o --layer shine
+exit 0
+--- stdout
+ok rev 6  +1px  bbox 5,3 1,1
+
+$ pxo diff 4 --composite
+exit 0
+--- stdout
+diff rev 4 -> rev 6  (composite, frame 0)
+changed 1 px  bbox 5,3 1,1
+  5,3  . -> o
+cel shine frame 0: 1 px changed
+layer +shine
+
+$ pxo diff 4 --layer shine --json
+exit 0
+--- stdout
+{"ok":true,"from":"rev 4","to":"rev 6","frame":0,"layer":"shine","changed":1,"bbox":[5,3,1,1],"cells":[{"x":5,"y":3,"before":".","after":"o"}],"cels":[{"layer":"shine","frame":0,"changed":1}],"header":["layer +shine"]}
+
+$ pxo diff 4
+exit 0
+--- stdout
+diff rev 4 -> rev 6  (layer main, frame 0)
+no pixels changed
+cel shine frame 0: 1 px changed
+layer +shine
+
+$ pxo run -
+--- stdin
+px 4,0 r
+--- step
+px 4,1 r
+exit 0
+--- stdout
+ok rev 8  +2px  bbox 4,0 1,2
+
+$ pxo diff --grid
+exit 0
+--- stdout
+diff rev 6 -> rev 8  (layer main, frame 0)
+changed 2 px  bbox 4,0 1,2
+origin 4,0
+r
+r
+legend: r red #b13e53
+
+$ pxo undo
+exit 0
+--- stdout
+ok rev 10  +2px  bbox 4,0 1,2  undid t_0007
+
+$ pxo diff
+exit 0
+--- stdout
+diff rev 8 -> rev 10  (layer main, frame 0)
+changed 2 px  bbox 4,0 1,2
+  4,0  r -> .
+  4,1  r -> .
+
+$ pxo diff 9 --json
+exit 0
+--- stdout
+{"ok":true,"from":"rev 9","to":"rev 10","frame":0,"layer":"main","changed":1,"bbox":[4,0,1,1],"cells":[{"x":4,"y":0,"before":"r","after":"."}],"cels":[{"layer":"main","frame":0,"changed":1}],"header":[]}
+
+$ pxo use hero.pxo
+exit 0
+--- stdout
+using hero.pxo
+
+$ pxo px 3,3 r
+exit 0
+--- stdout
+ok rev 11  +1px  bbox 3,3 1,1
+
+$ pxo diff old.pxo
+exit 0
+--- stdout
+diff old.pxo -> rev 11  (layer main, frame 0)
+changed 1 px  bbox 3,3 1,1
+  3,3  . -> r
+
+$ pxo diff old.pxo --json
+exit 0
+--- stdout
+{"ok":true,"from":"old.pxo","to":"rev 11","frame":0,"layer":"main","changed":1,"bbox":[3,3,1,1],"cells":[{"x":3,"y":3,"before":".","after":"r"}],"cels":[{"layer":"main","frame":0,"changed":1}],"header":[]}
+
+$ pxo diff -f hero.pxo old.pxo --grid
+exit 0
+--- stdout
+diff old.pxo -> rev 11  (layer main, frame 0)
+changed 1 px  bbox 3,3 1,1
+origin 3,3
+r
+legend: r red #b13e53
+
+$ pxo diff hero.pxo old.pxo
+exit 0
+--- stdout
+diff old.pxo -> rev 11  (layer main, frame 0)
+changed 1 px  bbox 3,3 1,1
+  3,3  . -> r
+
+$ pxo diff old.pxo
+exit 0
+--- stdout
+diff old.pxo -> rev 11  (layer main, frame 0)
+changed 1 px  bbox 3,3 1,1
+  3,3  . -> r
+
+$ pxo diff 99 --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"out_of_bounds","message":"rev 99 is not in 0..11","hint":"the document is at rev 11","arg":"since"}}
+
+$ pxo diff missing.pxo --json
+exit 4
+--- stdout
+{"ok":false,"error":{"code":"no_file","message":"missing.pxo does not exist","hint":"pass a rev number, or a .pxo file that exists","arg":"since"}}
+
+$ pxo diff --layer nope --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_layer","message":"there is no layer \"nope\"","hint":"layers: main, shine","arg":"layer"}}
+
+$ pxo diff 1 2 --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"unexpected argument \"2\"","hint":"see `pixopher diff --help`"}}
+
+$ pxo diff --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"no_history","message":"the document is at rev 11 but there is no history log for it","hint":"pass a file to compare with, or a rev the log reaches","arg":"since"}}
+
+$ pxo diff 3 --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"no_history","message":"the history log can't reach rev 3","hint":"the document has no history log for the revs after it","arg":"since"}}
+
+$ pxo diff old.pxo
+exit 0
+--- stdout
+diff old.pxo -> rev 11  (layer main, frame 0)
+changed 1 px  bbox 3,3 1,1
+  3,3  . -> r
+
+$ pxo diff 9
+exit 2
+--- stderr
+error[no_history]: the history log can't reach rev 9
+hint: the document has no history log for the revs after it
+

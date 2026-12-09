@@ -443,7 +443,7 @@ pxo show [--grid] [--rulers] [--legend] [--full]   grid of palette keys   [done]
 pxo get <x,y>                                        key, color and name at a pixel   [done]
          [--layer L|--composite] [--frame n] [done]
 pxo stats [--layer L|--composite] [--frame n]  filled count, coverage, bbox, color counts   [done]
-pxo diff [<rev>|<file>] [--grid]                     what changed since rev/file   [M5]
+pxo diff [<rev>|<file>] [--grid] [--layer L|--composite] [--frame n]   what changed since rev/file   [done]
 pxo look [-o look.png] [--zoom 8] [--since-look]     preview sheet for multimodal agents   [M5]
 pxo lint [--rule r,r] [--fail-on warn] [--layer L|--composite] [--frame n|tag:name|--all-frames] [--region rect|%r]   see lint.md   [wip]
 pxo lint fix [--rule r,r] [--layer L] [--frame n|tag:name] [--mask %r|layer]   repairs the target cel and palette   [done]
@@ -510,6 +510,39 @@ counts these pixels as `blended`, part of `filled`, and leaves them out of
 `fill --sample composite` decides the area to fill from the composite
 instead of the target layer, so the paint covers what the eye sees as one
 area; the paint still goes on the target layer (D108).
+
+`diff` [done] compares the document with an earlier state of itself, or with
+another file, and says what changed (D115). The base is a rev (digits only: it
+is rebuilt from the history log, so a document with no log can only be
+compared with a file), a `.pxo` file, or, with no argument, the state before
+the latest transaction (a whole `run` counts once, and so does an `undo`).
+The document is the usual one (`-f`, `PIXOPHER_FILE`, the fallbacks); a lone
+`.pxo` argument is always the base, and `pxo diff cur.pxo old.pxo` names both.
+It compares one view by color, not palette index, so a reordered palette or
+another file's keys are no change: the target cel unless `--layer` or
+`--composite` say otherwise, of the active frame or `--frame`, with layers
+matched by name and frames by index. A canvas of another size compares over the
+larger one. `--json` is one line:
+
+```json
+{"ok":true,"from":"rev 12","to":"rev 13","frame":0,"layer":"body","changed":3,"bbox":[0,0,7,2],"cells":[{"x":0,"y":0,"before":".","after":"o"}],"cels":[{"layer":"body","frame":0,"changed":3}],"header":["palette +k skin #ffcc99"]}
+```
+
+`from` is `rev <n>` or the file path as given, and `to` is the document's rev.
+`changed` and `bbox` are for the view compared (`bbox` is left out when
+nothing changed, and so is `layer` for the composite). `cells` lists the first
+64 changed pixels by row, with the palette key of the base and of the document
+for each (a color with no entry shows as `#rrggbb[aa]`), and `more` counts the
+rest (left out when there are none). `cels` lists every cel of every layer and frame that differs, with its
+count, so a change off the compared view is not missed, and `header` lists
+changes outside the pixels, one line each (size, frames and durations, layers,
+palette entries, tags, ramps, regions, anchors, parts, variants, symmetry,
+lint settings). `--grid` adds `origin` and `rows`: the bbox with each changed
+pixel as the document's key and spaces for the rest, and the human form draws
+it with a legend. Errors: `out_of_bounds` (a rev above the document's),
+`no_history` (the log can't reach the rev, or there is none), `no_file` (a
+base file that doesn't exist) and `unknown_layer` or `unknown_frame`, as for
+`show`.
 
 ### Batch
 

@@ -1,0 +1,13 @@
+$ diff
+{"from":"rev 12","to":"rev 13","frame":0,"layer":"body","changed":0,"cells":[],"cels":[],"header":["frames 1 -> 2","layer body hidden","layer body opacity 255 -> 100","layer +shine2","palette o renamed ink -> outline","palette +k skin #ffcc99","tag +rest 0-1","anchor +eye"]}
+---
+diff rev 12 -> rev 13  (layer body, frame 0)
+no pixels changed
+frames 1 -> 2
+layer body hidden
+layer body opacity 255 -> 100
+layer +shine2
+palette o renamed ink -> outline
+palette +k skin #ffcc99
+tag +rest 0-1
+anchor +eye

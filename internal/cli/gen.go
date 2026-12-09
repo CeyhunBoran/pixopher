@@ -139,7 +139,11 @@ func (st *state) runOp(cmd *cobra.Command, op ops.Op, common []ops.ArgSpec, toke
 	if spec.Creates {
 		return st.runCreate(cmd, op.(ops.Creator), c, pos, flags)
 	}
-	args, path, err := st.resolve(spec.Args, c, pos, flags)
+	// A Comparer's document is its first positional only when a second one
+	// follows: `diff cur.pxo old.pxo`. A lone .pxo is what to compare with.
+	cmp, isCmp := op.(ops.Comparer)
+	docFirst := !isCmp || len(pos) > 1
+	args, path, err := st.resolveDoc(spec.Args, c, pos, flags, docFirst)
 	if g, ok := gridArg(spec); ok && ops.Missing(err, g) {
 		// A grid that is not on the command line comes from stdin (D64).
 		var tok string
@@ -150,6 +154,9 @@ func (st *state) runOp(cmd *cobra.Command, op ops.Op, common []ops.ArgSpec, toke
 	}
 	if err != nil {
 		return err
+	}
+	if isCmp {
+		return st.runCompare(cmd, cmp, args, path)
 	}
 	if o, ok := op.(ops.Observer); ok {
 		return st.runObserve(cmd, o, args, path)
@@ -219,8 +226,14 @@ func (st *state) split(own, common []ops.ArgSpec, tokens []string) ([]string, ma
 // resolve builds a command's own arguments and resolves its document: -f,
 // a leading positional ending in .pxo, or the usual fallbacks.
 func (st *state) resolve(own []ops.ArgSpec, c ops.Args, pos []string, flags map[string]string) (ops.Args, string, error) {
+	return st.resolveDoc(own, c, pos, flags, true)
+}
+
+// resolveDoc is resolve; with docFirst false a positional ending in .pxo is
+// never the document, so a Comparer's lone file is its base (D115).
+func (st *state) resolveDoc(own []ops.ArgSpec, c ops.Args, pos []string, flags map[string]string, docFirst bool) (ops.Args, string, error) {
 	file := c.String("file")
-	if len(pos) > 0 && strings.HasSuffix(pos[0], engine.Ext) {
+	if docFirst && len(pos) > 0 && strings.HasSuffix(pos[0], engine.Ext) {
 		if file != "" {
 			return nil, "", errs.New(errs.Usage, "the document is given twice: -f %s and %s", file, pos[0]).WithArg("file")
 		}
@@ -273,6 +286,22 @@ func (st *state) runObserve(cmd *cobra.Command, op ops.Observer, args ops.Args, 
 		return st.report(cmd, engine.Result{}, err)
 	}
 	rep, err := ops.Observe(op, d, args)
+	return st.printReport(cmd, rep, err)
+}
+
+// runCompare runs a Comparer (diff, D115): like an observation op, with the
+// state of the document that its base argument names.
+func (st *state) runCompare(cmd *cobra.Command, op ops.Comparer, args ops.Args, path string) error {
+	d, base, err := engine.Compare(st.cfg.backend, path, args.String(op.BaseArg()))
+	if err != nil {
+		return st.report(cmd, engine.Result{}, err)
+	}
+	rep, err := ops.ObserveAgainst(op, d, base, args)
+	return st.printReport(cmd, rep, err)
+}
+
+// printReport prints the report of an observation op, or its error.
+func (st *state) printReport(cmd *cobra.Command, rep ops.Report, err error) error {
 	if err != nil {
 		return st.report(cmd, engine.Result{}, err)
 	}

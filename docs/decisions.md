@@ -2451,3 +2451,72 @@ seven in one slice.
   constants in `internal/lint` for now.
 *Why*: see each point. Agents act on every line lint prints, so every rule
 was tuned until it said nothing about what pixopher itself draws.
+
+**D115: `diff`, and rebuilding a rev from the history log** (2026-12-09)
+Fifth slice of M5. The docs only said "what changed since rev/file" and
+"`--grid` shows only the changed cells"; these fill in the rest.
+- **The base.** One optional positional, `since`: digits are a rev, anything
+  else is a file, and none means the state before the latest transaction
+  (the last run of log entries that share a tx id, so a whole `run` or an
+  `undo` counts once). A rev above the document's is `out_of_bounds`; a rev
+  the log can't reach, or a log that is missing, is `no_history`. To use a
+  file named like a number, write `./12`.
+- **Which `.pxo` is the document.** The generator takes a leading `.pxo`
+  positional as the document, which would make `pxo diff old.pxo` compare
+  the old file with itself. For a `Comparer` a `.pxo` positional is the
+  document only when a second positional follows (`diff cur.pxo old.pxo`);
+  a lone one is the base, and the document comes from `-f`,
+  `PIXOPHER_FILE` or the usual fallbacks.
+- **`history.At(d, chain, rev)`** reverts the chain's entries above `rev`,
+  newest first, by writing each entry's `Before` pixel values back, with
+  `SetHeader` for the meta delta and the link deltas in the order D106 uses.
+  It does not reuse `Chain.apply` (the undo machinery): that works on one
+  entry at a time with conflict checks and palette translation, none of which
+  matter when every later entry has already been reverted and the document is
+  exactly the state the entry left. Undo and redo entries are reverted like
+  any other, since they carry deltas of their own (D50). `TestHistoryAt…`
+  checks that `At(r)` is byte for byte the document at rev `r` after a run of
+  pixel, palette, layer, frame and link steps, with undo and redo among them,
+  and breaking the header or link handling makes it fail. The chain must hold
+  every rev above the target once; otherwise `no_history`. Cost is linear in
+  the entries between the rev and now.
+- **`ops.Comparer`.** An `Observer` only gets the document, and diff also
+  needs the history or another file, which `ops` must not read (`history`
+  imports `ops`). So `Comparer` adds `ObserveAgainst(d, Base, args)` and
+  `BaseArg()`; it still has an `Observe` (a usage error), because the
+  registry requires one. `engine.Compare` works out the `Base` from the
+  backend's `History` and `Load`, and the CLI calls it before the observer
+  branch. A server (M7) forwards `Compare` like the other reads.
+- **What is compared.** Pixels by color, not by index, so a palette that was
+  reordered, or another file's keys, cause no changes, and a recolored entry
+  changes every pixel that uses it. A cost: two keys with the same color
+  are one color, so recoloring `a` pixels to `b` where both look the same is
+  no change. The view is the target cel (D55) unless `--layer` or
+  `--composite` say otherwise, with `--frame` as in D108; layers are matched
+  by name and frames by index; a canvas of another size is compared over
+  the larger one, with the missing part transparent. The default is the
+  target cel, not the composite as in `lint`, because `diff` answers "what
+  did my last batch do" and drawing ops write the target cel; a composite
+  default says nothing about a batch that drew on a hidden layer or under an
+  opaque one. To keep a change elsewhere from being missed, the report
+  always lists every cel that differs (`cels`) and the header changes
+  (`header`), whatever the view.
+- **Output.** `{"from","to","frame","layer"?,"changed","bbox"?,"cells","more"?,
+  "cels","header","origin"?,"rows"?}` (docs/cli.md). `cells` is capped at 64
+  (`DiffMaxCells`), ordered by row, and `more` counts the rest; `--grid` is
+  where a large change is drawn in full, cropped to its bbox and not tiled.
+  Every list is built from a sorted walk, never from a map.
+  `cels` is by frame, then the document's layer order, then layers only the
+  base has. `header` lines are in a fixed order: size, frames, layers,
+  palette, tags, ramps, regions, anchors, parts, variants, symmetry, lint
+  settings. Symmetry axes are not compared while symmetry is off, because
+  they follow the canvas size. The active layer and frame are view state and
+  not reported.
+- **For M6.** `At` writes pixels back at the document's current size and
+  `SetHeader` does not resize cels, so once `resize` or `crop` exist `At`
+  has to rebuild cels at the size an entry was written for.
+- **Left out.** `--all-frames`; `look --since-look` (slice 6) will keep its
+  own last-look rev and can use `engine.Compare` for the changed pixels.
+*Why*: see each point. The base has to come from the log because that is the
+only record of earlier states, and rebuilding it by plain reversal is simple
+enough to check against the real documents rev by rev.

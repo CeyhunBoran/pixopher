@@ -138,7 +138,9 @@ legend: . transparent  o ink #1a1c2c  r red #b13e53  w white #f4f4f4
   whatever the other flags (see [cli.md](cli.md#observation-non-mutating)).
 - `pxo get 4,1` and `pxo stats` answer targeted questions cheaply.
 - `pxo diff --grid` shows only the changed cells (others as spaces), so the
-  agent can check exactly what its last batch did [M5].
+  agent can check exactly what its last batch did **[done]**: with no
+  argument it compares with the state before the latest transaction, and
+  `pxo diff 12` or `pxo diff old.pxo` compare with a rev or a file.
 
 ## Look: letting multimodal agents see
 

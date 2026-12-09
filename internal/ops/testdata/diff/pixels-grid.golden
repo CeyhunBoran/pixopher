@@ -1,0 +1,9 @@
+$ diff --grid
+{"from":"rev 12","to":"rev 13","frame":0,"layer":"body","changed":3,"bbox":[0,0,7,2],"cells":[{"x":0,"y":0,"before":".","after":"o"},{"x":1,"y":0,"before":".","after":"o"},{"x":6,"y":1,"before":"o","after":"."}],"cels":[{"layer":"body","frame":0,"changed":3}],"header":[],"origin":[0,0],"rows":["oo     ","      ."]}
+---
+diff rev 12 -> rev 13  (layer body, frame 0)
+changed 3 px  bbox 0,0 7,2
+origin 0,0
+oo
+      .
+legend: . transparent  o ink #1a1c2c

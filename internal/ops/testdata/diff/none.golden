@@ -1,0 +1,5 @@
+$ diff
+{"from":"rev 12","to":"rev 13","frame":0,"layer":"body","changed":0,"cells":[],"cels":[],"header":[]}
+---
+diff rev 12 -> rev 13  (layer body, frame 0)
+no pixels changed
