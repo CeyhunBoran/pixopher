@@ -1022,6 +1022,39 @@ func observeFixture(t *testing.T, name string) *doc.Doc {
 			d.SetPixel(0, 1, 0, y, 1)
 		}
 		return d
+	case "lintshape":
+		// a 24x12 animation of three frames and two layers, the second empty.
+		// Frame 0 is an ink-outlined box of skin with a gap in the bottom
+		// outline, a hole in the fill and a bump on top; frame 1 is a clean
+		// box ten pixels to the right; frame 2 is a clean box where frame 0
+		// has its own, so frame 1 jumps away from two frames that line up.
+		d, err := doc.New(24, 12)
+		if err != nil {
+			t.Fatal(err)
+		}
+		d.Palette.Entries = append(d.Palette.Entries,
+			doc.Entry{Key: "k", Name: "ink", Color: doc.RGBA{R: 0x20, G: 0x20, B: 0x30, A: 0xff}},
+			doc.Entry{Key: "s", Name: "skin", Color: doc.RGBA{R: 0xe0, G: 0xa0, B: 0x80, A: 0xff}})
+		d.Layers = append(d.Layers, doc.NewLayer("spare"))
+		d.Frames = append(d.Frames, doc.Frame{DurationMS: 100}, doc.Frame{DurationMS: 100})
+		box := func(frame, x0 int) {
+			for y := 2; y <= 9; y++ {
+				for x := x0; x < x0+8; x++ {
+					c := doc.Index(2)
+					if y == 2 || y == 9 || x == x0 || x == x0+7 {
+						c = 1
+					}
+					d.SetPixel(0, frame, x, y, c)
+				}
+			}
+		}
+		box(0, 2)
+		box(1, 12)
+		box(2, 2)
+		d.SetPixel(0, 0, 5, 9, 2)               // fill showing through the bottom outline
+		d.SetPixel(0, 0, 5, 5, doc.Transparent) // a hole in the fill
+		d.SetPixel(0, 0, 5, 1, 1)               // a bump on top
+		return d
 	case "lintbad-disabled":
 		d := observeFixture(t, "lintbad")
 		d.Lint.Disable = []string{"orphan-pixel", "unused-color"}
@@ -1132,6 +1165,10 @@ var observeCases = []struct{ name, fixture, line string }{
 	{"lint-symmetry-many-all-frames", "lintsym", "lint --rule symmetry-break --all-frames"},
 	{"lint-clean", "blank", "lint --rule orphan-pixel,off-palette,palette-overflow"},
 	{"lint-potion", "potion", "lint"},
+	{"lint-shape", "lintshape", "lint"},
+	{"lint-shape-all-frames", "lintshape", "lint --all-frames"},
+	{"lint-shape-region", "lintshape", "lint --region 0,0,24,4"},
+	{"lint-shape-rules", "lintshape", "lint --rule outline-gap,silhouette-noise,frame-jitter,empty-layer --all-frames"},
 	{"lint-composite", "blended", "lint"},
 	{"lint-layer", "blended", "lint --layer shine"},
 	{"lint-frame", "anim", "lint --frame 2 --rule orphan-pixel"},

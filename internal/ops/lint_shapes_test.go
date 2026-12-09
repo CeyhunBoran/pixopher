@@ -148,3 +148,88 @@ func TestBuiltInPalettesAreQuiet(t *testing.T) {
 		}
 	}
 }
+
+// shapeRules are the rules about a shape's outline and shading (D114). They
+// have to be silent on what pixopher draws, as the line rules are.
+var shapeRules = []string{"silhouette-noise", "outline-gap", "banding", "pillow-shading"}
+
+func quiet(t *testing.T, name string, in *lint.Input) {
+	t.Helper()
+	if fs := lint.Run(in, shapeRules); len(fs) != 0 {
+		t.Errorf("%s: pixopher's own shape is flagged: %s: %s", name, fs[0].Rule, fs[0].Message)
+	}
+}
+
+// TestOwnShapesPassTheShapeRules: filled and outlined shapes drawn by the
+// rasterizer, in one color, have no bumps, holes, gaps or shading rings.
+func TestOwnShapesPassTheShapeRules(t *testing.T) {
+	t.Run("ellipses and circles, filled and outlined", func(t *testing.T) {
+		for rx := 1; rx <= 14; rx++ {
+			for ry := 1; ry <= 14; ry++ {
+				for _, odd := range [][2]int{{0, 0}, {1, 0}, {0, 1}, {1, 1}} {
+					for _, outline := range []bool{false, true} {
+						e := raster.Ellipse{CX2: 2*16 + odd[0], CY2: 2*16 + odd[1], RX: rx, RY: ry}
+						in := shapeDoc(t, 34, 34, func(put func(x, y int)) {
+							e.Draw(outline, doc.Rect{W: 34, H: 34}, put)
+						})
+						quiet(t, fmt.Sprintf("ellipse %+v outline=%v", e, outline), in)
+					}
+				}
+			}
+		}
+	})
+	t.Run("rectangles, filled and outlined", func(t *testing.T) {
+		for w := 1; w <= 12; w++ {
+			for h := 1; h <= 12; h++ {
+				fill := shapeDoc(t, w+4, h+4, func(put func(x, y int)) {
+					for y := range h {
+						for x := range w {
+							put(x+2, y+2)
+						}
+					}
+				})
+				quiet(t, fmt.Sprintf("filled rect %dx%d", w, h), fill)
+				if w < 2 || h < 2 {
+					continue
+				}
+				in := shapeDoc(t, w+4, h+4, func(put func(x, y int)) {
+					pts := []doc.Point{{X: 2, Y: 2}, {X: w + 1, Y: 2}, {X: w + 1, Y: h + 1}, {X: 2, Y: h + 1}}
+					raster.Polyline(pts, true, false, doc.Rect{W: w + 4, H: h + 4}, put)
+				})
+				quiet(t, fmt.Sprintf("rect outline %dx%d", w, h), in)
+			}
+		}
+	})
+	t.Run("lines at every slope", func(t *testing.T) {
+		const n = 24
+		for ex := range n {
+			for ey := range n {
+				in := shapeDoc(t, n, n, func(put func(x, y int)) {
+					raster.Line(doc.Point{X: 0, Y: 0}, doc.Point{X: ex, Y: ey}, put)
+				})
+				quiet(t, fmt.Sprintf("line to %d,%d", ex, ey), in)
+			}
+		}
+	})
+}
+
+// TestGradientsPassTheShadingRules: a gradient walks a ramp in straight
+// bands across a rectangle, so its bands do not follow the edge and the
+// shading rules say nothing about them, whichever way it goes.
+func TestGradientsPassTheShadingRules(t *testing.T) {
+	for _, ramp := range []string{"liquid", "glass"} {
+		for _, dir := range []string{"down", "up", "left", "right"} {
+			for _, size := range [][2]int{{3, 3}, {4, 12}, {12, 4}, {8, 8}, {14, 6}, {6, 14}, {16, 16}} {
+				d := fixture(t, "potion")
+				line := fmt.Sprintf("gradient 0,0 %d,%d %s --dir %s", size[0], size[1], ramp, dir)
+				if _, err := runLine(t, d, "clear", line); err != nil {
+					t.Fatalf("%s: %v", line, err)
+				}
+				in := &lint.Input{Doc: d, Pix: d.Pixels(d.ActiveLayer(), d.ActiveFrame())}
+				if fs := lint.Run(in, shapeRules); len(fs) != 0 {
+					t.Errorf("%s: %s: %s", line, fs[0].Rule, fs[0].Message)
+				}
+			}
+		}
+	}
+}

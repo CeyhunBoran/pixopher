@@ -2,8 +2,9 @@
 
 `pxo lint` checks a document for common pixel art mistakes and reports them
 with coordinates. It gives agents an objective feedback loop: draw, lint,
-fix. Slices 1 to 3 of M5 built the runner, `lint fix` and ten rules (marked
-**[done]** in the table below); the rest are **[planned]**.
+fix. Slices 1 to 4 of M5 built the runner, `lint fix` and seventeen rules (marked
+**[done]** in the table below). The two rules that wait for features of later
+milestones are marked with the milestone (D114).
 
 ```
 $ pxo lint
@@ -27,9 +28,9 @@ prints `no findings`.
 document. `layer` (the layer's name) is there only with `--layer`. `region`
 (`[x, y, w, h]`, clipped to the canvas) is there only with `--region`. With
 `--all-frames` the object has `frames` (how many were linted) and no
-`frame`, and a finding about pixels has `frame` (0 is written too). A rule
-that finds a region will add `rect` as `[x, y, w, h]` when the first such
-rule lands.
+`frame`, and a finding about pixels has `frame` (0 is written too). No
+rule finds a region yet (each reports one position), so there is no `rect`;
+the first rule that needs one will add it as `[x, y, w, h]` (D114).
 
 Flags [done]: `--rule a,b` (a comma-separated list; an unknown id is a
 `usage` error), `--layer L` (that layer's cel) or `--composite` (the visible
@@ -109,6 +110,7 @@ needs it, or switch the rule off with `disable`.
 | `near_duplicate_delta_e` | `near-duplicate-color` | 3 | ΔE: flags a pair closer than this |
 | `low_contrast_delta_e` | `low-contrast-ramp` | 8 | ΔE: flags neighbor steps closer than this |
 | `jaggy_tolerance` | `jaggy-line` | 1 | pixels: a step may differ from its neighbors by this much |
+| `frame_jitter_px` | `frame-jitter` | 2 | pixels: a silhouette may sit this far from where its neighbors have it |
 
 ΔE is the distance between two colors in OKLab, times 100, so black to
 white is 100 and about 2 is the least difference the eye can see side by
@@ -137,16 +139,17 @@ the two pixels left still touch at their corners).
 | `orphan-pixel` [done] | warn | a single pixel whose 8 neighbors are all one other color (noise) | yes (absorb) |
 | `jaggy-line` [done] | warn | 1-px line runs with inconsistent step lengths | no (hint gives a pattern) |
 | `doubled-line` [done] | warn | L-shaped corners in 1-px outlines that can be removed without breaking the outline: an L-corner pixel none of whose 4-neighbors is an L-corner too. Doubles that symmetry forces (a 2x2 block of mirror images) are not flagged, so pixopher's own shapes pass (D69) | yes (clear) |
-| `outline-gap` | warn | a break in an outline that otherwise encloses the shape | no |
-| `banding` | info | parallel color bands that line up stair-step with the edge | no |
-| `pillow-shading` | info | shading levels concentric with the silhouette (no light direction) | no |
-| `light-inconsistency` | info | highlights on the side facing away from `[meta] light` | no |
+| `outline-gap` [done] | warn | a short break (up to 3 pixels) in an outline that otherwise encloses the shape | no |
+| `banding` [done] | info | three or more ramp layers that lie along an edge, one after another, without going around the shape | no |
+| `pillow-shading` [done] | info | three or more ramp layers that each go all the way around the shape (no light direction) | no |
+| `light-inconsistency` [M6] | info | highlights on the side facing away from `[meta] light`. Waits for `[meta] light`, which `shade` creates (M6) | no |
 | `stray-alpha` [done] | warn | pixels of a palette color with alpha not 0 or 255, unless `stray-alpha` is in `[lint] disable` | yes (snap) |
-| `silhouette-noise` | info | the silhouette at 1x has single-pixel protrusions or holes | no |
+| `silhouette-noise` [done] | info | the silhouette at 1x has single-pixel bumps on a flat edge or single-pixel holes | no |
 | `symmetry-break` [done] | info | with symmetry on, pixels that differ from their mirror image | no |
-| `empty-layer` / `empty-frame` | info | nothing drawn | no |
-| `seam` (tile mode) | warn | left/right or top/bottom edges don't match | no |
-| `frame-jitter` (animation) | info | the silhouette's bbox shifts more than N px between frames without intent | no |
+| `empty-layer` [done] | info | a layer with no pixels in any frame | no |
+| `empty-frame` [done] | info | a frame with no pixels in any layer | no |
+| `seam` [M10] | warn | left/right or top/bottom edges don't match. Waits for tile mode (M10) | no |
+| `frame-jitter` [done] | info | a frame whose silhouette sits more than `frame_jitter_px` away from two neighbors that line up, at the same size | no |
 
 Each rule is a small, separately tested function in `internal/lint`, with a
 fixture that triggers it and one that doesn't. Fixtures are letter grids
@@ -226,6 +229,56 @@ drawn from scratch in the tests.
   step that would make the pattern regular. Lines drawn by `line`, `rect`,
   `ellipse` and `circle` never trigger either line rule (a test checks
   this); a hand-drawn line may.
+
+### How the shape, shading and animation rules read (D114)
+
+- `silhouette-noise` looks at coverage only (a pixel is there or it isn't),
+  so a blended composite pixel counts as solid. A **bump** is a solid pixel
+  with all five cells in front of and beside it empty and a solid row at
+  least five wide behind it, so the end of a 1-px line, the tip of a narrow
+  ellipse and a floating pixel such as a star are not bumps. A **hole** is
+  an empty pixel with all eight neighbors solid and at least 18 of the 24
+  pixels around it solid, so the inside of a small ring is not a hole.
+  Pixels on the canvas edge are skipped, and a list is capped at 16 like
+  `symmetry-break` (a first finding without a position gives the total).
+  A deliberate horn or eyelet is why it is info.
+- `outline-gap` takes the most common color among the **exposed** pixels (a
+  solid pixel with an empty 4-neighbor on the canvas, so a shape cut by the
+  canvas edge is not open there) as the outline when it is at least 80% of
+  them, at least 8 pixels, and at least 70% of all that color's pixels are
+  exposed (a fill that mostly touches the edge is no outline). A **gap** is
+  a run of at most three exposed pixels of other colors, 8-connected, that
+  has outline pixels near it on two sides that don't touch each other. So
+  a rounded corner, where the outline stays diagonally connected, is not a
+  gap, and neither is a longer open edge such as the bottom of a standing
+  sprite. A sprite with no outline or a selective one (the edge is many
+  colors) is not judged. A run next to a blended pixel is skipped.
+- `banding` and `pillow-shading` share one analysis. In every shape (an
+  8-connected area of at least 30 pixels) a **layer** is a color with at
+  least 6 pixels there that lie at about the same distance from the edge
+  (within 2.5 pixels, by the exact Euclidean distance to the nearest empty
+  pixel). Layers are ordered by their average depth. A **run** is layers
+  that touch each other, each deeper than the last by 0.75 to 3 pixels, with
+  the lightness (OKLab) changing the same way every step. Three layers make
+  a run. A run whose every layer has at least a tenth of its pixels in
+  each of the four quadrants around the shape's center goes all the way
+  round: that is `pillow-shading`. Any other run is `banding`. A shadow on
+  one side and a highlight on the other lie at the same depth and don't
+  touch, so ordinary cel shading is no run; `gradient` fills in straight
+  bands, which are not thin in distance, so it is not one either. One
+  finding per shape, at the first pixel of the outermost layer.
+- `empty-layer` and `empty-frame` follow linked cels to their source, count
+  hidden layers, and say nothing for a document with nothing drawn, so a new
+  document stays quiet. `empty-frame` also needs more than one frame. Each is
+  one finding that lists up to six names.
+- `frame-jitter` takes the bounding box of the **visible** layers' pixels in
+  each frame (no compositing is needed). It flags frame *f* when its
+  neighbors *f-1* and *f+1* line up (their centers are within
+  `frame_jitter_px` of each other) but *f* sits farther than that from both,
+  while its size stays within the same limit: the same silhouette, somewhere
+  else. The two axes are judged on their own. A steady drift, a walk, a pose
+  that changes the silhouette's extent, and the first and last frames are
+  never flagged. A frame that shows nothing breaks the comparison.
 
 ## Design notes
 

@@ -1,0 +1,6 @@
+$ lint --region 0,0,24,4
+{"frame":0,"region":[0,0,24,4],"findings":[{"rule":"silhouette-noise","severity":"info","at":[5,1],"message":"single-pixel bump on the top edge of the silhouette","hint":"clear it to make the edge clean, or leave it if it is a deliberate detail such as a horn or an antenna"}],"counts":{"error":0,"warn":0,"info":1}}
+---
+info  silhouette-noise  5,1  single-pixel bump on the top edge of the silhouette
+      hint: clear it to make the edge clean, or leave it if it is a deliberate detail such as a horn or an antenna
+1 finding (1 info)

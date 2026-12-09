@@ -288,6 +288,9 @@ func (d *Doc) validateLint() error {
 	if d.Lint.JaggyTolerance < 0 || d.Lint.JaggyTolerance > MaxJaggyTolerance {
 		return invalid("lint jaggy_tolerance %d is not between 0 and %d", d.Lint.JaggyTolerance, MaxJaggyTolerance)
 	}
+	if d.Lint.FrameJitterPx < 0 || d.Lint.FrameJitterPx > MaxFrameJitterPx {
+		return invalid("lint frame_jitter_px %d is not between 0 and %d", d.Lint.FrameJitterPx, MaxFrameJitterPx)
+	}
 	if !sort.StringsAreSorted(d.Lint.Disable) {
 		return invalid("lint disable list is not sorted")
 	}

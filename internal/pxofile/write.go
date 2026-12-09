@@ -240,7 +240,7 @@ func (w *writer) variants() {
 
 func (w *writer) lint() {
 	l := w.d.Lint
-	if l.MaxColors == 0 && len(l.Disable) == 0 && l.NearDuplicateDE == 0 && l.LowContrastDE == 0 && l.JaggyTolerance == 0 {
+	if l.MaxColors == 0 && len(l.Disable) == 0 && l.NearDuplicateDE == 0 && l.LowContrastDE == 0 && l.JaggyTolerance == 0 && l.FrameJitterPx == 0 {
 		return
 	}
 	w.section("[lint]")
@@ -255,6 +255,9 @@ func (w *writer) lint() {
 	}
 	if l.JaggyTolerance > 0 {
 		w.printf("jaggy_tolerance = %d\n", l.JaggyTolerance)
+	}
+	if l.FrameJitterPx > 0 {
+		w.printf("frame_jitter_px = %d\n", l.FrameJitterPx)
 	}
 	if len(l.Disable) > 0 {
 		qs := make([]string, len(l.Disable))

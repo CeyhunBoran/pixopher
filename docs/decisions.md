@@ -2376,3 +2376,72 @@ Third slice of M5.
   `palette tidy`), allow lists for `stray-alpha`. See open-questions.md.
 *Why*: see each point. The aim is that `lint`, then `lint fix`, then `lint`
 is a loop an agent can run without losing work it meant to keep.
+
+**D114: The shape, shading and animation lint rules, and two that wait** (2026-12-09)
+Fourth slice of M5. The roadmap said "the remaining rules"; seven can be
+built now. The user chose on 2026-12-09 to defer the other two and to do all
+seven in one slice.
+- **Deferred.** `light-inconsistency` reads `[meta] light`, which `shade`
+  creates (M6, drawing.md), and `seam` needs tile mode (M10, where
+  `lint seam` is already listed). Building either now would pull a later
+  milestone's file-format key and drawing mode forward. The lint.md rows are
+  marked `[M6]` and `[M10]`, an M6 bullet keeps `light-inconsistency`, and
+  M5's "every rule has fixtures" now means every rule that exists by then.
+- **Region field.** lint.md promised `rect` "when the first such rule lands".
+  None of the seven reports a region: each reports one position (`at`) or
+  none, so there is no `rect`, and `--region` keeps using `at`. The promise
+  stays for the first rule that needs one.
+- **New key.** `[lint] frame_jitter_px` (default 2), the one number
+  `frame-jitter` needs, follows D112: a missing key or 0 is the default,
+  the writer omits a 0, it is validated to 0..1024 on read and write, and
+  `pixopher = 1` stays.
+- **empty-layer / empty-frame** are two rules, both about the whole
+  document. They follow linked cels to their source (`usage()` skips them
+  to avoid double counting colors, which is the wrong thing here), count
+  hidden layers, and are silent when nothing is drawn anywhere, so `new`
+  then `lint` is not noisier than before (D111). `empty-frame` also needs
+  more than one frame. Each is one finding that lists up to six names.
+- **frame-jitter** is a rule about the whole document, so `--all-frames`
+  runs it once. It uses the bounding box of the visible layers' pixels per
+  frame, without compositing, which `internal/lint` could not call. "Without
+  intent" is undecidable, so the rule flags a wobble and not movement (the
+  same idea as `jaggy-line`): frame *f* is flagged when its neighbors line up
+  within the limit, *f* sits farther than the limit from both, and its size is
+  within the limit of both. A steady drift, a pose that stretches the box
+  and the first and last frames are never flagged.
+- **silhouette-noise** reads coverage, so a Blended pixel is solid (the other
+  rules skip it). Bump: five empty cells in front and beside, a solid row at
+  least five wide behind. Hole: eight solid neighbors and at least 18 of the
+  24 around. Both numbers were set by running the rule on pixopher's own
+  shapes: a 3x3 ring's hole and the tip of a one-pixel-wide ellipse were
+  flagged before. Lone floating pixels are not flagged: stars and sparkles
+  are drawn that way (D111 left them for "a later rule"; this is not it, and
+  it stays an open question). The list is capped at 16 like `symmetry-break`.
+- **outline-gap**: the outline is the most common exposed color, if it is at
+  least 80% of them and 70% of its own pixels are exposed; a gap is a run of
+  up to three other-colored exposed pixels with outline on both sides that
+  don't touch. The 70% test was added when a fill with one darker pixel on
+  its edge was reported as a gap. A rounded corner, where the outline stays
+  8-connected, is not a gap.
+- **banding and pillow-shading** share one analysis on the exact distance
+  to the edge: layers (colors that sit at one depth), runs (touching layers
+  getting deeper by 0.75 to 3 pixels with lightness changing one way), and
+  whether a run goes round the shape (a tenth of each layer's pixels in each
+  quadrant). The first version tested the bounding box of a layer against
+  the shape's, which rejected real rings (an inner ring is smaller); the
+  quadrant test replaced it. Requiring the layers of a run to touch keeps
+  cel shading, with a shadow on one side and a highlight on the other, quiet.
+  Both are info, as in the table. `shade` (M6) will use the pillow fixtures
+  (D78).
+- **Tests.** Every rule has positive and negative fixtures; the own-shapes
+  tests (lines at every slope, filled and outlined rectangles and ellipses,
+  `gradient` in every direction and several sizes) must find nothing; one
+  animation fixture shows the rules through `lint`, `--all-frames` and
+  `--region`. The old goldens changed in two ways only: the rule list in an
+  error hint, and an `empty-layer` finding in the potion fixture, whose
+  `shine` layer really is empty.
+- **Left out**: `light-inconsistency`, `seam`, `rect`, fixes for these rules
+  (none is mechanical), and thresholds for the shape rules, which are
+  constants in `internal/lint` for now.
+*Why*: see each point. Agents act on every line lint prints, so every rule
+was tuned until it said nothing about what pixopher itself draws.

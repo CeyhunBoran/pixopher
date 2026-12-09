@@ -17,8 +17,15 @@ var rules = []Rule{
 	{ID: "orphan-pixel", Fixable: true, Severity: Warn, Summary: "a single pixel inside an area of another color", check: orphanPixel},
 	{ID: "jaggy-line", Severity: Warn, Summary: "a 1-px line whose steps are uneven", check: jaggyLine},
 	{ID: "doubled-line", Fixable: true, Severity: Warn, Summary: "a corner pixel that makes a 1-px line two pixels thick", check: doubledLine},
+	{ID: "outline-gap", Severity: Warn, Summary: "a short break in an outline that otherwise encloses the shape", check: outlineGap},
+	{ID: "banding", Severity: Info, Summary: "parallel color bands that follow an edge, stair-step for stair-step", check: banding},
+	{ID: "pillow-shading", Severity: Info, Summary: "shading rings that follow the silhouette on every side", check: pillowShading},
 	{ID: "stray-alpha", Fixable: true, Severity: Warn, Summary: "a partly see-through color on the pixels", check: strayAlpha},
+	{ID: "silhouette-noise", Severity: Info, Summary: "a single-pixel bump or hole in the silhouette", check: silhouetteNoise},
 	{ID: "symmetry-break", Severity: Info, Summary: "a pixel that differs from its mirror image while symmetry is on", check: symmetryBreak},
+	{ID: "empty-layer", Whole: true, Severity: Info, Summary: "a layer with no pixels in any frame", check: emptyLayer},
+	{ID: "empty-frame", Whole: true, Severity: Info, Summary: "a frame with no pixels in any layer", check: emptyFrame},
+	{ID: "frame-jitter", Whole: true, Severity: Info, Summary: "a frame whose silhouette jumps away from its neighbors", check: frameJitter},
 }
 
 // usage counts, for every palette entry, the pixels that use it in every

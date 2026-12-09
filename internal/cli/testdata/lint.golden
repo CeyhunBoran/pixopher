@@ -94,7 +94,7 @@ no findings
 $ pxo lint --rule nope --json
 exit 1
 --- stdout
-{"ok":false,"error":{"code":"usage","message":"there is no lint rule \"nope\"","hint":"the rules are palette-overflow, off-palette, near-duplicate-color, low-contrast-ramp, unused-color, orphan-pixel, jaggy-line, doubled-line, stray-alpha, symmetry-break","arg":"rule"}}
+{"ok":false,"error":{"code":"usage","message":"there is no lint rule \"nope\"","hint":"the rules are palette-overflow, off-palette, near-duplicate-color, low-contrast-ramp, unused-color, orphan-pixel, jaggy-line, doubled-line, outline-gap, banding, pillow-shading, stray-alpha, silhouette-noise, symmetry-break, empty-layer, empty-frame, frame-jitter","arg":"rule"}}
 
 $ pxo lint --layer main --composite --json
 exit 1

@@ -185,6 +185,7 @@ func TestValidateRejects(t *testing.T) {
 		{"lint de nan", func(d *Doc) { d.Lint.LowContrastDE = math.NaN() }, "low_contrast_delta_e"},
 		{"lint de huge", func(d *Doc) { d.Lint.LowContrastDE = 101 }, "low_contrast_delta_e"},
 		{"lint tolerance", func(d *Doc) { d.Lint.JaggyTolerance = 65 }, "jaggy_tolerance"},
+		{"lint jitter", func(d *Doc) { d.Lint.FrameJitterPx = -1 }, "frame_jitter_px"},
 		{"negative rev", func(d *Doc) { d.Rev = -1 }, "negative"},
 	}
 	for _, tt := range tests {

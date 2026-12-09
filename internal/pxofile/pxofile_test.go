@@ -454,16 +454,16 @@ func TestActiveFrame(t *testing.T) {
 func TestLintThresholds(t *testing.T) {
 	const head = "pixopher = 1\nsize = [2, 2]\nrev = 0\nkey_width = 1\n"
 	const rest = "\n[palette]\n\".\" = [\"#00000000\", \"transparent\"]\n\n[[layers]]\nname = \"ink\"\n\n[[frames]]\nduration_ms = 100\n"
-	d, err := Parse([]byte(head + "[lint]\nnear_duplicate_delta_e = 4\nlow_contrast_delta_e = 7.25\njaggy_tolerance = 2\n" + rest))
+	d, err := Parse([]byte(head + "[lint]\nnear_duplicate_delta_e = 4\nlow_contrast_delta_e = 7.25\njaggy_tolerance = 2\nframe_jitter_px = 3\n" + rest))
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := doc.LintConfig{NearDuplicateDE: 4, LowContrastDE: 7.25, JaggyTolerance: 2}
+	want := doc.LintConfig{NearDuplicateDE: 4, LowContrastDE: 7.25, JaggyTolerance: 2, FrameJitterPx: 3}
 	if !reflect.DeepEqual(d.Lint, want) {
 		t.Fatalf("lint = %+v, want %+v", d.Lint, want)
 	}
 	out := mustSerialize(t, d)
-	if !strings.Contains(string(out), "[lint]\nnear_duplicate_delta_e = 4.0\nlow_contrast_delta_e = 7.25\njaggy_tolerance = 2\n") {
+	if !strings.Contains(string(out), "[lint]\nnear_duplicate_delta_e = 4.0\nlow_contrast_delta_e = 7.25\njaggy_tolerance = 2\nframe_jitter_px = 3\n") {
 		t.Fatalf("thresholds are not written in canonical form:\n%s", out)
 	}
 	if got := mustParse(t, out); !reflect.DeepEqual(got.Lint, want) || !bytes.Equal(mustSerialize(t, got), out) {
@@ -473,7 +473,7 @@ func TestLintThresholds(t *testing.T) {
 	if out := mustSerialize(t, d); strings.Contains(string(out), "[lint]") {
 		t.Fatalf("empty lint config is written:\n%s", out)
 	}
-	for _, bad := range []string{"near_duplicate_delta_e = -1\n", "low_contrast_delta_e = 500\n", "jaggy_tolerance = 65\n", "jaggy_tolerance = 1.5\n", "jaggy_tolerance = \"1\"\n"} {
+	for _, bad := range []string{"near_duplicate_delta_e = -1\n", "low_contrast_delta_e = 500\n", "jaggy_tolerance = 65\n", "jaggy_tolerance = 1.5\n", "jaggy_tolerance = \"1\"\n", "frame_jitter_px = -1\n", "frame_jitter_px = 2000\n"} {
 		if _, err := Parse([]byte(head + "[lint]\n" + bad + rest)); err == nil {
 			t.Errorf("%q parsed", bad)
 		}

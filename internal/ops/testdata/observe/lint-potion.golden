@@ -1,6 +1,8 @@
 $ lint
-{"frame":0,"findings":[{"rule":"unused-color","severity":"info","message":"2 palette colors have no pixels: liquid_dark, liquid","hint":"remove the ones you won't use with `palette rm <entry>` (or `lint fix --rule unused-color`), or keep them for later"}],"counts":{"error":0,"warn":0,"info":1}}
+{"frame":0,"findings":[{"rule":"empty-layer","severity":"info","message":"1 layer has no pixels in any frame: shine","hint":"remove it with `layer rm shine`, or draw on it"},{"rule":"unused-color","severity":"info","message":"2 palette colors have no pixels: liquid_dark, liquid","hint":"remove the ones you won't use with `palette rm <entry>` (or `lint fix --rule unused-color`), or keep them for later"}],"counts":{"error":0,"warn":0,"info":2}}
 ---
+info  empty-layer   -  1 layer has no pixels in any frame: shine
+      hint: remove it with `layer rm shine`, or draw on it
 info  unused-color  -  2 palette colors have no pixels: liquid_dark, liquid
       hint: remove the ones you won't use with `palette rm <entry>` (or `lint fix --rule unused-color`), or keep them for later
-1 finding (1 info)
+2 findings (2 info)

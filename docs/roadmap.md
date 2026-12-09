@@ -105,13 +105,14 @@ atlas and SVG (per frame), all covered by golden tests.
 - [x] Slice 1: `internal/lint`, the `lint` op (`--rule`, `--layer`/`--composite`, `--frame`, `--fail-on` with exit 5), and the rules `palette-overflow`, `off-palette`, `unused-color`, `orphan-pixel` (D111)
 - [x] Slice 2: `[lint]` thresholds (D77, D112), `near-duplicate-color`, `low-contrast-ramp`, `doubled-line`, `jaggy-line`
 - [x] Slice 3: `stray-alpha`, `symmetry-break`, `lint fix` for fixable rules (D113), `--all-frames`, `--region`
-- [ ] Slice 4: the remaining rules in [lint.md](lint.md)
+- [x] Slice 4: the remaining rules in [lint.md](lint.md) that don't need later features: `outline-gap`, `banding`, `pillow-shading`, `silhouette-noise`, `empty-layer`, `empty-frame`, `frame-jitter` (D114). `light-inconsistency` moved to M6 and `seam` stays in M10
 - [ ] Slice 5: `diff` (rev or file, `--grid`)
 - [ ] Slice 6: `look` preview sheet (zooms, backgrounds, silhouette, changes since last look, frames strip)
 - [ ] Slice 7: `look --critique`, and the 0.2 release
 
-**Done when** every lint rule has positive and negative fixtures, and `look`
-output for a fixture matches its golden PNG.
+**Done when** every lint rule that exists by the end of M5 has positive and
+negative fixtures (`light-inconsistency` and `seam` come with their features,
+M6 and M10), and `look` output for a fixture matches its golden PNG.
 
 ## M6: Style effects and transforms
 
@@ -121,6 +122,7 @@ output for a fixture matches its golden PNG.
 - [ ] `variant` and `recolor`, `export --variants`
 - [ ] Transforms: `flip`, `rotate`, `shift --wrap`, `shear`, `scale`, `resize`, `crop`, `--move-markers`
 - [ ] `aa` pass (optional, can slip to later)
+- [ ] `lint` rule `light-inconsistency`, which reads `[meta] light` (D114)
 
 **Done when** a flat-colored sprite goes through `outline --selective` +
 `shade --light top-left` and produces the golden result, and `export

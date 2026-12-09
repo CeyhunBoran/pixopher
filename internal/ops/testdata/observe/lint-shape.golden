@@ -1,0 +1,14 @@
+$ lint
+{"frame":0,"findings":[{"rule":"outline-gap","severity":"warn","at":[5,9],"message":"gap in the \"ink\" outline: 1 pixel of \"skin\" touches the background","hint":"paint it ink to close the outline, or leave it if the opening is deliberate"},{"rule":"empty-layer","severity":"info","message":"1 layer has no pixels in any frame: spare","hint":"remove it with `layer rm spare`, or draw on it"},{"rule":"frame-jitter","severity":"info","message":"frame 1: the silhouette sits 10 px right of frames 0 and 2, which line up","hint":"redraw frame 1 in place, or raise frame_jitter_px in the [lint] table (now 2) or put frame-jitter in disable if the move is deliberate"},{"rule":"silhouette-noise","severity":"info","at":[5,1],"message":"single-pixel bump on the top edge of the silhouette","hint":"clear it to make the edge clean, or leave it if it is a deliberate detail such as a horn or an antenna"},{"rule":"silhouette-noise","severity":"info","at":[5,5],"message":"single-pixel hole in the silhouette","hint":"fill it to make the shape solid, or leave it if it is a deliberate gap such as an eyelet or the hole of a ring"}],"counts":{"error":0,"warn":1,"info":4}}
+---
+warn  outline-gap       5,9  gap in the "ink" outline: 1 pixel of "skin" touches the background
+      hint: paint it ink to close the outline, or leave it if the opening is deliberate
+info  empty-layer       -    1 layer has no pixels in any frame: spare
+      hint: remove it with `layer rm spare`, or draw on it
+info  frame-jitter      -    frame 1: the silhouette sits 10 px right of frames 0 and 2, which line up
+      hint: redraw frame 1 in place, or raise frame_jitter_px in the [lint] table (now 2) or put frame-jitter in disable if the move is deliberate
+info  silhouette-noise  5,1  single-pixel bump on the top edge of the silhouette
+      hint: clear it to make the edge clean, or leave it if it is a deliberate detail such as a horn or an antenna
+info  silhouette-noise  5,5  single-pixel hole in the silhouette
+      hint: fill it to make the shape solid, or leave it if it is a deliberate gap such as an eyelet or the hole of a ring
+5 findings (1 warn, 4 info)

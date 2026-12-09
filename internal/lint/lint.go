@@ -204,6 +204,7 @@ const (
 	DefaultNearDuplicateDE = 3.0 // near-duplicate-color: pairs closer than this (OKLab ΔE x 100)
 	DefaultLowContrastDE   = 8.0 // low-contrast-ramp: neighbor steps closer than this
 	DefaultJaggyTolerance  = 1   // jaggy-line: how many pixels a step may differ from its neighbors
+	DefaultFrameJitterPx   = 2   // frame-jitter: how many pixels a silhouette may jump between frames
 )
 
 // orDefault returns v, or def when v is zero, the document's way of saying

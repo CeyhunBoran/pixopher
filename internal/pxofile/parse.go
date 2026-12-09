@@ -75,6 +75,7 @@ type (
 		NearDuplicateDE float64  `toml:"near_duplicate_delta_e"`
 		LowContrastDE   float64  `toml:"low_contrast_delta_e"`
 		JaggyTolerance  int      `toml:"jaggy_tolerance"`
+		FrameJitterPx   int      `toml:"frame_jitter_px"`
 	}
 	rawGrid struct {
 		Grid     *string  `toml:"grid"`
@@ -466,6 +467,7 @@ func buildLint(d *doc.Doc, l rawLint) error {
 	d.Lint.NearDuplicateDE = l.NearDuplicateDE
 	d.Lint.LowContrastDE = l.LowContrastDE
 	d.Lint.JaggyTolerance = l.JaggyTolerance
+	d.Lint.FrameJitterPx = l.FrameJitterPx
 	if len(l.Disable) > 0 {
 		dis := append([]string(nil), l.Disable...)
 		sort.Strings(dis)

@@ -201,13 +201,14 @@ disable = ["banding"]
 near_duplicate_delta_e = 3.0   # ΔE (OKLab x 100): pairs closer than this are flagged
 low_contrast_delta_e = 8.0     # ΔE: neighbor ramp steps closer than this are flagged
 jaggy_tolerance = 1            # pixels a line step may differ from its neighbors
+frame_jitter_px = 2            # pixels a silhouette may sit away from its two neighbors (frame-jitter)
 ```
 
 All keys are optional. A missing key, or 0, means the default, and writers
 omit it (D112). The ΔE keys are floats between 0 and 100 (an integer such as
 `3` reads fine and is written back as `3.0`); `jaggy_tolerance` is an integer
-from 0 to 64. They are additive, so `pixopher = 1` stays. See
-[lint.md](lint.md#thresholds-done).
+from 0 to 64 and `frame_jitter_px` one from 0 to 1024. They are additive, so
+`pixopher = 1` stays. See [lint.md](lint.md#thresholds-done).
 
 ### Active layer
 
