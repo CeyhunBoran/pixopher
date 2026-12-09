@@ -127,6 +127,25 @@ type Symmetry struct {
 	AxisY float64 // horizontal mirror axis; multiples of 0.5
 }
 
+// Reflections returns the mirror maps of the symmetry, in the order drawing
+// applies them: across x, then y, then both for mode xy; none when it is
+// off. Axes are doubled so the math stays in integers: pixel x spans x..x+1,
+// so across the axis a it lands on 2a-1-x. The result may be off the canvas.
+func (s Symmetry) Reflections() []func(Point) Point {
+	ax, ay := int(s.AxisX*2), int(s.AxisY*2)
+	mx := func(p Point) Point { return Point{X: ax - 1 - p.X, Y: p.Y} }
+	my := func(p Point) Point { return Point{X: p.X, Y: ay - 1 - p.Y} }
+	switch s.Mode {
+	case SymX:
+		return []func(Point) Point{mx}
+	case SymY:
+		return []func(Point) Point{my}
+	case SymXY:
+		return []func(Point) Point{mx, my, func(p Point) Point { return mx(my(p)) }}
+	}
+	return nil
+}
+
 // DefaultSymmetry is symmetry off with both axes on the canvas center.
 func DefaultSymmetry(w, h int) Symmetry {
 	return Symmetry{Mode: SymOff, AxisX: float64(w) / 2, AxisY: float64(h) / 2}

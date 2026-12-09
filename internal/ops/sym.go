@@ -103,22 +103,8 @@ func mirrors(d *doc.Doc, c Call) bool {
 }
 
 // reflections returns the mirror maps of the document's symmetry, in the
-// order Run applies them. Axes are doubled so the math stays in integers:
-// pixel x spans x..x+1, so across the axis a it lands on 2a-1-x.
-func reflections(s doc.Symmetry) []func(doc.Point) doc.Point {
-	ax, ay := int(s.AxisX*2), int(s.AxisY*2)
-	mx := func(p doc.Point) doc.Point { return doc.Point{X: ax - 1 - p.X, Y: p.Y} }
-	my := func(p doc.Point) doc.Point { return doc.Point{X: p.X, Y: ay - 1 - p.Y} }
-	switch s.Mode {
-	case doc.SymX:
-		return []func(doc.Point) doc.Point{mx}
-	case doc.SymY:
-		return []func(doc.Point) doc.Point{my}
-	case doc.SymXY:
-		return []func(doc.Point) doc.Point{mx, my, func(p doc.Point) doc.Point { return mx(my(p)) }}
-	}
-	return nil
-}
+// order Run applies them (doc.Symmetry.Reflections, which lint shares).
+func reflections(s doc.Symmetry) []func(doc.Point) doc.Point { return s.Reflections() }
 
 func mirrorWrites(ctx *Ctx, written []doc.Point) {
 	own := make(map[doc.Point]bool, len(written))
