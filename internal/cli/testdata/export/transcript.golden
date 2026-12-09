@@ -219,7 +219,7 @@ exit 0
 $ pxo export idle.pxo out/all-frames.png --all-frames --json
 exit 1
 --- stdout
-{"ok":false,"error":{"code":"usage","message":"4 files would be written to \"out/all-frames.png\"","hint":"add {frame} to the path","arg":"out"}}
+{"ok":false,"error":{"code":"usage","message":"more than one file would be written to \"out/all-frames.png\"","hint":"add {name}, {frame} or {layer} to the path, whichever tells the files apart","arg":"out"}}
 
 $ pxo export idle.pxo out/{nope}.png --json
 exit 1
@@ -229,7 +229,7 @@ exit 1
 $ pxo export idle.pxo out/layers.png --each-layer --json
 exit 1
 --- stdout
-{"ok":false,"error":{"code":"usage","message":"3 files would be written to \"out/layers.png\"","hint":"add {layer} to the path","arg":"out"}}
+{"ok":false,"error":{"code":"usage","message":"more than one file would be written to \"out/layers.png\"","hint":"add {name}, {frame} or {layer} to the path, whichever tells the files apart","arg":"out"}}
 
 $ pxo export idle.pxo out/x.png --sheet row --loop 2 --json
 exit 1
@@ -295,4 +295,24 @@ $ pxo export idle.pxo out/x.bmp --json
 exit 2
 --- stdout
 {"ok":false,"error":{"code":"unsupported_format","message":"can't export to \"out/x.bmp\": unknown format \".bmp\"","hint":"use .png, .gif, .svg or .json, or --format","arg":"out"}}
+
+$ pxo export idle.pxo other.pxo --out none/same.png --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"more than one file would be written to \"none/same.png\"","hint":"add {name}, {frame} or {layer} to the path, whichever tells the files apart","arg":"out"}}
+
+$ pxo export idle.pxo --each-layer --sheet row none/{layer}.png --atlas none/a.json --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"more than one file would be written to \"none/a.json\"","hint":"add {name}, {frame} or {layer} to the path, whichever tells the files apart","arg":"atlas"}}
+
+$ pxo export idle.pxo --sheet row none/s.png --atlas none/s.png --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"more than one file would be written to \"none/s.png\"","hint":"add {name}, {frame} or {layer} to the path, whichever tells the files apart","arg":"atlas"}}
+
+$ pxo export idle.pxo other.pxo --out none/{name}.png --layer arm --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_layer","message":"there is no layer \"arm\"","hint":"layers: main","arg":"layer"}}
 

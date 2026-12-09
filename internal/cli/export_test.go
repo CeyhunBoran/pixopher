@@ -94,6 +94,20 @@ func TestExportTranscript(t *testing.T) {
 	s.sh("export idle.pxo out/x.png --out out/y.png --json")
 	s.sh("export idle.pxo out/x.bmp --json")
 
+	// A mistake anywhere means nothing is written, not even the files that
+	// were fine.
+	for _, l := range []string{
+		"export idle.pxo other.pxo --out none/same.png --json",
+		"export idle.pxo --each-layer --sheet row none/{layer}.png --atlas none/a.json --json",
+		"export idle.pxo --sheet row none/s.png --atlas none/s.png --json",
+		"export idle.pxo other.pxo --out none/{name}.png --layer arm --json",
+	} {
+		s.sh(l)
+		if _, err := os.Stat("none"); !os.IsNotExist(err) {
+			t.Fatalf("%s left files behind (%v)", l, err)
+		}
+	}
+
 	golden.Check(t, filepath.Join(testdata, "transcript.golden"), []byte(s.out.String()))
 	files, err := filepath.Glob("out/*")
 	if err != nil {

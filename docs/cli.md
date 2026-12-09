@@ -357,7 +357,7 @@ pxo aa [--layer L]                                 manual-style anti-aliasing on
 
 Details are in [drawing.md](drawing.md).
 
-### Layers and frames [M4]
+### Layers and frames [done]
 
 ```
 pxo layer add <name> [--below L|--above L]   new empty layer, on top by default   [done]

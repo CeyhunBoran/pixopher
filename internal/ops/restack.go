@@ -130,8 +130,8 @@ func (c *Ctx) moveCels(ax axis, oldN int, src []int) error {
 		touched[j] = true
 	}
 	// A linked cel in a slot that moves, or whose pixels live in one, can't
-	// move as a link: frames of a moved layer keep their links, but frames
-	// that move don't. Such cels get pixels of their own first, which is
+	// move as a link: the links of a moved layer or of moved frames are
+	// dropped. Such cels get pixels of their own first, which is
 	// recorded like any write, so the appearance stays and undo brings the
 	// links back (D106).
 	for _, k := range d.CelKeys() {

@@ -25,9 +25,9 @@ files, the path must tell them apart (`{frame}` for one file per frame,
 | `--frame n` / `--tag name` / `--all-frames` | which frames **[done]**. A single image (png, svg) is the active frame unless told otherwise, and one file per frame with `--tag` or `--all-frames`; gif, json and sheets default to every frame. `--frame` also takes `tag:name`. At most one of the three (D110). |
 | `--layer L` / `--composite` (default) / `--each-layer` | which layers **[done]**; hidden layers are skipped unless `--include-hidden`. `--layer` exports the named layer even when hidden. `--each-layer` writes one file per layer and needs `{layer}`. |
 | `--variant v` / `--variants all` | recolor variants (see [palettes.md](palettes.md#variants)) |
-| `--bg color` | flatten onto a background |
-| `--crop auto` | trim transparent borders |
-| `--padding n` | transparent margin (in art pixels, before scaling) |
+| `--bg color` | flatten onto a background [not built] |
+| `--crop auto` | trim transparent borders [not built] |
+| `--padding n` | transparent margin (in art pixels, before scaling) [not built] |
 
 ### Formats
 
@@ -36,7 +36,7 @@ files, the path must tell them apart (`{frame}` for one file per frame,
 | **PNG** | M1 **[done]** | Lossless and the default. Writes indexed PNG (palette chunk + tRNS) when ≤256 colors, which gives small files, and RGBA otherwise. `--rgba` forces truecolor (RGB when every pixel is opaque). The palette follows the document's palette order (D58). |
 | **SVG** | M4 **[done]** | One `<rect>` per merged run. A greedy rectangle merge per color minimizes elements. `shape-rendering="crispEdges"`, `viewBox` in art pixels, and `width`/`height` from `--scale`. `--css-vars` emits palette colors as CSS custom properties, so the web can recolor at runtime. |
 | **GIF** | M4 **[done]** | Animated from frames/tags, using per-frame durations (GIF uses 10 ms units, so durations get rounded and a warning is printed). Transparency uses one reserved index. `--loop n` (0 = forever). |
-| **Spritesheet** | M4 **[done]** | `--sheet grid --cols 8` (or `row`, `col`, `packed`) PNG, plus `--atlas out.json` with frame rects, durations, tags, and anchors per frame. The atlas format is pixopher's own simple JSON. `--atlas-format aseprite` writes an Aseprite-compatible JSON array/hash for engines that already read it. |
+| **Spritesheet** | M4 **[done]** | `--sheet grid --cols 8` (or `row`, `col`; `packed` is not built) PNG, plus `--atlas out.json` with frame rects, durations, tags, and anchors per frame. The atlas format is pixopher's own simple JSON. `--atlas-format aseprite` writes an Aseprite-compatible JSON array/hash for engines that already read it. |
 | **JPEG** | M9 | Lossy. It **always flattens** onto `--bg` (default white) and **always prints a warning**: "JPEG blurs pixel art; prefer PNG/WebP". `--quality` defaults to 95, and chroma subsampling is disabled when the encoder allows. It is mostly useful for previews and social posts at a large `--scale`. |
 | **WebP** | M9 | **Lossless only** (pure Go encoder, D83). Use JPEG for lossy previews. Animated WebP is **[idea]**. |
 | **ICO** | M9 | Multi-size favicon/app icon. `--sizes 16,32,48,256` renders each size by integer scale from the source when it divides evenly. Otherwise the export fails with a hint, or uses `--resample nearest` (with a warning). The images are stored PNG-compressed inside the ICO. |

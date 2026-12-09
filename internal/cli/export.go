@@ -126,18 +126,28 @@ type exportResult struct {
 // exportDocs exports every document in paths with the same arguments and
 // prints what was written.
 func (st *state) exportDocs(cmd *cobra.Command, args ops.Args, paths []string) error {
+	// Plan and render everything first, and write only when nothing failed,
+	// so a mistake in the last document leaves no files behind.
 	written, warnings := []string{}, []string{}
+	var files []exportFile
+	seen := map[string]bool{}
 	for _, path := range paths {
 		d, err := st.cfg.backend.Load(path)
 		if err != nil {
 			return st.report(cmd, engine.Result{}, err)
 		}
 		name := strings.TrimSuffix(filepath.Base(path), engine.Ext)
-		w, ws, err := exportDoc(d, name, args)
+		fs, ws, err := exportDoc(d, name, args, seen)
 		if err != nil {
 			return err
 		}
-		written, warnings = append(written, w...), append(warnings, ws...)
+		files, warnings = append(files, fs...), append(warnings, ws...)
+	}
+	for _, f := range files {
+		if err := writeOutput(f.path, f.data); err != nil {
+			return err
+		}
+		written = append(written, f.path)
 	}
 	if *st.json {
 		return writeJSON(cmd.OutOrStdout(), exportResult{true, written, warnings})
@@ -185,8 +195,16 @@ func expand(tpl, arg string, vals map[string]string) (string, error) {
 	return out, bad
 }
 
-// exportDoc renders one document as the arguments say and writes the files.
-func exportDoc(d *doc.Doc, name string, args ops.Args) (written, warnings []string, err error) {
+// exportFile is a file an export is going to write.
+type exportFile struct {
+	path string
+	data []byte
+}
+
+// exportDoc renders one document as the arguments say. It returns the files
+// to write and fails when one of them would have the path of another in
+// seen, which it fills.
+func exportDoc(d *doc.Doc, name string, args ops.Args, seen map[string]bool) (files []exportFile, warnings []string, err error) {
 	out := args.String("out")
 	format := args.String("format")
 	if format == "" {
@@ -229,7 +247,14 @@ func exportDoc(d *doc.Doc, name string, args ops.Args) (written, warnings []stri
 	if frames.tag != "" {
 		tagText = frames.tag
 	}
-	paths := map[string]bool{}
+	claim := func(path, arg string) error {
+		if seen[path] {
+			hint := "add {name}, {frame} or {layer} to the path, whichever tells the files apart"
+			return errs.New(errs.Usage, "more than one file would be written to %q", path).WithHint("%s", hint).WithArg(arg)
+		}
+		seen[path] = true
+		return nil
+	}
 	for i := range outs {
 		o := &outs[i]
 		frame := "all"
@@ -243,44 +268,28 @@ func exportDoc(d *doc.Doc, name string, args ops.Args) (written, warnings []stri
 		if o.path, err = expand(out, "out", vals); err != nil {
 			return nil, nil, err
 		}
-		if paths[o.path] {
-			hint := "add {frame} to the path"
-			if len(views) > 1 {
-				hint = "add {layer} to the path"
-			}
-			return nil, nil, errs.New(errs.Usage, "%d files would be written to %q", len(outs), o.path).WithHint("%s", hint).WithArg("out")
+		if err := claim(o.path, "out"); err != nil {
+			return nil, nil, err
 		}
-		paths[o.path] = true
-	}
-
-	for _, o := range outs {
-		data, ws, err := renderOutput(d, args, format, o)
+		data, ws, err := renderOutput(d, args, format, *o)
 		if err != nil {
 			return nil, nil, err
 		}
 		warnings = append(warnings, ws...)
-		if err := writeOutput(o.path, data); err != nil {
-			return nil, nil, err
-		}
-		written = append(written, o.path)
+		files = append(files, exportFile{o.path, data})
 		if args.Has("atlas") {
-			apath, err := expand(args.String("atlas"), "atlas", map[string]string{
-				"name": name, "frame": "all", "tag": tagText, "layer": o.view.label,
-				"variant": "default", "scale": strconv.Itoa(scale),
-			})
+			vals["frame"] = "all"
+			apath, err := expand(args.String("atlas"), "atlas", vals)
 			if err != nil {
 				return nil, nil, err
 			}
-			if apath == o.path {
-				return nil, nil, errs.New(errs.Usage, "--atlas is the same file as the sheet").WithArg("atlas")
-			}
-			if err := writeOutput(apath, atlasData(d, name, args, o, filepath.Base(o.path))); err != nil {
+			if err := claim(apath, "atlas"); err != nil {
 				return nil, nil, err
 			}
-			written = append(written, apath)
+			files = append(files, exportFile{apath, atlasData(d, name, args, *o, filepath.Base(o.path))})
 		}
 	}
-	return written, warnings, nil
+	return files, warnings, nil
 }
 
 // writeOutput writes one export file, atomically, creating its directory.

@@ -2040,7 +2040,8 @@ Second slice of M4.
   and `--dup` copies its pixels, duration and anchors; the active layer and
   frame don't change. Durations are 1..60000 ms (`usage` outside).
 - **Restacking frames** works like layers (D104), with the same cel mover
-  (`Ctx.moveCels`), and the same `in_use` for linked cels. The active frame
+  (`Ctx.moveCels`), and the same `in_use` for linked cels (superseded by D106:
+  restacks give linked cels their own pixels). The active frame
   and a script's target frame follow their frame, or fall back to the frame
   before a removed one. `frame rm` is `layer_locked` when a locked layer has
   pixels in the frame, and `in_use` for the last frame.

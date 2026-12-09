@@ -45,7 +45,7 @@ Syntax (details in D62 and D64) **[done]**:
   written.
 - `@set layer=shine frame=2` changes the target for the following lines,
   across steps, until the next `@set`. Layers are named or numbered, and
-  frames are numbered from 0 (`tag:<name>` once tags exist, M4).
+  frames are numbered from 0 (`tag:<name>` for a tag).
 - Heredoc blocks for grids are allowed inside scripts. A line that ends
   in a bare `<<` starts the block, and a line that is `>>` ends it; every
   line between is a row, even one that looks like `---` or a comment.
@@ -129,7 +129,7 @@ legend: . transparent  o ink #1a1c2c  r red #b13e53  w white #f4f4f4
 
 - It reads the cel that drawing commands write (D55). `--region %head`
   (or a rect) crops the output to that rect, and `--layer` or `--composite` chooses the source
-  [M4].
+  [done].
 - Canvases with a side over 64 px are cropped to the content bbox
   automatically (`--full` to disable), and output over 128 px wide is
   printed in 128-column tiles. Rulers always show canvas coordinates, so a
