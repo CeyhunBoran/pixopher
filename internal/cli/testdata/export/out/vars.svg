@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 8 8" shape-rendering="crispEdges">
+<style>:root{--auto_ffe066:#ffe066;--blue:#3b5dc9;--coral:#ef7d57;--white:#f4f4f4}</style>
+<g fill="var(--auto_ffe066)" fill-opacity="0.502">
+<rect x="1" y="1" width="6" height="1"/>
+<rect x="1" y="2" width="5" height="1"/>
+</g>
+<g fill="#f7be8a">
+<rect x="6" y="2" width="1" height="1"/>
+</g>
+<g fill="var(--blue)">
+<rect x="2" y="3" width="4" height="1"/>
+<rect x="2" y="4" width="1" height="1"/>
+<rect x="5" y="4" width="1" height="1"/>
+<rect x="2" y="5" width="4" height="2"/>
+</g>
+<g fill="var(--coral)">
+<rect x="6" y="3" width="1" height="1"/>
+</g>
+<g fill="var(--white)">
+<rect x="3" y="4" width="2" height="1"/>
+</g>
+</svg>

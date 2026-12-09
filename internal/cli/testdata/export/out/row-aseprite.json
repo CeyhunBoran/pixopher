@@ -1,0 +1,19 @@
+{
+  "frames": {
+    "idle 0.aseprite": {"frame": {"x": 0, "y": 0, "w": 16, "h": 16}, "rotated": false, "trimmed": false, "spriteSourceSize": {"x": 0, "y": 0, "w": 16, "h": 16}, "sourceSize": {"w": 16, "h": 16}, "duration": 100},
+    "idle 1.aseprite": {"frame": {"x": 16, "y": 0, "w": 16, "h": 16}, "rotated": false, "trimmed": false, "spriteSourceSize": {"x": 0, "y": 0, "w": 16, "h": 16}, "sourceSize": {"w": 16, "h": 16}, "duration": 120},
+    "idle 2.aseprite": {"frame": {"x": 32, "y": 0, "w": 16, "h": 16}, "rotated": false, "trimmed": false, "spriteSourceSize": {"x": 0, "y": 0, "w": 16, "h": 16}, "sourceSize": {"w": 16, "h": 16}, "duration": 85},
+    "idle 3.aseprite": {"frame": {"x": 48, "y": 0, "w": 16, "h": 16}, "rotated": false, "trimmed": false, "spriteSourceSize": {"x": 0, "y": 0, "w": 16, "h": 16}, "sourceSize": {"w": 16, "h": 16}, "duration": 100}
+  },
+  "meta": {
+    "app": "pixopher",
+    "version": "1",
+    "image": "row.png",
+    "format": "RGBA8888",
+    "size": {"w": 64, "h": 16},
+    "scale": "2",
+    "frameTags": [
+      {"name": "idle", "from": 0, "to": 3, "direction": "pingpong"}
+    ]
+  }
+}

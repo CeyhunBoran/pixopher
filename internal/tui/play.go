@@ -19,30 +19,14 @@ type playTick struct{ gen int }
 // and back without showing the end frames twice. Outside any tag it plays
 // every frame forward.
 func playOrder(d *doc.Doc, frame int) (seq []int, pos int) {
-	from, to, dir := 0, len(d.Frames)-1, doc.DirForward
+	tag := doc.Tag{From: 0, To: len(d.Frames) - 1, Direction: doc.DirForward}
 	for _, t := range d.Tags {
 		if t.From <= frame && frame <= t.To {
-			from, to, dir = t.From, t.To, t.Direction
+			tag = t
 			break
 		}
 	}
-	switch dir {
-	case doc.DirReverse:
-		for f := to; f >= from; f-- {
-			seq = append(seq, f)
-		}
-	case doc.DirPingpong:
-		for f := from; f <= to; f++ {
-			seq = append(seq, f)
-		}
-		for f := to - 1; f > from; f-- {
-			seq = append(seq, f)
-		}
-	default:
-		for f := from; f <= to; f++ {
-			seq = append(seq, f)
-		}
-	}
+	seq = tag.Sequence()
 	for i, f := range seq {
 		if f == frame {
 			return seq, i

@@ -97,6 +97,12 @@ func frameArg(d *doc.Doc, arg, v string) (int, error) {
 	return n, nil
 }
 
+// ResolveLayer is the layer a --layer value names: a name or an index.
+func ResolveLayer(d *doc.Doc, arg, v string) (int, error) { return layerArg(d, arg, v) }
+
+// ResolveFrame is the frame a --frame value names: an index or tag:<name>.
+func ResolveFrame(d *doc.Doc, arg, v string) (int, error) { return frameArg(d, arg, v) }
+
 // unknownTag is the error for a tag that doesn't exist: unknown_frame, as
 // a tag stands for a frame.
 func unknownTag(d *doc.Doc, arg, name string) error {

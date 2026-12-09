@@ -6,18 +6,24 @@
 pxo export <out> [options]
 ```
 
-The format comes from the output extension, or from `--format`. The output
-path may contain placeholders: `{name}` (doc file name), `{frame}`, `{tag}`,
-`{layer}`, `{variant}`, `{scale}`. For example,
-`out/{name}-{variant}@{scale}x.png`.
+The format comes from the output extension, or from `--format` **[done]**
+(`png`, `gif`, `svg`, `json`). The output path may contain placeholders
+**[done]**: `{name}` (the document's file name without `.pxo`), `{frame}`
+(the frame's index in a file of one frame; `all` in a file that holds
+several), `{tag}` (the tag exported, `all` without `--tag`), `{layer}` (the
+layer exported, `composite` otherwise), `{variant}` (`default` until variants
+exist, M6) and `{scale}`. For example, `out/{name}-{frame}@{scale}x.png`. Any
+other lowercase word in braces is `usage`. When an export makes several
+files, the path must tell them apart (`{frame}` for one file per frame,
+`{layer}` for `--each-layer`), or it is `usage` and nothing is written.
 
 ### Common options
 
 | Option | Meaning |
 | --- | --- |
 | `--scale n` | integer nearest-neighbor upscale (1–64) **[done]**. An image side over 8192 px is `too_large` (D58). Also `--size 128x128` if it is an exact integer multiple. |
-| `--frame n` / `--tag name` / `--all-frames` | which frames |
-| `--layer L` / `--composite` (default) / `--each-layer` | which layers; hidden layers are skipped unless `--include-hidden` |
+| `--frame n` / `--tag name` / `--all-frames` | which frames **[done]**. A single image (png, svg) is the active frame unless told otherwise, and one file per frame with `--tag` or `--all-frames`; gif, json and sheets default to every frame. `--frame` also takes `tag:name`. At most one of the three (D110). |
+| `--layer L` / `--composite` (default) / `--each-layer` | which layers **[done]**; hidden layers are skipped unless `--include-hidden`. `--layer` exports the named layer even when hidden. `--each-layer` writes one file per layer and needs `{layer}`. |
 | `--variant v` / `--variants all` | recolor variants (see [palettes.md](palettes.md#variants)) |
 | `--bg color` | flatten onto a background |
 | `--crop auto` | trim transparent borders |
@@ -28,15 +34,28 @@ path may contain placeholders: `{name}` (doc file name), `{frame}`, `{tag}`,
 | Format | Milestone | Notes |
 | --- | --- | --- |
 | **PNG** | M1 **[done]** | Lossless and the default. Writes indexed PNG (palette chunk + tRNS) when ≤256 colors, which gives small files, and RGBA otherwise. `--rgba` forces truecolor (RGB when every pixel is opaque). The palette follows the document's palette order (D58). |
-| **SVG** | M4 | One `<rect>` per merged run. A greedy rectangle merge per color minimizes elements. `shape-rendering="crispEdges"`, `viewBox` in art pixels, and `width`/`height` from `--scale`. `--css-vars` emits palette colors as CSS custom properties, so the web can recolor at runtime. |
-| **GIF** | M4 | Animated from frames/tags, using per-frame durations (GIF uses 10 ms units, so durations get rounded and a warning is printed). Transparency uses one reserved index. `--loop n` (0 = forever). |
-| **Spritesheet** | M4 | `--sheet grid --cols 8` (or `row`, `col`, `packed`) PNG, plus `--atlas out.json` with frame rects, durations, tags, and anchors per frame. The atlas format is pixopher's own simple JSON. `--atlas-format aseprite` writes an Aseprite-compatible JSON array/hash for engines that already read it. |
+| **SVG** | M4 **[done]** | One `<rect>` per merged run. A greedy rectangle merge per color minimizes elements. `shape-rendering="crispEdges"`, `viewBox` in art pixels, and `width`/`height` from `--scale`. `--css-vars` emits palette colors as CSS custom properties, so the web can recolor at runtime. |
+| **GIF** | M4 **[done]** | Animated from frames/tags, using per-frame durations (GIF uses 10 ms units, so durations get rounded and a warning is printed). Transparency uses one reserved index. `--loop n` (0 = forever). |
+| **Spritesheet** | M4 **[done]** | `--sheet grid --cols 8` (or `row`, `col`, `packed`) PNG, plus `--atlas out.json` with frame rects, durations, tags, and anchors per frame. The atlas format is pixopher's own simple JSON. `--atlas-format aseprite` writes an Aseprite-compatible JSON array/hash for engines that already read it. |
 | **JPEG** | M9 | Lossy. It **always flattens** onto `--bg` (default white) and **always prints a warning**: "JPEG blurs pixel art; prefer PNG/WebP". `--quality` defaults to 95, and chroma subsampling is disabled when the encoder allows. It is mostly useful for previews and social posts at a large `--scale`. |
 | **WebP** | M9 | **Lossless only** (pure Go encoder, D83). Use JPEG for lossy previews. Animated WebP is **[idea]**. |
 | **ICO** | M9 | Multi-size favicon/app icon. `--sizes 16,32,48,256` renders each size by integer scale from the source when it divides evenly. Otherwise the export fails with a hint, or uses `--resample nearest` (with a warning). The images are stored PNG-compressed inside the ICO. |
-| **JSON** | M4 | `export doc.json`: a resolved, flattened RGBA dump (`{w,h,frames:[[["#rrggbbaa",...]]]}`) for tooling. |
+| **JSON** | M4 **[done]** | `export doc.json`: a resolved, flattened RGBA dump (`{w,h,frames:[[["#rrggbbaa",...]]]}`) for tooling. |
 
 Every export prints the written paths (or JSON `{"written":[...]}`).
+
+The exact behavior of the M4 formats is D110. In short: a GIF has a global
+palette with index 0 transparent, at most 255 colors (`too_large` with more),
+no partial transparency (alpha below 128 becomes clear, the rest opaque, and
+a warning counts them), delays rounded to 10 ms (also a warning), and
+`--tag` plays the tag in its direction. `--sheet grid|row|col` lays the
+frames out without padding; `packed` and `--padding` are not built. The
+atlas is written next to the sheet with `--atlas`; its `anchors` are in
+pixels from the frame's own corner, scaled, and its tags use positions in its
+`frames` list. SVG is one `<g>` per color of `<rect>`s. `export x.json` is
+`{"w", "h", "durations_ms", "frames": [frame][row][column]}` of `#rrggbb` or
+`#rrggbbaa` strings, transparent as `#00000000`. Not built yet: `--bg`,
+`--crop`, `--padding`, `--size`, `--variant(s)`, `packed` sheets.
 
 ### Build pipelines
 
@@ -47,7 +66,9 @@ pxo export sprites/*.pxo --out 'assets/{name}.png' --scale 4
 pxo export icons/app.pxo app.ico --sizes 16,32,48,256
 ```
 
-Multiple inputs are allowed with `--out` templates. Exports are
+Multiple inputs are allowed with `--out` templates **[done]**: every `.pxo` given
+is exported with the same options, and a template without `{name}` that makes
+two files with one path is `usage`. Exports are
 deterministic (byte-identical across runs and platforms), so generated assets
 don't cause noisy diffs.
 

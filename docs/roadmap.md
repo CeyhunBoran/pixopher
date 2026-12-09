@@ -94,8 +94,8 @@ release is downloadable.
 - [x] Slice 4: `--layer`, `--composite` and `--frame` for `show`, `get` and `stats`, with blended pixels as `+` (D57), and `fill --sample` (D108)
 - [x] Slice 5: compositing in `render`, with the blend modes, and `layer flatten` (D107)
 - [x] Slice 6: `watch`: layer solo (`layer solo`), animation playback, onion skin (D109)
-- [ ] Slice 7: export: GIF, spritesheet + JSON atlas (incl. aseprite-compatible), SVG, JSON dump
-- [ ] Slice 7: output path placeholders and multi-input export
+- [x] Slice 7: export: GIF, spritesheet + JSON atlas (incl. aseprite-compatible), SVG, JSON dump (D110)
+- [x] Slice 7: output path placeholders and multi-input export (D110)
 
 **Done when** a 4-frame idle animation with 3 layers exports to GIF, sheet +
 atlas and SVG (per frame), all covered by golden tests.

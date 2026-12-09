@@ -1,0 +1,298 @@
+$ pxo new idle.pxo --size 8x8 --json
+exit 0
+--- stdout
+{"ok":true,"rev":0,"changed":0,"warnings":[]}
+
+$ pxo rect 2,3 4,4 #3b5dc9
+exit 0
+--- stdout
+ok rev 1  +16px  bbox 2,3 4,4
+
+$ pxo rect 3,4 2,1 #f4f4f4
+exit 0
+--- stdout
+ok rev 2  +2px  bbox 3,4 2,1
+
+$ pxo layer rename main body
+exit 0
+--- stdout
+ok rev 3  +0px
+
+$ pxo layer add arm
+exit 0
+--- stdout
+ok rev 4  +0px
+
+$ pxo layer add glow
+exit 0
+--- stdout
+ok rev 5  +0px
+
+$ pxo frame add
+exit 0
+--- stdout
+ok rev 6  +0px
+
+$ pxo frame add
+exit 0
+--- stdout
+ok rev 7  +0px
+
+$ pxo frame add
+exit 0
+--- stdout
+ok rev 8  +0px
+
+$ pxo cel link body 1-3 0
+exit 0
+--- stdout
+ok rev 9  +0px
+
+$ pxo px 6,4 #ef7d57 --layer arm --frame 0
+exit 0
+--- stdout
+ok rev 10  +1px  bbox 6,4 1,1
+
+$ pxo px 6,3 #ef7d57 --layer arm --frame 1
+exit 0
+--- stdout
+ok rev 11  +1px  bbox 6,3 1,1
+
+$ pxo px 6,2 #ef7d57 6,3 #ef7d57 --layer arm --frame 2
+exit 0
+--- stdout
+ok rev 12  +2px  bbox 6,2 1,2
+
+$ pxo px 6,3 #ef7d57 --layer arm --frame 3
+exit 0
+--- stdout
+ok rev 13  +1px  bbox 6,3 1,1
+
+$ pxo rect 1,1 6,1 #ffe066 --layer glow --frame 0
+exit 0
+--- stdout
+ok rev 14  +6px  bbox 1,1 6,1
+
+$ pxo rect 1,1 6,2 #ffe066 --layer glow --frame 2
+exit 0
+--- stdout
+ok rev 15  +12px  bbox 1,1 6,2
+
+$ pxo layer opacity glow 128
+exit 0
+--- stdout
+ok rev 16  +0px
+
+$ pxo layer blend glow add
+exit 0
+--- stdout
+ok rev 17  +0px
+
+$ pxo frame duration 1 120
+exit 0
+--- stdout
+ok rev 18  +0px
+
+$ pxo frame duration 2 85
+exit 0
+--- stdout
+ok rev 19  +0px
+
+$ pxo frame duration 3 100
+exit 0
+--- stdout
+ok rev 19  +0px
+
+$ pxo tag add idle 0-3 --dir pingpong
+exit 0
+--- stdout
+ok rev 20  +0px
+
+$ pxo anchor set hand 7,4
+exit 0
+--- stdout
+ok rev 21  +0px
+
+$ pxo anchor set hand 7,2 --frame 2
+exit 0
+--- stdout
+ok rev 22  +0px
+
+$ pxo export out/idle.gif --scale 4 --json
+exit 0
+--- stdout
+{"ok":true,"written":["out/idle.gif"],"warnings":["GIF delays are multiples of 10 ms; rounded the durations of frame 2 (85 ms to 90 ms)","GIF has no partial transparency: 17 pixels with alpha 1 to 254 became transparent below 128 and opaque from 128"]}
+
+$ pxo export out/idle-once.gif --loop 1
+exit 0
+--- stdout
+out/idle-once.gif
+--- stderr
+warning: GIF delays are multiples of 10 ms; rounded the durations of frame 2 (85 ms to 90 ms)
+warning: GIF has no partial transparency: 17 pixels with alpha 1 to 254 became transparent below 128 and opaque from 128
+
+$ pxo export out/idle-tag.gif --tag idle
+exit 0
+--- stdout
+out/idle-tag.gif
+--- stderr
+warning: GIF delays are multiples of 10 ms; rounded the durations of frame 2 (85 ms to 90 ms)
+warning: GIF has no partial transparency: 28 pixels with alpha 1 to 254 became transparent below 128 and opaque from 128
+
+$ pxo export out/sheet.png --sheet grid --cols 2 --atlas out/sheet.json --json
+exit 0
+--- stdout
+{"ok":true,"written":["out/sheet.png","out/sheet.json"],"warnings":[]}
+
+$ pxo export out/row.png --sheet row --scale 2 --atlas out/row-aseprite.json --atlas-format aseprite
+exit 0
+--- stdout
+out/row.png
+out/row-aseprite.json
+
+$ pxo export out/col.png --sheet col --atlas out/col-array.json --atlas-format aseprite-array
+exit 0
+--- stdout
+out/col.png
+out/col-array.json
+
+$ pxo export out/{name}-{frame}.svg --all-frames --json
+exit 0
+--- stdout
+{"ok":true,"written":["out/idle-0.svg","out/idle-1.svg","out/idle-2.svg","out/idle-3.svg"],"warnings":[]}
+
+$ pxo export out/vars.svg --frame 2 --css-vars --scale 8
+exit 0
+--- stdout
+out/vars.svg
+
+$ pxo export out/idle.json
+exit 0
+--- stdout
+out/idle.json
+
+$ pxo export out/{layer}.png --each-layer --frame 2
+exit 0
+--- stdout
+out/body.png
+out/arm.png
+out/glow.png
+
+$ pxo export out/arm-{frame}.png --layer arm --tag idle
+exit 0
+--- stdout
+out/arm-0.png
+out/arm-1.png
+out/arm-2.png
+out/arm-3.png
+
+$ pxo export out/hidden.png --frame 0 --include-hidden
+exit 0
+--- stdout
+out/hidden.png
+
+$ pxo export out/one.png --frame 3 --scale 8 --rgba
+exit 0
+--- stdout
+out/one.png
+
+$ pxo export out/by-format --format svg
+exit 0
+--- stdout
+out/by-format
+
+$ pxo new other.pxo --size 2x2 --json
+exit 0
+--- stdout
+{"ok":true,"rev":0,"changed":0,"warnings":[]}
+
+$ pxo px 0,0 #ff0000 -f other.pxo
+exit 0
+--- stdout
+ok rev 1  +1px  bbox 0,0 1,1
+
+$ pxo export idle.pxo other.pxo --out multi/{name}@{scale}x.png --scale 2 --json
+exit 0
+--- stdout
+{"ok":true,"written":["multi/idle@2x.png","multi/other@2x.png"],"warnings":[]}
+
+$ pxo export idle.pxo out/all-frames.png --all-frames --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"4 files would be written to \"out/all-frames.png\"","hint":"add {frame} to the path","arg":"out"}}
+
+$ pxo export idle.pxo out/{nope}.png --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"unknown placeholder {nope} in \"out/{nope}.png\"","hint":"use {name}, {frame}, {tag}, {layer}, {variant} or {scale}","arg":"out"}}
+
+$ pxo export idle.pxo out/layers.png --each-layer --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"3 files would be written to \"out/layers.png\"","hint":"add {layer} to the path","arg":"out"}}
+
+$ pxo export idle.pxo out/x.png --sheet row --loop 2 --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"--loop only applies to gif","hint":"this export is png","arg":"loop"}}
+
+$ pxo export idle.pxo out/x.gif --sheet row --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"--sheet only applies to png","hint":"this export is gif","arg":"sheet"}}
+
+$ pxo export idle.pxo out/x.png --atlas out/x.json --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"--atlas needs --sheet","hint":"see `pixopher export --help`","arg":"atlas"}}
+
+$ pxo export idle.pxo out/x.png --sheet col --cols 2 --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"--cols only applies to --sheet grid","hint":"see `pixopher export --help`","arg":"cols"}}
+
+$ pxo export idle.pxo out/x.png --frame 1 --tag idle --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"use only one of --frame, --tag and --all-frames","hint":"see `pixopher export --help`","arg":"frame"}}
+
+$ pxo export idle.pxo out/x.png --layer arm --composite --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"use only one of --layer, --composite and --each-layer","hint":"see `pixopher export --help`","arg":"layer"}}
+
+$ pxo export idle.pxo out/x.png --tag nope --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_frame","message":"there is no tag \"nope\"","hint":"tags: idle","arg":"tag"}}
+
+$ pxo export idle.pxo out/x.png --layer nope --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_layer","message":"there is no layer \"nope\"","hint":"layers: body, arm, glow","arg":"layer"}}
+
+$ pxo export idle.pxo out/x.png --frame 9 --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_frame","message":"there is no frame 9","hint":"frames are 0..3","arg":"frame"}}
+
+$ pxo export idle.pxo out/x.svg --rgba --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"--rgba only applies to png","hint":"this export is svg","arg":"rgba"}}
+
+$ pxo export idle.pxo out/x.png --css-vars --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"--css-vars only applies to svg","hint":"this export is png","arg":"css-vars"}}
+
+$ pxo export idle.pxo out/x.png --out out/y.png --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"\"out/x.png\" is not a document, and the output is already given with --out","hint":"see `pixopher export --help`","arg":"out"}}
+
+$ pxo export idle.pxo out/x.bmp --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unsupported_format","message":"can't export to \"out/x.bmp\": unknown format \".bmp\"","hint":"use .png, .gif, .svg or .json, or --format","arg":"out"}}
+

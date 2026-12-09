@@ -2178,3 +2178,53 @@ Sixth slice of M4.
 *Why*: settings stored in the document are shared the way "which layer is
 active" is, and keeping the keys viewer-only keeps `u`/`U` the only write
 from the viewer (D99).
+
+**D110: Animation export, sheets, SVG, JSON and path templates** (2026-12-09)
+Seventh slice of M4; `export` stays a plain command (D58) and grows these.
+- **Choosing what to export**: `--frame n|tag:name`, `--tag name` or
+  `--all-frames` (at most one: `usage`). With none, a single image (png,
+  svg) is the active frame, and gif, json and sheets are every frame.
+  `--layer`, `--composite` (the default) or `--each-layer` (at most one),
+  with `--include-hidden`; a layer named with `--layer` is drawn even when
+  hidden, `--each-layer` skips hidden layers unless `--include-hidden`. The
+  picture of a frame is `render.CompositeWith`, so blend modes apply (D107).
+- **Files and placeholders**: png and svg write one file per frame and view;
+  gif, json and sheets one per view. The path may hold `{name}`, `{frame}`,
+  `{tag}`, `{layer}`, `{variant}` and `{scale}`: `{frame}` is the index in a
+  one-frame file and `all` in a file that holds several, `{tag}` is `all`
+  without `--tag`, `{layer}` is `composite` without a layer flag, `{variant}`
+  is `default` until variants exist. An unknown word in braces is `usage`; two
+  files with one path is `usage` and nothing is written. Directories are
+  created, files replaced atomically.
+- **Several documents**: `--out <template>` plus any number of `.pxo`
+  arguments exports each with the template; without it, the old
+  `export [doc] <out>` form.
+- **GIF** (`export.GIF`): index 0 is transparent and the other colors follow in
+  order of first use; at most 255 of them, else `too_large`. A pixel is
+  clear below alpha 128 and opaque from 128 (a warning counts the pixels that
+  had alpha 1-254 in the art, not the upscaled copy). Delays are `(ms+5)/10`
+  centiseconds, at least 1, and a warning lists each frame whose duration
+  changed. Frames dispose to the background. `--loop n` plays n times, 0
+  forever. `--tag` plays the tag's `Sequence()`, so a pingpong tag goes
+  there and back.
+- **Sheets**: `--sheet grid|row|col` on png lays the frames out in document
+  order with no padding (`--cols`, default the frame count, at most 8).
+  `--atlas <path>` writes JSON: pixopher's own (`image`, `size`,
+  `frame_size`, `scale`, `frames` with `index`, `rect`, `duration_ms` and
+  frame-local scaled `anchors`, and `tags` as positions in `frames`), or
+  Aseprite's hash or array layout with `--atlas-format aseprite` or
+  `aseprite-array` (frame names `<name> <index>.aseprite`). Tags with a frame
+  that is not on the sheet are left out.
+- **SVG** (`export.SVG`): one `<g fill>` per color, in order of first use, with
+  `<rect>`s from a greedy merge: a run of one color in a row grows down while
+  the next row has the same run. `viewBox` is in art pixels, width and
+  height are times `--scale`, `shape-rendering="crispEdges"`. Alpha is
+  `fill-opacity`. `--css-vars` puts the palette colors in a `<style>`
+  `:root` block as `--<entry name>` and fills with `var(...)`.
+- **JSON** (`export.Dump`): `w`, `h`, `durations_ms` and `frames[frame][row][col]`
+  as `#rrggbb[aa]`, transparent as `#00000000`, one row per line.
+- **Not built**: `--bg`, `--crop`, `--padding`, `--size`, `--variant(s)`,
+  `packed` sheets, JPEG, WebP, ICO (M9).
+*Why*: every format here is a few hundred lines of pure Go, and the options
+that make one file per thing say so in the path, so a script never has to
+guess which file is which.

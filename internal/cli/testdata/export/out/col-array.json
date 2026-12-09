@@ -1,0 +1,19 @@
+{
+  "frames": [
+    {"filename": "idle 0.aseprite", "frame": {"x": 0, "y": 0, "w": 8, "h": 8}, "rotated": false, "trimmed": false, "spriteSourceSize": {"x": 0, "y": 0, "w": 8, "h": 8}, "sourceSize": {"w": 8, "h": 8}, "duration": 100},
+    {"filename": "idle 1.aseprite", "frame": {"x": 0, "y": 8, "w": 8, "h": 8}, "rotated": false, "trimmed": false, "spriteSourceSize": {"x": 0, "y": 0, "w": 8, "h": 8}, "sourceSize": {"w": 8, "h": 8}, "duration": 120},
+    {"filename": "idle 2.aseprite", "frame": {"x": 0, "y": 16, "w": 8, "h": 8}, "rotated": false, "trimmed": false, "spriteSourceSize": {"x": 0, "y": 0, "w": 8, "h": 8}, "sourceSize": {"w": 8, "h": 8}, "duration": 85},
+    {"filename": "idle 3.aseprite", "frame": {"x": 0, "y": 24, "w": 8, "h": 8}, "rotated": false, "trimmed": false, "spriteSourceSize": {"x": 0, "y": 0, "w": 8, "h": 8}, "sourceSize": {"w": 8, "h": 8}, "duration": 100}
+  ],
+  "meta": {
+    "app": "pixopher",
+    "version": "1",
+    "image": "col.png",
+    "format": "RGBA8888",
+    "size": {"w": 8, "h": 32},
+    "scale": "1",
+    "frameTags": [
+      {"name": "idle", "from": 0, "to": 3, "direction": "pingpong"}
+    ]
+  }
+}

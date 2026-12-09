@@ -1,0 +1,18 @@
+{
+  "frames": {
+    "hero 0.aseprite": {"frame": {"x": 0, "y": 0, "w": 4, "h": 4}, "rotated": false, "trimmed": false, "spriteSourceSize": {"x": 0, "y": 0, "w": 4, "h": 4}, "sourceSize": {"w": 4, "h": 4}, "duration": 100},
+    "hero 1.aseprite": {"frame": {"x": 4, "y": 0, "w": 4, "h": 4}, "rotated": false, "trimmed": false, "spriteSourceSize": {"x": 0, "y": 0, "w": 4, "h": 4}, "sourceSize": {"w": 4, "h": 4}, "duration": 80},
+    "hero 2.aseprite": {"frame": {"x": 0, "y": 4, "w": 4, "h": 4}, "rotated": false, "trimmed": false, "spriteSourceSize": {"x": 0, "y": 0, "w": 4, "h": 4}, "sourceSize": {"w": 4, "h": 4}, "duration": 120}
+  },
+  "meta": {
+    "app": "pixopher",
+    "version": "1",
+    "image": "hero.png",
+    "format": "RGBA8888",
+    "size": {"w": 8, "h": 8},
+    "scale": "1",
+    "frameTags": [
+      {"name": "idle", "from": 0, "to": 1, "direction": "pingpong"}
+    ]
+  }
+}

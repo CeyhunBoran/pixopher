@@ -329,7 +329,7 @@ func TestBuiltinTranscript(t *testing.T) {
 	s.sh("export hero.pxo hero.png --scale 8 --json")
 	s.sh("export s.png -f s.pxo")
 	s.sh("export s.pxo out/s@4x.PNG --scale 4 --rgba --json")
-	s.sh("export s.pxo s.gif --json")
+	s.sh("export s.pxo s.webp --json")
 	s.sh("export s.pxo s.png --scale 0 --json")
 	s.sh("export s.pxo s.png --scale 65")
 	s.sh("export s.pxo --json")

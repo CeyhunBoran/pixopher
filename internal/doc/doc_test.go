@@ -1,6 +1,7 @@
 package doc
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -190,5 +191,24 @@ func TestValidateRejects(t *testing.T) {
 				t.Fatalf("got %v, want an error containing %q", err, tt.msg)
 			}
 		})
+	}
+}
+
+func TestTagSequence(t *testing.T) {
+	for _, tt := range []struct {
+		dir  string
+		want []int
+	}{
+		{DirForward, []int{1, 2, 3}},
+		{DirReverse, []int{3, 2, 1}},
+		{DirPingpong, []int{1, 2, 3, 2}},
+		{"", []int{1, 2, 3}},
+	} {
+		if got := (Tag{From: 1, To: 3, Direction: tt.dir}).Sequence(); !slices.Equal(got, tt.want) {
+			t.Errorf("%q: %v, want %v", tt.dir, got, tt.want)
+		}
+	}
+	if got := (Tag{From: 2, To: 2, Direction: DirPingpong}).Sequence(); !slices.Equal(got, []int{2}) {
+		t.Errorf("one-frame pingpong: %v", got)
 	}
 }

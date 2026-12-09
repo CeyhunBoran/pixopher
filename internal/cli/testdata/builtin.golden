@@ -595,10 +595,10 @@ exit 0
 --- stdout
 {"ok":true,"written":["out/s@4x.PNG"],"warnings":[]}
 
-$ pxo export s.pxo s.gif --json
+$ pxo export s.pxo s.webp --json
 exit 2
 --- stdout
-{"ok":false,"error":{"code":"unsupported_format","message":"can't export to \"s.gif\": unknown format \".gif\"","hint":"use a .png file; more formats come later","arg":"out"}}
+{"ok":false,"error":{"code":"unsupported_format","message":"can't export to \"s.webp\": unknown format \".webp\"","hint":"use .png, .gif, .svg or .json, or --format","arg":"out"}}
 
 $ pxo export s.pxo s.png --scale 0 --json
 exit 1
@@ -634,23 +634,42 @@ exit 2
 $ pxo export --help
 exit 0
 --- stdout
-Write the document as an image
+Write the document as an image, an animation, a sprite sheet, SVG or JSON
 
 Arguments:
-  out  text; output file; the format comes from its extension (.png)
+  out  text; output file; the format comes from its extension (.png .gif .svg .json); may hold {name} {frame} {tag} {layer} {variant} {scale}
 
 Usage:
-  pixopher export <out> [flags]
+  pixopher export [doc.pxo...] <out> [flags]
 
 Examples:
   pxo export hero.png --scale 8
   pxo export hero.pxo out/hero@4x.png --scale 4 --json
+  pxo export idle.gif --tag idle --scale 4
+  pxo export sheet.png --sheet row --atlas sheet.json
+  pxo export 'out/{name}-{frame}.svg' --all-frames
+  pxo export a.pxo b.pxo --out 'assets/{name}.png' --scale 4
 
 Flags:
-  -f, --file string   document to act on (default: $PIXOPHER_FILE, the file set by use, or the only *.pxo here)
-  -h, --help          help for export
-      --rgba          write truecolor even with 256 colors or fewer
-      --scale int     integer nearest-neighbor upscale, 1 to 64 (default 1)
+      --all-frames          export every frame
+      --atlas string        with --sheet: also write the frame rects, durations, tags and anchors to this JSON file
+      --atlas-format enum   with --atlas: the JSON layout (default pixopher) (one of: pixopher, aseprite, aseprite-array)
+      --cols int            with --sheet grid: columns (default: the frames, at most 8)
+      --composite           export the composite of the visible layers (the default)
+      --css-vars            svg: write palette colors as CSS custom properties
+      --each-layer          export every layer on its own; needs {layer} in the path
+  -f, --file string         document to act on (default: $PIXOPHER_FILE, the file set by use, or the only *.pxo here)
+      --format enum         the format, when the extension doesn't say (one of: png, gif, svg, json)
+      --frame string        export this frame (index or tag:<name>)
+  -h, --help                help for export
+      --include-hidden      draw hidden layers too
+      --layer string        export only this layer (name or index), even when hidden
+      --loop int            gif: how many times it plays, 0 forever (default 0)
+      --out string          output path for every document given, in place of the positional path; use {name} to tell them apart
+      --rgba                png: write truecolor even with 256 colors or fewer
+      --scale int           integer nearest-neighbor upscale, 1 to 64 (default 1)
+      --sheet enum          png: put the frames on one sprite sheet (one of: grid, row, col)
+      --tag string          export the frames of this tag
 
 Global Flags:
       --json   machine-readable output (PIXOPHER_JSON=1 turns it on everywhere)

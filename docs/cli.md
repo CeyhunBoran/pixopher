@@ -590,23 +590,33 @@ other value is a `usage` error (D100).
 ### Import and export [M1, M4, M9]
 
 ```
-pxo export <out.(png|svg|gif|jpg|webp|ico|json)> [--scale 4] [--rgba] [--frame n|--tag idle|--all-frames]
-           [--layer L|--composite] [--variant v|--variants all] [--sheet grid|row|col --cols 8 --atlas out.json]
-           [--bg color] [--quality 95] [--sizes 16,32,48]
+pxo export [doc.pxo...] <out.(png|svg|gif|json|jpg|webp|ico)> [--scale 4] [--rgba] [--frame n|--tag idle|--all-frames]
+           [--layer L|--composite|--each-layer] [--include-hidden] [--format f] [--out template]
+           [--sheet grid|row|col --cols 8 --atlas out.json [--atlas-format aseprite|aseprite-array]]
+           [--loop n] [--css-vars]                                    [done, M4]
+           [--variant v|--variants all] [--bg color] [--quality 95] [--sizes 16,32,48]
 pxo export --timelapse out.gif [--fps 12] [--from rev]                        [M7]
 pxo import <in.png> [<new.pxo>] [--palette keep|quantize:16|doc] [--as-layer ref --locked] [--pixelate 32x32]
 ```
 
-`export` to PNG with `--scale` and `--rgba` is **[done]** (D58). The other
-formats and options arrive with their milestones. With `--json`:
+`export` is **[done]** for PNG (D58) and, since M4 (D110), for GIF, sprite
+sheets with `--atlas`, SVG and JSON, with `--frame`, `--tag`, `--all-frames`,
+`--layer`, `--each-layer`, `--include-hidden`, `--format`, `--loop`,
+`--css-vars`, the path placeholders and several documents with `--out`
+(see [export-import.md](export-import.md)). Options that don't go with the
+format, such as `--loop` on a png, are `usage`. JPEG, WebP, ICO, `--bg`,
+`--crop`, `--padding`, `--size` and variants arrive with their milestones.
+With `--json`:
 
 ```json
 {"ok": true, "written": ["out/hero@8x.png"], "warnings": []}
 ```
 
-Without `--json` it prints each written path on its own line. Only `.png`
-is accepted for now (`unsupported_format` otherwise), `--scale` is 1 to 64,
-and an image side over 8192 px is `too_large`.
+Without `--json` it prints each written path on its own line (the atlas of a
+sheet after its image). Any other extension is `unsupported_format`,
+`--scale` is 1 to 64, and an image side over 8192 px is `too_large`. A GIF
+with more than 255 colors is `too_large` too. `warnings` has what the
+format could not keep, such as GIF delays rounded to 10 ms.
 
 Details are in [export-import.md](export-import.md).
 

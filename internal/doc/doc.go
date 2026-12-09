@@ -160,6 +160,32 @@ type Tag struct {
 	Direction string
 }
 
+// Sequence is the frames of the tag in the order they play: From to To
+// forward, To to From in reverse, and From up to To and back down for
+// pingpong, which doesn't show either end frame twice in a row.
+func (t Tag) Sequence() []int {
+	var seq []int
+	up := func() {
+		for f := t.From; f <= t.To; f++ {
+			seq = append(seq, f)
+		}
+	}
+	switch t.Direction {
+	case DirReverse:
+		for f := t.To; f >= t.From; f-- {
+			seq = append(seq, f)
+		}
+	case DirPingpong:
+		up()
+		for f := t.To - 1; f > t.From; f-- {
+			seq = append(seq, f)
+		}
+	default:
+		up()
+	}
+	return seq
+}
+
 // Variant is a named set of palette overrides.
 type Variant struct {
 	Ramps   map[string][]RGBA // ramp name to new colors, one per step
