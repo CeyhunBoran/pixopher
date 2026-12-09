@@ -233,3 +233,60 @@ func TestGradientsPassTheShadingRules(t *testing.T) {
 		}
 	}
 }
+
+// TestOutlinedShapesPassTheOutlineRules: the sprite an agent builds, a
+// filled shape in one color with its outline drawn over it in another, has
+// no gap, bump or hole, whatever the size (D114).
+func TestOutlinedShapesPassTheOutlineRules(t *testing.T) {
+	two := func(t *testing.T, w, h int, fill, edge func(put func(x, y int))) *lint.Input {
+		t.Helper()
+		in := shapeDoc(t, w, h, fill)
+		in.Doc.Palette.Entries = append(in.Doc.Palette.Entries, doc.Entry{Key: "k", Name: "skin", Color: doc.RGBA{R: 200, G: 150, B: 100, A: 255}})
+		for i, p := range in.Pix { // the fill is skin, the edge drawn over it is ink
+			if p == 1 {
+				in.Pix[i] = 2
+			}
+		}
+		edge(func(x, y int) {
+			if x >= 0 && y >= 0 && x < w && y < h {
+				in.Pix[y*w+x] = 1
+			}
+		})
+		return in
+	}
+	check := func(t *testing.T, name string, in *lint.Input) {
+		t.Helper()
+		if fs := lint.Run(in, []string{"outline-gap", "silhouette-noise", "banding", "pillow-shading"}); len(fs) != 0 {
+			t.Errorf("%s: %s: %s at %v", name, fs[0].Rule, fs[0].Message, fs[0].At)
+		}
+	}
+	t.Run("ellipses", func(t *testing.T) {
+		for rx := 1; rx <= 14; rx++ {
+			for ry := 1; ry <= 14; ry++ {
+				for _, odd := range [][2]int{{0, 0}, {1, 0}, {0, 1}, {1, 1}} {
+					e := raster.Ellipse{CX2: 2*16 + odd[0], CY2: 2*16 + odd[1], RX: rx, RY: ry}
+					clip := doc.Rect{W: 34, H: 34}
+					in := two(t, 34, 34, func(put func(x, y int)) { e.Draw(false, clip, put) }, func(put func(x, y int)) { e.Draw(true, clip, put) })
+					check(t, fmt.Sprintf("ellipse %+v", e), in)
+				}
+			}
+		}
+	})
+	t.Run("rectangles", func(t *testing.T) {
+		for w := 2; w <= 12; w++ {
+			for h := 2; h <= 12; h++ {
+				in := two(t, w+4, h+4, func(put func(x, y int)) {
+					for y := range h {
+						for x := range w {
+							put(x+2, y+2)
+						}
+					}
+				}, func(put func(x, y int)) {
+					pts := []doc.Point{{X: 2, Y: 2}, {X: w + 1, Y: 2}, {X: w + 1, Y: h + 1}, {X: 2, Y: h + 1}}
+					raster.Polyline(pts, true, false, doc.Rect{W: w + 4, H: h + 4}, put)
+				})
+				check(t, fmt.Sprintf("rect %dx%d", w, h), in)
+			}
+		}
+	})
+}

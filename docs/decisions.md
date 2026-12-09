@@ -2435,11 +2435,17 @@ seven in one slice.
   (D78).
 - **Tests.** Every rule has positive and negative fixtures; the own-shapes
   tests (lines at every slope, filled and outlined rectangles and ellipses,
-  `gradient` in every direction and several sizes) must find nothing; one
+  `gradient` in every direction and several sizes, and filled ellipses and
+  rectangles with their outline drawn over them in a second color) must find
+  nothing; one
   animation fixture shows the rules through `lint`, `--all-frames` and
   `--region`. The old goldens changed in two ways only: the rule list in an
   error hint, and an `empty-layer` finding in the potion fixture, whose
   `shine` layer really is empty.
+- **Cost.** On a full 1024x1024 canvas the four pixel rules take about 240
+  ms together; `banding` and `pillow-shading` each run the distance transform
+  and the flood fill, so that work is done twice. D79's benchmark (M7) should
+  start by computing `shadeChains` once per `Input` if `lint` is too slow.
 - **Left out**: `light-inconsistency`, `seam`, `rect`, fixes for these rules
   (none is mechanical), and thresholds for the shape rules, which are
   constants in `internal/lint` for now.
