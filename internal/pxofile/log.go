@@ -43,6 +43,9 @@ const (
 type Undo struct {
 	Pixels string     `json:"pixels"` // EncodePixels; "" when no pixel changed
 	Meta   []MetaSnap `json:"meta"`   // empty, or one header snapshot pair
+	// Links are the cels linked or unlinked, as [layer, frame, before,
+	// after] with -1 for "not linked" (D106). Left out when there are none.
+	Links [][4]int `json:"links,omitempty"`
 }
 
 // MetaSnap is a header change: the canonical .pxo text of the document
@@ -350,4 +353,22 @@ func ioErr(err error) error {
 		return nil
 	}
 	return &errs.Error{Code: errs.IO, Message: err.Error()}
+}
+
+// EncodeLinks returns the log form of link deltas, or nil for none.
+func EncodeLinks(links []doc.LinkDelta) [][4]int {
+	var out [][4]int
+	for _, l := range links {
+		out = append(out, [4]int{l.Layer, l.Frame, l.Before, l.After})
+	}
+	return out
+}
+
+// DecodeLinks parses EncodeLinks output.
+func DecodeLinks(links [][4]int) []doc.LinkDelta {
+	var out []doc.LinkDelta
+	for _, l := range links {
+		out = append(out, doc.LinkDelta{Layer: l[0], Frame: l[1], Before: l[2], After: l[3]})
+	}
+	return out
 }

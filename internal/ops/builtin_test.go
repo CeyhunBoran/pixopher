@@ -369,6 +369,23 @@ var builtinCases = []struct {
 	{"tag-rm", "anim", []string{"tag rm walk"}},
 	{"px-layer-frame", "anim", []string{"px 1,1 ink --layer shine --frame 3"}},
 	{"px-frame-tag", "anim", []string{"px 2,2 ink --frame tag:walk"}},
+	{"layer-mv-linked", "linked", []string{"layer mv body 1"}},
+	{"layer-rm-linked", "linked", []string{"layer rm body"}},
+	{"layer-dup-linked", "linked", []string{"layer dup body"}},
+	{"layer-add-below-linked", "linked", []string{"layer add under --below body"}},
+	{"frame-add-linked", "linked", []string{"frame add --after 0 --dup"}},
+	{"frame-mv-linked", "linked", []string{"frame add", "frame mv 0 2"}},
+	{"frame-rm-linked", "linked", []string{"frame rm 0"}},
+	{"cel-link", "anim", []string{"cel link body 1-3 0"}},
+	{"cel-link-all", "anim", []string{"cel link shine all 2"}},
+	{"cel-unlink", "linked", []string{"cel unlink body 1"}},
+	{"cel-unlink-all", "anim", []string{"cel link body all 0", "cel unlink body 2-3"}},
+	{"px-through-link", "linked", []string{"px 0,0 ink --frame 1"}},
+	{"layer-merge", "stacked", []string{"layer merge shine"}},
+	{"layer-merge-into", "anim", []string{"layer merge shine --into body"}},
+	{"layer-merge-down-into-top", "stacked", []string{"layer unlock glow", "layer show glow", "layer merge body --into glow"}},
+	{"layer-merge-linked", "linked", []string{"layer merge shine"}},
+	{"layer-merge-into-owner", "linked", []string{"layer merge shine --into body"}},
 	{"region-set", "potion", []string{"region set head 2,2 4,3"}},
 	{"region-set-move", "potion", []string{"region set neck 5,0 6,4"}},
 	{"region-set-ref", "potion", []string{"region set lip %neck.bl+0,1 4,1"}},
@@ -526,7 +543,7 @@ func decode(t testing.TB, ch Change, width int) Change {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return Change{Pixels: pix, Meta: m}
+	return Change{Pixels: pix, Meta: m, Links: pxofile.DecodeLinks(pxofile.EncodeLinks(ch.Links))}
 }
 
 func TestBuiltinErrors(t *testing.T) {
@@ -680,6 +697,17 @@ func TestBuiltinErrors(t *testing.T) {
 		{"stacked", "layer use nosuch", errs.UnknownLayer, "layer", `there is no layer "nosuch"`},
 		{"stacked", "layer opacity shine 256", errs.Usage, "value", "opacity 256 is outside 0..255"},
 		{"stacked", "layer opacity shine -1", errs.Usage, "value", "opacity -1 is outside 0..255"},
+		{"anim", "cel link nope 1 0", errs.UnknownLayer, "layer", `there is no layer "nope"`},
+		{"anim", "cel link body 1 9", errs.UnknownFrame, "from", "there is no frame 9"},
+		{"anim", "cel link body 1-9 0", errs.UnknownFrame, "frames", "there is no frame 9"},
+		{"anim", "cel link body 3-1 0", errs.Usage, "frames", `range "3-1" has from after to`},
+		{"anim", "cel link shine 1 0", errs.Usage, "from", `layer "shine" has no pixels in frame 0 to share`},
+		{"anim", "cel unlink body x", errs.Usage, "frames", `frames "x" is not a frame index or tag:<name>`},
+		{"stacked", "layer merge body", errs.Usage, "layer", `layer "body" is the bottom layer`},
+		{"stacked", "layer merge shine --into shine", errs.Usage, "into", `can't merge layer "shine" into itself`},
+		{"stacked", "layer merge glow", errs.Usage, "layer", `layer "glow" is hidden, translucent or blended`},
+		{"stacked", "layer merge shine --into glow", errs.LayerLocked, "into", `layer "glow" is locked`},
+		{"stacked", "layer merge nope", errs.UnknownLayer, "layer", `there is no layer "nope"`},
 		{"anim", "frame add --after 9", errs.UnknownFrame, "after", "there is no frame 9"},
 		{"anim", "frame add --after tag:nope", errs.UnknownFrame, "after", `there is no tag "nope"`},
 		{"anim", "frame rm 4", errs.UnknownFrame, "frame", "there is no frame 4"},
@@ -696,10 +724,6 @@ func TestBuiltinErrors(t *testing.T) {
 		{"anim", "px 0,0 ink --frame 9", errs.UnknownFrame, "frame", "there is no frame 9"},
 		{"anim", "px 0,0 ink --layer nope", errs.UnknownLayer, "layer", `there is no layer "nope"`},
 		{"locked", "frame rm 0", errs.InUse, "frame", "frame 0 is the only frame"},
-		{"linked", "layer mv body 1", errs.InUse, "", `layer "body" has linked cels`},
-		{"linked", "layer rm body", errs.InUse, "", `layer "body" has linked cels`},
-		{"linked", "layer dup body", errs.InUse, "", `layer "body" has linked cels`},
-		{"linked", "layer add under --below body", errs.InUse, "", `layer "body" has linked cels`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.line, func(t *testing.T) {

@@ -2,10 +2,8 @@ package ops
 
 import (
 	"slices"
-	"strconv"
 
 	"github.com/CeyhunBoran/pixopher/internal/doc"
-	"github.com/CeyhunBoran/pixopher/internal/errs"
 )
 
 // restack describes a new layer order. Layers[i] is the layer at new index
@@ -99,18 +97,16 @@ const (
 // slot src[i] (nothing for -1), and slots from len(src) up to oldN are
 // emptied. Every slot is a layer or a frame, and the cels run across the
 // other axis. It records pixel writes only where the pixels differ, which
-// is all undo needs. A slot whose cels are read, overwritten or dropped
-// can't have linked cels, since a link isn't in the undo record.
+// is all undo needs. Linked cels that would move are given pixels of their
+// own first.
 func (c *Ctx) moveCels(ax axis, oldN int, src []int) error {
 	d := c.Doc
 	newN := len(src)
 	others := len(d.Frames) // the cels of one layer
-	name := func(slot int) string { return strconv.Quote(d.Layers[slot].Name) }
 	key := func(slot, o int) doc.CelKey { return doc.CelKey{Layer: slot, Frame: o} }
 	slotOf := func(k doc.CelKey) int { return k.Layer }
 	if ax == frameAxis {
 		others = len(d.Layers)
-		name = strconv.Itoa
 		key = func(slot, o int) doc.CelKey { return doc.CelKey{Layer: o, Frame: slot} }
 		slotOf = func(k doc.CelKey) int { return k.Frame }
 	}
@@ -130,14 +126,24 @@ func (c *Ctx) moveCels(ax axis, oldN int, src []int) error {
 	for j := newN; j < oldN; j++ {
 		touched[j] = true
 	}
-	for k, cel := range d.Cels {
-		if s := slotOf(k); cel.Linked && s < oldN && touched[s] {
-			what := "layer"
-			if ax == frameAxis {
-				what = "frame"
+	// A linked cel in a slot that moves, or whose pixels live in one, can't
+	// move as a link: frames of a moved layer keep their links, but frames
+	// that move don't. Such cels get pixels of their own first, which is
+	// recorded like any write, so the appearance stays and undo brings the
+	// links back (D106).
+	for _, k := range d.CelKeys() {
+		cel := d.Cels[k]
+		if !cel.Linked {
+			continue
+		}
+		if s := slotOf(k); s < oldN && touched[s] || ax == frameAxis && cel.LinkFrame < oldN && touched[cel.LinkFrame] {
+			pix := slices.Clone(d.Pixels(k.Layer, k.Frame))
+			c.SetLink(k.Layer, k.Frame, -1)
+			for p, v := range pix {
+				if v != doc.Transparent {
+					c.SetAt(k.Layer, k.Frame, p%d.W, p/d.W, v)
+				}
 			}
-			return errs.New(errs.InUse, "%s %s has linked cels", what, name(s)).
-				WithHint("layers and frames with linked cels can't be moved, copied or removed yet")
 		}
 	}
 

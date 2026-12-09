@@ -2066,3 +2066,41 @@ Second slice of M4.
 *Why*: the same restack path keeps the log format and undo as they are.
 *Consequences*: blocking undo by log lines is conservative: an unrelated
 later frame step by anyone holds back earlier pixel steps until it is undone.
+
+**D106: Linked cels, and undoing link changes** (2026-12-09)
+Third slice of M4. It supersedes the linked-cel refusal in D104 and D105.
+- **Ops**: `cel link <layer> <frames> <from>` and `cel unlink <layer>
+  <frames>`; `<frames>` is a frame, a range `a-b` or `all`. A link is made
+  to the cel that holds the pixels, never to another link. `cel link` needs
+  pixels in `<from>` (`usage`), refuses a locked layer, and refuses to turn
+  a frame into a link while other frames still show its pixels (`in_use`),
+  unless they are linked in the same call. It empties the cels it
+  replaces through ordinary pixel writes, so they are in the record. Linking
+  what is already linked, and unlinking an unlinked cel, change nothing.
+- **Writes through a link** go to the cel it points at, and are recorded
+  there (`Ctx.SetAt`), so a draw on frame 2 of a linked layer shows in every
+  linked frame, and the log and the conflict checks see one cel.
+- **Undo record**: a change has `Links`, deltas `[layer, frame, before,
+  after]` with -1 for "not linked", in the log as `undo.links` (left out when
+  empty, so old entries read as before). A step applies the links it takes
+  away before its pixels and the links it makes after them, in both
+  directions, so a pixel is never written through a link by mistake. Undo
+  and redo check that the cels are linked as the step left them, as a
+  conflict `--force` can't override.
+- **Restacks** (layer and frame add, rm, mv, dup) no longer refuse linked
+  cels: a linked cel that moves, or whose pixels are in a frame that moves, first
+  gets pixels of its own (recorded), so the picture stays the same, and
+  undo brings the links back. A moved layer's links are lost this way until
+  they are made again; that is the price of not remapping links.
+- **`layer merge <upper> [--into <lower>]`** (the doc said `[into <lower>]`;
+  a flag keeps one spelling for each thing, D34) paints the upper layer's
+  pixels on the lower (the one just below by default), frame by frame, over
+  its pixels, and removes the upper layer. The upper layer must be visible,
+  opacity 255 and `normal` (`usage`): any other would need colors the palette
+  doesn't have. Neither layer may be locked (`layer_locked`), and the bottom
+  layer needs `--into` (`usage`). Cels of the lower layer that share pixels
+  with the frame being painted get their own first.
+- **`layer flatten`** moves to slice 5: baking translucent and blended
+  layers into palette colors needs the compositing.
+*Why*: link deltas next to pixel deltas keep the log additive, and "give it
+pixels, then move it" keeps every restack on the one path.

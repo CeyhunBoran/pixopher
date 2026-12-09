@@ -458,7 +458,7 @@ func entry(d *doc.Doc, ch ops.Change, lines []string, msg, tx, ts, author string
 	}
 	e := pxofile.Entry{
 		Rev: d.Rev, Tx: tx, TS: ts, Author: author, Msg: msg, Ops: lines,
-		Undo: pxofile.Undo{Pixels: pxofile.EncodePixels(ch.Pixels, d.W), Meta: meta},
+		Undo: pxofile.Undo{Pixels: pxofile.EncodePixels(ch.Pixels, d.W), Meta: meta, Links: pxofile.EncodeLinks(ch.Links)},
 	}
 	if len(ch.Pixels) > 0 {
 		e.BBox = rectSlice(ch.BBox)

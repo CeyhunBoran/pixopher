@@ -16,7 +16,7 @@ import (
 
 func init() {
 	for _, op := range []Op{
-		layerAddOp{}, layerRmOp{}, layerRenameOp{}, layerMvOp{}, layerDupOp{},
+		layerAddOp{}, layerRmOp{}, layerMergeOp{}, layerRenameOp{}, layerMvOp{}, layerDupOp{},
 		layerUseOp{},
 		layerFlagOp{name: "hide", summary: "Hide a layer from the composite; its pixels stay", set: func(l *doc.Layer) { l.Visible = false }},
 		layerFlagOp{name: "show", summary: "Show a hidden layer again", set: func(l *doc.Layer) { l.Visible = true }},
@@ -141,6 +141,12 @@ func (layerRmOp) Apply(ctx *Ctx, a Args) error {
 		return errs.New(errs.LayerLocked, "layer %q is locked", d.Layers[i].Name).
 			WithHint("unlock the layer first; removing it would delete its pixels").WithArg("layer")
 	}
+	return ctx.restack(removeLayer(d, i))
+}
+
+// removeLayer is the restack that drops layer i; the layer below it takes
+// over as the target.
+func removeLayer(d *doc.Doc, i int) restack {
 	n := len(d.Layers)
 	rs := restack{keep: make([]int, n), fall: max(i-1, 0)}
 	for j := range n {
@@ -151,7 +157,7 @@ func (layerRmOp) Apply(ctx *Ctx, a Args) error {
 		rs.layers, rs.src = append(rs.layers, d.Layers[j]), append(rs.src, j)
 		rs.keep[j] = len(rs.layers) - 1
 	}
-	return ctx.restack(rs)
+	return rs
 }
 
 // ---- rename
@@ -353,4 +359,78 @@ func (layerBlendOp) Apply(ctx *Ctx, a Args) error {
 	}
 	ctx.Doc.Layers[i].Blend = a.String("mode")
 	return nil
+}
+
+// ---- merge
+
+type layerMergeOp struct{}
+
+func (layerMergeOp) Spec() Spec {
+	return layerSpec("merge", "Paint a layer onto the one below it, or --into another, and remove it",
+		[]string{"layer merge shine", "layer merge shine --into body"},
+		ArgSpec{Name: "into", Kind: KindString, Flag: true, Help: "the layer to merge into (default: the one just below)"})
+}
+
+func (layerMergeOp) Apply(ctx *Ctx, a Args) error {
+	d := ctx.Doc
+	u, err := layerArg(d, "layer", a.String("layer"))
+	if err != nil {
+		return err
+	}
+	lo := u - 1
+	if a.Has("into") {
+		if lo, err = layerArg(d, "into", a.String("into")); err != nil {
+			return err
+		}
+	}
+	switch up := d.Layers[u]; {
+	case lo < 0:
+		return errs.New(errs.Usage, "layer %q is the bottom layer, so there is nothing below it", up.Name).
+			WithHint("name the layer to merge into with --into").WithArg("layer")
+	case lo == u:
+		return errs.New(errs.Usage, "can't merge layer %q into itself", up.Name).WithArg("into")
+	case !up.Visible || up.Opacity != doc.DefaultOpacity || up.Blend != doc.DefaultBlend:
+		return errs.New(errs.Usage, "layer %q is hidden, translucent or blended, so its pixels have no palette colors to merge", up.Name).
+			WithHint("show it and set opacity 255 and blend normal first; flatten bakes translucent layers into colors").WithArg("layer")
+	case up.Locked:
+		return errs.New(errs.LayerLocked, "layer %q is locked", up.Name).
+			WithHint("unlock the layer first; merging removes it").WithArg("layer")
+	case d.Layers[lo].Locked:
+		return errs.New(errs.LayerLocked, "layer %q is locked", d.Layers[lo].Name).
+			WithHint("unlock the layer first; merging paints on it").WithArg("into")
+	}
+	for f := range d.Frames {
+		pix := slices.Clone(d.Pixels(u, f))
+		if pix == nil {
+			continue
+		}
+		// Painting on a cel that shares pixels would change the other
+		// frames too, so those frames get their own pixels first.
+		for g := range d.Frames {
+			if g == f || d.LinkOf(lo, g) == f {
+				ctx.unlinkCel(lo, g)
+			}
+		}
+		for p, v := range pix {
+			if v != doc.Transparent {
+				ctx.SetAt(lo, f, p%d.W, p/d.W, v)
+			}
+		}
+	}
+	return ctx.restack(removeLayer(d, u))
+}
+
+// unlinkCel gives the cel (layer, frame) pixels of its own when it is linked.
+func (c *Ctx) unlinkCel(layer, frame int) {
+	d := c.Doc
+	if d.LinkOf(layer, frame) < 0 {
+		return
+	}
+	pix := slices.Clone(d.Pixels(layer, frame))
+	c.SetLink(layer, frame, -1)
+	for p, v := range pix {
+		if v != doc.Transparent {
+			c.SetAt(layer, frame, p%d.W, p/d.W, v)
+		}
+	}
 }

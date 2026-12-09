@@ -29,6 +29,54 @@ func (p PixelDelta) Less(q PixelDelta) bool {
 	return p.X < q.X
 }
 
+// LinkDelta is one changed link: the cel (Layer, Frame) linked to the same
+// layer's cel in frame Before, now After, where -1 means "not linked". Like
+// pixel deltas it holds both sides, so it reverts and re-applies (D106).
+type LinkDelta struct {
+	Layer, Frame  int
+	Before, After int
+}
+
+// LinkOf returns the frame whose cel (layer, frame) is linked to, or -1 when
+// it isn't linked.
+func (d *Doc) LinkOf(layer, frame int) int {
+	if c := d.Cels[CelKey{layer, frame}]; c != nil && c.Linked {
+		return c.LinkFrame
+	}
+	return -1
+}
+
+// SetLink links the cel (layer, frame) to the same layer's cel in frame to,
+// replacing what the cel held, or with a negative to takes the link away,
+// which leaves the cel empty. Taking away a link that isn't there does
+// nothing.
+func (d *Doc) SetLink(layer, frame, to int) {
+	k := CelKey{layer, frame}
+	switch {
+	case to >= 0:
+		d.Cels[k] = &Cel{Linked: true, LinkFrame: to}
+	case d.LinkOf(layer, frame) >= 0:
+		delete(d.Cels, k)
+	}
+}
+
+// ApplyLinks sets the links in deltas to their After state, or their Before
+// state when inverse is true, for the ones whose target state is "not
+// linked" (removal true) or a link (removal false). A step applies its
+// removals before its pixels and its new links after them, so pixels never
+// go through a link by mistake (D106).
+func (d *Doc) ApplyLinks(deltas []LinkDelta, inverse, removal bool) {
+	for _, l := range deltas {
+		to := l.After
+		if inverse {
+			to = l.Before
+		}
+		if (to < 0) == removal {
+			d.SetLink(l.Layer, l.Frame, to)
+		}
+	}
+}
+
 // MetaDelta is a change to everything except pixels: size, palette, ramps,
 // symmetry, layers, frames, tags, regions, anchors, variants, lint config and
 // parts. Before and After are header snapshots (see Doc.Header): documents

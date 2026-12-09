@@ -187,8 +187,7 @@ either one (D29). Exit 5 comes with `lint`.
 `palette_full`, `grid_mismatch`, `script_error` (wraps another error and adds
 `line` and `cause`), `io`, `unsupported_format`, `server_unavailable`, `already_exists`
 (a key or name is taken), `in_use` (removing something still used, D53;
-also the last layer, and layers with linked cels that a layer command
-would move, D104).
+also the last layer or frame, D104).
 
 Every code is defined and mapped to its exit code. A code for a feature
 that doesn't exist yet (`unknown_region`, `unknown_part`, ...) is first
@@ -371,7 +370,10 @@ pxo layer hide|show|lock|unlock <layer>      [done]
 pxo layer opacity <layer> <0-255>            [done]
 pxo layer blend <layer> <normal|multiply|add|screen>   stored; only normal is drawn so far   [done]
 pxo layer solo <layer>                       [M4, with watch]
-pxo layer merge <upper> [into <lower>] | flatten
+pxo layer merge <upper> [--into <lower>]     paint a layer onto the one below (or --into), then remove it   [done]
+pxo layer flatten                            [M4, with compositing]
+pxo cel link <layer> <frames> <from>         share one frame's pixels across frames (N, a-b or all)   [done]
+pxo cel unlink <layer> <frames>              give linked cels their own pixels   [done]
 pxo frame add [--after n] [--dup]            new empty frame, at the end by default; --dup copies the frame it follows   [done]
 pxo frame rm <n> | mv <n> <to> | use <n>     [done]
 pxo frame duration <n> <ms>                  1..60000   [done]
@@ -379,6 +381,19 @@ pxo tag add <name> <from>-<to> [--dir forward|reverse|pingpong]   [done]
 pxo tag rm <name> | list                     [done]
 pxo onion <on|off> [--before 1 --after 1]          viewer setting stored in doc meta
 ```
+
+`cel link` and `layer merge` are **[done]** (D106). A linked cel shows the
+pixels of the same layer's cel in another frame, for layers that don't change
+across an animation; drawing on any of the linked frames draws on the shared
+pixels, and `cel unlink` first gives a frame its own copy. `cel link` takes
+the pixels of `<from>` (it must have some, `usage` otherwise) and replaces
+what the target frames held; a locked layer is `layer_locked`, and a frame
+that other frames show is `in_use` unless they are linked too. `layer merge`
+needs a visible, fully opaque, `normal` upper layer (`usage` otherwise: a
+translucent layer has no palette colors to merge, which `flatten` will bake
+in), and neither layer locked (`layer_locked`); the bottom layer needs
+`--into`. Layer and frame steps that move linked cels give those cels pixels
+of their own, so the picture stays the same, and undo brings the links back.
 
 The `frame` and `tag` commands are **[done]** too (D105). `<n>` is a frame
 index or `tag:<name>`. `frame add` puts the frame after `--after` (default
@@ -401,8 +416,7 @@ The commands that only set a property (`use`, `hide`, `show`, `lock`,
 `mv`, `dup` and `add --below/--above` renumber the layers, and undo
 restores them, pixels included. Errors: `unknown_layer` (a name or index
 that doesn't exist), `already_exists` (a taken name), `layer_locked` (`rm`
-of a locked layer), `in_use` (`rm` of the last layer, or a restack of a
-layer with linked cels), `out_of_bounds` (`mv` to a bad index) and `usage`
+of a locked layer), `in_use` (`rm` of the last layer), `out_of_bounds` (`mv` to a bad index) and `usage`
 (a bad name, an opacity outside 0..255, `--below` with `--above`). Lock
 guards pixels only: a locked layer can still be renamed, moved,
 made translucent or hidden.

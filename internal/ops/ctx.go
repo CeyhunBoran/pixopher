@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"cmp"
 	"reflect"
 	"slices"
 
@@ -16,6 +17,7 @@ type Ctx struct {
 
 	header *doc.Doc // header snapshot taken by NewCtx
 	pixels []doc.PixelDelta
+	links  []doc.LinkDelta
 	index  map[pixKey]int // position of a pixel's delta in pixels
 	mark   *mark          // set by Mark
 	writes []doc.Point    // pixels Set wrote during a call, while Run tracks them
@@ -26,6 +28,7 @@ type Ctx struct {
 // header, and the After values that writes since the mark replaced.
 type mark struct {
 	n      int
+	nLinks int
 	header *doc.Doc
 	afters map[int]doc.Index // delta index (< n) to its After at the mark
 }
@@ -76,9 +79,12 @@ func (c *Ctx) Set(x, y int, v doc.Index) bool {
 
 // SetAt writes v at (x, y) of the cel (layer, frame) and records the change.
 // It is for ops that act on every cel, such as palette rm. The point must be
-// on the canvas, and the cel must not be linked: a write through a link
-// would be recorded on the wrong cel.
+// on the canvas. A linked cel shares its pixels with the cel it links to, so
+// the write and its record go to that cel (D106).
 func (c *Ctx) SetAt(layer, frame, x, y int, v doc.Index) {
+	if f := c.Doc.LinkOf(layer, frame); f >= 0 {
+		frame = f
+	}
 	before := c.Doc.Pixel(layer, frame, x, y)
 	k := pixKey{layer, frame, x, y}
 	// A write that keeps the index is recorded too: when the step changes
@@ -104,7 +110,7 @@ func (c *Ctx) SetAt(layer, frame, x, y int, v doc.Index) {
 // script when a failing call is skipped (--continue-on-error) or its
 // writes are reported as a live event (--pace).
 func (c *Ctx) Mark() {
-	c.mark = &mark{n: len(c.pixels), header: c.Doc.Header(), afters: map[int]doc.Index{}}
+	c.mark = &mark{n: len(c.pixels), nLinks: len(c.links), header: c.Doc.Header(), afters: map[int]doc.Index{}}
 }
 
 // Rollback undoes every pixel write and header change since Mark, so a
@@ -121,6 +127,10 @@ func (c *Ctx) Rollback() {
 		delete(c.index, pixKey{p.Layer, p.Frame, p.X, p.Y})
 	}
 	c.pixels = c.pixels[:m.n]
+	for _, l := range slices.Backward(c.links[m.nLinks:]) {
+		c.Doc.SetLink(l.Layer, l.Frame, l.Before)
+	}
+	c.links = c.links[:m.nLinks]
 	c.Doc.SetHeader(m.header)
 	c.Mark()
 }
@@ -157,6 +167,14 @@ func (c *Ctx) Finish() Change {
 		ch.Meta = &doc.MetaDelta{Before: c.header, After: h}
 	}
 	ch.Pixels = NetPixels([]Change{{Pixels: c.pixels, Meta: ch.Meta}})
+	for _, l := range c.links {
+		if l.Before != l.After {
+			ch.Links = append(ch.Links, l)
+		}
+	}
+	slices.SortFunc(ch.Links, func(a, b doc.LinkDelta) int {
+		return cmp.Or(cmp.Compare(a.Layer, b.Layer), cmp.Compare(a.Frame, b.Frame))
+	})
 	ch.BBox = bbox(ch.Pixels)
 	return ch
 }
@@ -165,16 +183,19 @@ func (c *Ctx) Finish() Change {
 // revert it (undo) or apply it again (redo).
 type Change struct {
 	Pixels []doc.PixelDelta // sorted by layer, frame, y, x; Before != After
+	Links  []doc.LinkDelta  // cels linked or unlinked, sorted by layer and frame (D106)
 	Meta   *doc.MetaDelta   // nil when only pixels changed
 	BBox   doc.Rect         // bounding box of Pixels; zero when there are none
 }
 
 // Empty reports whether the change does nothing.
-func (ch Change) Empty() bool { return len(ch.Pixels) == 0 && ch.Meta == nil }
+func (ch Change) Empty() bool { return len(ch.Pixels) == 0 && len(ch.Links) == 0 && ch.Meta == nil }
 
 // Revert undoes ch on d: pixels first, then the header.
 func Revert(d *doc.Doc, ch Change) {
+	d.ApplyLinks(ch.Links, true, true)
 	d.ApplyPixels(ch.Pixels, true)
+	d.ApplyLinks(ch.Links, true, false)
 	if ch.Meta != nil {
 		d.SetHeader(ch.Meta.Before)
 		d.TrimCels()
@@ -186,7 +207,9 @@ func Reapply(d *doc.Doc, ch Change) {
 	if ch.Meta != nil {
 		d.SetHeader(ch.Meta.After)
 	}
+	d.ApplyLinks(ch.Links, false, true)
 	d.ApplyPixels(ch.Pixels, false)
+	d.ApplyLinks(ch.Links, false, false)
 	d.TrimCels()
 }
 
@@ -284,4 +307,22 @@ func bbox(deltas []doc.PixelDelta) doc.Rect {
 		x1, y1 = max(x1, p.X), max(y1, p.Y)
 	}
 	return doc.Rect{X: x0, Y: y0, W: x1 - x0 + 1, H: y1 - y0 + 1}
+}
+
+// SetLink links the cel (layer, frame) to the same layer's cel in frame to,
+// or with a negative to takes the link away, and records the change. A cel
+// that holds pixels must be emptied first (SetAt), which the op does so the
+// pixels are in the record. A link can only point at a cel that has
+// pixels of its own.
+func (c *Ctx) SetLink(layer, frame, to int) {
+	before := c.Doc.LinkOf(layer, frame)
+	for i := range c.links {
+		if l := &c.links[i]; l.Layer == layer && l.Frame == frame {
+			l.After = to
+			c.Doc.SetLink(layer, frame, to)
+			return
+		}
+	}
+	c.links = append(c.links, doc.LinkDelta{Layer: layer, Frame: frame, Before: before, After: to})
+	c.Doc.SetLink(layer, frame, to)
 }

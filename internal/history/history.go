@@ -317,6 +317,25 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 			return ops.Change{}, mismatch("pixel %d,%d is outside the %dx%d canvas", p.X, p.Y, d.W, d.H)
 		}
 	}
+	links := pxofile.DecodeLinks(t.Undo.Links)
+	for _, l := range links {
+		if l.Layer >= layers || l.Frame >= frames || l.Before >= frames || l.After >= frames {
+			return ops.Change{}, mismatch("link of cel (layer %d, frame %d) is outside the document", l.Layer, l.Frame)
+		}
+		// The cel must still be linked as the step left it (as it was
+		// before the step, for a redo); links aren't forced.
+		if want := l.After; req.Redo {
+			want = l.Before
+			if d.LinkOf(l.Layer, l.Frame) != want {
+				return ops.Change{}, mismatch("cel (layer %d, frame %d) is not linked as it was", l.Layer, l.Frame)
+			}
+		} else if d.LinkOf(l.Layer, l.Frame) != want {
+			return ops.Change{}, mismatch("cel (layer %d, frame %d) is not linked as it was", l.Layer, l.Frame)
+		}
+	}
+	// Links the step takes away go first, so the pixel checks below see the
+	// cels as the step's pixels do (D106). An error discards d anyway.
+	d.ApplyLinks(links, !req.Redo, true)
 	// stuck is a conflict --force can't override.
 	stuck := func(format string, a ...any) *errs.Error {
 		return errs.New(errs.UndoConflict, "%s %s %s", verb, name, fmt.Sprintf(format, a...))
@@ -430,6 +449,7 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 	} else if err := c.merge(d, plan, pixels, to, toPal, set, stuck); err != nil {
 		return ops.Change{}, err
 	}
+	d.ApplyLinks(links, !req.Redo, false) // new links after them
 	d.TrimCels()
 	if err := d.Validate(); err != nil {
 		return ops.Change{}, stuck("would leave an invalid document: %s", err).
@@ -444,6 +464,13 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 		if after != headText {
 			ch.Meta = &doc.MetaDelta{Before: head, After: d.Header()}
 		}
+	}
+	for _, l := range links {
+		l.Before, l.After = l.After, l.Before // what was applied is the inverse of the entry's
+		if req.Redo {
+			l.Before, l.After = l.After, l.Before
+		}
+		ch.Links = append(ch.Links, l)
 	}
 	ch.Pixels = ops.NetPixels([]ops.Change{{Pixels: rec, Meta: ch.Meta}})
 	ch.BBox = ops.BBox(ch.Pixels)

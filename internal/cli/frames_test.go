@@ -85,3 +85,67 @@ func TestFramesTranscript(t *testing.T) {
 
 	golden.Check(t, filepath.Join(testdata, "frames.golden"), []byte(s.out.String()))
 }
+
+// TestCelsTranscript drives linked cels and layer merge end to end: a
+// background layer shared by every frame, drawing through the link,
+// unlinking, moving linked layers and frames, merge, the error codes and
+// undo of all of it.
+func TestCelsTranscript(t *testing.T) {
+	testdata, err := filepath.Abs("testdata")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(t.TempDir())
+	s := &session{t: t, env: map[string]string{}, ops: ops.Default}
+
+	s.sh("new bob.pxo --size 6x3 --json")
+	s.sh("rect 0,2 6,1 g")
+	s.sh("frame add")
+	s.sh("frame add")
+	s.sh("layer add hero")
+	s.sh("layer use hero")
+	s.sh("px 1,0 o --frame 0")
+	s.sh("px 2,0 o --frame 1")
+	s.sh("px 3,0 o --frame 2")
+	s.sh("cel link main 1-2 0 --json")
+	s.sh("frame use 2")
+	s.sh("layer use main")
+	s.sh("show")
+	s.sh("px 0,0 r")
+	s.sh("frame use 0")
+	s.sh("show")
+	s.sh("info --json")
+	s.sh("cel link main all 0")
+	s.sh("cel unlink main 2 --json")
+	s.sh("px 5,0 r --frame 2")
+	s.sh("frame use 1")
+	s.sh("show")
+	s.sh("frame use 2")
+	s.sh("show")
+
+	// Moving things that hold links gives the cels their own pixels.
+	s.sh("layer mv main 1 --json")
+	s.sh("frame mv 0 2")
+	s.sh("layer merge main --json")
+	s.sh("frame use 0")
+	s.sh("show")
+	s.sh("frame use 2")
+	s.sh("show")
+	s.sh("info")
+
+	s.sh("cel link main 9 0 --json")
+	s.sh("cel link hero 1 5 --json")
+	s.sh("cel link nope 1 0 --json")
+	s.sh("layer merge hero --json")
+
+	s.sh("undo")
+	s.sh("undo")
+	s.sh("undo")
+	s.sh("info")
+	s.sh("redo")
+	s.sh("redo")
+	s.sh("redo")
+	s.sh("info")
+
+	golden.Check(t, filepath.Join(testdata, "cels.golden"), []byte(s.out.String()))
+}

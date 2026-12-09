@@ -90,9 +90,9 @@ release is downloadable.
 
 - [x] Slice 1: the active layer (`[meta] active_layer`, `ops.Target`) and the `layer` group: add, rm, rename, mv, dup, use, hide, show, lock, unlock, opacity, blend (D104)
 - [x] Slice 2: `frame` group, the active frame, `tag`, `@set frame=tag:`, `--layer` and `--frame` flags on mutating ops (D105)
-- [ ] Slice 3: linked cels (kept in the undo record), `layer merge`, `layer flatten`
+- [x] Slice 3: linked cels (`cel link`, `cel unlink`, kept in the undo record) and `layer merge` (D106); `layer flatten` moved to slice 5, which has the compositing it needs
 - [ ] Slice 4: `--layer` and `--composite` for `show`, `get` and `stats`, with blended pixels as `+` (D57)
-- [ ] Slice 5: compositing in `render`, with the blend modes
+- [ ] Slice 5: compositing in `render`, with the blend modes, and `layer flatten`
 - [ ] Slice 6: `watch`: layer solo (`layer solo`), animation playback, onion skin
 - [ ] Slice 7: export: GIF, spritesheet + JSON atlas (incl. aseprite-compatible), SVG, JSON dump
 - [ ] Slice 7: output path placeholders and multi-input export

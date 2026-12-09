@@ -155,6 +155,8 @@ A different base is stored with an inline table:
   every row has the same width, and the first newline after `'''` is ignored.
 - `link = { frame = 0 }` instead of `grid` means "same pixels as this layer's
   cel in frame 0". This saves space for static layers across animation frames.
+  `cel link` makes them and `cel unlink` takes them away (D106). A link points at
+  a cel that has pixels of its own, never at another link.
 - **RLE encoding** for large cels: `encoding = "rle"` and `rows = [...]`,
   where each row is a sequence of `<count><key>` tokens, e.g. `"12. 4o 16."`.
   Writers use RLE automatically when a cel is wider than 128 px or when RLE
@@ -250,6 +252,9 @@ the file is append-only.
   or one `{"before", "after"}` pair with the canonical text of the document
   header (no cels, `rev = 0`) when the palette, ramps or another non-pixel
   part changed. The exact encoding is D31 in [decisions.md](decisions.md).
+  `undo.links` is left out, or lists the cels linked or unlinked as `[layer,
+  frame, before, after]`, where the frames are the link targets and `-1` means
+  "not linked" (D106).
 - `msg` is omitted when the step has no caption, and `bbox` when no pixel
   changed. A normal step that changes nothing writes no entry (D32);
   undo and redo entries are always written (D50).

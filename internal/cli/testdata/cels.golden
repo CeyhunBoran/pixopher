@@ -1,0 +1,253 @@
+$ pxo new bob.pxo --size 6x3 --json
+exit 0
+--- stdout
+{"ok":true,"rev":0,"changed":0,"warnings":[]}
+
+$ pxo rect 0,2 6,1 g
+exit 0
+--- stdout
+ok rev 1  +6px  bbox 0,2 6,1
+
+$ pxo frame add
+exit 0
+--- stdout
+ok rev 2  +0px
+
+$ pxo frame add
+exit 0
+--- stdout
+ok rev 3  +0px
+
+$ pxo layer add hero
+exit 0
+--- stdout
+ok rev 4  +0px
+
+$ pxo layer use hero
+exit 0
+--- stdout
+ok rev 5  +0px
+
+$ pxo px 1,0 o --frame 0
+exit 0
+--- stdout
+ok rev 6  +1px  bbox 1,0 1,1
+
+$ pxo px 2,0 o --frame 1
+exit 0
+--- stdout
+ok rev 7  +1px  bbox 2,0 1,1
+
+$ pxo px 3,0 o --frame 2
+exit 0
+--- stdout
+ok rev 8  +1px  bbox 3,0 1,1
+
+$ pxo cel link main 1-2 0 --json
+exit 0
+--- stdout
+{"ok":true,"rev":9,"changed":0,"warnings":[]}
+
+$ pxo frame use 2
+exit 0
+--- stdout
+ok rev 10  +0px
+
+$ pxo layer use main
+exit 0
+--- stdout
+ok rev 11  +0px
+
+$ pxo show
+exit 0
+--- stdout
+......
+......
+gggggg
+
+$ pxo px 0,0 r
+exit 0
+--- stdout
+ok rev 12  +1px  bbox 0,0 1,1
+
+$ pxo frame use 0
+exit 0
+--- stdout
+ok rev 13  +0px
+
+$ pxo show
+exit 0
+--- stdout
+r.....
+......
+gggggg
+
+$ pxo info --json
+exit 0
+--- stdout
+{"ok":true,"rev":13,"size":[6,3],"key_width":1,"palette":16,"symmetry":{"mode":"off","axis_x":3,"axis_y":1.5},"layers":[{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal","active":true},{"name":"hero","visible":true,"locked":false,"opacity":255,"blend":"normal","active":false}],"frames":[{"duration_ms":100,"active":true},{"duration_ms":100,"active":false},{"duration_ms":100,"active":false}],"tags":[],"regions":{},"anchors":{}}
+
+$ pxo cel link main all 0
+exit 0
+--- stdout
+ok rev 13  +0px
+
+$ pxo cel unlink main 2 --json
+exit 0
+--- stdout
+{"ok":true,"rev":14,"changed":7,"bbox":[0,0,6,3],"warnings":[]}
+
+$ pxo px 5,0 r --frame 2
+exit 0
+--- stdout
+ok rev 15  +1px  bbox 5,0 1,1
+
+$ pxo frame use 1
+exit 0
+--- stdout
+ok rev 16  +0px
+
+$ pxo show
+exit 0
+--- stdout
+r.....
+......
+gggggg
+
+$ pxo frame use 2
+exit 0
+--- stdout
+ok rev 17  +0px
+
+$ pxo show
+exit 0
+--- stdout
+r....r
+......
+gggggg
+
+$ pxo layer mv main 1 --json
+exit 0
+--- stdout
+{"ok":true,"rev":18,"changed":43,"bbox":[0,0,6,3],"warnings":[]}
+
+$ pxo frame mv 0 2
+exit 0
+--- stdout
+ok rev 19  +8px  bbox 1,0 5,1
+
+$ pxo layer merge main --json
+exit 0
+--- stdout
+{"ok":true,"rev":20,"changed":44,"bbox":[0,0,6,3],"warnings":[]}
+
+$ pxo frame use 0
+exit 0
+--- stdout
+ok rev 21  +0px
+
+$ pxo show
+exit 0
+--- stdout
+r.o...
+......
+gggggg
+
+$ pxo frame use 2
+exit 0
+--- stdout
+ok rev 22  +0px
+
+$ pxo show
+exit 0
+--- stdout
+ro....
+......
+gggggg
+
+$ pxo info
+exit 0
+--- stdout
+size     6x3
+rev      22
+palette  16 colors, key width 1
+symmetry off
+layers   hero
+frames   3 (100, 100, 100 ms), active 2
+regions  none
+anchors  none
+
+$ pxo cel link main 9 0 --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_layer","message":"there is no layer \"main\"","hint":"layers: hero","arg":"layer"}}
+
+$ pxo cel link hero 1 5 --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_frame","message":"there is no frame 5","hint":"frames are 0..2","arg":"from"}}
+
+$ pxo cel link nope 1 0 --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_layer","message":"there is no layer \"nope\"","hint":"layers: hero","arg":"layer"}}
+
+$ pxo layer merge hero --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"layer \"hero\" is the bottom layer, so there is nothing below it","hint":"name the layer to merge into with --into","arg":"layer"}}
+
+$ pxo undo
+exit 0
+--- stdout
+ok rev 23  +0px  undid t_0022
+
+$ pxo undo
+exit 0
+--- stdout
+ok rev 24  +0px  undid t_0021
+
+$ pxo undo
+exit 0
+--- stdout
+ok rev 25  +44px  bbox 0,0 6,3  undid t_0020
+
+$ pxo info
+exit 0
+--- stdout
+size     6x3
+rev      25
+palette  16 colors, key width 1
+symmetry off
+layers   hero, main (active)
+frames   3 (100, 100, 100 ms), active 1
+regions  none
+anchors  none
+
+$ pxo redo
+exit 0
+--- stdout
+ok rev 26  +44px  bbox 0,0 6,3  redid t_0020
+
+$ pxo redo
+exit 0
+--- stdout
+ok rev 27  +0px  redid t_0021
+
+$ pxo redo
+exit 0
+--- stdout
+ok rev 28  +0px  redid t_0022
+
+$ pxo info
+exit 0
+--- stdout
+size     6x3
+rev      28
+palette  16 colors, key width 1
+symmetry off
+layers   hero
+frames   3 (100, 100, 100 ms), active 2
+regions  none
+anchors  none
+

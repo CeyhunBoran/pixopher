@@ -185,3 +185,50 @@ func TestUndoAfterOtherAuthorFrameRestack(t *testing.T) {
 	undo(t, path, "bob", history.Request{})
 	undo(t, path, "alice", history.Request{})
 }
+
+// TestLinkedCelsUndo: link changes undo and redo through the log, and so
+// do layer and frame steps that move linked cels, which give them pixels of
+// their own and bring the links back on undo (D106).
+func TestLinkedCelsUndo(t *testing.T) {
+	steps := []struct{ name, line string }{
+		{"unlink", "cel unlink body 1-3"},
+		{"relink", "cel link shine 0-1 2"},
+		{"draw through a link", "px 0,0 o --layer body --frame 2"},
+		{"layer mv", "layer mv body 1"},
+		{"layer rm", "layer rm body"},
+		{"layer merge", "layer merge shine"},
+		{"layer merge into owner", "layer merge shine --into body"},
+		{"layer dup", "layer dup body"},
+		{"layer add below", "layer add under --below body"},
+		{"frame rm owner", "frame rm 0"},
+		{"frame rm linked", "frame rm 2"},
+		{"frame mv owner", "frame mv 0 3"},
+		{"frame add inside", "frame add --after 1 --dup"},
+	}
+	for _, tt := range steps {
+		t.Run(tt.name, func(t *testing.T) {
+			path := potionFile(t)
+			setup := Step{}
+			for _, l := range []string{"frame add", "frame add", "frame add", "cel link body 1-3 0", "px 3,3 o --layer shine --frame 2"} {
+				setup.Calls = append(setup.Calls, builtinCall(t, l))
+			}
+			apply(t, path, "cli", setup)
+			before := read(t, path)
+
+			apply(t, path, "cli", Step{Calls: []ops.Call{builtinCall(t, tt.line)}})
+			after := read(t, path)
+			if string(after) == string(before) {
+				t.Fatal("the step changed nothing")
+			}
+			if _, err := pxofile.Parse(after); err != nil {
+				t.Fatalf("result does not parse: %v", err)
+			}
+			undo(t, path, "cli", history.Request{})
+			sameDoc(t, read(t, path), before)
+			undo(t, path, "cli", history.Request{Redo: true})
+			sameDoc(t, read(t, path), after)
+			undo(t, path, "cli", history.Request{})
+			sameDoc(t, read(t, path), before)
+		})
+	}
+}
