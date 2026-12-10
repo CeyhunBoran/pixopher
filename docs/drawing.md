@@ -124,60 +124,101 @@ call.
   animation `@hand_r` moves and `stamp sword @hand_r` follows it.
 - [done] Regions are also masks: `rect 0,0 32,32 skin --mask %head` paints
   only inside the head (D89). Layers work too (`--mask body`).
-- [done] `lint --region %head` limits lint to the region; [planned] `shade --mask %head` (M6) uses
-  the same regions.
+- [done] `lint --region %head` limits lint to the region, and `shade --mask
+  %head`, `--region-light` and `--occluder` use the same regions.
 - [planned] Viewers can show regions and anchors as overlays (toggle in
   `watch` and the web viewer).
 - [planned] `transform`-style ops that move pixels (`shift`, `flip` of a
   layer) can move the regions/anchors inside the affected area with
   `--move-markers`.
 
-## Outline
+## Light [done]
 
-`pxo outline [--layer L] [--color ink|auto] [--outer|--inner] [--corners] [--selective]`
+A light direction is the side the light comes from: `top`, `top-right`,
+`right`, `bottom-right`, `bottom`, `bottom-left`, `left`, `top-left`, or
+whole degrees `0`..`359` clockwise from the top (`90` is `right`; degrees on
+a multiple of 45 are stored as the name).
+
+`shade`, `highlight` and `outline --selective` take `--light`. Without it they
+use the document's `[meta] light`, and `top-left` when there is none. They
+store the light they used in `[meta] light`, so later calls and the
+[`light-inconsistency`](lint.md) lint rule agree with the pixels (D118). The
+change is part of the call's undo step, and `info` shows it.
+
+The style effects take no symmetry, so mirroring never turns a lit side
+around. They take `--layer`, `--frame` and `--mask`.
+
+## Outline [done]
+
+`pxo outline [--color ink|auto] [--outer|--inner] [--corners] [--selective] [--light L] [--layer L] [--to-layer L2] [--each]`
 
 - `--outer` (default) adds a 1-px line on transparent pixels next to the
   layer's content. `--inner` recolors the content's border pixels instead
-  (the size stays the same).
+  (the size stays the same); the edge of the canvas is a border there.
 - `--corners` includes diagonal neighbors (an 8-connected outline). Without
   it, the outline is 4-connected, which reads cleaner at small sizes.
-- `--selective` ("selout"): instead of one ink color, each outline pixel
-  takes the darkest step of the ramp of the pixel it borders. On the lit
-  side (see `--light`), it takes one step lighter. This is the classic look of
-  polished sprites.
+- `--color` is the line color. The default, `auto`, is the palette entry
+  named `ink`, or else the darkest entry.
+- `--selective` ("selout"): instead of one color, each outline pixel takes
+  the darkest step of the ramp of the pixel it borders. On the side facing
+  the light it takes one step lighter, as long as that stays darker than the
+  pixel. Between several bordered colors the darkest result wins. A color in
+  no ramp gets `--color`. This is the classic look of polished sprites.
 - `--to-layer L2` writes the outline into a separate layer, so redrawing the
-  body and re-outlining stays non-destructive.
-- Outlining a *stack* of layers (`--each`) outlines each layer before
-  compositing, so overlapping parts keep an ink line between them.
+  body and re-outlining stays non-destructive. `L2` is added just above the
+  source layer when it doesn't exist. Its pixels in the frame are
+  **replaced** by the new outline.
+- `--each` outlines every visible layer on its own, in its own cel, so
+  overlapping parts keep a line between them. A locked visible layer is
+  `layer_locked`. It excludes `--layer` and `--to-layer`.
 
-## Shading
+## Shading [done]
 
-`pxo shade [--light top-left] [--layer L] [--strength 1] [--style soft|hard|rim]`
+`pxo shade [--light L] [--style hard|soft|rim] [--strength 1] [--region-light %r=L,...] [--occluder %r,...] [--shadow 2]`
 
-A deterministic, explainable algorithm, not magic:
+A deterministic, explainable algorithm, not magic (D119):
 
-1. For each opaque pixel of the target layer, compute a pseudo-normal from
-   the layer's alpha shape: distance to the edge plus the gradient of a
-   distance field (a "pillow-free" bevel).
-2. Dot it with the light direction to get a lighting value per pixel.
-3. Quantize that value into ramp-step offsets (`-2..+2` × `--strength`).
-4. Move each pixel along **its own color's ramp** by that offset. Colors
-   that are not in a ramp are left alone (`--ramp-only` is the default).
-5. Per-region light overrides and occluders (a region such as a hat brim
-   that casts a shadow on the pixels below it) adjust the result, using
-   regions as masks. The flags are named in M6 (D78).
-6. `--style hard` uses fewer bands with clean borders. `soft` adds a
-   dithered transition band. `rim` only brightens the lit edge and darkens
-   the far edge (good on flat, cel-shaded styles).
+1. The **form** is the cel's silhouette without its outline (see below).
+   Every 8-connected shape in it is inflated like a ball: the height of a
+   pixel follows from its distance to the edge, with the shape's largest
+   distance as the radius, then the height field is smoothed a little. A
+   circle becomes a sphere, a box a rounded slab.
+2. The surface normal of that height field, dotted with a light standing 45°
+   over the canvas, gives a brightness per pixel.
+3. The brightness picks a level. `hard` (default) has three: shadow, base
+   and light, with clean borders. `soft` has five (`-2..+2`) and softens each
+   border with one band of checkerboard. `rim` only brightens the edge pixels
+   that face the light and darkens those that face away (good on flat,
+   cel-shaded styles). Single pixels of a level are merged into their
+   neighbors.
+4. Each pixel moves along **its own color's ramp** by level × `--strength`
+   (up to 4), stopping at the ends. A color in several ramps uses the first by
+   name.
+5. `--region-light %face=top,%hat=left` lights regions from another side.
+   `--occluder %brim` makes the pixels in a region, on any visible layer,
+   cast a shadow `--shadow` pixels long away from the light, one level darker,
+   onto the pixels outside the region (a hat brim).
 
-The light direction is also stored in the document (`[meta] light =
-"top-left"`) so `outline --selective`, `highlight` and `lint` agree on it.
+What `shade` leaves alone:
 
-`pxo highlight` adds single-pixel specular highlights on the most lit edge
-pixels using the lightest ramp step.
+- colors that are in no ramp,
+- the entry named `ink`, so eyes and drawn lines stay,
+- **line pixels**, which also don't count as part of the form: an edge pixel
+  with the ink color, a ramp's darkest step, or a darker step than the same
+  ramp inside, that touches a lighter pixel. This keeps an outline drawn
+  before shading. A flat shape has no line pixels, whatever its color.
+
+Shade a flat-colored sprite once: a second call moves the colors again.
+Outlining first (`outline --selective`, then `shade`) and shading first both
+work.
+
+`pxo highlight [--light L]` adds specular highlights: in each shape, the edge
+pixels that face the light most directly take the lightest step of their
+ramp, often one or two pixels.
 
 Lint catches "pillow shading" (shading that follows the outline evenly on all
-sides), so agents learn not to fake shading by concentric rings.
+sides) and "banding"; `shade` produces neither, which its tests check over
+many shapes, styles and lights (D78).
 
 ## Transforms
 

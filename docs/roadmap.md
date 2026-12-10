@@ -117,13 +117,15 @@ M6 and M10), and `look` output for a fixture matches its golden PNG.
 
 ## M6: Style effects and transforms
 
-- [ ] `outline` (outer/inner, corners, selective, to-layer, each)
-- [ ] `shade` (soft/hard/rim, per-region light and occluders, D78) and `highlight`, `[meta] light`
-- [ ] `ramp gen` (OKLCH, hue shift)
-- [ ] `variant` and `recolor`, `export --variants`, `look --variants`
-- [ ] Transforms: `flip`, `rotate`, `shift --wrap`, `shear`, `scale`, `resize`, `crop`, `--move-markers`
-- [ ] `aa` pass (optional, can slip to later)
-- [ ] `lint` rule `light-inconsistency`, which reads `[meta] light` (D114)
+Built in slices (D118).
+
+- [x] Slice 1: `[meta] light`, `outline` (outer/inner, corners, selective, to-layer, each)
+- [x] Slice 1: `shade` (soft/hard/rim, per-region light and occluders, D78) and `highlight`
+- [x] Slice 1: `lint` rule `light-inconsistency`, which reads `[meta] light` (D114)
+- [ ] Slice 2: `ramp gen` (OKLCH, hue shift)
+- [ ] Slice 2: `variant` and `recolor`, `export --variants`, `look --variants`
+- [ ] Slice 3: transforms: `flip`, `rotate`, `shift --wrap`, `shear`, `scale`, `resize`, `crop`, `--move-markers`
+- [ ] Slice 3: `aa` pass (optional, can slip to later)
 
 **Done when** a flat-colored sprite goes through `outline --selective` +
 `shade --light top-left` and produces the golden result, and `export

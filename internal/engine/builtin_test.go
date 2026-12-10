@@ -92,6 +92,11 @@ var builtinUndoCases = []struct {
 	{"sym", "potion", []string{"sym xy --axis-x 7.5"}},
 	{"sym-rect", "ink", []string{"sym xy", "rect 0,0 2,3 o"}},
 	{"mirror", "potion", []string{"mirror h --from right"}},
+	{"outline", "flat", []string{"outline --selective"}},
+	{"outline-hex-to-layer", "flat", []string{"outline --to-layer line --color #ff0000"}},
+	{"outline-each", "potion", []string{"outline --each --corners"}},
+	{"shade", "flat", []string{"outline --selective", "shade --light top-left"}},
+	{"highlight", "flat", []string{"highlight --light top"}},
 	{"lint-fix", "potion", []string{"palette add j #1a1c2d ink2", "px 5,5 j", "palette add h #ffffff28 haze", "px 3,3 haze", "lint fix"}},
 	{"part-save", "potion", []string{"part save cap 6,0 4,3"}},
 	{"part-add", "potion", []string{"part add arrow oG.,.Rw"}},
@@ -151,6 +156,10 @@ func TestBuiltinUndoIdentity(t *testing.T) {
 			switch tt.file {
 			case "potion":
 				path = potionFile(t)
+			case "flat": // a flat-colored sprite, not yet outlined or lit
+				if err := os.WriteFile(path, read(t, "../../testdata/flat.pxo"), 0o644); err != nil {
+					t.Fatal(err)
+				}
 			case "hidden": // potion with its shine layer hidden and locked
 				path = potionFile(t)
 				data := bytes.Replace(read(t, path), []byte("name = \"shine\"\n"), []byte("name = \"shine\"\nvisible = false\nlocked = true\n"), 1)

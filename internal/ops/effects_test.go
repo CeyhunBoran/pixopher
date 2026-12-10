@@ -1,0 +1,165 @@
+package ops
+
+import (
+	"bytes"
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/CeyhunBoran/pixopher/internal/doc"
+	"github.com/CeyhunBoran/pixopher/internal/lint"
+)
+
+// run runs lines on d as one step and returns the number of changed pixels.
+func run(t *testing.T, d *doc.Doc, lines ...string) int {
+	t.Helper()
+	ctx := NewCtx(d, 0, 0)
+	for _, line := range lines {
+		c, err := call(t, line)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := Run(ctx, c); err != nil {
+			t.Fatalf("%s: %v", line, err)
+		}
+	}
+	return len(ctx.Finish().Pixels)
+}
+
+// effectShapes are flat coral shapes of the sizes sprites have, drawn on a
+// document with the default palette.
+func effectShapes() map[string]string {
+	shapes := map[string]string{}
+	for _, r := range []int{4, 6, 9, 13, 20, 28} {
+		shapes[fmt.Sprintf("circle r%d", r)] = fmt.Sprintf("circle 32,32 %d coral", r)
+	}
+	for _, s := range [][2]int{{6, 6}, {10, 8}, {22, 18}, {40, 10}, {8, 30}, {48, 48}} {
+		shapes[fmt.Sprintf("rect %dx%d", s[0], s[1])] = fmt.Sprintf("rect 8,8 %d,%d coral", s[0], s[1])
+	}
+	for _, s := range [][2]int{{14, 9}, {7, 20}, {24, 6}} {
+		shapes[fmt.Sprintf("ellipse %dx%d", s[0], s[1])] = fmt.Sprintf("ellipse 32,32 %d,%d coral", s[0], s[1])
+	}
+	return shapes
+}
+
+func effectDoc(t *testing.T) *doc.Doc {
+	t.Helper()
+	d := fixture(t, "default")
+	big, err := doc.New(64, 64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	big.Palette, big.Ramps = d.Palette, d.Ramps
+	return big
+}
+
+func lintDoc(d *doc.Doc, rules ...string) []lint.Finding {
+	return lint.Run(&lint.Input{Doc: d, Pix: d.Pixels(0, 0)}, rules)
+}
+
+// TestShadePassesTheShadingRules: shade lights a shape from one side, so it
+// must not look like the pillow-shaded or banded art lint flags (D78), nor
+// put its light pixels on the far side, in any style or direction. With or
+// without a selective outline, and with highlights on top.
+func TestShadePassesTheShadingRules(t *testing.T) {
+	rules := []string{"pillow-shading", "banding", "light-inconsistency", "outline-gap"}
+	for name, draw := range effectShapes() {
+		for _, style := range []string{"hard", "soft", "rim"} {
+			for _, light := range []string{"top-left", "top", "right", "bottom-right", "30"} {
+				for _, outline := range []bool{false, true} {
+					d := effectDoc(t)
+					run(t, d, draw)
+					if outline {
+						run(t, d, "outline --selective --light "+light)
+					}
+					run(t, d, "shade --style "+style+" --light "+light, "highlight")
+					if fs := lintDoc(d, rules...); len(fs) != 0 {
+						t.Errorf("%s, %s, light %s, outline %t: %+v", name, style, light, outline, fs[0])
+					}
+				}
+			}
+		}
+	}
+}
+
+// TestShadeIsDirectional: the side facing the light ends up lighter than the
+// far side.
+func TestShadeIsDirectional(t *testing.T) {
+	for _, tt := range []struct{ light, lit, far string }{
+		{"top-left", "22,22", "41,41"},
+		{"bottom-right", "41,41", "22,22"},
+		{"left", "18,32", "45,32"},
+		{"top", "32,18", "32,45"},
+	} {
+		d := effectDoc(t)
+		run(t, d, "circle 32,32 16 coral", "shade --light "+tt.light)
+		step := func(at string) int {
+			var x, y int
+			if _, err := fmt.Sscanf(at, "%d,%d", &x, &y); err != nil {
+				t.Fatal(err)
+			}
+			return d.RampPositions()[d.Pixel(0, 0, x, y)].Step
+		}
+		if lit, far := step(tt.lit), step(tt.far); lit <= far {
+			t.Errorf("light %s: step %d at %s and %d at %s", tt.light, lit, tt.lit, far, tt.far)
+		}
+		if d.Meta.Light != tt.light {
+			t.Errorf("the document's light is %q, want %q", d.Meta.Light, tt.light)
+		}
+	}
+}
+
+// TestShadeKeepsLines: shade and highlight leave an outline and ink details
+// as they are, and a flat dark shape has no outline to keep.
+func TestShadeKeepsLines(t *testing.T) {
+	d := effectDoc(t)
+	run(t, d, "rect 20,20 16,16 coral", "px 26,26 ink 30,26 ink", "outline --selective")
+	before := bytes.Clone(serialize(t, d))
+	outline := map[doc.Point]doc.Index{{X: 19, Y: 25}: d.Pixel(0, 0, 19, 25), {X: 36, Y: 25}: d.Pixel(0, 0, 36, 25), {X: 25, Y: 19}: d.Pixel(0, 0, 25, 19)}
+	if n := run(t, d, "shade", "highlight"); n == 0 || bytes.Equal(before, serialize(t, d)) {
+		t.Fatal("nothing was shaded")
+	}
+	for p, v := range outline {
+		if got := d.Pixel(0, 0, p.X, p.Y); got != v {
+			t.Errorf("outline pixel %v changed from %d to %d", p, v, got)
+		}
+	}
+	ink, _ := d.Palette.ByName("ink")
+	if d.Pixel(0, 0, 26, 26) != ink || d.Pixel(0, 0, 30, 26) != ink {
+		t.Error("an ink detail was repainted")
+	}
+
+	// A flat shape in a ramp's darkest color has no outline to keep, so its
+	// lit edge can take a highlight.
+	d = effectDoc(t)
+	run(t, d, "circle 32,32 12 navy")
+	if n := run(t, d, "highlight"); n == 0 {
+		t.Error("the edge of a flat navy circle took no highlight")
+	}
+}
+
+// TestShadowFallsAwayFromTheLight: an occluder darkens what lies behind it,
+// seen from the light, as far as --shadow reaches, and nothing else.
+func TestShadowFallsAwayFromTheLight(t *testing.T) {
+	d := effectDoc(t)
+	run(t, d, "rect 10,10 40,40 coral", "region set brim 20,20 20,3", "rect %brim blue")
+	plain := d.Clone()
+	run(t, plain, "shade --light top")
+	run(t, d, "shade --light top --occluder %brim --shadow 4")
+	var rows []string
+	for y := range d.H {
+		for x := range d.W {
+			if d.Pixel(0, 0, x, y) != plain.Pixel(0, 0, x, y) {
+				if x < 20 || x >= 40 || y < 23 || y >= 27 {
+					t.Fatalf("a pixel outside the shadow changed at %d,%d", x, y)
+				}
+				if row := fmt.Sprint(y); len(rows) == 0 || rows[len(rows)-1] != row {
+					rows = append(rows, row)
+				}
+			}
+		}
+	}
+	if got := strings.Join(rows, " "); got != "23 24 25 26" {
+		t.Errorf("shadow rows %q, want 23 24 25 26", got)
+	}
+}

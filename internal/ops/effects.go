@@ -1,0 +1,337 @@
+package ops
+
+import (
+	"slices"
+	"strings"
+
+	"github.com/CeyhunBoran/pixopher/internal/color"
+	"github.com/CeyhunBoran/pixopher/internal/doc"
+	"github.com/CeyhunBoran/pixopher/internal/errs"
+	"github.com/CeyhunBoran/pixopher/internal/fx"
+)
+
+// The style effects (docs/drawing.md#outline). They follow the pixels they
+// read, so they take no symmetry: mirroring a lit sprite would turn its
+// light around.
+
+func init() {
+	for _, op := range []Op{outlineOp{}, shadeOp{}, highlightOp{}} {
+		Default.Register(op)
+	}
+}
+
+// MaxStrength is the largest `shade --strength`, in whole ramp steps.
+const MaxStrength = 4
+
+// DefaultShadow is the length of a cast shadow without `shade --shadow`.
+const DefaultShadow = 2
+
+var lightArgSpec = ArgSpec{Name: "light", Kind: KindString, Flag: true,
+	Help: "side the light comes from: top-left, top, ..., or degrees clockwise from the top; default: the document's light, else " + doc.DefaultLight}
+
+// effectLight is the light a call uses: --light, or the document's, or the
+// default. The op stores it in the document, so that later calls, lint and
+// the pixels already drawn agree.
+func effectLight(d *doc.Doc, a Args) (string, error) {
+	if a.Has("light") {
+		l, ok := doc.ParseLight(a.String("light"))
+		if !ok {
+			return "", badLight("light", a.String("light"))
+		}
+		return l, nil
+	}
+	if d.Meta.Light != "" {
+		return d.Meta.Light, nil
+	}
+	return doc.DefaultLight, nil
+}
+
+func badLight(arg, v string) error {
+	return errs.New(errs.Usage, "bad light %q", v).
+		WithHint("a light is %s, or degrees 0..359 clockwise from the top", strings.Join(doc.LightNames(), ", ")).WithArg(arg)
+}
+
+// celGrid is a copy of the pixels of (layer, frame), so that an effect reads
+// the cel as it was before the effect wrote to it.
+func celGrid(d *doc.Doc, layer, frame int) fx.Grid {
+	return fx.Grid{W: d.W, H: d.H, Pix: slices.Clone(d.Pixels(layer, frame))}
+}
+
+type outlineOp struct{}
+
+func (outlineOp) Spec() Spec {
+	return Spec{
+		Name: "outline", Group: "effects", Summary: "Draw a 1-px line around the content of a layer, or on its border pixels", Mutates: true, Mask: true,
+		Args: []ArgSpec{
+			{Name: "color", Kind: KindColor, Flag: true, Default: "auto", Help: "outline color; auto is the entry named ink, else the darkest"},
+			{Name: "outer", Kind: KindBool, Flag: true, Help: "add the line on the transparent pixels around the content (the default)"},
+			{Name: "inner", Kind: KindBool, Flag: true, Help: "recolor the content's border pixels instead"},
+			{Name: "corners", Kind: KindBool, Flag: true, Help: "count diagonal neighbors too"},
+			{Name: "selective", Kind: KindBool, Flag: true, Help: "take each outline pixel's color from the ramp it borders, one step lighter on the lit side"},
+			lightArgSpec,
+			{Name: "to-layer", Kind: KindString, Flag: true, Help: "write the outline into this layer, replacing the frame's pixels there; it is added above the source if missing"},
+			{Name: "each", Kind: KindBool, Flag: true, Help: "outline every visible layer on its own, so overlapping parts keep a line between them"},
+		},
+		Examples: []string{"outline", "outline --selective --light top-left", "outline --color ink --corners --to-layer line", "outline --each"},
+	}
+}
+
+func (outlineOp) Apply(ctx *Ctx, a Args) error {
+	d := ctx.Doc
+	o := fx.OutlineOptions{Inner: a.Bool("inner"), Corners: a.Bool("corners"), Selective: a.Bool("selective")}
+	switch {
+	case o.Inner && a.Bool("outer"):
+		return errs.New(errs.Usage, "--outer and --inner can't be used together").WithArg("inner")
+	case a.Has("light") && !o.Selective:
+		return errs.New(errs.Usage, "--light needs --selective").WithArg("light")
+	case a.Bool("each") && a.Has("to-layer"):
+		return errs.New(errs.Usage, "--each and --to-layer can't be used together").WithArg("to-layer")
+	case a.Bool("each") && a.Has(LayerArg.Name):
+		return errs.New(errs.Usage, "--each and --layer can't be used together").WithArg(LayerArg.Name)
+	}
+	br, err := outlineBrush(ctx, a.String("color"))
+	if err != nil {
+		return err
+	}
+	o.Plain = br.c.Color
+	if o.Selective {
+		if o.Light, err = effectLight(d, a); err != nil {
+			return err
+		}
+		d.Meta.Light = o.Light
+	}
+	paint := func(g fx.Grid) error {
+		for _, p := range fx.Outline(d, g, o) {
+			if p.Plain {
+				br.set(p.X, p.Y)
+			} else {
+				ctx.Set(p.X, p.Y, p.V)
+			}
+		}
+		return br.err
+	}
+
+	source := ctx.Layer
+	defer func() { ctx.Layer = source }()
+	switch {
+	case a.Bool("each"):
+		for i, l := range d.Layers {
+			if !l.Visible || d.Pixels(i, ctx.Frame) == nil {
+				continue
+			}
+			ctx.Layer = i
+			if err := writable(ctx); err != nil {
+				return err
+			}
+			if err := paint(celGrid(d, i, ctx.Frame)); err != nil {
+				return err
+			}
+		}
+		return nil
+	case a.Has("to-layer"):
+		g := celGrid(d, source, ctx.Frame)
+		to, err := outlineLayer(ctx, a.String("to-layer"))
+		if err != nil {
+			return err
+		}
+		source = ctx.Layer // adding a layer may move the source
+		ctx.Layer = to
+		if err := writable(ctx); err != nil {
+			return err
+		}
+		// Outlining again replaces the line drawn before.
+		for y := range d.H {
+			for x := range d.W {
+				if ctx.Pixel(x, y) != doc.Transparent {
+					ctx.Set(x, y, doc.Transparent)
+				}
+			}
+		}
+		return paint(g)
+	}
+	if err := writable(ctx); err != nil {
+		return err
+	}
+	return paint(celGrid(d, source, ctx.Frame))
+}
+
+// outlineBrush paints the --color of outline.
+func outlineBrush(ctx *Ctx, text string) (*brush, error) {
+	if text != "auto" {
+		return newBrush(ctx, "color", text)
+	}
+	ink, _ := fx.Ink(ctx.Doc) // transparent only when there is no color to outline
+	return &brush{ctx: ctx, c: color.Resolved{Color: ctx.Doc.Palette.Entries[ink].Color, Index: ink, InPalette: true}}, nil
+}
+
+// outlineLayer is the layer --to-layer names. A name that no layer has adds
+// one just above the target layer, which ctx keeps pointing at.
+func outlineLayer(ctx *Ctx, name string) (int, error) {
+	d := ctx.Doc
+	to := d.LayerIndex(name)
+	switch {
+	case to < 0 && isIndex(name):
+		var err error
+		if to, err = layerArg(d, "to-layer", name); err != nil {
+			return 0, err
+		}
+	case to < 0:
+		if err := nameArg("to-layer", name); err != nil {
+			return 0, err
+		}
+		to = ctx.Layer + 1
+		return to, ctx.restack(insertAt(d, to, doc.NewLayer(name), -1))
+	}
+	if to == ctx.Layer {
+		return 0, errs.New(errs.Usage, "--to-layer is the layer being outlined").
+			WithHint("name another layer, or leave --to-layer out").WithArg("to-layer")
+	}
+	return to, nil
+}
+
+type shadeOp struct{}
+
+func (shadeOp) Spec() Spec {
+	return Spec{
+		Name: "shade", Group: "effects", Summary: "Light the shapes of a layer, moving each pixel along its own ramp", Mutates: true, Mask: true,
+		Args: []ArgSpec{
+			lightArgSpec,
+			{Name: "style", Kind: KindEnum, Flag: true, Enum: []string{fx.ShadeHard, fx.ShadeSoft, fx.ShadeRim}, Default: fx.ShadeHard, Help: "hard: one shadow and one light; soft: two of each, dithered; rim: edges only"},
+			{Name: "strength", Kind: KindNumber, Flag: true, Default: "1", Help: "ramp steps per level of light, up to 4"},
+			{Name: "region-light", Kind: KindString, Flag: true, Help: "another light inside regions: %face=top,%hat=left"},
+			{Name: "occluder", Kind: KindString, Flag: true, Help: "regions that cast a shadow away from the light: %brim,%chin"},
+			{Name: "shadow", Kind: KindInt, Flag: true, Help: "length of the occluders' shadow in pixels, default 2"},
+		},
+		Examples: []string{"shade --light top-left", "shade --style soft --strength 2", "shade --occluder %brim --region-light %face=top"},
+	}
+}
+
+func (shadeOp) Apply(ctx *Ctx, a Args) error {
+	if err := writable(ctx); err != nil {
+		return err
+	}
+	d := ctx.Doc
+	strength := a.Number("strength")
+	if strength <= 0 || strength > MaxStrength*NumberScale {
+		return errs.New(errs.Usage, "bad strength %s", formatNumber(strength)).
+			WithHint("strength is more than 0 and at most %d", MaxStrength).WithArg("strength")
+	}
+	o := fx.ShadeOptions{
+		Style:     a.String("style"),
+		Strength:  int(strength) * (fx.StrengthScale / NumberScale),
+		ShadowLen: DefaultShadow,
+	}
+	var err error
+	if o.Light, err = effectLight(d, a); err != nil {
+		return err
+	}
+	if a.Has("region-light") {
+		if o.RegionLights, err = regionLights(d, a.String("region-light")); err != nil {
+			return err
+		}
+	}
+	if a.Has("shadow") {
+		if !a.Has("occluder") {
+			return errs.New(errs.Usage, "--shadow needs --occluder").WithArg("shadow")
+		}
+		if o.ShadowLen = a.Int("shadow"); o.ShadowLen < 1 || o.ShadowLen > doc.MaxSize {
+			return errs.New(errs.Usage, "bad shadow length %d", o.ShadowLen).
+				WithHint("the length is 1..%d pixels", doc.MaxSize).WithArg("shadow")
+		}
+	}
+	if a.Has("occluder") {
+		if o.Occluder, err = occluder(d, ctx.Frame, a.String("occluder")); err != nil {
+			return err
+		}
+	}
+	for _, p := range fx.Shade(d, celGrid(d, ctx.Layer, ctx.Frame), o) {
+		ctx.Set(p.X, p.Y, p.V)
+	}
+	d.Meta.Light = o.Light
+	return nil
+}
+
+// markedRegion is the rect of the region that text, written %name, names.
+func markedRegion(d *doc.Doc, arg, text string) (doc.Rect, error) {
+	name, ok := strings.CutPrefix(text, "%")
+	if !ok || !doc.ValidName(name) {
+		return doc.Rect{}, errs.New(errs.Usage, "%q is not a %%region", text).
+			WithHint("a region is written %%name; set one with region set").WithArg(arg)
+	}
+	r, ok := d.Regions[name]
+	if !ok {
+		return doc.Rect{}, unknownMarker(errs.UnknownRegion, "region", name, doc.SortedKeys(d.Regions), arg)
+	}
+	return r, nil
+}
+
+// regionLights parses --region-light: %region=light, separated by commas.
+func regionLights(d *doc.Doc, v string) ([]fx.RegionLight, error) {
+	var out []fx.RegionLight
+	for part := range strings.SplitSeq(v, ",") {
+		region, light, ok := strings.Cut(part, "=")
+		if !ok {
+			return nil, errs.New(errs.Usage, "%q is not %%region=light", part).WithArg("region-light")
+		}
+		r, err := markedRegion(d, "region-light", region)
+		if err != nil {
+			return nil, err
+		}
+		l, ok := doc.ParseLight(light)
+		if !ok {
+			return nil, badLight("region-light", light)
+		}
+		out = append(out, fx.RegionLight{Rect: r, Light: l})
+	}
+	return out, nil
+}
+
+// occluder marks the pixels that --occluder's regions hold on any visible
+// layer of the frame, W*H long.
+func occluder(d *doc.Doc, frame int, v string) ([]bool, error) {
+	m := make([]bool, d.W*d.H)
+	for part := range strings.SplitSeq(v, ",") {
+		r, err := markedRegion(d, "occluder", part)
+		if err != nil {
+			return nil, err
+		}
+		r, _ = clipTo(d, r)
+		for l := range d.Layers {
+			if !d.Layers[l].Visible || d.Pixels(l, frame) == nil {
+				continue
+			}
+			for y := r.Y; y < r.Y+r.H; y++ {
+				for x := r.X; x < r.X+r.W; x++ {
+					m[y*d.W+x] = m[y*d.W+x] || d.Pixel(l, frame, x, y) != doc.Transparent
+				}
+			}
+		}
+	}
+	return m, nil
+}
+
+type highlightOp struct{}
+
+func (highlightOp) Spec() Spec {
+	return Spec{
+		Name: "highlight", Group: "effects", Summary: "Put the lightest ramp step on the edge pixels that face the light most directly", Mutates: true, Mask: true,
+		Args:     []ArgSpec{lightArgSpec},
+		Examples: []string{"highlight", "highlight --light top"},
+	}
+}
+
+func (highlightOp) Apply(ctx *Ctx, a Args) error {
+	if err := writable(ctx); err != nil {
+		return err
+	}
+	d := ctx.Doc
+	light, err := effectLight(d, a)
+	if err != nil {
+		return err
+	}
+	for _, p := range fx.Highlight(d, celGrid(d, ctx.Layer, ctx.Frame), light) {
+		ctx.Set(p.X, p.Y, p.V)
+	}
+	d.Meta.Light = light
+	return nil
+}

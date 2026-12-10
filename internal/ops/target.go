@@ -46,8 +46,11 @@ func (c *Ctx) retarget(a Args) (restore func(), err error) {
 		}
 	}
 	oldLayer, oldFrame := c.Layer, c.Frame
+	oldName := c.Doc.Layers[oldLayer].Name
 	c.Layer, c.Frame = layer, frame
-	return func() { c.Layer, c.Frame = oldLayer, oldFrame }, nil
+	// The old layer is found by name, as a call may add a layer below it
+	// (outline --to-layer).
+	return func() { c.Layer, c.Frame = max(c.Doc.LayerIndex(oldName), 0), oldFrame }, nil
 }
 
 type setOp struct{}

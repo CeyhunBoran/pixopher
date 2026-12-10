@@ -2596,3 +2596,45 @@ Seventh slice of M5.
   and there is no `[lint]` allow list. A rule that finds a speck also flags
   every star and sparkle, and the preview sheet shows a speck by eye (dark,
   light and silhouette tiles). Revisit if agents keep leaving specks behind.
+
+**D118: M6 in three slices, and where the light is kept** (2026-12-10)
+First slice of M6.
+- **Slices**: M6 holds four separate families. Slice 1 is what reads a light
+  (`outline`, `shade`, `highlight`, `light-inconsistency`), slice 2 ramp
+  generation and variants, slice 3 the transforms and `aa`.
+- **Light**: a direction name, or degrees clockwise from the top. `[meta]
+  light` is written by any op that lights pixels, with the light it used,
+  the default `top-left` included, so the lint rule and the next call agree
+  with the art. `outline` takes `--light` only with `--selective`, the one
+  case where it uses a light. `pixopher = 1` stays.
+- **No symmetry** for the three ops: they follow the pixels they read, and
+  mirroring a lit half would turn its light around.
+- **Outline**: `auto` is the entry named `ink`, else the darkest. Selective
+  takes the darkest step of the bordered ramp, one lighter on the lit side
+  only while that stays darker than the pixel, so the line never vanishes
+  into a fill at the ramp's base. Between several neighbors the darkest wins.
+  `--to-layer` adds a missing layer just above the source and replaces that
+  cel's pixels, so outlining again doesn't pile up lines. `--inner` counts the
+  canvas edge as a border; so does `shade`.
+
+**D119: How `shade` reads form, and what it leaves alone** (2026-12-10)
+- **Form**: each shape is inflated as a ball over its distance to the edge
+  (radius: its largest distance), smoothed, and lit by its normal. A fixed
+  bevel width gave rings that follow the outline, which is pillow shading;
+  the ball gives one shadow crescent. The transform is the one lint uses,
+  now in `internal/raster`. Integer math and `math.Sqrt` only, so output is
+  the same on every platform.
+- **Default style** is `hard`: three levels read best at sprite sizes. `soft`
+  adds two levels and a one-pixel checkerboard band. A band as wide as a
+  brightness margin was tried first and combed on flat faces.
+- **`--ramp-only`** from the earlier signature is dropped: `shade` only ever
+  moves along ramps, so the flag had nothing to switch off.
+- **Left alone**: the entry named `ink`, and line pixels (an edge pixel in a
+  line color touching a lighter one). Without that, shading after `outline
+  --selective` lightens the lit side of the outline.
+- **Occluders** (D78): `--occluder %r` casts the pixels of the region, on any
+  visible layer, away from the light by `--shadow` pixels. `--region-light
+  %r=L` overrides the light. Several are comma-separated, as a flag can't be
+  given twice.
+- **outline-gap** now skips the short lit runs of a selective outline: it
+  flagged `shade` and `outline --selective` output on thin ellipses.

@@ -350,14 +350,22 @@ none). Their `--json` forms are (each one line):
 --frame` needs the anchor to exist (`unknown_anchor`), and a missing frame
 is `unknown_frame`. The commands are in the `markers` group.
 
-### Style effects [M6]
+### Style effects
 
 ```
-pxo outline [--color ink|auto] [--outer|--inner] [--corners] [--selective] [--layer L] [--to-layer L2]
-pxo shade [--light top-left|top|...|<angle>] [--layer L] [--strength 1] [--style soft|hard|rim] [--ramp-only]
-pxo highlight [--light ...] [--layer L]           one-pixel rim highlights on the lit edges
-pxo aa [--layer L]                                 manual-style anti-aliasing on jaggy curves using ramp midtones (optional pass)
+pxo outline [--color ink|auto] [--outer|--inner] [--corners] [--selective] [--light L] [--to-layer L2] [--each]   [done]
+pxo shade [--light L] [--style hard|soft|rim] [--strength 1] [--region-light %r=L,...] [--occluder %r,...] [--shadow 2]   [done]
+pxo highlight [--light L]                          specular pixels on the edges facing the light   [done]
+pxo aa [--layer L]                                 manual-style anti-aliasing on jaggy curves using ramp midtones (optional pass)   [M6]
 ```
+
+`L` is a [light direction](drawing.md#light-done). `outline`, `shade` and
+`highlight` take `--layer`, `--frame` and `--mask`, and no symmetry. `usage`
+errors: `--inner` with `--outer`, `--light` without `--selective`, `--each`
+with `--layer` or `--to-layer`, `--to-layer` naming the source layer,
+`--shadow` without `--occluder`, a bad light, a `--strength` that is not
+above 0 and at most 4, and a `--region-light` or `--occluder` value that is
+not written `%region`. A missing region is `unknown_region`, naming the flag.
 
 Details are in [drawing.md](drawing.md).
 

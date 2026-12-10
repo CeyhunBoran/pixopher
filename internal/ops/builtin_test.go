@@ -19,6 +19,20 @@ import (
 	"github.com/CeyhunBoran/pixopher/palettes"
 )
 
+// readFixture parses a document of the repository's testdata.
+func readFixture(t testing.TB, name string) *doc.Doc {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join("..", "..", "testdata", name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err := pxofile.Parse(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
 // fixture returns a test document: "potion" is testdata/potion.pxo (16x16,
 // palette and ramps, drawn on layer "body", with the part "bubble"), "parts"
 // is potion with a second, non-square part "tag", "blank" is an empty 8x8
@@ -26,6 +40,29 @@ import (
 func fixture(t testing.TB, name string) *doc.Doc {
 	t.Helper()
 	switch name {
+	case "flat":
+		// A 16x16 mushroom in flat colors on the default palette: a coral
+		// cap (region "cap") over a fog stem with two ink eyes (region
+		// "stem"), not outlined and not shaded.
+		return readFixture(t, "flat.pxo")
+	case "hat":
+		// flat with its cap cut at row 8 as the region "brim", a second
+		// layer "gem" with a coral square over the cap, and a second frame.
+		d := fixture(t, "flat")
+		d.Regions["brim"] = doc.Rect{X: 2, Y: 6, W: 12, H: 3}
+		d.Layers = append(d.Layers, doc.NewLayer("gem"))
+		coral, ok := d.Palette.ByName("coral")
+		if !ok {
+			t.Fatal("no coral")
+		}
+		for y := 4; y <= 8; y++ {
+			for x := 7; x <= 12; x++ {
+				d.SetPixel(1, 0, x, y, coral)
+			}
+		}
+		d.Frames = append(d.Frames, doc.Frame{DurationMS: 100})
+		d.Cels[doc.CelKey{Layer: 0, Frame: 1}] = &doc.Cel{Linked: true}
+		return d
 	case "potion":
 		data, err := os.ReadFile(filepath.Join("..", "..", "testdata", "potion.pxo"))
 		if err != nil {
@@ -397,6 +434,32 @@ var builtinCases = []struct {
 	{"stamp-saved", "potion", []string{"part save cap 6,0 4,3", "stamp cap 6,12 --flip v"}},
 	// potion has the regions flask (3,4 10,11) and neck (6,1 4,3) and the
 	// anchor cork (8,1); "linked" adds a second frame.
+	// The style effects. "flat" is a flat-colored mushroom; "effects" is
+	// the M6 pipeline on it.
+	{"outline", "flat", []string{"outline"}},
+	{"outline-inner", "flat", []string{"outline --inner"}},
+	{"outline-corners", "flat", []string{"outline --corners --color name:plum"}},
+	{"outline-hex", "flat", []string{"outline --color #ff0000"}},
+	{"outline-mask", "flat", []string{"outline --mask %cap"}},
+	{"outline-selective", "flat", []string{"outline --selective"}},
+	{"outline-selective-inner", "flat", []string{"outline --selective --inner --light right"}},
+	{"outline-to-layer", "flat", []string{"outline --to-layer line"}},
+	{"outline-to-layer-again", "flat", []string{"outline --to-layer line", "outline --to-layer line --corners"}},
+	{"outline-to-layer-existing", "hat", []string{"outline --to-layer main --layer gem"}},
+	{"outline-to-layer-under-active", "hat", []string{"layer use gem", "outline --to-layer line --layer main", "px 0,0 ink"}},
+	{"outline-each", "hat", []string{"outline --each"}},
+	{"effects", "flat", []string{"outline --selective", "shade --light top-left"}},
+	{"shade", "flat", []string{"shade"}},
+	{"shade-soft", "flat", []string{"shade --style soft"}},
+	{"shade-rim", "flat", []string{"shade --style rim --light top"}},
+	{"shade-strength", "flat", []string{"shade --strength 2"}},
+	{"shade-angle", "flat", []string{"shade --light 30"}},
+	{"shade-mask", "flat", []string{"shade --mask %stem"}},
+	{"shade-region-light", "flat", []string{"shade --region-light %stem=right"}},
+	{"shade-occluder", "hat", []string{"shade --occluder %brim --light top --shadow 3 --layer main"}},
+	{"shade-document-light", "flat", []string{"highlight --light bottom-right", "shade"}},
+	{"highlight", "flat", []string{"highlight"}},
+	{"highlight-light", "flat", []string{"highlight --light bottom"}},
 	{"layer-add", "potion", []string{"layer add glow"}},
 	{"layer-add-below", "stacked", []string{"layer add mid --below shine"}},
 	{"layer-add-above", "stacked", []string{"layer add mid --above body"}},
@@ -625,6 +688,29 @@ func TestBuiltinErrors(t *testing.T) {
 		arg, msg      string
 	}{
 		{"potion", "px 16,0 ink", errs.OutOfBounds, "at", "x=16 is outside the canvas"},
+		{"flat", "outline --inner --outer", errs.Usage, "inner", "--outer and --inner can't be used together"},
+		{"flat", "outline --light top", errs.Usage, "light", "--light needs --selective"},
+		{"flat", "outline --selective --light up", errs.Usage, "light", `bad light "up"`},
+		{"flat", "outline --each --to-layer line", errs.Usage, "to-layer", "--each and --to-layer"},
+		{"flat", "outline --each --layer main", errs.Usage, "layer", "--each and --layer"},
+		{"flat", "outline --to-layer main", errs.Usage, "to-layer", "--to-layer is the layer being outlined"},
+		{"flat", "outline --to-layer 3", errs.UnknownLayer, "to-layer", "there is no layer 3"},
+		{"flat", "outline --to-layer 'a b'", errs.Usage, "to-layer", `invalid name "a b"`},
+		{"flat", "outline --color inc", errs.UnknownColor, "color", `unknown color "inc"`},
+		{"locked", "outline", errs.LayerLocked, "", `layer "main" is locked`},
+		{"locked", "shade", errs.LayerLocked, "", `layer "main" is locked`},
+		{"locked", "highlight", errs.LayerLocked, "", `layer "main" is locked`},
+		{"flat", "shade --light 360", errs.Usage, "light", `bad light "360"`},
+		{"flat", "shade --strength 0", errs.Usage, "strength", "bad strength 0"},
+		{"flat", "shade --strength 4.5", errs.Usage, "strength", "bad strength 4.5"},
+		{"flat", "shade --region-light %stem", errs.Usage, "region-light", `"%stem" is not %region=light`},
+		{"flat", "shade --region-light stem=top", errs.Usage, "region-light", `"stem" is not a %region`},
+		{"flat", "shade --region-light %stm=top", errs.UnknownRegion, "region-light", `no region "stm"`},
+		{"flat", "shade --region-light %stem=up", errs.Usage, "region-light", `bad light "up"`},
+		{"flat", "shade --occluder %nope", errs.UnknownRegion, "occluder", `no region "nope"`},
+		{"flat", "shade --shadow 2", errs.Usage, "shadow", "--shadow needs --occluder"},
+		{"flat", "shade --occluder %cap --shadow 0", errs.Usage, "shadow", "bad shadow length 0"},
+		{"flat", "highlight --light up", errs.Usage, "light", `bad light "up"`},
 		{"potion", "px 0,0 ink 3,-1 ink", errs.OutOfBounds, "at", "y=-1 is outside the canvas"},
 		{"potion", "px 0,0 inc", errs.UnknownColor, "color", `unknown color "inc"`},
 		{"potion", "px 0,0 glass:9", errs.InvalidColor, "color", `ramp step "glass:9" is out of range`},

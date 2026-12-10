@@ -1,0 +1,64 @@
+$ shade --light top --style rim
+changed 26  bbox 2,2 12,12  meta true
+--- document
+pixopher = 1
+size = [16, 16]
+rev = 9
+key_width = 1
+
+[meta]
+light = "top"
+
+[palette]
+"." = ["#00000000", "transparent"]
+o = ["#1a1c2c", "ink"]
+p = ["#5d275d", "plum"]
+r = ["#b13e53", "red"]
+c = ["#ef7d57", "coral"]
+y = ["#ffcd75", "yellow"]
+l = ["#a7f070", "lime"]
+g = ["#38b764", "green"]
+t = ["#257179", "teal"]
+n = ["#29366f", "navy"]
+b = ["#3b5dc9", "blue"]
+s = ["#41a6f6", "sky"]
+i = ["#73eff7", "ice"]
+w = ["#f4f4f4", "white"]
+f = ["#94b0c2", "fog"]
+a = ["#566c86", "ash"]
+d = ["#333c57", "dusk"]
+
+[ramps]
+blue = ["n", "b", "s", "i"]
+gray = ["o", "d", "a", "f", "w"]
+green = ["t", "g", "l"]
+warm = { steps = ["p", "r", "c", "y"], base = "c" }
+
+[[layers]]
+name = "main"
+
+[[frames]]
+duration_ms = 100
+
+[regions]
+cap = [2, 2, 12, 7]
+stem = [5, 9, 6, 5]
+
+[[cels]]
+layer = "main"
+frame = 0
+origin = [2, 2]
+grid = '''
+...yyyyyy...
+..yccccccy..
+.yccccccccy.
+yccccccccccy
+cccccccccccc
+rccccccccccr
+.rrccccccrr.
+...affffa...
+...foffof...
+...ffffff...
+...ffffff...
+...aaaaaa...
+'''

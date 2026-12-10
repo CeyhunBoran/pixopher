@@ -14,8 +14,8 @@ real terminal by [`docs/media/record.sh`](docs/media/record.sh).*
 > and watch it all live with `watch` in the terminal. Agents read the work
 > back with `show`, `get`, `stats`, `diff` and the `look` preview sheet, and
 > check it with `lint`. Export to PNG, SVG, GIF, spritesheets with an atlas,
-> or JSON. Outline and shading helpers, the web viewer and the MCP server are
-> still to come. The design lives in [`docs/`](docs/README.md), and the build
+> or JSON. `outline`, `shade` and `highlight` light a flat-colored sprite. Recolor
+> variants, transforms, the web viewer and the MCP server are still to come. The design lives in [`docs/`](docs/README.md), and the build
 > order is in [`docs/roadmap.md`](docs/roadmap.md).
 
 ## Install
@@ -72,12 +72,14 @@ reference.
 - **Live view**: `pxo watch` in the terminal (kitty graphics or half
   blocks), with captions, layer solo, onion skin and animation playback.
 - **Exports**: PNG, SVG, GIF, spritesheet + JSON atlas and JSON.
+- **Style helpers**: selective outline, light-direction shading with cast
+  shadows, and highlights.
 
 ## Planned
 
 - An MCP server and a built-in agent guide.
-- Style helpers: selective outline, light-direction shading, hue-shifted
-  ramp generation, recolor variants and a built-in palette library.
+- Hue-shifted ramp generation, recolor variants, transforms and a built-in
+  palette library.
 - `pxo serve`, a web viewer with a timeline, replay and timelapse export.
 - JPEG, WebP and ICO export, and image import.
 
