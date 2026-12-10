@@ -275,7 +275,10 @@ drawn from scratch in the tests.
   ramp's base step with the center of all its pixels there. It flags the
   shape when the light pixels' center is farther from the light by at least
   1 pixel and a tenth of the ramp's extent, and both groups have 3 pixels or
-  more. One finding per shape and ramp, at the first light pixel.
+  more. One finding per shape and ramp, at the first light pixel. Only
+  `[meta] light` is stored, so a separate shape that `shade --region-light`
+  lit from another side is flagged too; it is info for that reason (see
+  [open-questions.md](open-questions.md#region-lights-and-light-inconsistency)).
 - `empty-layer` and `empty-frame` follow linked cels to their source, count
   hidden layers, and say nothing for a document with nothing drawn, so a new
   document stays quiet. `empty-frame` also needs more than one frame. Each is

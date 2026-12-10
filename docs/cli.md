@@ -87,8 +87,8 @@ See [palettes.md](palettes.md#color-syntax-everywhere-a-color-is-accepted-done).
 the logged line (D89). Only the ops that write pixels of the target cel
 take it (`px`, `line`, `rect`, `fill`, `erase`, `replace`, `clear`,
 `gradient`, `dither`, `grid`, `stamp`, `ellipse`, `circle`, `poly`,
-`polyline`, `mirror`); on the others it is an unknown flag, a `usage`
-error. `new` creates its document instead of changing one, so it
+`polyline`, `mirror`, `outline`, `shade`, `highlight`, `lint fix`); on the
+others it is an unknown flag, a `usage` error. `new` creates its document instead of changing one, so it
 takes only `--dry-run`, `--json` and its own `--force` (D46). The others arrive with the features they control. An op can't
 define a flag with the same name or short letter as a common flag.
 
@@ -206,7 +206,7 @@ Groups and commands. `[M#]` is the roadmap milestone that delivers the command.
 
 ```
 pxo new <file> [--size 32x32] [--bg <color>] [--palette default|none] [--force]   [done]  (palette files come with palette load, D53)
-pxo info                              size, rev, palette size, symmetry, layers, frames, regions, anchors   [done]
+pxo info                              size, rev, palette size, symmetry, light, layers, frames, regions, anchors   [done]
 pxo use <file>                        set current file for this directory   [done]
 pxo resize <w,h> [--anchor tl|c|...]  change canvas size, keeping pixels   [M6]
 pxo crop <rect|%region|auto>          crop canvas (auto = content bbox)   [M6]
@@ -574,8 +574,8 @@ for each (a color with no entry shows as `#rrggbb[aa]`), and `more` counts the
 rest (left out when there are none). `cels` lists every cel of every layer and frame that differs, with its
 count, so a change off the compared view is not missed, and `header` lists
 changes outside the pixels, one line each (size, frames and durations, layers,
-palette entries, tags, ramps, regions, anchors, parts, variants, symmetry,
-lint settings). `--grid` adds `origin` and `rows`: the bbox with each changed
+palette entries, tags, ramps, regions, anchors, parts, variants, the light,
+symmetry, lint settings). `--grid` adds `origin` and `rows`: the bbox with each changed
 pixel as the document's key and spaces for the rest, and the human form draws
 it with a legend. Errors: `out_of_bounds` (a rev above the document's),
 `no_history` (the log can't reach the rev, or there is none), `no_file` (a

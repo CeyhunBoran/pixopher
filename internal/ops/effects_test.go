@@ -163,3 +163,19 @@ func TestShadowFallsAwayFromTheLight(t *testing.T) {
 		t.Errorf("shadow rows %q, want 23 24 25 26", got)
 	}
 }
+
+// TestRegionLightIsNotStored pins what light-inconsistency says about a shape
+// lit from its own side: only the document's light is stored, so it is
+// flagged (docs/open-questions.md).
+func TestRegionLightIsNotStored(t *testing.T) {
+	d := effectDoc(t)
+	run(t, d, "circle 16,32 8 coral", "circle 48,32 8 coral", "region set other 38,22 20,20",
+		"shade --light left --region-light %other=right")
+	if d.Meta.Light != "left" {
+		t.Fatalf("the document's light is %q", d.Meta.Light)
+	}
+	fs := lintDoc(d, "light-inconsistency")
+	if len(fs) != 1 || fs[0].At == nil || fs[0].At[0] < 38 {
+		t.Errorf("findings %+v, want one on the shape lit from the right", fs)
+	}
+}

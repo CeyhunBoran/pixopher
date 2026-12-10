@@ -1,6 +1,9 @@
 package doc
 
-import "testing"
+import (
+	"math"
+	"testing"
+)
 
 func TestParseLight(t *testing.T) {
 	for _, tt := range []struct {
@@ -42,6 +45,20 @@ func TestRampPositions(t *testing.T) {
 	for v, want := range map[Index]RampPos{1: {Name: "b", Step: 0}, 2: {Name: "a", Step: 1}, 3: {Name: "a", Step: 0}} {
 		if got := pos[v]; got.Name != want.Name || got.Step != want.Step {
 			t.Errorf("entry %d: %s step %d, want %s step %d", v, got.Name, got.Step, want.Name, want.Step)
+		}
+	}
+}
+
+// TestLightVectorIsFarFromATie: LightVector rounds floating point sines, which
+// may differ in their last bits between platforms. That is harmless as long as
+// none of them lies next to a half.
+func TestLightVectorIsFarFromATie(t *testing.T) {
+	for deg := range 360 {
+		s, c := math.Sincos(float64(deg) * math.Pi / 180)
+		for _, v := range []float64{s * 1024, c * 1024} {
+			if frac := math.Abs(v - math.Floor(v)); math.Abs(frac-0.5) < 1e-6 {
+				t.Errorf("%d degrees: %v is next to a tie", deg, v)
+			}
 		}
 	}
 }

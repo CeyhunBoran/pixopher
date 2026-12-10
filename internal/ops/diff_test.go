@@ -31,6 +31,7 @@ var diffCases = []struct {
 		"palette add k #ffcc99 skin", "palette rename ink outline", "layer add shine2", "layer hide body",
 		"layer opacity body 100", "frame add", "tag add rest 0-1", "anchor set eye 2,3",
 	}, "diff"},
+	{"light", "potion", []string{"highlight --light right"}, "diff"},
 	{"other-cel", "potion", []string{"px 1,1 o --layer shine"}, "diff"},
 	{"composite", "blended", []string{"px 0,0 o --layer shine", "px 6,0 . --layer body"}, "diff --composite --grid"},
 	{"layer-frame", "anim", []string{"px 5,6 o --layer shine --frame 1", "px 6,5 . --layer shine --frame 2"}, "diff --layer shine --frame 1"},

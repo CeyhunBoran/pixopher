@@ -65,3 +65,11 @@ how tmux 3.4 and later treat the placeholder cells with `--mode kitty` and
 `allow-passthrough on`, and that alacritty prints no stray characters from the
 `auto` probe. What does `auto` do on kitty 0.21 (the Ubuntu package), which has
 graphics but no placeholders? Once checked, delete this entry.
+
+## Region lights and `light-inconsistency`
+
+`shade --region-light %r=L` lights a region from another side, and only the
+document's one light is stored. The lint rule therefore flags a separate
+shape lit that way, which is art `shade` itself made. Options: store region
+lights in `[meta]` and have the rule use them, or have `shade` remember only
+the regions the rule should skip. Both add a file-format key.

@@ -1,0 +1,7 @@
+$ diff
+{"from":"rev 12","to":"rev 13","frame":0,"layer":"body","changed":1,"bbox":[8,1,1,1],"cells":[{"x":8,"y":1,"before":"g","after":"G"}],"cels":[{"layer":"body","frame":0,"changed":1}],"header":["light none -> right"]}
+---
+diff rev 12 -> rev 13  (layer body, frame 0)
+changed 1 px  bbox 8,1 1,1
+  8,1  g -> G
+light none -> right
