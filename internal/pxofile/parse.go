@@ -43,6 +43,7 @@ type (
 		SoloLayer   string `toml:"solo_layer"`
 		OnionBefore int    `toml:"onion_before"`
 		OnionAfter  int    `toml:"onion_after"`
+		Light       string `toml:"light"`
 		// any, not time.Time: a time.Time field is filled through
 		// UnmarshalText, which hides whether the value had an offset.
 		Created any `toml:"created"`
@@ -180,6 +181,10 @@ func build(raw *rawFile, md toml.MetaData) (*doc.Doc, error) {
 	d.Meta.ActiveFrame = raw.Meta.ActiveFrame // checked by Validate, once the frames exist
 	d.Meta.SoloLayer = raw.Meta.SoloLayer     // checked by Validate, with the layers
 	d.Meta.OnionBefore, d.Meta.OnionAfter = raw.Meta.OnionBefore, raw.Meta.OnionAfter
+	d.Meta.Light = raw.Meta.Light // checked by Validate
+	if c, ok := doc.ParseLight(raw.Meta.Light); ok {
+		d.Meta.Light = c // "315" and "top-left" are one direction
+	}
 	if raw.Meta.Created != nil {
 		c, ok := raw.Meta.Created.(time.Time)
 		// The TOML library gives offset-less values these zone names. Their

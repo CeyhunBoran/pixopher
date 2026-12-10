@@ -158,8 +158,9 @@ const (
 // two sides that don't touch each other: the outline stops, shows the
 // fill, and starts again. A longer open edge, such as the bottom of a
 // sprite standing on the ground, is not a gap. A run next to a Blended
-// pixel is skipped, since its color can't be compared. Each gap is one
-// finding, at its first pixel.
+// pixel is skipped, since its color can't be compared, and so is the lit part
+// of a selective outline (see selout). Each gap is one finding, at its first
+// pixel.
 func outlineGap(in *Input) []Finding {
 	d := in.Doc
 	v := lineView{w: d.W, h: d.H, pix: in.Pix}
@@ -197,6 +198,7 @@ func outlineGap(in *Input) []Finding {
 	isExp := func(x, y int) bool { return x >= 0 && y >= 0 && x < d.W && y < d.H && exposed[y*d.W+x] }
 	isO := func(x, y int) bool { return isExp(x, y) && in.Pix[y*d.W+x] == o }
 
+	pos := d.RampPositions()
 	seen := make([]bool, d.W*d.H)
 	var out []Finding
 	for y := range d.H {
@@ -225,7 +227,7 @@ func outlineGap(in *Input) []Finding {
 					}
 				}
 			}
-			if blended || len(run) > outlineGapMax || !flanked(run, isO) || !in.Inside(x, y) {
+			if blended || len(run) > outlineGapMax || !flanked(run, isO) || selout(in, run, pos, o, exposed) || !in.Inside(x, y) {
 				continue
 			}
 			pix, verb := "pixels", "touch"
@@ -241,6 +243,39 @@ func outlineGap(in *Input) []Finding {
 		}
 	}
 	return out
+}
+
+// selout reports whether every pixel of run is a lighter part of an outline
+// in color o and not a hole in it: it is in o's ramp, and a pixel of that
+// ramp inside the shape next to it is lighter still. A real gap shows the
+// fill, so it is no darker than what is behind it.
+func selout(in *Input, run [][2]int, pos map[doc.Index]doc.RampPos, o doc.Index, exposed []bool) bool {
+	d := in.Doc
+	line, ok := pos[o]
+	if !ok {
+		return false
+	}
+	for _, p := range run {
+		at, ok := pos[in.Pix[p[1]*d.W+p[0]]]
+		if !ok || at.Name != line.Name {
+			return false
+		}
+		lighter := false
+		for dy := -1; dy <= 1; dy++ {
+			for dx := -1; dx <= 1; dx++ {
+				x, y := p[0]+dx, p[1]+dy
+				if x < 0 || y < 0 || x >= d.W || y >= d.H || exposed[y*d.W+x] {
+					continue
+				}
+				n, ok := pos[in.Pix[y*d.W+x]]
+				lighter = lighter || ok && n.Name == at.Name && n.Step > at.Step
+			}
+		}
+		if !lighter {
+			return false
+		}
+	}
+	return true
 }
 
 // flanked reports whether the outline-colored exposed pixels within

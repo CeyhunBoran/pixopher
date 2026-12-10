@@ -142,7 +142,7 @@ the two pixels left still touch at their corners).
 | `outline-gap` [done] | warn | a short break (up to 3 pixels) in an outline that otherwise encloses the shape | no |
 | `banding` [done] | info | three or more ramp layers that lie along an edge, one after another, without going around the shape | no |
 | `pillow-shading` [done] | info | three or more ramp layers that each go all the way around the shape (no light direction) | no |
-| `light-inconsistency` [M6] | info | highlights on the side facing away from `[meta] light`. Waits for `[meta] light`, which `shade` creates (M6) | no |
+| `light-inconsistency` [done] | info | light pixels on the side facing away from `[meta] light` | no |
 | `stray-alpha` [done] | warn | pixels of a palette color with alpha not 0 or 255, unless `stray-alpha` is in `[lint] disable` | yes (snap) |
 | `silhouette-noise` [done] | info | the silhouette at 1x has single-pixel bumps on a flat edge or single-pixel holes | no |
 | `symmetry-break` [done] | info | with symmetry on, pixels that differ from their mirror image | no |
@@ -252,7 +252,9 @@ drawn from scratch in the tests.
   a rounded corner, where the outline stays diagonally connected, is not a
   gap, and neither is a longer open edge such as the bottom of a standing
   sprite. A sprite with no outline or a selective one (the edge is many
-  colors) is not judged. A run next to a blended pixel is skipped.
+  colors) is not judged. A run next to a blended pixel is skipped, and so is
+  a run in the outline's own ramp that has a lighter pixel of that ramp
+  behind it: that is the lit side of a selective outline, not a hole.
 - `banding` and `pillow-shading` share one analysis. In every shape (an
   8-connected area of at least 30 pixels) a **layer** is a color with at
   least 6 pixels there that lie at about the same distance from the edge
@@ -267,6 +269,13 @@ drawn from scratch in the tests.
   touch, so ordinary cel shading is no run; `gradient` fills in straight
   bands, which are not thin in distance, so it is not one either. One
   finding per shape, at the first pixel of the outermost layer.
+- `light-inconsistency` says nothing until the document has a light. In each
+  8-connected shape it takes one ramp at a time, so a light material low on a
+  sprite is no highlight, and compares the center of its pixels above the
+  ramp's base step with the center of all its pixels there. It flags the
+  shape when the light pixels' center is farther from the light by at least
+  1 pixel and a tenth of the ramp's extent, and both groups have 3 pixels or
+  more. One finding per shape and ramp, at the first light pixel.
 - `empty-layer` and `empty-frame` follow linked cels to their source, count
   hidden layers, and say nothing for a document with nothing drawn, so a new
   document stays quiet. `empty-frame` also needs more than one frame. Each is

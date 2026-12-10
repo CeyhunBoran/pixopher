@@ -225,7 +225,9 @@ pxo migrate                           upgrade old format versions   [later]
  "tags": [{"name": "idle", "from": 0, "to": 0, "direction": "forward"}], "regions": {"flask": [3, 4, 10, 11]}, "anchors": {"cork": [8, 1]}}
 ```
 
-`palette` counts the entries other than transparent, `symmetry` has the
+`light` is the document's light direction, such as `"top-left"`; it is left
+out until an op has lit the document. `palette` counts the entries other than
+transparent, `symmetry` has the
 mode (`off`, `x`, `y` or `xy`) and both axes, kept while the mode is off,
 `layers` are bottom
 first, and exactly one has `"active": true`, the layer commands draw on
@@ -245,7 +247,8 @@ regions  flask 3,4 10,11
 anchors  cork 8,1
 ```
 
-The text form marks the active layer and frame (`, active 1`) only when there is
+A `light` line follows `symmetry` when the document has a light. The text
+form marks the active layer and frame (`, active 1`) only when there is
 more than one, and prints `tags` only when there are some.
 
 ### Palette, ramps, variants

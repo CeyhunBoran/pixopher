@@ -397,3 +397,72 @@ func TestShadingRules(t *testing.T) {
 		}
 	})
 }
+
+func TestLightInconsistency(t *testing.T) {
+	// The ramp is skin_dark, skin, gold (b, a, g), with its base in the
+	// middle.
+	lit := func(t *testing.T, light string, rows ...string) []string {
+		t.Helper()
+		d, in := grid(t, rows...)
+		d.Meta.Light = light
+		d.Ramps["skin"] = doc.Ramp{Steps: []doc.Index{2, 1, 7}, Base: 1}
+		return ids(only(in, "light-inconsistency"))
+	}
+	ball := []string{
+		"......",
+		".ggaa.",
+		".ggaa.",
+		".aabb.",
+		".aabb.",
+		"......",
+	}
+	if got := lit(t, "bottom-right", ball...); !slices.Equal(got, []string{"light-inconsistency@1,1"}) {
+		t.Errorf("light from the far side: %v", got)
+	}
+	for _, light := range []string{"", "top-left", "top", "left", "top-right", "bottom-left"} {
+		if got := lit(t, light, ball...); len(got) != 0 {
+			t.Errorf("light %q: %v", light, got)
+		}
+	}
+	// A light material low on a sprite is no highlight: its ramp has nothing
+	// else to compare with.
+	if got := lit(t, "top", "aaa", "aaa", "aaa", "ggg"); len(got) != 1 {
+		t.Errorf("light below, one ramp: %v", got)
+	}
+	if got := lit(t, "top", "ddd", "ddd", "ddd", "ggg"); len(got) != 0 {
+		t.Errorf("a light material below another: %v", got)
+	}
+	// Fewer than three light pixels are a detail.
+	if got := lit(t, "top", "aaa", "aaa", "aaa", "agg"); len(got) != 0 {
+		t.Errorf("two light pixels: %v", got)
+	}
+}
+
+// A lit run of a selective outline is a lighter step of the outline's ramp
+// that is still darker than what is inside it: no gap. The same run in a
+// shape whose inside is that color shows the fill, and is one.
+func TestOutlineGapSkipsSelectiveOutlines(t *testing.T) {
+	check := func(t *testing.T, inside byte, want int) {
+		t.Helper()
+		rows := []string{
+			"..........",
+			".cccbbccc.",
+			".c******c.",
+			".c******c.",
+			".c******c.",
+			".cccccccc.",
+			"..........",
+		}
+		for i := range rows {
+			rows[i] = strings.ReplaceAll(rows[i], "*", string(inside))
+		}
+		d, in := grid(t, rows...)
+		// ink, skin_dark, skin
+		d.Ramps["skin"] = doc.Ramp{Steps: []doc.Index{3, 2, 1}, Base: 1}
+		if got := ids(only(in, "outline-gap")); len(got) != want {
+			t.Errorf("findings %v, want %d", got, want)
+		}
+	}
+	check(t, 'a', 0)
+	check(t, 'b', 1)
+}

@@ -30,8 +30,9 @@ type InfoReport struct {
 	Layers   []InfoLayer       `json:"layers"` // bottom first
 	Frames   []InfoFrame       `json:"frames"`
 	Tags     []TagInfo         `json:"tags"`
-	Regions  map[string][4]int `json:"regions"` // name to [x, y, w, h]
-	Anchors  map[string][2]int `json:"anchors"` // name to [x, y], default positions
+	Regions  map[string][4]int `json:"regions"`         // name to [x, y, w, h]
+	Anchors  map[string][2]int `json:"anchors"`         // name to [x, y], default positions
+	Light    string            `json:"light,omitempty"` // the side the document is lit from
 }
 
 // InfoSymmetry is the document's symmetry in an InfoReport. The axes are
@@ -68,6 +69,7 @@ func (infoOp) Observe(d *doc.Doc, _ Args) (Report, error) {
 		Tags:     []TagInfo{},
 		Regions:  make(map[string][4]int, len(d.Regions)),
 		Anchors:  make(map[string][2]int, len(d.Anchors)),
+		Light:    d.Meta.Light,
 	}
 	for i, l := range d.Layers {
 		r.Layers[i] = InfoLayer{Name: l.Name, Visible: l.Visible, Locked: l.Locked, Opacity: int(l.Opacity), Blend: l.Blend, Active: i == d.ActiveLayer()}
@@ -98,6 +100,8 @@ func (infoOp) Observe(d *doc.Doc, _ Args) (Report, error) {
 //	tags     idle 0-3, walk 4-9 pingpong
 //	regions  flask 3,4 10,11; neck 6,1 4,3
 //	anchors  cork 8,1
+//
+// A light line follows symmetry once the document has a light.
 func (r *InfoReport) Text() string {
 	var b strings.Builder
 	line := func(label, value string) { fmt.Fprintf(&b, "%-8s %s\n", label, value) }
@@ -109,6 +113,9 @@ func (r *InfoReport) Text() string {
 	}
 	line("palette", fmt.Sprintf("%d %s, key width %d", r.Palette, colors, r.KeyWidth))
 	line("symmetry", r.Symmetry.text())
+	if r.Light != "" {
+		line("light", r.Light)
+	}
 
 	layers := make([]string, len(r.Layers))
 	for i, l := range r.Layers {

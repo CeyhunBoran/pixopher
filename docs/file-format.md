@@ -32,6 +32,7 @@ active_frame = 1             # the frame they act on; omitted when it is 0
 solo_layer = "shine"         # the layer watch shows alone; omitted when none (D109)
 onion_before = 1             # frames of onion skin before the shown one; omitted when 0
 onion_after = 2              # and after it
+light = "top-left"            # the side the art is lit from; omitted until an op lights it
 
 [palette]                    # key = [color, name]
 "." = ["#00000000", "transparent"]  # "." is always transparent, reserved
@@ -225,6 +226,11 @@ it is 0, and must be a frame (`parse_error` otherwise).
 `meta.solo_layer` (a layer name), `meta.onion_before` and `meta.onion_after`
 (0..8 each) are viewer settings (D109): only `watch` reads them, and they
 are omitted at their defaults, no solo layer and 0.
+
+`meta.light` is a [light direction](drawing.md#light-done): one of the eight
+names or whole degrees `0`..`359` clockwise from the top. `shade`,
+`highlight` and `outline --selective` write the light they used (D118).
+Writers store degrees on a multiple of 45 as the name; readers accept them.
 
 ### Unknown keys
 

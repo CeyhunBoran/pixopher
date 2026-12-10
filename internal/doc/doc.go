@@ -105,6 +105,12 @@ type Meta struct {
 	// OnionBefore and OnionAfter are how many frames before and after the
 	// shown one the viewer draws as a tinted ghost (D109). 0 and 0 is off.
 	OnionBefore, OnionAfter int
+
+	// Light is the side the document is lit from, in the canonical form of
+	// ParseLight, or "" when no op has lit it yet. The ops that light pixels
+	// store the direction they used, and the light-inconsistency lint rule
+	// reads it.
+	Light string
 }
 
 // MaxOnion is the most frames of onion skin on each side.

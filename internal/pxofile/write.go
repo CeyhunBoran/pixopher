@@ -79,7 +79,7 @@ func (w *writer) header() {
 func (w *writer) meta() {
 	m := w.d.Meta
 	if m.Title == "" && m.Created.IsZero() && m.ActiveLayer == "" && m.ActiveFrame == 0 &&
-		m.SoloLayer == "" && m.OnionBefore == 0 && m.OnionAfter == 0 {
+		m.SoloLayer == "" && m.OnionBefore == 0 && m.OnionAfter == 0 && m.Light == "" {
 		return
 	}
 	w.section("[meta]")
@@ -103,6 +103,9 @@ func (w *writer) meta() {
 	}
 	if m.OnionAfter != 0 {
 		w.printf("onion_after = %d\n", m.OnionAfter)
+	}
+	if m.Light != "" {
+		w.printf("light = %s\n", quote(m.Light))
 	}
 }
 

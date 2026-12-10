@@ -501,3 +501,23 @@ func TestViewerSettings(t *testing.T) {
 		}
 	}
 }
+
+func TestMetaLight(t *testing.T) {
+	const head = "pixopher = 1\nsize = [2, 2]\nrev = 0\nkey_width = 1\n"
+	const rest = "\n[palette]\n\".\" = [\"#00000000\", \"transparent\"]\n\n[[layers]]\nname = \"ink\"\n\n[[frames]]\nduration_ms = 100\n"
+	// Degrees on a multiple of 45 are written as the name.
+	for in, want := range map[string]string{"top-left": "top-left", "315": "top-left", "30": "30"} {
+		d, err := Parse([]byte(head + "[meta]\nlight = \"" + in + "\"\n" + rest))
+		if err != nil || d.Meta.Light != want {
+			t.Fatalf("light %q: err %v, doc %+v", in, err, d)
+		}
+		if out, err := Serialize(d); err != nil || !strings.Contains(string(out), "[meta]\nlight = \""+want+"\"\n") {
+			t.Fatalf("light %q is not written: %v\n%s", in, err, out)
+		}
+	}
+	for _, bad := range []string{"up", "360", "-45"} {
+		if _, err := Parse([]byte(head + "[meta]\nlight = \"" + bad + "\"\n" + rest)); err == nil {
+			t.Errorf("light %q parsed", bad)
+		}
+	}
+}

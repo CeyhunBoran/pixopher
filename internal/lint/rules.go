@@ -20,6 +20,7 @@ var rules = []Rule{
 	{ID: "outline-gap", Severity: Warn, Summary: "a short break in an outline that otherwise encloses the shape", check: outlineGap},
 	{ID: "banding", Severity: Info, Summary: "parallel color bands that follow an edge, stair-step for stair-step", check: banding},
 	{ID: "pillow-shading", Severity: Info, Summary: "shading rings that follow the silhouette on every side", check: pillowShading},
+	{ID: "light-inconsistency", Severity: Info, Summary: "light pixels on the side facing away from the document's light", check: lightInconsistency},
 	{ID: "stray-alpha", Fixable: true, Severity: Warn, Summary: "a partly see-through color on the pixels", check: strayAlpha},
 	{ID: "silhouette-noise", Severity: Info, Summary: "a single-pixel bump or hole in the silhouette", check: silhouetteNoise},
 	{ID: "symmetry-break", Severity: Info, Summary: "a pixel that differs from its mirror image while symmetry is on", check: symmetryBreak},
