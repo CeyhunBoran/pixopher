@@ -338,3 +338,40 @@ func TestUndoLinkOverNewPixels(t *testing.T) {
 		})
 	}
 }
+
+// TestUndoEmptiesLinkedCel: an undo or redo that would empty a cel another
+// author has linked to since is refused, even forced, and goes through once
+// the link is undone (D128).
+func TestUndoEmptiesLinkedCel(t *testing.T) {
+	for _, redo := range []bool{false, true} {
+		name := "undo"
+		if redo {
+			name = "redo"
+		}
+		t.Run(name, func(t *testing.T) {
+			path := newFile(t) // 8x8
+			apply(t, path, "cli", calls(t, "frame add"))
+			apply(t, path, "alice", calls(t, "px 3,3 o"))
+			if redo {
+				apply(t, path, "alice", calls(t, "clear"))
+				undo(t, path, "alice", history.Request{})
+			}
+			apply(t, path, "bob", calls(t, "cel link main 1 0"))
+			before := read(t, path)
+
+			req := history.Request{Redo: redo}
+			for _, force := range []bool{false, true} {
+				req.Force = force
+				_ = undoErr(t, path, "alice", req, errs.UndoConflict)
+				sameDoc(t, read(t, path), before)
+			}
+
+			undo(t, path, "bob", history.Request{})
+			req.Force = false
+			undo(t, path, "alice", req)
+			if got := string(read(t, path)); strings.Contains(got, "link = ") {
+				t.Fatalf("a link is left:\n%s", got)
+			}
+		})
+	}
+}

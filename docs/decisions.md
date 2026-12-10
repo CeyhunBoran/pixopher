@@ -2758,3 +2758,19 @@ them, so a link to an emptied cel was lost without a trace.
   pixels a resize cuts off (D123).
 *Why*: keeping a link to an empty cel instead would need the file to store
 empty cels.
+
+**D128: Undo and redo don't empty a cel that others link to** (2026-12-10)
+It completes D127, which covers the steps ops take; undo and redo write
+their pixels without them.
+- **Refused**: an undo or redo entry that would leave a linked cel showing an
+  emptied one is an `undo_conflict` that `--force` can't override, as removing
+  a palette entry still in use is. It takes a change made in between, usually
+  another author's `cel link`.
+- **Checked per entry**, so every history entry still leaves the document as
+  it is written (D127).
+*Why*: recording the drop on the undo entry, as D127 does, would not bring
+the link back, since a redo applies the original entry; and the author who
+linked could no longer undo it.
+*Consequences*: a transaction that links a cel and then draws on it can't be
+undone once the other pixels of that cel are gone, even though the undo of
+the link would follow; nothing is lost by refusing.

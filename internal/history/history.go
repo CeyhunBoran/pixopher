@@ -108,8 +108,8 @@ const MaxConflictPixels = 64
 // against d (D49, D54): a delta that doesn't fit the document (canvas,
 // layer or frame), a palette entry whose key or name was taken since, an
 // entry still used elsewhere that the step removes, an entry removed since
-// that the step restores, and a result that doesn't validate fail with
-// undo_conflict even with Force; pixels, palette entries or the rest of the
+// that the step restores, a cel left empty while another links to it, and a
+// result that doesn't validate fail with undo_conflict even with Force; pixels, palette entries or the rest of the
 // header that changed since fail unless Force is set. On error d is left half-changed and must be discarded.
 func Run(d *doc.Doc, c Chain, req Request) ([]Step, error) {
 	targets, err := c.targets(req)
@@ -505,6 +505,13 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 	if err := d.Validate(); err != nil {
 		return ops.Change{}, stuck("would leave an invalid document: %s", err).
 			WithHint("a later transaction depends on it; undo that one first. --force can't override this")
+	}
+	// A link to an emptied cel would be lost without a trace: the document is
+	// written without it (D128). Validate allows one while the cel is there.
+	if dead := d.DeadLinks(); len(dead) > 0 {
+		k := dead[0]
+		return ops.Change{}, stuck("would empty the cel that cel (layer %d, frame %d) links to", k.Layer, k.Frame).
+			WithHint("undo the link first (--any reaches another author's), or have another author cel unlink it. --force can't override this")
 	}
 	var ch ops.Change
 	if plan != nil {

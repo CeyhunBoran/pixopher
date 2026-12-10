@@ -635,7 +635,10 @@ or abandoned after a rollback, are ignored with a warning. Each reverted or
 re-applied entry is checked against the document first, and a pixel,
 palette entry or other header part it changed that changed since is an
 `undo_conflict` unless `--force` (D20). Palette entries are matched by key,
-so another author's new color doesn't block an undo (D54).
+so another author's new color doesn't block an undo (D54). An undo or redo
+that would empty a cel other cels link to is an `undo_conflict` even with
+`--force`: undo the link first, or have another author `cel unlink` it
+(D128).
 Nothing to undo or redo is `no_history`. `redo` brings back what the same
 author undid, until that author draws again. The result adds the entries
 acted on, in order:
