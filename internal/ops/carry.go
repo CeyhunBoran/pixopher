@@ -17,6 +17,9 @@ type carry struct {
 	area doc.Rect // the pixels it picks up, on the canvas before
 	w, h int      // the canvas afterwards
 	to   doc.Rect // where they can land, on the canvas afterwards
+	// markers takes the regions and anchors along without --move-markers,
+	// as a change of the canvas size does.
+	markers bool
 	// from returns the source of the destination q, one of the points of to.
 	from func(q doc.Point) (doc.Point, bool)
 	// cover returns what the pixel p of area covers afterwards.

@@ -60,7 +60,7 @@ func transform(ctx *Ctx, a Args, build func(area doc.Rect, all bool) (carry, err
 		return err
 	}
 	// The markers move when asked, and always with a canvas that changes.
-	if a.Bool("move-markers") || m.w != d.W || m.h != d.H {
+	if a.Bool("move-markers") || m.markers || m.w != d.W || m.h != d.H {
 		mm := markerMove{m: m, arg: "move-markers", hint: ", or leave out --move-markers"}
 		for f := range d.Frames {
 			if all || celRoot(d, ctx.Layer, f) == celRoot(d, ctx.Layer, ctx.Frame) {
@@ -176,6 +176,9 @@ func (rotateOp) Apply(ctx *Ctx, a Args) error {
 		fw, fh := float64(d.W), float64(d.H)
 		return carry{
 			area: area, w: w, h: h, to: dest,
+			// A quarter turn of the document takes the markers along on a
+			// square canvas too, so that both shapes behave alike.
+			markers: all && turned,
 			from: func(q doc.Point) (doc.Point, bool) {
 				if !inRect(dest, q) {
 					return doc.Point{}, false

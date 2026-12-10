@@ -304,7 +304,8 @@ that, a bad factor or step, and `crop auto` on an empty document;
 `out_of_bounds` for a `crop` rect that leaves the canvas and for a marker
 that would leave it; `too_large` above 1024 pixels a side; `layer_locked`
 when a locked layer would change (`--all`) or lose pixels (`resize`,
-`crop`).
+`crop`). `changed` and `bbox` count the pixels a smaller canvas cuts off, so
+`bbox` can reach past it.
 
 The draw ops that symmetry mirrors (see [drawing.md](drawing.md#symmetry-done))
 take `--no-sym`, which skips mirroring for that one call. It is an op

@@ -650,6 +650,7 @@ var builtinCases = []struct {
 	{"rotate-90", "glyph", []string{"rotate 90"}},
 	{"rotate-180-region", "glyph", []string{"rotate 180 --region %box"}},
 	{"rotate-270-region", "glyph", []string{"rotate 270 --region %box --move-markers"}},
+	{"rotate-all-square", "potion", []string{"rotate 90 --all"}},
 	{"rotate-all-wide", "glyph", []string{"sym x --axis-x 3", "rotate 90 --all"}},
 	{"shift", "glyph", []string{"shift 3,-2"}},
 	{"shift-region", "glyph", []string{"shift 4,0 --region %box --move-markers"}},

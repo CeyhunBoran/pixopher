@@ -2688,7 +2688,8 @@ adds tiles below the existing ones, so a sheet without the flag is unchanged.
 - **Same log format.** The entry's header pair already holds both sizes. Its
   pixel deltas are encoded for the wider canvas, and a pixel off one of the
   two canvases is transparent on that side, so what a step cuts off is
-  recorded like any change.
+  recorded like any change. `changed` and `bbox` count those pixels too, so
+  a `bbox` can reach past a canvas that shrank.
 - **Cels follow the header**: setting a header with another size lays the
   cels out again, keeping each pixel at its coordinates. This settles D115's
   note for `At`.
@@ -2717,7 +2718,9 @@ second, all-or-nothing way to undo; deltas keep the one that exists.
 - **`--all`** changes the pixels of every cel once (linked cels follow), the
   symmetry axes and the light. It goes with no `--layer`, `--frame`,
   `--mask` or `--region`, and a locked layer with pixels stops it.
-- **Markers** move with `--move-markers` when they lie wholly in the area. A
+- **Markers** move with `--move-markers` when they lie wholly in the area,
+  and without it under `scale --all` and a quarter turn with `--all`, which
+  turns a non-square canvas and so must behave alike on a square one. A
   region becomes the box around its moved pixels, cut to the canvas. A
   marker that would end up off the canvas, or a region that `--wrap` would
   split, is `out_of_bounds` rather than dropped without a word. When only

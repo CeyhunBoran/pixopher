@@ -253,7 +253,8 @@ pxo scale 2 --all                # a 16x16 sprite becomes 32x32
 - `--move-markers` moves the regions and anchors that lie in the area. When
   only some frames' pixels move, anchors get a position for those frames and
   regions stay, as they have no per-frame position. A canvas that changes
-  size (`rotate --all`, `scale --all`) always takes the markers along.
+  size (`scale --all`) and a quarter turn of the document (`rotate 90 --all`,
+  `rotate 270 --all`) always take the markers along.
 - `--all` also moves the symmetry axes with the document, except for
   `shear` and `shift --wrap`. A flip or rotation turns its light too.
 - `resize` and `crop` change the canvas of every layer and frame, and the
