@@ -1,0 +1,14 @@
+$ pxo look --critique
+exit 0
+--- stdout
+.pixopher/look.png
+warn  orphan-pixel      6,6   single pixel of "ink" surrounded by "red"
+      hint: paint it red to clean it up (or `lint fix`), or leave it if it is a deliberate detail such as an eye or a highlight
+warn  orphan-pixel      17,6  single pixel of "white" surrounded by "blue"
+      hint: paint it blue to clean it up (or `lint fix`), or leave it if it is a deliberate detail such as an eye or a highlight
+info  silhouette-noise  17,1  single-pixel bump on the top edge of the silhouette
+      hint: clear it to make the edge clean, or leave it if it is a deliberate detail such as a horn or an antenna
+info  unused-color      -     11 palette colors have no pixels: plum, coral, yellow, lime, teal, navy, and 5 more
+      hint: remove the ones you won't use with `palette rm <entry>` (or `lint fix --rule unused-color`), or keep them for later
+4 findings (2 warn, 2 info)
+

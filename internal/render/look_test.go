@@ -188,3 +188,47 @@ func TestLookTilesColors(t *testing.T) {
 		t.Errorf("margin %v", got)
 	}
 }
+
+// TestLookMarks checks the boxes of marked pixels on the grid tile: around
+// the pixel and not over it, one outline for marks that touch, cut off at
+// the edge of the tile, and nothing anywhere else (D117).
+func TestLookMarks(t *testing.T) {
+	d := lookDoc(t, 8, 8, 1)
+	plain := Look(d, 0, nil, 8)
+	off := Look(d, 0, nil, 8, image.Pt(-1, 0), image.Pt(8, 7))
+	if !slices.Equal(plain.Image.Pix, off.Image.Pix) {
+		t.Error("a mark off the canvas drew something")
+	}
+
+	s := Look(d, 0, nil, 8, image.Pt(3, 3), image.Pt(4, 3), image.Pt(0, 0))
+	grid := tileOf(t, s, "grid")
+	red := color.NRGBA{R: 255, A: 255}
+	white := color.NRGBA{R: 255, G: 255, B: 255, A: 255}
+	// At zoom 8 the cells of 3,3 and 4,3 are x 24 to 39 of the tile, and
+	// the box is 2 px of red with 1 px of white outside it.
+	for _, c := range []struct {
+		x, y int
+		want color.NRGBA
+	}{
+		{22, 28, red}, {23, 28, red}, {21, 28, white},
+		{40, 28, red}, {41, 28, red}, {42, 28, white},
+		{32, 22, red}, {32, 21, white}, {32, 33, red}, {32, 34, white},
+		{8, 4, red}, {9, 4, red}, {10, 4, white}, // 0,0: two sides are off the tile
+	} {
+		if got := s.Image.NRGBAAt(grid.Min.X+c.x, grid.Min.Y+c.y); got != c.want {
+			t.Errorf("%d,%d of the grid tile is %v, want %v", c.x, c.y, got, c.want)
+		}
+	}
+	marked := []image.Rectangle{
+		image.Rect(24, 24, 40, 32).Add(grid.Min), image.Rect(0, 0, 8, 8).Add(grid.Min),
+	}
+	for y := range s.Image.Rect.Dy() {
+		for x := range s.Image.Rect.Dx() {
+			p := image.Pt(x, y)
+			if (p.In(grid) && !p.In(marked[0]) && !p.In(marked[1])) || s.Image.NRGBAAt(x, y) == plain.Image.NRGBAAt(x, y) {
+				continue
+			}
+			t.Fatalf("a mark drew at %v, on a marked pixel or off the grid tile", p)
+		}
+	}
+}

@@ -444,7 +444,7 @@ pxo get <x,y>                                        key, color and name at a pi
          [--layer L|--composite] [--frame n] [done]
 pxo stats [--layer L|--composite] [--frame n]  filled count, coverage, bbox, color counts   [done]
 pxo diff [<rev>|<file>] [--grid] [--layer L|--composite] [--frame n]   what changed since rev/file   [done]
-pxo look [-o file.png] [--zoom 8] [--frame n|tag:name]   preview sheet for multimodal agents   [done]
+pxo look [-o file.png] [--zoom 8] [--frame n|tag:name] [--critique]   preview sheet for multimodal agents   [done]
 pxo lint [--rule r,r] [--fail-on warn] [--layer L|--composite] [--frame n|tag:name|--all-frames] [--region rect|%r]   see lint.md   [wip]
 pxo lint fix [--rule r,r] [--layer L] [--frame n|tag:name] [--mask %r|layer]   repairs the target cel and palette   [done]
 pxo schema [--json]                                  all op specs   [M8]
@@ -481,6 +481,14 @@ compare with, and `warnings` says why. It also says when an explicit
 `--zoom` had to be lowered, when the sheet is over 1024 px, and when this look
 couldn't be recorded. Without `--json` the warnings go to stderr. Errors: `usage` (`--zoom` out of
 range), `unsupported_format` (`-o` not a `.png`) and `unknown_frame`.
+
+`--critique` [done] adds what `lint --frame n` reports for the frame shown
+large (D117), and boxes the findings that have a position on the grid tile.
+`--json` gets two more keys, `findings` and `counts`, with the shapes of
+[`lint --json`](lint.md); `findings` is `[]` when there are none, and both
+are left out without the flag. Without `--json`, the findings follow the
+path on stdout, in `lint`'s human form (`no findings` when clean). The exit
+code is 0 whatever it finds; `lint --fail-on` is the command that fails.
 
 `show --region` prints only that rect, clipped to the canvas (a rect off
 the canvas is `out_of_bounds`), instead of cropping to the content.

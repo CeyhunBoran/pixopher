@@ -3,15 +3,19 @@ package cli
 import (
 	"bytes"
 	"fmt"
+	"image"
 	"io"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/spf13/cobra"
 
+	"github.com/CeyhunBoran/pixopher/internal/doc"
 	"github.com/CeyhunBoran/pixopher/internal/engine"
 	"github.com/CeyhunBoran/pixopher/internal/errs"
 	"github.com/CeyhunBoran/pixopher/internal/export"
+	"github.com/CeyhunBoran/pixopher/internal/lint"
 	"github.com/CeyhunBoran/pixopher/internal/ops"
 	"github.com/CeyhunBoran/pixopher/internal/render"
 )
@@ -29,26 +33,32 @@ var lookSpec = ops.Spec{
 		{Name: "out", Short: "o", Kind: ops.KindString, Flag: true, Help: "output PNG (default " + lookFile + ")"},
 		{Name: "zoom", Kind: ops.KindInt, Flag: true, Help: fmt.Sprintf("zoom of the large tiles, 1 to %d (default %d), lowered to fit %d px", render.MaxZoom, render.LookZoom, render.LookMaxSide)},
 		{Name: "frame", Kind: ops.KindString, Flag: true, Help: "frame to show large (index or tag:<name>); default: the active frame"},
+		{Name: "critique", Kind: ops.KindBool, Flag: true, Help: "lint the frame shown large, box the findings in red on the grid tile and print them"},
 	},
 	Examples: []string{
 		"look",
 		"look hero.pxo -o shots/hero.png --zoom 4",
 		"look --frame 2 --json",
+		"look --critique",
 	},
 }
 
 // lookResult is the --json output of look.
 type lookResult struct {
-	OK       bool       `json:"ok"`
-	Path     string     `json:"path"`
-	Rev      int        `json:"rev"`
-	Frame    int        `json:"frame"`
-	Size     [2]int     `json:"size"`              // of the sheet, in pixels
-	Zoom     int        `json:"zoom"`              // of the large tiles
-	Since    *int       `json:"since,omitempty"`   // rev of the last look; absent when unknown
-	Changed  *int       `json:"changed,omitempty"` // canvas pixels changed since then
-	Tiles    []lookTile `json:"tiles"`
-	Warnings []string   `json:"warnings"`
+	OK      bool       `json:"ok"`
+	Path    string     `json:"path"`
+	Rev     int        `json:"rev"`
+	Frame   int        `json:"frame"`
+	Size    [2]int     `json:"size"`              // of the sheet, in pixels
+	Zoom    int        `json:"zoom"`              // of the large tiles
+	Since   *int       `json:"since,omitempty"`   // rev of the last look; absent when unknown
+	Changed *int       `json:"changed,omitempty"` // canvas pixels changed since then
+	Tiles   []lookTile `json:"tiles"`
+	// With --critique, what `lint` reports for the frame; findings is then
+	// written even when there are none.
+	Findings []lint.Finding  `json:"findings,omitzero"`
+	Counts   *ops.LintCounts `json:"counts,omitempty"`
+	Warnings []string        `json:"warnings"`
 }
 
 type lookTile struct {
@@ -89,7 +99,19 @@ func (st *state) runLook(cmd *cobra.Command, args, _ ops.Args, path string) erro
 			return err
 		}
 	}
-	sheet := render.Look(d, frame, l.Base, zoom)
+	var report *ops.LintReport
+	var marks []image.Point
+	if args.Bool("critique") {
+		if report, err = st.critique(d, frame); err != nil {
+			return err
+		}
+		for _, f := range report.Findings {
+			if f.At != nil {
+				marks = append(marks, image.Pt(f.At[0], f.At[1]))
+			}
+		}
+	}
+	sheet := render.Look(d, frame, l.Base, zoom, marks...)
 	warnings := append([]string{}, l.Warnings...)
 	size := sheet.Image.Rect.Size()
 	if args.Has("zoom") && sheet.Zoom < zoom {
@@ -120,6 +142,9 @@ func (st *state) runLook(cmd *cobra.Command, args, _ ops.Args, path string) erro
 		if l.Base != nil {
 			res.Since, res.Changed = &l.Since, &sheet.Changed
 		}
+		if report != nil {
+			res.Findings, res.Counts = report.Findings, &report.Counts
+		}
 		for _, t := range sheet.Tiles {
 			res.Tiles = append(res.Tiles, lookTile{t.Name, [4]int{t.Rect.Min.X, t.Rect.Min.Y, t.Rect.Dx(), t.Rect.Dy()}})
 		}
@@ -128,8 +153,23 @@ func (st *state) runLook(cmd *cobra.Command, args, _ ops.Args, path string) erro
 	for _, w := range warnings {
 		_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "warning: %s\n", w)
 	}
-	if _, err := io.WriteString(cmd.OutOrStdout(), out+"\n"); err != nil {
+	text := out + "\n"
+	if report != nil {
+		text += report.Text()
+	}
+	if _, err := io.WriteString(cmd.OutOrStdout(), text); err != nil {
 		return &errs.Error{Code: errs.IO, Message: err.Error()}
 	}
 	return nil
+}
+
+// critique is the report of the lint op for frame, so that look --critique
+// and lint can't disagree (D117).
+func (st *state) critique(d *doc.Doc, frame int) (*ops.LintReport, error) {
+	op, _ := st.cfg.ops.Lookup("lint")
+	r, err := op.(ops.Observer).Observe(d, ops.Args{"frame": strconv.Itoa(frame)})
+	if err != nil {
+		return nil, err
+	}
+	return r.(*ops.LintReport), nil
 }

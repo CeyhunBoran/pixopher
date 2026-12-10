@@ -144,8 +144,8 @@ legend: . transparent  o ink #1a1c2c  r red #b13e53  w white #f4f4f4
 
 ## Look: letting multimodal agents see [done]
 
-`pxo look [-o .pixopher/look.png] [--zoom 8] [--frame n|tag:name]` writes one
-**preview sheet** PNG and prints its path (D116):
+`pxo look [-o .pixopher/look.png] [--zoom 8] [--frame n|tag:name] [--critique]`
+writes one **preview sheet** PNG and prints its path (D116):
 
 ```
 ┌──────────────┬──────────────┬──────────────┬──────────┐
@@ -172,6 +172,11 @@ one frame: the active one, or `--frame`.
   without the history to rebuild it, nothing is highlighted and a warning
   says why; `look` still succeeds.
 - The **frames strip** shows every frame in reading order.
+- **Critique** (`--critique`, D117) runs [`lint`](lint.md) on the frame shown
+  large, boxes every finding that has a position in red on the grid tile, and
+  prints the findings after the path. The box goes around the pixel, so the
+  pixel keeps its color. Findings about the whole document (the palette,
+  empty layers) have no box, only their line.
 - The sheet stays small, so it is cheap to put into a model's context: the
   zoom is lowered until everything but the strip fits 1024 x 1024.
 - The tiles have no text labels. `--json` names each one and gives its rect
@@ -246,8 +251,6 @@ forwards ops there too, so viewers update live during MCP sessions.
   from the reference silhouette.
 - **Style presets**: `pxo new --style "1bit"`, `--style "16x16-icon"` set the
   palette, outline mode, light and lint limits in one go.
-- **Critique mode**: `pxo look --critique` adds lint markers drawn onto the
-  sheet (red boxes at findings), so a multimodal agent sees exactly where.
 - **Sprite templates**: `pxo new --template humanoid-32` creates regions,
   anchors and a proportion guide layer. This is not finished art, just a
   scaffold.

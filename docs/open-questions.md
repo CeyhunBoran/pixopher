@@ -42,15 +42,6 @@ list in `[lint]` (a file-format change), or a name convention. Decide when
 `off-palette` has no fix until `palette tidy` exists (M10 or earlier, as
 palette work needs it). Decide with M10.
 
-## Floating specks in `silhouette-noise`
-
-`silhouette-noise` leaves a lone pixel in empty space alone, because stars
-and sparkles are drawn that way (D111, D114), so a stray speck from a bad
-stroke is not found by any rule. Options: flag a lone pixel only when it is
-far from a shape and a different color from everything near it, or a
-`[lint]` allow list. Decide with `look --critique` (slice 7), which shows
-the findings on the image and may make a speck easy to spot by eye.
-
 ## Text labels on the `look` sheet
 
 The tiles of the preview sheet have no text, so an agent that doesn't use

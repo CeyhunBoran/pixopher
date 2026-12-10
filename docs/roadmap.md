@@ -108,7 +108,8 @@ atlas and SVG (per frame), all covered by golden tests.
 - [x] Slice 4: the remaining rules in [lint.md](lint.md) that don't need later features: `outline-gap`, `banding`, `pillow-shading`, `silhouette-noise`, `empty-layer`, `empty-frame`, `frame-jitter` (D114). `light-inconsistency` moved to M6 and `seam` stays in M10
 - [x] Slice 5: `diff` (rev or file, `--grid`), and `history.At` to rebuild a rev (D115)
 - [x] Slice 6: `look` preview sheet (zooms, backgrounds, silhouette, changes since last look, frames strip) (D116)
-- [ ] Slice 7: `look --critique`, and the 0.2 release
+- [x] Slice 7: `look --critique`: the lint findings boxed on the grid tile and printed (D117)
+- [ ] The 0.2 release: tag `v0.2.0` and publish the binaries
 
 **Done when** every lint rule that exists by the end of M5 has positive and
 negative fixtures (`light-inconsistency` and `seam` come with their features,

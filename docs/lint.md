@@ -289,4 +289,5 @@ drawn from scratch in the tests.
 - Findings are stable (deterministic order: severity, rule, y, x; a finding
   without a position comes first among its rule's), so agents can diff lint
   output between iterations.
-- `look --critique` draws the findings onto the preview sheet.
+- `look --critique` [done] boxes the findings on the preview sheet
+  ([agent-workflow.md](agent-workflow.md#look-letting-multimodal-agents-see-done), D117).

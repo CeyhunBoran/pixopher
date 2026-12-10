@@ -27,6 +27,8 @@ var (
 	lookGapColor    = [3]uint8{90, 96, 112}
 	lookMid         = [3]uint8{128, 128, 128} // neutral: dark and light art both show
 	lookChangeColor = [3]uint8{255, 0, 255}
+	lookMarkColor   = [3]uint8{255, 0, 0}     // the box around a marked pixel
+	lookMarkEdge    = [3]uint8{255, 255, 255} // around the box, to show it on red art
 )
 
 // Tile is one picture on a look sheet.
@@ -47,8 +49,9 @@ type Sheet struct {
 // grid, silhouette and changes, the small ones 1x and 2x, and, with two or
 // more frames, a strip of them all. base is the document to find changes
 // against, nil for none. The large tiles are at zoom, or at the largest
-// lower zoom at which they fit LookMaxSide.
-func Look(d *doc.Doc, frame int, base *doc.Doc, zoom int) Sheet {
+// lower zoom at which they fit LookMaxSide. marks are canvas pixels to box
+// on the grid tile, where their coordinates can be counted.
+func Look(d *doc.Doc, frame int, base *doc.Doc, zoom int, marks ...image.Point) Sheet {
 	w, h := d.W, d.H
 	z := max(zoom, 1)
 	for z > 1 {
@@ -77,6 +80,7 @@ func Look(d *doc.Doc, frame int, base *doc.Doc, zoom int) Sheet {
 	at := tile("grid", l.grid, z)
 	drawArt(img, at, cur, z, lookMid)
 	drawGridLines(img, at, w, h, z)
+	drawMarks(img, at, w, h, z, marks)
 	drawArt(img, tile("1x", l.one, 1), cur, 1, lookMid)
 	drawArt(img, tile("2x", l.two, 2), cur, 2, lookMid)
 	drawSilhouette(img, tile("silhouette", l.silhouette, z), cur, z)
@@ -281,6 +285,41 @@ func drawChanges(img *image.NRGBA, at image.Point, art *image.NRGBA, z int, chan
 			} {
 				if !has(x+side.dx, y+side.dy) {
 					fillRect(img, side.r, lookChangeColor)
+				}
+			}
+		}
+	}
+}
+
+// drawMarks boxes the marked pixels of a w x h tile. A box is drawn around
+// its pixel and never over a marked one, so what is marked keeps its color
+// and marks that touch share an outline. Boxes are cut off at the edge of
+// the tile, and a mark off the canvas is ignored.
+func drawMarks(img *image.NRGBA, at image.Point, w, h, z int, marks []image.Point) {
+	canvas := image.Rect(0, 0, w, h)
+	marked := make([]bool, w*h)
+	for _, m := range marks {
+		if m.In(canvas) {
+			marked[m.Y*w+m.X] = true
+		}
+	}
+	tile := image.Rectangle{at, at.Add(image.Pt(w*z, h*z))}
+	t := max(z/4, 1)
+	// The edges go first, so that no edge crosses another mark's box.
+	for _, ring := range []struct {
+		grow  int
+		color [3]uint8
+	}{{t + 1, lookMarkEdge}, {t, lookMarkColor}} {
+		for i, is := range marked {
+			if !is {
+				continue
+			}
+			r := cell(at, i%w, i/w, z).Inset(-ring.grow).Intersect(tile)
+			for y := r.Min.Y; y < r.Max.Y; y++ {
+				for x := r.Min.X; x < r.Max.X; x++ {
+					if !marked[(y-at.Y)/z*w+(x-at.X)/z] {
+						img.SetNRGBA(x, y, color.NRGBA{ring.color[0], ring.color[1], ring.color[2], 255})
+					}
 				}
 			}
 		}

@@ -2572,3 +2572,27 @@ enough to check against the real documents rev by rev.
 on both backgrounds, and what just changed is what an agent that can see
 needs after a batch; failing over a missing log would take that away for no
 gain.
+
+
+**D117: `look --critique`, and floating specks** (2026-12-10)
+Seventh slice of M5.
+- **Where the boxes go**: on the grid tile, not a new tile and not every
+  tile. Coordinates can be counted there, the layout and the tile list stay
+  as they were, and the other tiles stay clean to judge the art by.
+- **The box**: red, a quarter of the zoom thick with a 1-px white edge so it
+  shows on red art, drawn around the pixel and never over a marked one, so
+  an agent can still tell an eye from noise. Marks that touch share one
+  outline. One color for every severity: no finding with a position is an
+  error today.
+- **Findings**: those of the `lint` op for the frame shown large, composite
+  and `[lint]` table included, so the two can't disagree. Findings without a
+  position (the palette rules, empty layers and frames, `frame-jitter`) are
+  listed and not drawn, and the frames strip is not linted. There is no
+  `--rule` or `--fail-on` here; `lint` has them.
+- **Output**: `findings` and `counts` as in `lint --json`, only with the
+  flag. Without `--json` they follow the path on stdout, since they are the
+  result that was asked for and stderr is for warnings and errors.
+- **Floating specks**: `silhouette-noise` still leaves a lone pixel alone,
+  and there is no `[lint]` allow list. A rule that finds a speck also flags
+  every star and sparkle, and the preview sheet shows a speck by eye (dark,
+  light and silhouette tiles). Revisit if agents keep leaving specks behind.

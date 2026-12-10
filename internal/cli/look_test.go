@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -192,4 +193,59 @@ func TestLookSizeWarnings(t *testing.T) {
 	want(t, s.last("look mid.pxo"), `"zoom":4`, `"warnings":["there is no earlier look of this document: no changes are highlighted"]`)
 	want(t, s.last("look mid.pxo --zoom 16"), `"zoom":4`, "zoom 16 doesn't fit 1024 px, so 4 is used")
 	want(t, s.last("look big.pxo"), `"zoom":1`, "larger than 1024")
+}
+
+// TestLookCritique is look --critique: the findings of the frame shown large
+// are lint's own, the ones with a position are boxed on the sheet, and
+// without the flag the output has neither (D117).
+func TestLookCritique(t *testing.T) {
+	s, testdata := lookSession(t, []string{
+		"new m.pxo --size 24x16",
+		"rect 2,2 9,9 #b13e53",
+		"rect 13,2 9,9 #3b5dc9",
+		"px 6,6 #1a1c2c 17,6 #f4f4f4 17,1 #3b5dc9",
+		"frame add",
+		"rect 2,2 7,7 #38b764 --frame 1",
+		"px 4,4 #1a1c2c --frame 1",
+		"frame use 0",
+	})
+	type report struct {
+		Findings json.RawMessage `json:"findings"`
+		Counts   json.RawMessage `json:"counts"`
+	}
+	parse := func(line string) (r report) {
+		t.Helper()
+		out := s.last(line)
+		_, body, _ := strings.Cut(out, "--- stdout\n")
+		if err := json.Unmarshal([]byte(body), &r); err != nil {
+			t.Fatal(err)
+		}
+		return r
+	}
+	for _, frame := range []string{"", " --frame 1"} {
+		got, lint := parse("look --critique"+frame), parse("lint"+frame)
+		if string(got.Findings) != string(lint.Findings) || string(got.Counts) != string(lint.Counts) {
+			t.Errorf("look --critique%s and lint differ:\n%s\n%s", frame, got.Findings, lint.Findings)
+		}
+	}
+	want(t, string(parse("look --critique --frame 1").Findings), `"at":[4,4]`)
+	if got := s.last("look"); strings.Contains(got, `"findings"`) || strings.Contains(got, `"counts"`) {
+		t.Errorf("look without --critique reports findings:\n%s", got)
+	}
+
+	s.out.Reset()
+	s.sh("look --critique")
+	golden.Check(t, filepath.Join(testdata, "critique.golden"), []byte(s.out.String()))
+	golden.Check(t, filepath.Join(testdata, "critique.png"), readFile(t, ".pixopher/look.png"))
+
+	// With nothing to report the findings are still there, and empty.
+	s.sh("new clean.pxo --size 4x4")
+	table := append(readFile(t, "clean.pxo"), "\n[lint]\ndisable = [\"unused-color\"]\n"...)
+	if err := os.WriteFile("clean.pxo", table, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	want(t, s.last("look clean.pxo --critique"), `"findings":[]`, `"counts":{"error":0,"warn":0,"info":0}`)
+	s.out.Reset()
+	s.sh("look clean.pxo --critique")
+	want(t, s.out.String(), ".pixopher/look.png\n", "no findings\n")
 }
