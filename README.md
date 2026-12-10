@@ -1,7 +1,7 @@
 # pixopher
 
 A pixel art CLI that AI agents can draw with, while you watch the drawing
-come together live in your terminal or browser.
+come together live in your terminal.
 
 ![An agent draws a character with pxo run in the left pane while pxo watch updates in the right pane](docs/media/watch-live.gif)
 
@@ -9,13 +9,14 @@ come together live in your terminal or browser.
 under tmux, follows the document and shows the step's caption. Recorded from a
 real terminal by [`docs/media/record.sh`](docs/media/record.sh).*
 
-> **Status: 0.1 released.** You can create a document, draw with primitives,
-> symmetry, regions, anchors and parts, read it back with `show`, `get` and
-> `stats`, export PNG, undo and redo, and watch it all live with `watch` in
-> the terminal. Layers, frames, animation, `look`, `lint`, the web viewer and
-> the MCP server are still to come. The design lives in
-> [`docs/`](docs/README.md), and the build order is in
-> [`docs/roadmap.md`](docs/roadmap.md).
+> **Status: 0.2.** You can create a document, draw with primitives, symmetry,
+> regions, anchors and parts on layers and animation frames, undo and redo,
+> and watch it all live with `watch` in the terminal. Agents read the work
+> back with `show`, `get`, `stats`, `diff` and the `look` preview sheet, and
+> check it with `lint`. Export to PNG, SVG, GIF, spritesheets with an atlas,
+> or JSON. Outline and shading helpers, the web viewer and the MCP server are
+> still to come. The design lives in [`docs/`](docs/README.md), and the build
+> order is in [`docs/roadmap.md`](docs/roadmap.md).
 
 ## Install
 
@@ -54,27 +55,31 @@ pxo new hero.pxo --size 32x32
 pxo watch hero.pxo          # in one pane: follows every change
 pxo rect 4,4 10,10 blue     # in another pane
 pxo undo
+pxo look hero.pxo --critique   # preview sheet PNG, with mistakes boxed
 ```
 
 `pxo --help` lists every command, and [`docs/cli.md`](docs/cli.md) is the full
 reference.
 
-## Planned features
+## Features
 
 - **Readable `.pxo` documents**: text files with letter-grid pixels that git
   can diff, with layers, frames, tags, regions and anchors.
-- **Agent-native**: batch scripts, grid paint and read, `--json` everywhere,
-  stable error codes, and an MCP server.
+- **Agent-friendly**: batch scripts, grid paint and read, `--json`
+  everywhere and stable error codes.
 - **Eyes for agents**: `show --grid` for text-only agents, `look` preview
   sheets for multimodal ones, and `lint` for pixel art mistakes.
-- **Palette-first**: ramps, hue-shifted ramp generation, recolor variants,
-  and a built-in palette library.
-- **Style helpers**: symmetry, stamps, selective outline, light-direction
-  shading.
-- **Live view**: `pixopher watch` (kitty / sixel / half-block) and
-  `pixopher serve` (web viewer with timeline), with narrated captions, replay
-  and timelapse export.
-- **Exports**: PNG, SVG, GIF, spritesheet + JSON atlas, JPEG, WebP, ICO.
+- **Live view**: `pxo watch` in the terminal (kitty graphics or half
+  blocks), with captions, layer solo, onion skin and animation playback.
+- **Exports**: PNG, SVG, GIF, spritesheet + JSON atlas and JSON.
+
+## Planned
+
+- An MCP server and a built-in agent guide.
+- Style helpers: selective outline, light-direction shading, hue-shifted
+  ramp generation, recolor variants and a built-in palette library.
+- `pxo serve`, a web viewer with a timeline, replay and timelapse export.
+- JPEG, WebP and ICO export, and image import.
 
 ## License
 
