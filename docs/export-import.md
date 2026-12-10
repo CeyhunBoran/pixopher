@@ -11,11 +11,12 @@ The format comes from the output extension, or from `--format` **[done]**
 **[done]**: `{name}` (the document's file name without `.pxo`), `{frame}`
 (the frame's index in a file of one frame; `all` in a file that holds
 several), `{tag}` (the tag exported, `all` without `--tag`), `{layer}` (the
-layer exported, `composite` otherwise), `{variant}` (`default` until variants
-exist, M6) and `{scale}`. For example, `out/{name}-{frame}@{scale}x.png`. Any
+layer exported, `composite` otherwise), `{variant}` (the variant exported,
+`default` for the document's own palette) and `{scale}`. For example, `out/{name}-{frame}@{scale}x.png`. Any
 other lowercase word in braces is `usage`. When an export makes several
 files, the path must tell them apart (`{frame}` for one file per frame,
-`{layer}` for `--each-layer`), or it is `usage` and nothing is written.
+`{layer}` for `--each-layer`, `{variant}` for several variants), or it is
+`usage` and nothing is written.
 
 ### Common options
 
@@ -24,10 +25,26 @@ files, the path must tell them apart (`{frame}` for one file per frame,
 | `--scale n` | integer nearest-neighbor upscale (1–64) **[done]**. An image side over 8192 px is `too_large` (D58). Also `--size 128x128` if it is an exact integer multiple. |
 | `--frame n` / `--tag name` / `--all-frames` | which frames **[done]**. A single image (png, svg) is the active frame unless told otherwise, and one file per frame with `--tag` or `--all-frames`; gif, json and sheets default to every frame. `--frame` also takes `tag:name`. At most one of the three (D110). |
 | `--layer L` / `--composite` (default) / `--each-layer` | which layers **[done]**; hidden layers are skipped unless `--include-hidden`. `--layer` exports the named layer even when hidden. `--each-layer` writes one file per layer and needs `{layer}`. |
-| `--variant v` / `--variants all` | recolor variants (see [palettes.md](palettes.md#variants)) |
+| `--variant v` / `--variants all` | recolor [variants](#variants-done) **[done]** |
 | `--bg color` | flatten onto a background [not built] |
 | `--crop auto` | trim transparent borders [not built] |
 | `--padding n` | transparent margin (in art pixels, before scaling) [not built] |
+
+### Variants [done]
+
+Without either flag, the document's own palette is used. `--variant night`
+exports in that [variant](palettes.md#variants-done)'s colors. `--variants
+all` exports once per variant the document has, **not** counting its own
+palette (D122); `--variants default,night` lists them, `default` being that
+palette. Only one of the two flags may be given, in every format.
+
+```sh
+pxo export 'out/{name}-{variant}.png' --variants all
+```
+
+A name that isn't a variant is `unknown_variant`, one listed twice is
+`usage`, and so is `--variants all` on a document without variants, which
+also stops an export of several documents.
 
 ### Formats
 
@@ -55,7 +72,7 @@ pixels from the frame's own corner, scaled, and its tags use positions in its
 `frames` list. SVG is one `<g>` per color of `<rect>`s. `export x.json` is
 `{"w", "h", "durations_ms", "frames": [frame][row][column]}` of `#rrggbb` or
 `#rrggbbaa` strings, transparent as `#00000000`. Not built yet: `--bg`,
-`--crop`, `--padding`, `--size`, `--variant(s)`, `packed` sheets.
+`--crop`, `--padding`, `--size`, `packed` sheets.
 
 ### Build pipelines
 

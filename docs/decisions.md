@@ -2638,3 +2638,48 @@ First slice of M6.
   given twice.
 - **outline-gap** now skips the short lit runs of a selective outline: it
   flagged `shade` and `outline --selective` output on thin ellipses.
+
+**D120: How `ramp gen` places its steps** (2026-12-10)
+- **Base**: the given color is one step, byte for byte, and the ramp's base.
+  The position is the one that allows the widest even steps inside OKLab
+  lightness 0.18 to 0.95 (widened to the base when it is outside), and of
+  those the one nearest the middle. A very light or dark base moves to that
+  end instead of failing.
+- **Spacing**: 0.11 in lightness, or more or less to keep neighbors at least
+  `low_contrast_delta_e` apart, checked on the 8-bit colors because that is
+  what lint reads.
+- **Hue**: `--hue-shift` is per step, toward 285° (darker) or 95° (lighter)
+  by the shorter way. Chroma loses a tenth per step, to 0.4 at the least,
+  and is cut further where sRGB can't show the color.
+- **Determinism**: 8-bit channels come from the table the other direction
+  uses, not from `math.Pow`. The hue math uses trigonometry, unlike D119:
+  rounding to 8 bits absorbs a difference of a few ULP, and a test freezes
+  the bytes.
+- **Duplicates**: a base taken from the palette is copied into a new entry,
+  as the docs say `ramp gen` makes n entries.
+
+**D121: What `variant` and `recolor` take** (2026-12-10)
+- **Several overrides**: pairs separated by spaces in one flag value, as
+  `grid --legend` does, since a flag can't repeat and ramp colors use commas.
+- **`--swap`** stores colors, because the file format holds only colors, so
+  it is a copy and not a link to the other ramp.
+- **Overlap**: a `--set` override beats a ramp override of the same entry.
+  A ramp and an entry of one name can't both be overridden: the file format
+  keys both by name in one table, and the writer would keep only one.
+- **Ramp or entry**: in a `recolor` pair, two names that are both ramps mean
+  the ramps, against the usual entry-first rule, so that `glass=liquid` does
+  what the docs say; `name:` picks the entries.
+- **`variant rm`** is added: `ramp rm` and `palette rm` refuse what a variant
+  overrides, and nothing else could free it.
+- **`recolor`** repaints every cel and the parts, in one simultaneous step,
+  because "every pixel using ramp glass" can't mean one cel. `--region`
+  leaves parts alone. It has no `--layer`, `--frame` or `--mask`.
+- **Changing the base palette** is `recolor --variant`. Changing one color is
+  already `palette set`.
+- **New code** `unknown_variant`, like the other `unknown_*` codes.
+
+**D122: Which variants `export` and `look` render** (2026-12-10)
+`--variants all` is the named variants only: the plain export already makes
+the document's own palette, and `default` in the list adds it. A document
+with none is `usage` rather than silently writing the base. `look --variants`
+adds tiles below the existing ones, so a sheet without the flag is unchanged.

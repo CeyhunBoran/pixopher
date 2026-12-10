@@ -1,0 +1,43 @@
+$ ramp gen skin #e0a070 --hue-shift 12 --keys 'S U T V'
+changed 0  bbox 0,0 0,0  meta true
+--- document
+pixopher = 1
+size = [8, 8]
+rev = 0
+key_width = 1
+
+[palette]
+"." = ["#00000000", "transparent"]
+o = ["#1a1c2c", "ink"]
+p = ["#5d275d", "plum"]
+r = ["#b13e53", "red"]
+c = ["#ef7d57", "coral"]
+y = ["#ffcd75", "yellow"]
+l = ["#a7f070", "lime"]
+g = ["#38b764", "green"]
+t = ["#257179", "teal"]
+n = ["#29366f", "navy"]
+b = ["#3b5dc9", "blue"]
+s = ["#41a6f6", "sky"]
+i = ["#73eff7", "ice"]
+w = ["#f4f4f4", "white"]
+f = ["#94b0c2", "fog"]
+a = ["#566c86", "ash"]
+d = ["#333c57", "dusk"]
+S = ["#965c4f", "skin_0"]
+U = ["#bc7d60", "skin_1"]
+T = ["#e0a070", "skin_2"]
+V = ["#fac993", "skin_3"]
+
+[ramps]
+blue = ["n", "b", "s", "i"]
+gray = ["o", "d", "a", "f", "w"]
+green = ["t", "g", "l"]
+skin = { steps = ["S", "U", "T", "V"], base = "T" }
+warm = { steps = ["p", "r", "c", "y"], base = "c" }
+
+[[layers]]
+name = "main"
+
+[[frames]]
+duration_ms = 100

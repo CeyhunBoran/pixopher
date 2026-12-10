@@ -190,8 +190,9 @@ glass = ["#29366f", "#3b5dc9", "#41a6f6"]   # ramp name → new colors, same len
 shine = "#94b0c2"                            # single palette entry by name
 ```
 
+An entry override wins over a ramp override that holds the same entry (D121).
 `export --variant night` or `--variants all` renders them. See
-[palettes.md](palettes.md#variants).
+[palettes.md](palettes.md#variants-done).
 
 ### Lint config
 

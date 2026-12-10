@@ -107,7 +107,7 @@ internal/
   color/      color parsing, OKLab/OKLCH math, ramp generation, quantization, ΔE
   raster/     pure algorithms: Bresenham, ellipse, polygon fill, flood fill, transforms
   ops/        the op registry; each op = spec (args, docs) + Apply(ctx, args), recorded into a Change (D30)
-  fx/         outline, shade, recolor, dither, gradient (used by ops)
+  fx/         outline, shade, dither, gradient (used by ops)
   script/     batch script lexer/parser → []ops.Call
   engine/     transaction: lock, load, apply, save, log; Backend interface (direct | server client)
   history/    undo/redo, checkpoints, replay iteration over the log

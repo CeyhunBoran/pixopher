@@ -183,7 +183,7 @@ either one (D29). Exit 5 is `lint --fail-on`: it is an error like the others, wi
 `usage`, `no_file`, `file_exists`, `parse_error`, `unsupported_version`,
 `out_of_bounds`, `invalid_color`, `unknown_color`, `unknown_layer`,
 `unknown_frame`, `unknown_region`, `unknown_anchor`, `unknown_part`,
-`layer_locked`, `rev_conflict`, `locked`, `undo_conflict`, `no_history`, `too_large`,
+`unknown_variant`, `layer_locked`, `rev_conflict`, `locked`, `undo_conflict`, `no_history`, `too_large`,
 `palette_full`, `grid_mismatch`, `script_error` (wraps another error and adds
 `line` and `cause`), `io`, `unsupported_format`, `server_unavailable`, `already_exists`
 (a key or name is taken), `in_use` (removing something still used, D53;
@@ -255,7 +255,15 @@ more than one, and prints `tags` only when there are some.
 
 See [palettes.md](palettes.md). The `palette`, `ramp`, `variant` and
 `recolor` groups. `palette list/add/set/rename/rm` and `ramp add/rm` are
-**[done]** (D53).
+**[done]** (D53), and `ramp gen`, `variant add/list/rm` and `recolor`
+(D120, D121):
+
+```
+pxo ramp gen <name> <color> [--steps 4] [--hue-shift 10] [--keys "a b c d"]
+pxo variant add <name> [--ramp 'glass=#hex,...'] [--set 'entry=#hex'] [--swap 'ramp=ramp']
+pxo variant list | rm <name>
+pxo recolor <from>=<to>... [--region rect|%r] | --variant <name>
+```
 
 ### Drawing [M1–M2]
 
@@ -455,7 +463,7 @@ pxo get <x,y>                                        key, color and name at a pi
          [--layer L|--composite] [--frame n] [done]
 pxo stats [--layer L|--composite] [--frame n]  filled count, coverage, bbox, color counts   [done]
 pxo diff [<rev>|<file>] [--grid] [--layer L|--composite] [--frame n]   what changed since rev/file   [done]
-pxo look [-o file.png] [--zoom 8] [--frame n|tag:name] [--critique]   preview sheet for multimodal agents   [done]
+pxo look [-o file.png] [--zoom 8] [--frame n|tag:name] [--critique] [--variants]   preview sheet for multimodal agents   [done]
 pxo lint [--rule r,r] [--fail-on warn] [--layer L|--composite] [--frame n|tag:name|--all-frames] [--region rect|%r]   see lint.md   [wip]
 pxo lint fix [--rule r,r] [--layer L] [--frame n|tag:name] [--mask %r|layer]   repairs the target cel and palette   [done]
 pxo schema [--json]                                  all op specs   [M8]
@@ -489,9 +497,12 @@ that path. It changes no document, but remembers the rev it showed in
 `[x,y,w,h]` on the sheet. `since` (the rev of the last look) and `changed`
 (canvas pixels that differ from it) are left out when there is nothing to
 compare with, and `warnings` says why. It also says when an explicit
-`--zoom` had to be lowered, when the sheet is over 1024 px, and when this look
-couldn't be recorded. Without `--json` the warnings go to stderr. Errors: `usage` (`--zoom` out of
+`--zoom` had to be lowered, when the sheet is over 1024 px, when `--variants`
+finds no variant, and when this look couldn't be recorded. Without `--json` the warnings go to stderr. Errors: `usage` (`--zoom` out of
 range), `unsupported_format` (`-o` not a `.png`) and `unknown_frame`.
+
+`--variants` [done] adds a tile per variant, named `variant:<name>`, below the
+others (D122).
 
 `--critique` [done] adds what `lint --frame n` reports for the frame shown
 large (D117), and boxes the findings that have a position on the grid tile.
@@ -667,7 +678,8 @@ pxo export [doc.pxo...] <out.(png|svg|gif|json|jpg|webp|ico)> [--scale 4] [--rgb
            [--layer L|--composite|--each-layer] [--include-hidden] [--format f] [--out template]
            [--sheet grid|row|col --cols 8 --atlas out.json [--atlas-format aseprite|aseprite-array]]
            [--loop n] [--css-vars]                                    [done, M4]
-           [--variant v|--variants all] [--bg color] [--quality 95] [--sizes 16,32,48]
+           [--variant v|--variants all|a,b]                           [done, M6]
+           [--bg color] [--quality 95] [--sizes 16,32,48]
 pxo export --timelapse out.gif [--fps 12] [--from rev]                        [M7]
 pxo import <in.png> [<new.pxo>] [--palette keep|quantize:16|doc] [--as-layer ref --locked] [--pixelate 32x32]
 ```
@@ -676,9 +688,10 @@ pxo import <in.png> [<new.pxo>] [--palette keep|quantize:16|doc] [--as-layer ref
 sheets with `--atlas`, SVG and JSON, with `--frame`, `--tag`, `--all-frames`,
 `--layer`, `--each-layer`, `--include-hidden`, `--format`, `--loop`,
 `--css-vars`, the path placeholders and several documents with `--out`
+`--variant` and `--variants` (M6, D122)
 (see [export-import.md](export-import.md)). Options that don't go with the
 format, such as `--loop` on a png, are `usage`. JPEG, WebP, ICO, `--bg`,
-`--crop`, `--padding`, `--size` and variants arrive with their milestones.
+`--crop`, `--padding` and `--size` arrive with their milestones.
 With `--json`:
 
 ```json

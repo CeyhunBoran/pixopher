@@ -1,0 +1,24 @@
+$ ramp gen coal #000000 --steps 5 --hue-shift 0
+changed 0  bbox 0,0 0,0  meta true
+--- document
+pixopher = 1
+size = [8, 8]
+rev = 0
+key_width = 1
+
+[palette]
+"." = ["#00000000", "transparent"]
+a = ["#000000", "coal_0"]
+b = ["#040404", "coal_1"]
+c = ["#1b1b1b", "coal_2"]
+d = ["#353535", "coal_3"]
+e = ["#525252", "coal_4"]
+
+[ramps]
+coal = { steps = ["a", "b", "c", "d", "e"], base = "a" }
+
+[[layers]]
+name = "main"
+
+[[frames]]
+duration_ms = 100

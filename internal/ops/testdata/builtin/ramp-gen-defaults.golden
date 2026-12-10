@@ -1,0 +1,23 @@
+$ ramp gen skin #e0a070
+changed 0  bbox 0,0 0,0  meta true
+--- document
+pixopher = 1
+size = [8, 8]
+rev = 0
+key_width = 1
+
+[palette]
+"." = ["#00000000", "transparent"]
+a = ["#965d4c", "skin_0"]
+b = ["#bb7d5e", "skin_1"]
+c = ["#e0a070", "skin_2"]
+d = ["#fbc894", "skin_3"]
+
+[ramps]
+skin = { steps = ["a", "b", "c", "d"], base = "c" }
+
+[[layers]]
+name = "main"
+
+[[frames]]
+duration_ms = 100

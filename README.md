@@ -14,8 +14,9 @@ real terminal by [`docs/media/record.sh`](docs/media/record.sh).*
 > and watch it all live with `watch` in the terminal. Agents read the work
 > back with `show`, `get`, `stats`, `diff` and the `look` preview sheet, and
 > check it with `lint`. Export to PNG, SVG, GIF, spritesheets with an atlas,
-> or JSON. `outline`, `shade` and `highlight` light a flat-colored sprite. Recolor
-> variants, transforms, the web viewer and the MCP server are still to come. The design lives in [`docs/`](docs/README.md), and the build
+> or JSON. `outline`, `shade` and `highlight` light a flat-colored sprite, `ramp
+> gen` builds hue-shifted ramps and recolor variants export in one go.
+> Transforms, the web viewer and the MCP server are still to come. The design lives in [`docs/`](docs/README.md), and the build
 > order is in [`docs/roadmap.md`](docs/roadmap.md).
 
 ## Install
@@ -73,13 +74,14 @@ reference.
   blocks), with captions, layer solo, onion skin and animation playback.
 - **Exports**: PNG, SVG, GIF, spritesheet + JSON atlas and JSON.
 - **Style helpers**: selective outline, light-direction shading with cast
-  shadows, and highlights.
+  shadows, highlights and hue-shifted ramp generation.
+- **Recolor variants**: palette swaps stored in the document, previewed by
+  `look --variants` and exported with `export --variants all`.
 
 ## Planned
 
 - An MCP server and a built-in agent guide.
-- Hue-shifted ramp generation, recolor variants, transforms and a built-in
-  palette library.
+- Transforms and a built-in palette library.
 - `pxo serve`, a web viewer with a timeline, replay and timelapse export.
 - JPEG, WebP and ICO export, and image import.
 

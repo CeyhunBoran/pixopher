@@ -1,0 +1,69 @@
+$ recolor --variant night
+changed 0  bbox 0,0 0,0  meta true
+--- document
+pixopher = 1
+size = [16, 16]
+rev = 12
+key_width = 1
+
+[meta]
+title = "potion"
+created = 2026-11-23T18:00:00Z
+
+[palette]
+"." = ["#00000000", "transparent"]
+o = ["#000000", "ink"]
+g = ["#010000", "glass"]
+G = ["#020000", "glass_light"]
+r = ["#b13e53", "liquid_dark"]
+R = ["#ef7d57", "liquid"]
+w = ["#f4f4f4", "shine"]
+x = ["#000000", "extra"]
+
+[ramps]
+glass = ["o", "g", "G"]
+liquid = ["r", "R", "w"]
+
+[[layers]]
+name = "body"
+
+[[layers]]
+name = "shine"
+
+[[frames]]
+duration_ms = 120
+
+[[tags]]
+name = "idle"
+from = 0
+to = 0
+
+[regions]
+flask = [3, 4, 10, 11]
+neck = [6, 1, 4, 3]
+
+[anchors]
+cork = [8, 1]
+
+[variants.night]
+extra = "#000000"
+glass = ["#000000", "#010000", "#020000"]
+
+[parts.bubble]
+grid = '''
+.w.
+w.w
+.w.
+'''
+
+[[cels]]
+layer = "body"
+frame = 0
+origin = [4, 0]
+grid = '''
+..oooo..
+..oGgo..
+..oooo..
+.o....o.
+o.gGGg.o
+'''

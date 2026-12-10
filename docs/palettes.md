@@ -51,7 +51,7 @@ pxo palette save my.gpl
 pxo palette tidy                       # merge duplicates, name auto entries, drop unused (with --unused)
 pxo palette widen                      # key width 1 → 2, doubling every key (o → oo), D56   [M9]
 pxo ramp add skin S s t [--base s]     # [done]
-pxo ramp gen skin '#e0a070' --steps 4 --hue-shift 12 --keys "S s t T"
+pxo ramp gen skin '#e0a070' --steps 4 --hue-shift 12 --keys "S s t T"   # [done]
 pxo ramp rm skin                       # [done]
 ```
 
@@ -82,40 +82,103 @@ ramp glass  [o] g
 Writers quote palette keys that are not bare TOML keys. Bare keys are
 `A-Za-z0-9_-`. Every other key, `.` included, is quoted.
 
-## Ramp generation [planned]
+## Ramp generation [done]
 
 `ramp gen skin <base> --steps n --keys "..."` creates n palette entries named
-`skin_0` (darkest) to `skin_<n-1>`, using the given keys or auto-assigned
-ones, plus a ramp `skin` over them. It builds a pixel-art-style ramp from a single base color in OKLCH
-space:
+`skin_0` (darkest) to `skin_<n-1>`, using the given keys or free ones, plus a
+ramp `skin` over them. It builds a pixel-art-style ramp from a single base
+color in OKLCH space (D120):
 
-- lightness steps spread evenly around the base,
-- **hue shifting**: darker steps rotate toward cool or purple, lighter steps
-  toward warm or yellow (`--hue-shift` degrees, default 10),
-- chroma that drops at the extremes, so shadows and highlights don't get
-  over-saturated,
-- a minimum ΔE between neighbors (`lint low-contrast-ramp` uses the same
-  threshold, `lint.DefaultLowContrastDE`, 8, unless the document's `[lint]`
-  changes it; D112).
+- **The base color is one of the steps**, unchanged, and is the ramp's base,
+  so `skin` and `skin+1` mean what you expect. It takes the middle step,
+  unless it is too dark or light for even steps on both sides, and then it
+  moves toward that end.
+- **Lightness** steps are even, about 11 on the 0 to 100 OKLab scale.
+- **Hue shifting**: each step darker turns `--hue-shift` degrees (default 10,
+  0 to 60) toward blue-purple, and each step lighter toward yellow, by the
+  shorter way and never past it. A gray base stays gray.
+- **Chroma** drops a tenth of the base's per step away from it, so shadows and
+  highlights don't get over-saturated.
+- **Minimum ΔE** between neighbors: at least the document's `[lint]`
+  `low_contrast_delta_e`, else 8 (`lint.DefaultLowContrastDE`; D112). The
+  steps move apart or closer to keep it. When `--steps` colors can't, it is a
+  `usage` error that says how many fit.
 
-## Variants
+`<base>` is any color: `'#e0a070'`, or a palette color such as `green`, which
+the new entries copy. `--steps` is 2 to 16 and defaults to the number of
+`--keys`, else 4. A ramp or entry name that is taken is `already_exists`, and
+so is a taken key.
+
+## Variants [done]
 
 A variant is a named set of palette overrides. Pixels are never duplicated.
 
 ```
 pxo variant add night --ramp glass='#29366f,#3b5dc9,#41a6f6' --set shine='#94b0c2'
-pxo variant add winter --swap leaves=snow            # map one ramp onto another ramp of the same length
+pxo variant add winter --swap leaves=snow            # give ramp leaves the colors snow has
 pxo variant list
+pxo variant rm winter
 pxo export out/potion-{variant}.png --variants all
+pxo look --variants
 ```
 
-`pxo recolor` is the destructive cousin. It changes the base palette or
-remaps pixels:
+- A flag can't be given twice, so each takes several pairs separated by
+  spaces inside quotes: `--ramp 'glass=#111,#222,#333 liquid=#444,#555,#666'`,
+  `--set 'shine=#fff ink=#000'`, `--swap 'leaves=snow bark=stone'`.
+- `--ramp` takes one `#hex` color per step, darkest first. `--set` takes a
+  palette entry (key or name) and a `#hex` color. `--swap` takes two ramps of
+  one length and copies the second's colors as they are now: a later change
+  to that ramp doesn't change the variant.
+- An entry overridden by `--set` takes that color even when an overridden
+  ramp holds it too (D121).
+- One variant can't override a ramp and an entry of the **same name** (the
+  default palette's `blue` and `green` are both): they would be one key of
+  the file's table. Give the color in the ramp's list instead. `variant add`
+  says `usage`, and `palette rename` into such a pair `in_use`.
+- `default` and `all` can't name a variant: `default` is the document's own
+  palette, and `all` every variant.
+- `variant list` prints one line per variant, such as `night  ramp
+  glass=#29366f,#3b5dc9,#41a6f6  set shine=#94b0c2`. `--json` is one line
+  (wrapped here):
+
+```json
+{"ok": true, "variants": {"night": {"ramps": {"glass": ["#29366f", "#3b5dc9", "#41a6f6"]},
+ "set": {"shine": "#94b0c2"}}}}
+```
+
+`ramp rm` and `palette rm` fail with `in_use` while a variant overrides what
+they would remove; `variant rm` frees it. A missing variant is
+`unknown_variant`.
+
+[`export`](export-import.md#variants-done) and [`look
+--variants`](agent-workflow.md#look-letting-multimodal-agents-see-done) render variants.
+
+## Recolor [done]
+
+`pxo recolor` is the destructive cousin. It repaints pixels, or changes the
+base palette:
 
 ```
 pxo recolor glass=liquid            # every pixel using ramp glass now uses ramp liquid, step by step
-pxo recolor R=o --region flask      # remap a single key inside a region
+pxo recolor R=o --region %flask     # remap a single key inside a region
+pxo recolor ink=navy navy=ink       # all pairs apply at once, so this swaps
+pxo recolor --variant night         # the palette takes night's colors
 ```
+
+- Pairs repaint **every cel** of every layer and frame, hidden ones too, and
+  the parts. With `--region`, only that area of every cel, and no parts.
+  (`replace` is the one-cel command.)
+- Two ramp names map step by step and need one length. Anything else is two
+  colors in [color syntax](#color-syntax-everywhere-a-color-is-accepted-done);
+  a key comes before a ramp of the same name, and a ramp on one side only is
+  `invalid_color` unless an entry has that name. When two names are both
+  ramps and entries, as `green` and `blue` are in the default palette, the
+  ramps win: write `name:green=name:blue` for the entries. A `#hex` target
+  that matches no entry adds one. Transparent can be a target (it erases) but not a source.
+- A locked layer with pixels to repaint is `layer_locked`, and nothing is
+  changed.
+- `--variant` only changes palette colors, so it takes no pairs and no
+  `--region`. The variant stays.
 
 ## Built-in palette library [wip]
 

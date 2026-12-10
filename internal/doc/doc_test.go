@@ -178,6 +178,12 @@ func TestValidateRejects(t *testing.T) {
 			d.Palette.Entries = append(d.Palette.Entries, Entry{Key: "a", Name: "a"})
 			d.Ramps["r"] = Ramp{Steps: []Index{1}, Base: 1}
 		}, "base 1"},
+		{"variant reserved name", func(d *Doc) { d.Variants["default"] = Variant{} }, "reserved"},
+		{"variant ramp and entry of one name", func(d *Doc) {
+			d.Palette.Entries = append(d.Palette.Entries, Entry{Key: "z", Name: "z"})
+			d.Ramps["z"] = Ramp{Steps: []Index{Index(d.Palette.Len() - 1)}}
+			d.Variants["v"] = Variant{Ramps: map[string][]RGBA{"z": {{}}}, Entries: map[string]RGBA{"z": {}}}
+		}, "both a ramp and a palette entry"},
 		{"variant unknown ramp", func(d *Doc) { d.Variants["v"] = Variant{Ramps: map[string][]RGBA{"r": nil}} }, "unknown ramp"},
 		{"part pixels", func(d *Doc) { d.Parts["p"] = Part{W: 2, H: 2, Pix: make([]Index, 3)} }, "3 pixels"},
 		{"lint unsorted", func(d *Doc) { d.Lint.Disable = []string{"b", "a"} }, "not sorted"},

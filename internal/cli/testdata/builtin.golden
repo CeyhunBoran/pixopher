@@ -648,6 +648,7 @@ Examples:
   pxo export idle.gif --tag idle --scale 4
   pxo export sheet.png --sheet row --atlas sheet.json
   pxo export 'out/{name}-{frame}.svg' --all-frames
+  pxo export 'out/potion-{variant}.png' --variants all
   pxo export a.pxo b.pxo --out 'assets/{name}.png' --scale 4
 
 Flags:
@@ -670,6 +671,8 @@ Flags:
       --scale int           integer nearest-neighbor upscale, 1 to 64 (default 1)
       --sheet enum          png: put the frames on one sprite sheet (one of: grid, row, col)
       --tag string          export the frames of this tag
+      --variant string      export in the colors of this variant (default: the document's palette)
+      --variants string     export all variants, or the ones listed such as default,night; several need {variant} in the path
 
 Global Flags:
       --json   machine-readable output (PIXOPHER_JSON=1 turns it on everywhere)

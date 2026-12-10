@@ -179,6 +179,13 @@ func fixture(t testing.TB, name string) *doc.Doc {
 			Ramps:   map[string][]doc.RGBA{"glass": {{A: 0xff}, {R: 1, A: 0xff}, {R: 2, A: 0xff}}},
 		}
 		return d
+	case "clash":
+		// potion with a variant that overrides the ramp "liquid" and an
+		// entry outside every ramp, "extra".
+		d := fixture(t, "variants")
+		d.Palette.Entries[5].Name = "liquid_mid" // frees the name "liquid"
+		d.Variants["night"].Ramps["liquid"] = d.Variants["night"].Ramps["glass"]
+		return d
 	case "used":
 		// An 8x8 document on a locked layer, with one pixel of entry red.
 		d, _ := doc.New(8, 8)
@@ -591,6 +598,24 @@ var builtinCases = []struct {
 	{"mask-sym-both", "blank", []string{"region set mid 2,0 4,8", "sym x", "rect 0,0 3,3 #ff0000 --mask %mid"}},
 	{"mask-layer", "linked", []string{"rect 0,0 16,16 ink --mask shine"}},
 	{"mask-layer-index", "linked", []string{"rect 0,0 16,16 ink --mask 1"}},
+	{"ramp-gen", "default", []string{"ramp gen skin '#e0a070' --hue-shift 12 --keys 'S U T V'"}},
+	{"ramp-gen-defaults", "blank", []string{"ramp gen skin #e0a070"}},
+	{"ramp-gen-entry-base", "default", []string{"ramp gen moss green --steps 3"}},
+	{"ramp-gen-dark-base", "blank", []string{"ramp gen coal #000000 --steps 5 --hue-shift 0"}},
+	{"variant-add", "potion", []string{"variant add night --ramp 'glass=#29366f,#3b5dc9,#41a6f6' --set shine=#94b0c2"}},
+	{"variant-add-swap", "potion", []string{"variant add red --swap glass=liquid --set 'G=#ffffff key:r=#000000'"}},
+	{"variant-rm", "variants", []string{"variant rm night"}},
+	// glass includes ink, so the outline moves too.
+	{"recolor-ramp", "potion", []string{"recolor glass=liquid"}},
+	{"recolor-swap", "potion", []string{"recolor ink=glass glass=ink"}},
+	{"recolor-region", "potion", []string{"recolor G=r --region %flask"}},
+	{"recolor-hex", "potion", []string{"recolor g=#ff0000 G=#ff0000"}},
+	{"recolor-cels", "linked", []string{"recolor G=liquid_dark w=. R=ink"}},
+	{"recolor-parts", "parts", []string{"recolor o=g g=G"}},
+	// "green" and "blue" are entries and ramps; name: picks the entries.
+	{"recolor-name", "default", []string{"rect 0,0 2,2 green", "recolor name:green=name:blue"}},
+	{"recolor-absent", "potion", []string{"recolor #abcdef=ink ink=ink"}},
+	{"recolor-variant", "variants", []string{"recolor --variant night"}},
 }
 
 // TestBuiltinGolden applies each case's lines as one step, compares the
@@ -711,6 +736,50 @@ func TestBuiltinErrors(t *testing.T) {
 		{"flat", "shade --shadow 2", errs.Usage, "shadow", "--shadow needs --occluder"},
 		{"flat", "shade --occluder %cap --shadow 0", errs.Usage, "shadow", "bad shadow length 0"},
 		{"flat", "highlight --light up", errs.Usage, "light", `bad light "up"`},
+		{"potion", "ramp gen glass #000000", errs.AlreadyExists, "name", `ramp "glass" already exists`},
+		{"potion", "ramp gen s #808080 --steps 1", errs.Usage, "steps", "a ramp has 2 to 16 steps, not 1"},
+		{"potion", "ramp gen s #808080 --keys p", errs.Usage, "keys", "a ramp has 2 to 16 steps, not 1"},
+		{"potion", "ramp gen s #808080 --steps 16", errs.Usage, "steps", "16 steps from #808080 can't be told apart"},
+		{"potion", "ramp gen s . --steps 3", errs.InvalidColor, "base", "a ramp can't be built around a transparent color"},
+		{"potion", "ramp gen s nosuch", errs.UnknownColor, "base", `unknown color "nosuch"`},
+		{"potion", "ramp gen s #808080 --keys 'o p q r'", errs.AlreadyExists, "keys", `palette key "o" is taken`},
+		{"potion", "ramp gen s #808080 --keys 'p p q r'", errs.AlreadyExists, "keys", `palette key "p" is taken`},
+		{"potion", "ramp gen s #808080 --steps 3 --keys 'p q'", errs.Usage, "keys", "--keys has 2 keys for 3 steps"},
+		{"potion", "ramp gen s #808080 --hue-shift 90", errs.Usage, "hue-shift", "--hue-shift is 0 to 60"},
+		{"potion", "variant add all --set ink=#000000", errs.Usage, "name", `"all" is reserved`},
+		{"potion", "variant add default --set ink=#000000", errs.Usage, "name", `"default" is reserved`},
+		{"variants", "variant add night --set ink=#000000", errs.AlreadyExists, "name", `variant "night" already exists`},
+		{"potion", "variant add n", errs.Usage, "ramp", "a variant needs --ramp, --set or --swap"},
+		{"potion", "variant add n --set ' '", errs.Usage, "set", "--set is empty"},
+		{"potion", "variant add n --set ink", errs.Usage, "set", `"ink" is not name=value`},
+		{"potion", "variant add n --set ink=red", errs.InvalidColor, "set", "palette colors are #hex colors"},
+		{"potion", "variant add n --set 'ink=#000000 o=#111111'", errs.Usage, "set", `palette entry "ink" is given twice`},
+		{"potion", "variant add n --set nosuch=#000000", errs.UnknownColor, "set", `no palette entry "nosuch"`},
+		{"potion", "variant add n --ramp glass=#000000", errs.InvalidColor, "ramp", `ramp "glass" has 3 steps, got 1 colors`},
+		{"potion", "variant add n --ramp glas=#000000", errs.UnknownColor, "ramp", `no ramp named "glas"`},
+		{"potion", "variant add n --swap glass=nosuch", errs.UnknownColor, "swap", `no ramp named "nosuch"`},
+		{"potion", "variant add n --ramp glass=#000,#111,#222 --swap glass=liquid", errs.Usage, "swap", `ramp "glass" is given twice`},
+		{"potion", "variant add n --ramp glass=#000,#111,#222 --set glass=#ffffff", errs.Usage, "set", `a variant can't override both a ramp and a palette entry named "glass"`},
+		{"potion", "variant add n --swap glass=liquid --set g=#ffffff", errs.Usage, "set", `a variant can't override both`},
+		{"variants", "palette rename extra glass", errs.AlreadyExists, "name", `palette entry "glass" already exists`},
+		{"potion", "variant rm night", errs.UnknownVariant, "name", `no variant named "night"`},
+		{"potion", "recolor", errs.Usage, "pair", "nothing to recolor"},
+		{"potion", "recolor ink", errs.Usage, "pair", `"ink" is not name=value`},
+		{"potion", "recolor .=ink", errs.InvalidColor, "pair", "recolor doesn't paint transparent pixels"},
+		{"potion", "recolor ink=nosuch", errs.UnknownColor, "pair", `unknown color "nosuch"`},
+		{"potion", "recolor ink=g o=G", errs.Usage, "pair", "ink is recolored two ways"},
+		{"potion", "recolor ink=#000000 o=g", errs.Usage, "pair", "ink is recolored two ways"},
+		{"potion", "recolor ink=g o=#000000", errs.Usage, "pair", "ink is recolored two ways"},
+		{"default", "recolor warm=ink", errs.InvalidColor, "pair", `"warm" is a ramp`},
+		{"default", "recolor warm=gray", errs.InvalidColor, "pair", `ramp "warm" has 4 steps`},
+		{"default", "recolor green=blue", errs.InvalidColor, "pair", `ramp "green" has 3 steps`},
+		{"used", "recolor red=blue", errs.LayerLocked, "", `layer "main" is locked`},
+		{"variants", "recolor --variant nigh", errs.UnknownVariant, "variant", `no variant named "nigh"`},
+		{"variants", "recolor o=g --variant night", errs.Usage, "variant", "--variant takes no from=to pairs"},
+		{"variants", "recolor --variant night --region 0,0,2,2", errs.Usage, "region", "--variant changes the palette"},
+		{"variants", "palette rm extra", errs.InUse, "entry", `palette entry "extra" is overridden`},
+		{"clash", "palette rename extra liquid", errs.InUse, "name", `variant "night" overrides this entry and a ramp called "liquid"`},
+		{"variants", "ramp rm glass", errs.InUse, "name", `ramp "glass" is overridden`},
 		{"potion", "px 0,0 ink 3,-1 ink", errs.OutOfBounds, "at", "y=-1 is outside the canvas"},
 		{"potion", "px 0,0 inc", errs.UnknownColor, "color", `unknown color "inc"`},
 		{"potion", "px 0,0 glass:9", errs.InvalidColor, "color", `ramp step "glass:9" is out of range`},
@@ -1242,6 +1311,8 @@ var observeCases = []struct{ name, fixture, line string }{
 	{"lint-region-one-pixel", "lintbad", "lint --region 2,2,1,1"},
 	{"lint-region-outside", "lintbad", "lint --region 0,0,2,2"},
 	{"lint-region-clipped", "lintbad", "lint --region 5,3,20,20 --rule orphan-pixel,off-palette"},
+	{"variant-list", "variants", "variant list"},
+	{"variant-list-empty", "potion", "variant list"},
 	{"lint-all-frames", "lintframes", "lint --all-frames"},
 	{"lint-all-frames-region", "lintframes", "lint --all-frames --region 0,0,4,4 --rule orphan-pixel,stray-alpha"},
 	{"lint-all-frames-rules", "lintframes", "lint --all-frames --rule orphan-pixel"},

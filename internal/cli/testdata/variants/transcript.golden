@@ -1,0 +1,86 @@
+$ pxo variant list
+exit 0
+--- stdout
+night  ramp gem=#29366f,#3b5dc9,#41a6f6 wood=#14141f,#262637,#3a3a52  set ink=#000000
+ruby   ramp gem=#842346,#b13e53,#d26865
+
+$ pxo export out/{name}-{variant}.png --variants all --json
+exit 0
+--- stdout
+{"ok":true,"written":["out/gem-night.png","out/gem-ruby.png"],"warnings":[]}
+
+$ pxo export base.png
+exit 0
+--- stdout
+base.png
+
+$ pxo export default.png --variant default
+exit 0
+--- stdout
+default.png
+
+$ pxo export one.png --variant ruby --json
+exit 0
+--- stdout
+{"ok":true,"written":["one.png"],"warnings":[]}
+
+$ pxo export list/{variant}.svg --variants default,night --css-vars --json
+exit 0
+--- stdout
+{"ok":true,"written":["list/default.svg","list/night.svg"],"warnings":[]}
+
+$ pxo export sheet-{variant}.png --sheet row --atlas sheet-{variant}.json --variants all --json
+exit 0
+--- stdout
+{"ok":true,"written":["sheet-night.png","sheet-night.json","sheet-ruby.png","sheet-ruby.json"],"warnings":[]}
+
+$ pxo export none/x.png --variants all --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"more than one file would be written to \"none/x.png\"","hint":"add {name}, {frame}, {layer} or {variant} to the path, whichever tells the files apart","arg":"out"}}
+
+$ pxo export none/{variant}.png --variants night,night --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"variant \"night\" is given twice","hint":"see `pixopher export --help`","arg":"variants"}}
+
+$ pxo export none/{variant}.png --variants all,night --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_variant","message":"no variant named \"all\"","hint":"see `pixopher variant list`","arg":"variants"}}
+
+$ pxo export none/x.png --variant nigh --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_variant","message":"no variant named \"nigh\"","hint":"did you mean \"night\"?","arg":"variant"}}
+
+$ pxo export none/x.png --variant ruby --variants all --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"use only one of --variant and --variants","hint":"see `pixopher export --help`","arg":"variants"}}
+
+$ pxo new plain.pxo --size 2x2
+exit 0
+--- stdout
+ok rev 0  +0px
+
+$ pxo export plain.pxo none/{variant}.png --variants all --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"plain has no variants","hint":"add one with: variant add <name>","arg":"variants"}}
+
+$ pxo export gem.pxo plain.pxo --out none/{name}-{variant}.png --variants all --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"plain has no variants","hint":"add one with: variant add <name>","arg":"variants"}}
+
+$ pxo look gem.pxo --variants --json
+exit 0
+--- stdout
+{"ok":true,"path":".pixopher/look.png","rev":11,"frame":0,"size":[300,272],"zoom":8,"tiles":[{"name":"dark","rect":[8,8,80,80]},{"name":"light","rect":[96,8,80,80]},{"name":"grid","rect":[184,8,80,80]},{"name":"1x","rect":[272,8,10,10]},{"name":"2x","rect":[272,26,20,20]},{"name":"silhouette","rect":[8,96,80,80]},{"name":"changes","rect":[96,96,80,80]},{"name":"variant:night","rect":[8,184,80,80]},{"name":"variant:ruby","rect":[96,184,80,80]}],"warnings":["there is no earlier look of this document: no changes are highlighted"]}
+
+$ pxo look plain.pxo --variants --json
+exit 0
+--- stdout
+{"ok":true,"path":".pixopher/look.png","rev":0,"frame":0,"size":[92,56],"zoom":8,"tiles":[{"name":"dark","rect":[8,8,16,16]},{"name":"light","rect":[32,8,16,16]},{"name":"grid","rect":[56,8,16,16]},{"name":"1x","rect":[80,8,2,2]},{"name":"2x","rect":[80,18,4,4]},{"name":"silhouette","rect":[8,32,16,16]},{"name":"changes","rect":[32,32,16,16]}],"warnings":["there is no earlier look of this document: no changes are highlighted","the document has no variants"]}
+

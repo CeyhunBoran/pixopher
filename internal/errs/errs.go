@@ -27,6 +27,7 @@ const (
 	UnknownRegion      Code = "unknown_region"
 	UnknownAnchor      Code = "unknown_anchor"
 	UnknownPart        Code = "unknown_part"
+	UnknownVariant     Code = "unknown_variant"
 	LayerLocked        Code = "layer_locked"
 	RevConflict        Code = "rev_conflict"
 	Locked             Code = "locked"
@@ -50,6 +51,7 @@ func All() []Code {
 		Usage, NoFile, FileExists, ParseError, UnsupportedVersion,
 		OutOfBounds, InvalidColor, UnknownColor, UnknownLayer,
 		UnknownFrame, UnknownRegion, UnknownAnchor, UnknownPart,
+		UnknownVariant,
 		LayerLocked, RevConflict, Locked, UndoConflict, NoHistory, TooLarge,
 		PaletteFull, GridMismatch, ScriptError, IO, UnsupportedFormat,
 		ServerUnavailable, AlreadyExists, InUse, LintFailed,

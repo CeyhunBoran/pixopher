@@ -34,12 +34,14 @@ var lookSpec = ops.Spec{
 		{Name: "zoom", Kind: ops.KindInt, Flag: true, Help: fmt.Sprintf("zoom of the large tiles, 1 to %d (default %d), lowered to fit %d px", render.MaxZoom, render.LookZoom, render.LookMaxSide)},
 		{Name: "frame", Kind: ops.KindString, Flag: true, Help: "frame to show large (index or tag:<name>); default: the active frame"},
 		{Name: "critique", Kind: ops.KindBool, Flag: true, Help: "lint the frame shown large, box the findings in red on the grid tile and print them"},
+		{Name: "variants", Kind: ops.KindBool, Flag: true, Help: "add a tile per variant, showing the frame in its colors"},
 	},
 	Examples: []string{
 		"look",
 		"look hero.pxo -o shots/hero.png --zoom 4",
 		"look --frame 2 --json",
 		"look --critique",
+		"look --variants",
 	},
 }
 
@@ -113,6 +115,12 @@ func (st *state) runLook(cmd *cobra.Command, args, _ ops.Args, path string) erro
 	}
 	sheet := render.Look(d, frame, l.Base, zoom, marks...)
 	warnings := append([]string{}, l.Warnings...)
+	if args.Bool("variants") {
+		if len(d.Variants) == 0 {
+			warnings = append(warnings, "the document has no variants")
+		}
+		sheet.AddVariants(d, frame, doc.SortedKeys(d.Variants))
+	}
 	size := sheet.Image.Rect.Size()
 	if args.Has("zoom") && sheet.Zoom < zoom {
 		warnings = append(warnings, fmt.Sprintf("zoom %d doesn't fit %d px, so %d is used", zoom, render.LookMaxSide, sheet.Zoom))

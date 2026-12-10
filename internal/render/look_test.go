@@ -4,6 +4,7 @@ import (
 	"image"
 	"image/color"
 	"slices"
+	"strconv"
 	"testing"
 
 	"github.com/CeyhunBoran/pixopher/internal/doc"
@@ -68,6 +69,50 @@ func TestLookTiles(t *testing.T) {
 					t.Errorf("%v: %s %v overlaps %s %v", c, a.Name, a.Rect, b.Name, b.Rect)
 				}
 			}
+		}
+	}
+}
+
+// TestLookVariants: a tile per variant, below the sheet, in the order
+// given, in the variant's colors, wrapped to rows and zoomed to fit.
+func TestLookVariants(t *testing.T) {
+	for _, c := range []struct{ w, h, variants, zoom int }{
+		{8, 8, 1, 8}, {8, 8, 12, 8}, {64, 64, 20, 8}, {1, 1, 40, 8}, {1024, 1, 2, 8}, {1, 1024, 2, 8},
+	} {
+		d := lookDoc(t, c.w, c.h, 1)
+		d.SetPixel(0, 0, 0, 0, ink(d))
+		var list []string
+		for i := range c.variants {
+			name := "v" + strconv.Itoa(100+i)
+			list = append(list, name)
+			d.Variants[name] = doc.Variant{Entries: map[string]doc.RGBA{"ink": {R: uint8(i), G: 200, A: 255}}}
+		}
+		s := Look(d, 0, nil, c.zoom)
+		before, tiles := s.Image.Rect, len(s.Tiles)
+		s.AddVariants(d, 0, list)
+		if len(s.Tiles) != tiles+c.variants {
+			t.Fatalf("%v: tiles %v", c, names(s))
+		}
+		for i, name := range list {
+			a := s.Tiles[tiles+i]
+			if a.Name != "variant:"+name || !a.Rect.In(s.Image.Rect) || a.Rect.Min.Y < before.Max.Y {
+				t.Errorf("%v: tile %d is %s %v on %v, below %v", c, i, a.Name, a.Rect, s.Image.Rect, before)
+			}
+			for _, b := range s.Tiles[tiles+i+1:] {
+				if a.Rect.Overlaps(b.Rect) {
+					t.Errorf("%v: %v overlaps %v", c, a, b)
+				}
+			}
+			want := color.NRGBA{R: uint8(i), G: 200, A: 255}
+			if got := s.Image.NRGBAAt(a.Rect.Min.X, a.Rect.Min.Y); got != want {
+				t.Errorf("%v: %s shows %v, want %v", c, a.Name, got, want)
+			}
+		}
+		if z := s.Tiles[tiles].Rect.Dx() / c.w; z > 1 && s.Image.Rect.Dy() > LookMaxSide {
+			t.Errorf("%v: zoom %d makes the sheet %v", c, z, s.Image.Rect)
+		}
+		if d.Palette.Entries[1].Color != (doc.RGBA{R: 10, G: 20, B: 30, A: 255}) {
+			t.Errorf("%v: the document's palette changed", c)
 		}
 	}
 }

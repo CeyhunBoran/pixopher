@@ -40,6 +40,8 @@ var exportSpec = ops.Spec{
 		{Name: "composite", Kind: ops.KindBool, Flag: true, Help: "export the composite of the visible layers (the default)"},
 		{Name: "each-layer", Kind: ops.KindBool, Flag: true, Help: "export every layer on its own; needs {layer} in the path"},
 		{Name: "include-hidden", Kind: ops.KindBool, Flag: true, Help: "draw hidden layers too"},
+		{Name: "variant", Kind: ops.KindString, Flag: true, Help: "export in the colors of this variant (default: the document's palette)"},
+		{Name: "variants", Kind: ops.KindString, Flag: true, Help: "export all variants, or the ones listed such as default,night; several need {variant} in the path"},
 		{Name: "sheet", Kind: ops.KindEnum, Flag: true, Enum: []string{export.SheetGrid, export.SheetRow, export.SheetCol}, Help: "png: put the frames on one sprite sheet"},
 		{Name: "cols", Kind: ops.KindInt, Flag: true, Help: fmt.Sprintf("with --sheet grid: columns (default: the frames, at most %d)", export.DefaultSheetCols)},
 		{Name: "atlas", Kind: ops.KindString, Flag: true, Help: "with --sheet: also write the frame rects, durations, tags and anchors to this JSON file"},
@@ -53,6 +55,7 @@ var exportSpec = ops.Spec{
 		"export idle.gif --tag idle --scale 4",
 		"export sheet.png --sheet row --atlas sheet.json",
 		"export 'out/{name}-{frame}.svg' --all-frames",
+		"export 'out/potion-{variant}.png' --variants all",
 		"export a.pxo b.pxo --out 'assets/{name}.png' --scale 4",
 	},
 }
@@ -172,9 +175,17 @@ type view struct {
 
 // output is one file to write: its path and what goes in it.
 type output struct {
-	path   string
-	frames []int // document frame indexes, in the order they go in the file
-	view   view
+	path    string
+	frames  []int // document frame indexes, in the order they go in the file
+	view    view
+	variant variantView
+}
+
+// variantView is one coloring of the document to export, and the text
+// {variant} stands for.
+type variantView struct {
+	label string
+	doc   *doc.Doc
 }
 
 var placeholder = regexp.MustCompile(`\{([a-z]+)\}`)
@@ -230,17 +241,24 @@ func exportDoc(d *doc.Doc, name string, args ops.Args, seen map[string]bool) (fi
 		return nil, nil, err
 	}
 
-	// Which files: one per frame and view, or one per view for formats
-	// that hold the frames together.
+	variants, err := exportVariants(d, name, args)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	// Which files: one per variant, view and frame, or one per variant and
+	// view for formats that hold the frames together.
 	perFrame := (format == "png" && sheet == "") || format == "svg"
 	var outs []output
-	for _, v := range views {
-		if perFrame {
-			for _, f := range frames.list {
-				outs = append(outs, output{frames: []int{f}, view: v})
+	for _, variant := range variants {
+		for _, v := range views {
+			if perFrame {
+				for _, f := range frames.list {
+					outs = append(outs, output{frames: []int{f}, view: v, variant: variant})
+				}
+			} else {
+				outs = append(outs, output{frames: frames.play(format), view: v, variant: variant})
 			}
-		} else {
-			outs = append(outs, output{frames: frames.play(format), view: v})
 		}
 	}
 	tagText := "all"
@@ -249,7 +267,7 @@ func exportDoc(d *doc.Doc, name string, args ops.Args, seen map[string]bool) (fi
 	}
 	claim := func(path, arg string) error {
 		if seen[path] {
-			hint := "add {name}, {frame} or {layer} to the path, whichever tells the files apart"
+			hint := "add {name}, {frame}, {layer} or {variant} to the path, whichever tells the files apart"
 			return errs.New(errs.Usage, "more than one file would be written to %q", path).WithHint("%s", hint).WithArg(arg)
 		}
 		seen[path] = true
@@ -263,7 +281,7 @@ func exportDoc(d *doc.Doc, name string, args ops.Args, seen map[string]bool) (fi
 		}
 		vals := map[string]string{
 			"name": name, "frame": frame, "tag": tagText, "layer": o.view.label,
-			"variant": "default", "scale": strconv.Itoa(scale),
+			"variant": o.variant.label, "scale": strconv.Itoa(scale),
 		}
 		if o.path, err = expand(out, "out", vals); err != nil {
 			return nil, nil, err
@@ -271,7 +289,7 @@ func exportDoc(d *doc.Doc, name string, args ops.Args, seen map[string]bool) (fi
 		if err := claim(o.path, "out"); err != nil {
 			return nil, nil, err
 		}
-		data, ws, err := renderOutput(d, args, format, *o)
+		data, ws, err := renderOutput(o.variant.doc, args, format, *o)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -440,6 +458,53 @@ func exportViews(d *doc.Doc, args ops.Args) ([]view, error) {
 		return vs, nil
 	}
 	return []view{{label: "composite", opt: render.Options{IncludeHidden: hidden}}}, nil
+}
+
+// exportVariants picks the colorings: the document's palette, the one of
+// --variant, or those of --variants, where all is every variant the
+// document has, without its own palette (D122).
+func exportVariants(d *doc.Doc, name string, args ops.Args) ([]variantView, error) {
+	plain := variantView{doc.BaseVariant, d}
+	pick := func(arg, v string) (variantView, error) {
+		if v == doc.BaseVariant {
+			return plain, nil
+		}
+		o, ok := d.Variants[v]
+		if !ok {
+			return variantView{}, ops.UnknownVariant(d, arg, v)
+		}
+		return variantView{v, d.WithVariant(o)}, nil
+	}
+	var arg string
+	var names []string
+	switch {
+	case args.Has("variant") && args.Has("variants"):
+		return nil, errs.New(errs.Usage, "use only one of --variant and --variants").WithArg("variants")
+	case args.Has("variant"):
+		arg, names = "variant", []string{args.String("variant")}
+	case args.String("variants") == doc.AllVariants:
+		arg, names = "variants", doc.SortedKeys(d.Variants)
+		if len(names) == 0 {
+			return nil, errs.New(errs.Usage, "%s has no variants", name).
+				WithHint("add one with: variant add <name>").WithArg(arg)
+		}
+	case args.Has("variants"):
+		arg, names = "variants", strings.Split(args.String("variants"), ",")
+	default:
+		return []variantView{plain}, nil
+	}
+	out := make([]variantView, len(names))
+	for i, n := range names {
+		if slices.Contains(names[:i], n) {
+			return nil, errs.New(errs.Usage, "variant %q is given twice", n).WithArg(arg)
+		}
+		v, err := pick(arg, n)
+		if err != nil {
+			return nil, err
+		}
+		out[i] = v
+	}
+	return out, nil
 }
 
 // renderOutput makes the bytes of one output file.

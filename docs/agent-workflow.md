@@ -181,7 +181,11 @@ one frame: the active one, or `--frame`.
   zoom is lowered until everything but the strip fits 1024 x 1024.
 - The tiles have no text labels. `--json` names each one and gives its rect
   (see [cli.md](cli.md#observation-non-mutating)).
-- `--variants` adds one tile per variant. [M6]
+- `--variants` adds one tile per variant below the sheet, in name order, with
+  the frame shown large in that variant's colors on mid gray. The tiles are
+  named `variant:<name>`. They use the large zoom, lowered as far as needed
+  to keep the sheet within 1024 px, down to 1. A document without variants
+  gets no tile and a warning.
 - The MCP `look` tool returns this image inline. [M8]
 
 ## Lint

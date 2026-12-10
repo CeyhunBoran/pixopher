@@ -122,8 +122,8 @@ Built in slices (D118).
 - [x] Slice 1: `[meta] light`, `outline` (outer/inner, corners, selective, to-layer, each)
 - [x] Slice 1: `shade` (soft/hard/rim, per-region light and occluders, D78) and `highlight`
 - [x] Slice 1: `lint` rule `light-inconsistency`, which reads `[meta] light` (D114)
-- [ ] Slice 2: `ramp gen` (OKLCH, hue shift)
-- [ ] Slice 2: `variant` and `recolor`, `export --variants`, `look --variants`
+- [x] Slice 2: `ramp gen` (OKLCH, hue shift) (D120)
+- [x] Slice 2: `variant` and `recolor`, `export --variants`, `look --variants` (D121, D122)
 - [ ] Slice 3: transforms: `flip`, `rotate`, `shift --wrap`, `shear`, `scale`, `resize`, `crop`, `--move-markers`
 - [ ] Slice 3: `aa` pass (optional, can slip to later)
 

@@ -259,6 +259,9 @@ func (d *Doc) validateVariants() error {
 		if !ValidName(name) {
 			return nameErr("variant", name)
 		}
+		if name == BaseVariant || name == AllVariants {
+			return invalid("variant name %q is reserved", name)
+		}
 		for _, r := range SortedKeys(v.Ramps) {
 			ramp, ok := d.Ramps[r]
 			if !ok {
@@ -272,6 +275,10 @@ func (d *Doc) validateVariants() error {
 		for _, e := range SortedKeys(v.Entries) {
 			if i, ok := d.Palette.ByName(e); !ok || i == Transparent {
 				return invalid("variant %q overrides unknown palette entry %q", name, e)
+			}
+			// Both kinds are keys of the variant's table in the file.
+			if _, ok := v.Ramps[e]; ok {
+				return invalid("variant %q overrides both a ramp and a palette entry named %q", name, e)
 			}
 		}
 	}

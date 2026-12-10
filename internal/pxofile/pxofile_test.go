@@ -300,6 +300,7 @@ func TestParseErrors(t *testing.T) {
 		{"anchor outside", head + "[anchors]\np = [4, 0]\n", errs.ParseError, "anchor"},
 		{"frame anchor unknown", head + "[[frames]]\nanchors = { p = [0, 0] }\n", errs.ParseError, "not in [anchors]"},
 		{"variant ramp len", head + "[ramps]\nr = [\"a\"]\n[variants.v]\nr = [\"#000000\", \"#111111\"]\n", errs.ParseError, "1 steps"},
+		{"variant reserved name", head + "[variants.all]\n", errs.ParseError, "reserved"},
 		{"variant unknown entry", head + "[variants.v]\nnope = \"#000000\"\n", errs.ParseError, "unknown palette entry"},
 		{"lint dup", head + "[lint]\ndisable = [\"x\", \"x\"]\n", errs.ParseError, "duplicate"},
 		{"local datetime", head + "[meta]\ncreated = 2026-11-23T18:00:00\n", errs.ParseError, "UTC offset"},

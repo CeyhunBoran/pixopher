@@ -1,0 +1,4 @@
+$ variant list
+{"variants":{"night":{"ramps":{"glass":["#000000","#010000","#020000"]},"set":{"extra":"#000000"}}}}
+---
+night  ramp glass=#000000,#010000,#020000  set extra=#000000

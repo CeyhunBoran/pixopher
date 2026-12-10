@@ -232,7 +232,7 @@ small sizes.
 
 ## Recolor and variants
 
-See [palettes.md](palettes.md#variants).
+See [palettes.md](palettes.md#variants-done) [done].
 
 ## Animation helpers [planned, M10]
 

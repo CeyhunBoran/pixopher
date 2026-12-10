@@ -99,6 +99,39 @@ func Look(d *doc.Doc, frame int, base *doc.Doc, zoom int, marks ...image.Point) 
 	return sheet
 }
 
+// AddVariants grows the sheet downward by one tile per variant, in the
+// order of names: frame of d in that variant's colors, as many to a row as
+// fit the width. The tiles are named "variant:<name>". Their zoom is that of
+// the large tiles, lowered like the frames strip's so that the sheet stays
+// within LookMaxSide, down to 1, which grows it as far as it needs.
+func (s *Sheet) AddVariants(d *doc.Doc, frame int, names []string) {
+	if len(names) == 0 {
+		return
+	}
+	w, h := d.W, d.H
+	size := s.Image.Rect.Size()
+	avail := size.X - 2*lookPad
+	cols := func(z int) int { return min(max((avail+lookPad)/(w*z+lookPad), 1), len(names)) }
+	rows := func(z int) int { return (len(names) + cols(z) - 1) / cols(z) }
+	z := s.Zoom
+	for z > 1 && (w*z > avail || size.Y+rows(z)*(h*z+lookPad) > LookMaxSide) {
+		z--
+	}
+
+	// The sheet already ends in a gap, so each row brings its own.
+	img := image.NewNRGBA(image.Rect(0, 0, max(size.X, cols(z)*(w*z+lookPad)+lookPad), size.Y+rows(z)*(h*z+lookPad)))
+	fillRect(img, img.Rect, lookGapColor)
+	for y := range size.Y {
+		copy(img.Pix[y*img.Stride:], s.Image.Pix[y*s.Image.Stride:y*s.Image.Stride+size.X*4])
+	}
+	for i, name := range names {
+		at := image.Pt(lookPad+i%cols(z)*(w*z+lookPad), size.Y+i/cols(z)*(h*z+lookPad))
+		drawArt(img, at, Composite(d.WithVariant(d.Variants[name]), frame), z, lookMid)
+		s.Tiles = append(s.Tiles, Tile{"variant:" + name, image.Rectangle{at, at.Add(image.Pt(w*z, h*z))}})
+	}
+	s.Image = img
+}
+
 // layout is where the tiles of a look sheet go.
 type layout struct {
 	size                        image.Point

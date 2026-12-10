@@ -89,6 +89,20 @@ func nameArg(arg, name string) error {
 		WithArg(arg)
 }
 
+// newKey checks that key can name a new palette entry. Errors name arg.
+func newKey(d *doc.Doc, arg, key string) error {
+	if !doc.ValidKey(key, d.KeyWidth) {
+		return errs.New(errs.InvalidColor, "invalid palette key %q", key).
+			WithHint("keys are %d printable ASCII characters, not space or any of \" ' \\ # @ %% : + - , . _", d.KeyWidth).
+			WithArg(arg)
+	}
+	if i, ok := d.Palette.ByKey(key); ok {
+		return errs.New(errs.AlreadyExists, "palette key %q is taken by %q", key, d.Palette.Entries[i].Name).
+			WithHint("pick another key").WithArg(arg)
+	}
+	return nil
+}
+
 // nameFree fails with already_exists when another entry than self is named
 // name. Pass -1 as self for a new entry.
 func nameFree(d *doc.Doc, arg, name string, self int) error {
@@ -197,14 +211,8 @@ func (paletteAddOp) Apply(ctx *Ctx, args Args) error {
 	if err := nameArg("name", name); err != nil {
 		return err
 	}
-	if !doc.ValidKey(key, d.KeyWidth) {
-		return errs.New(errs.InvalidColor, "invalid palette key %q", key).
-			WithHint("keys are %d printable ASCII characters, not space or any of \" ' \\ # @ %% : + - , . _", d.KeyWidth).
-			WithArg("key")
-	}
-	if i, ok := d.Palette.ByKey(key); ok {
-		return errs.New(errs.AlreadyExists, "palette key %q is taken by %q", key, d.Palette.Entries[i].Name).
-			WithHint("pick another key").WithArg("key")
+	if err := newKey(d, "key", key); err != nil {
+		return err
 	}
 	if err := nameFree(d, "name", name, -1); err != nil {
 		return err
@@ -276,6 +284,13 @@ func (paletteRenameOp) Apply(ctx *Ctx, args Args) error {
 	if old == name {
 		return nil
 	}
+	for _, v := range doc.SortedKeys(d.Variants) {
+		_, entry := d.Variants[v].Entries[old]
+		if _, ramp := d.Variants[v].Ramps[name]; entry && ramp {
+			return errs.New(errs.InUse, "variant %q overrides this entry and a ramp called %q, which can't share a name", v, name).
+				WithHint("pick another name, or remove the variant first: variant rm %s", v).WithArg("name")
+		}
+	}
 	d.Palette.Entries[i].Name = name
 	for _, v := range d.Variants {
 		if c, ok := v.Entries[old]; ok {
@@ -319,7 +334,8 @@ func (paletteRmOp) Apply(ctx *Ctx, args Args) error {
 	}
 	for _, name := range doc.SortedKeys(d.Variants) {
 		if _, ok := d.Variants[name].Entries[e.Name]; ok {
-			return errs.New(errs.InUse, "palette entry %q is overridden by variant %q", e.Name, name).WithArg("entry")
+			return errs.New(errs.InUse, "palette entry %q is overridden by variant %q", e.Name, name).
+				WithHint("remove the variant first: variant rm %s", name).WithArg("entry")
 		}
 	}
 	repl := doc.Transparent
@@ -473,16 +489,13 @@ func (rampRmOp) Spec() Spec {
 func (rampRmOp) Apply(ctx *Ctx, args Args) error {
 	d := ctx.Doc
 	name := args.String("name")
-	if _, ok := d.Ramps[name]; !ok {
-		e := errs.New(errs.UnknownColor, "no ramp named %q", name).WithArg("name")
-		if best := color.Closest(name, doc.SortedKeys(d.Ramps)); best != "" {
-			e = e.WithHint("did you mean %q?", best)
-		}
-		return e
+	if _, err := rampArg(d, "name", name); err != nil {
+		return err
 	}
 	for _, v := range doc.SortedKeys(d.Variants) {
 		if _, ok := d.Variants[v].Ramps[name]; ok {
-			return errs.New(errs.InUse, "ramp %q is overridden by variant %q", name, v).WithArg("name")
+			return errs.New(errs.InUse, "ramp %q is overridden by variant %q", name, v).
+				WithHint("remove the variant first: variant rm %s", v).WithArg("name")
 		}
 	}
 	delete(d.Ramps, name)
