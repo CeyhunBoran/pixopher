@@ -1,0 +1,195 @@
+package cli
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/CeyhunBoran/pixopher/internal/golden"
+	"github.com/CeyhunBoran/pixopher/internal/ops"
+)
+
+// lookSession is a session in an empty directory that has run script, and
+// the absolute path of the look golden files.
+func lookSession(t *testing.T, script []string) (*session, string) {
+	t.Helper()
+	testdata, err := filepath.Abs(filepath.Join("testdata", "look"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(t.TempDir())
+	s := &session{t: t, env: map[string]string{}, ops: ops.Default}
+	for _, l := range script {
+		if code := s.sh(l); code != 0 {
+			t.Fatalf("%s exited %d:\n%s", l, code, s.out.String())
+		}
+	}
+	s.out.Reset()
+	return s, testdata
+}
+
+func readFile(t *testing.T, path string) []byte {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
+}
+
+// last runs line with --json and returns what it printed.
+func (s *session) last(line string) string {
+	s.t.Helper()
+	n := s.out.Len()
+	s.sh(line + " --json")
+	return s.out.String()[n:]
+}
+
+func want(t *testing.T, got string, parts ...string) {
+	t.Helper()
+	for _, p := range parts {
+		if !strings.Contains(got, p) {
+			t.Errorf("missing %q in:\n%s", p, got)
+		}
+	}
+}
+
+// TestLookTranscript is the done-when check of look: the sheet of the
+// four-frame, three-layer idle animation before and after a change matches
+// its golden PNG, and looking leaves the document and its log alone (D116).
+func TestLookTranscript(t *testing.T) {
+	s, testdata := lookSession(t, idleScript)
+	pxo, log := readFile(t, "idle.pxo"), readFile(t, "idle.pxo.log")
+	check := func(name, path string) {
+		t.Helper()
+		golden.Check(t, filepath.Join(testdata, name), readFile(t, path))
+	}
+
+	s.sh("look")
+	check("first.png", ".pixopher/look.png")
+	s.sh("look --json")
+	if !bytes.Equal(pxo, readFile(t, "idle.pxo")) || !bytes.Equal(log, readFile(t, "idle.pxo.log")) {
+		t.Error("look changed the document or its log")
+	}
+
+	// Pixels drawn, repainted and erased show in the changes tile.
+	s.sh("px 1,6 #ef7d57 --layer arm --frame 0")
+	s.sh("rect 3,4 2,1 #1a1c2c --layer body")
+	s.sh("px 2,3 . 2,4 . --layer body")
+	s.sh("look -o out/changed.png --json")
+	check("changed.png", "out/changed.png")
+	s.sh("look -o out/again.png")
+
+	s.sh("look --frame 2 --zoom 4 -o out/frame2.png --json")
+	check("frame2.png", "out/frame2.png")
+	s.sh("frame use 1")
+	s.sh("look idle.pxo -o out/active.PNG --json")
+
+	s.sh("look --zoom 0 --json")
+	s.sh("look --zoom 65 --json")
+	s.sh("look -o idle.pxo --json")
+	s.sh("look -o out/sheet.gif")
+	s.sh("look --frame 9 --json")
+	s.sh("look --frame tag:nope --json")
+	s.sh("look nope.pxo --json")
+	s.sh("look extra --json")
+	golden.Check(t, filepath.Join(testdata, "transcript.golden"), []byte(s.out.String()))
+}
+
+// TestLookStill is a one-frame sheet, which has no frames strip.
+func TestLookStill(t *testing.T) {
+	s, testdata := lookSession(t, []string{
+		"new heart.pxo --size 12x10",
+		"rect 2,2 3,3 #b13e53",
+		"rect 7,2 3,3 #b13e53",
+		"rect 3,4 6,3 #b13e53",
+		"rect 5,7 2,1 #b13e53",
+		"px 3,3 #f4f4f4",
+	})
+	got := s.last("look --zoom 6")
+	if strings.Contains(got, `"frames"`) {
+		t.Errorf("a one-frame sheet has a strip:\n%s", got)
+	}
+	golden.Check(t, filepath.Join(testdata, "still.png"), readFile(t, ".pixopher/look.png"))
+}
+
+// TestLookState covers the record of earlier looks: one per document, and
+// every way of not getting back to it, none of which fails a look (D116).
+func TestLookState(t *testing.T) {
+	s, _ := lookSession(t, []string{"new a.pxo --size 4x4", "new b.pxo --size 4x4", "px 0,0 #ff0000 -f a.pxo"})
+
+	want(t, s.last("look a.pxo"), `"ok":true`, "there is no earlier look")
+	want(t, s.last("look b.pxo"), "there is no earlier look")
+	s.sh("px 1,1 #ff0000 -f a.pxo")
+	s.sh("px 2,2 #ff0000 3,3 #ff0000 -f b.pxo")
+	// Every spelling of a path is the same document.
+	abs, err := filepath.Abs("a.pxo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want(t, s.last("look "+abs), `"since":1`, `"changed":1`)
+	want(t, s.last("look ./b.pxo"), `"since":0`, `"changed":2`)
+	want(t, s.last("look a.pxo"), `"since":2`, `"changed":0`, `"warnings":[]`)
+
+	// Undo is a rev of its own.
+	s.sh("undo -f a.pxo")
+	want(t, s.last("look a.pxo"), `"since":2`, `"changed":1`)
+
+	// A document made again starts below the recorded rev.
+	s.sh("new a.pxo --size 4x4 --force")
+	if err := os.Remove("a.pxo.log"); err != nil && !os.IsNotExist(err) {
+		t.Fatal(err)
+	}
+	got := s.last("look a.pxo")
+	want(t, got, `"ok":true`, "the last look was at rev 3 but the document is at rev 0")
+	if strings.Contains(got, `"since"`) || strings.Contains(got, `"changed"`) {
+		t.Errorf("since and changed without a base:\n%s", got)
+	}
+
+	// No log: only the current rev can still be compared.
+	if err := os.Remove("b.pxo.log"); err != nil {
+		t.Fatal(err)
+	}
+	want(t, s.last("look b.pxo"), `"changed":0`, `"warnings":[]`)
+	s.sh("px 1,0 #ff0000 -f b.pxo")
+	if err := os.Remove("b.pxo.log"); err != nil {
+		t.Fatal(err)
+	}
+	want(t, s.last("look b.pxo"), `"ok":true`, "can't rebuild rev 1, the last look")
+
+	// A log that can't be read.
+	s.sh("px 0,1 #ff0000 -f b.pxo")
+	if err := os.WriteFile("b.pxo.log", []byte("junk\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	want(t, s.last("look b.pxo"), `"ok":true`, "can't read the history log")
+
+	// A state file that is not JSON is replaced.
+	if err := os.WriteFile(".pixopher/state", []byte("junk"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	want(t, s.last("look b.pxo"), `"ok":true`, "can't read .pixopher/state")
+	want(t, s.last("look b.pxo"), `"warnings":[]`)
+
+	// A state that can't be saved costs a warning, not the sheet.
+	if err := os.Remove(".pixopher/state"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(".pixopher/state", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	want(t, s.last("look b.pxo -o sheet.png"), `"ok":true`, "can't record this look")
+	readFile(t, "sheet.png")
+}
+
+// TestLookSizeWarnings covers a zoom that has to be lowered and a canvas
+// too big to fit even at zoom 1.
+func TestLookSizeWarnings(t *testing.T) {
+	s, _ := lookSession(t, []string{"new mid.pxo --size 64x64", "new big.pxo --size 512x16"})
+
+	want(t, s.last("look mid.pxo"), `"zoom":4`, `"warnings":["there is no earlier look of this document: no changes are highlighted"]`)
+	want(t, s.last("look mid.pxo --zoom 16"), `"zoom":4`, "zoom 16 doesn't fit 1024 px, so 4 is used")
+	want(t, s.last("look big.pxo"), `"zoom":1`, "larger than 1024")
+}

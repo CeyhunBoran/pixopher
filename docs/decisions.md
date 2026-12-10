@@ -2520,3 +2520,55 @@ Fifth slice of M5. The docs only said "what changed since rev/file" and
 *Why*: see each point. The base has to come from the log because that is the
 only record of earlier states, and rebuilding it by plain reversal is simple
 enough to check against the real documents rev by rev.
+
+**D116: The `look` preview sheet** (2026-12-10)
+- **Not an op.** `look` changes no document, writes a file and needs the
+  history log, which `ops` can't import. Like `export` (D58) it is a plain
+  command that reads without the lock, and MCP gets it as its own tool.
+- **One base: the last look.** The changes tile always compares with the
+  previous `look` of the document, so everything done since the agent last
+  saw it is ringed, however many transactions that took. The planned
+  `--since-look` flag is dropped; `diff` already answers "what did the last
+  transaction do".
+- **State.** `.pixopher/state` in the working directory holds
+  `{"looks":{"<path>":{"rev":n}}}`, keyed by the path relative to that
+  directory, so every spelling of a file is one document. Every successful
+  look records its rev. No lock: of two looks at once, one record can be
+  lost, which costs a warning on the next look.
+- **Never failing for history.** No record, a record above the document's
+  rev (made again with `new --force`), a log that can't be read or can't
+  reach the rev, and a state that can't be read or written are warnings,
+  with no highlights. A record at the current rev needs no log. A document
+  made again that has since passed the recorded rev is compared with its own
+  state at that rev; the state file doesn't try to tell the two apart.
+- **What it shows.** The composite of the visible layers of the active
+  frame, or `--frame` (solo and the viewer's other settings don't apply):
+  how it looks, where `diff` is about what was written. Changes are by
+  color against the same frame of the base, as in D115; a frame the base
+  doesn't have, and pixels outside its canvas, count as transparent.
+- **Layout.** 8 px around the sheet and between tiles, on #5a6070. Top row:
+  dark (#202020), light (#eeeeee), grid, then 1x over 2x. Bottom row:
+  silhouette (#000000 on light), changes, strip. Grid, 1x, 2x, changes and
+  strip are on #808080. Grid lines, from zoom 4, darken the top and left
+  edge of each canvas pixel (black at 96/255), white at 160/255 every 8th.
+  In the changes tile unchanged pixels are a third of the way from #808080
+  to their color, and changed ones have a #ff00ff ring max(zoom/4, 1) px
+  wide on the sides that border unchanged pixels, or are filled below zoom
+  3.
+- **Size.** The large tiles are at `--zoom` (default 8), lowered until the
+  sheet without the strip is at most 1024 px both ways. The strip appears
+  with two or more frames, without a flag. It gets the width under the grid
+  and the 1x/2x column, at the largest zoom up to the large tiles' at which
+  all frames fit no taller than the row; 2x may make the row taller while
+  the sheet stays within 1024, and 1x grows as far as needed. A sheet still
+  over 1024 px (a canvas over about 300 px, or very many frames) is written
+  with a warning.
+- **No labels.** There is no font yet (D80), so `--json` names the tiles and
+  gives their rects.
+- **Output.** The path in text form, `{"path","rev","frame","size","zoom",
+  "since"?,"changed"?,"tiles","warnings"}` with `--json` (docs/cli.md). `-o`
+  must end in `.png`, so that a slip can't overwrite the document.
+*Why*: see each point. One picture that shows the sprite at its real size,
+on both backgrounds, and what just changed is what an agent that can see
+needs after a batch; failing over a missing log would take that away for no
+gain.

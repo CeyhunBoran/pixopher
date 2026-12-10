@@ -142,29 +142,42 @@ legend: . transparent  o ink #1a1c2c  r red #b13e53  w white #f4f4f4
   argument it compares with the state before the latest transaction, and
   `pxo diff 12` or `pxo diff old.pxo` compare with a rev or a file.
 
-## Look: letting multimodal agents see
+## Look: letting multimodal agents see [done]
 
-`pxo look [-o .pixopher/look.png]` renders one **preview sheet** PNG and
-prints its path:
+`pxo look [-o .pixopher/look.png] [--zoom 8] [--frame n|tag:name]` writes one
+**preview sheet** PNG and prints its path (D116):
 
 ```
 ┌──────────────┬──────────────┬──────────────┬──────────┐
-│ 8x on dark   │ 8x on light  │ 8x + grid    │ 1x  2x   │
-├──────────────┼──────────────┼──────────────┼──────────┤
-│ silhouette   │ changes since│ frames strip (if any)   │
-│ (alpha→black)│ last look    │                         │
+│ 8x on dark   │ 8x on light  │ 8x + grid    │ 1x       │
+│              │              │              │ 2x       │
+├──────────────┼──────────────┼──────────────┴──────────┤
+│ silhouette   │ changes since│ frames strip            │
+│ (alpha→black)│ last look    │ (two or more frames)    │
 └──────────────┴──────────────┴─────────────────────────┘
 ```
 
+Every tile shows the composite of the visible layers. All but the strip show
+one frame: the active one, or `--frame`.
+
 - The **1x and 2x** views show the agent how the sprite reads at its real
-  size, which is where most mistakes show.
+  size, which is where most mistakes show. They are on mid gray, so both dark
+  and light art can be seen.
+- The **grid** has a line at every canvas pixel, and a white one every 8, to
+  read coordinates by. Zooms under 4 have no lines.
 - The **silhouette** tests readability.
-- **Changes since last look** highlights the changed pixels (the last look's
-  rev is stored in `.pixopher/state`).
-- `--frames` adds an animation strip. `--variants` adds one tile per variant.
-- The sheet stays small (max ~1024 px wide) so it is cheap to put into a
-  model's context.
-- The MCP `look` tool returns this image inline.
+- **Changes since last look** fades what stayed and rings what changed in
+  magenta (below zoom 3 the changed pixels are filled with it). The rev of
+  each document's last look is stored in `.pixopher/state`. Without one, or
+  without the history to rebuild it, nothing is highlighted and a warning
+  says why; `look` still succeeds.
+- The **frames strip** shows every frame in reading order.
+- The sheet stays small, so it is cheap to put into a model's context: the
+  zoom is lowered until everything but the strip fits 1024 x 1024.
+- The tiles have no text labels. `--json` names each one and gives its rect
+  (see [cli.md](cli.md#observation-non-mutating)).
+- `--variants` adds one tile per variant. [M6]
+- The MCP `look` tool returns this image inline. [M8]
 
 ## Lint
 

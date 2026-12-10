@@ -444,7 +444,7 @@ pxo get <x,y>                                        key, color and name at a pi
          [--layer L|--composite] [--frame n] [done]
 pxo stats [--layer L|--composite] [--frame n]  filled count, coverage, bbox, color counts   [done]
 pxo diff [<rev>|<file>] [--grid] [--layer L|--composite] [--frame n]   what changed since rev/file   [done]
-pxo look [-o look.png] [--zoom 8] [--since-look]     preview sheet for multimodal agents   [M5]
+pxo look [-o file.png] [--zoom 8] [--frame n|tag:name]   preview sheet for multimodal agents   [done]
 pxo lint [--rule r,r] [--fail-on warn] [--layer L|--composite] [--frame n|tag:name|--all-frames] [--region rect|%r]   see lint.md   [wip]
 pxo lint fix [--rule r,r] [--layer L] [--frame n|tag:name] [--mask %r|layer]   repairs the target cel and palette   [done]
 pxo schema [--json]                                  all op specs   [M8]
@@ -462,6 +462,25 @@ the `--json` forms are (each one line):
 {"ok":true,"at":[4,1],"key":"r","name":"red","color":"#b13e53"}
 {"ok":true,"size":[12,4],"filled":22,"coverage":0.4583,"bbox":[2,0,8,4],"colors":[{"key":"o","name":"ink","color":"#1a1c2c","count":20},{"key":"r","name":"red","color":"#b13e53","count":1},{"key":"w","name":"white","color":"#f4f4f4","count":1}]}
 ```
+
+`look` [done] writes the [preview sheet](agent-workflow.md#look-letting-multimodal-agents-see-done)
+to `.pixopher/look.png`, or to `-o`, which must end in `.png`, and prints
+that path. It changes no document, but remembers the rev it showed in
+`.pixopher/state`, so that the next look can ring what changed since (D116).
+`--zoom` is 1 to 64 (default 8), and `--frame` is an index or `tag:<name>`
+(default: the active frame). Its `--json` form is one line:
+
+```json
+{"ok":true,"path":".pixopher/look.png","rev":25,"frame":0,"size":[248,152],"zoom":8,"since":22,"changed":5,"tiles":[{"name":"dark","rect":[8,8,64,64]},{"name":"light","rect":[80,8,64,64]},{"name":"grid","rect":[152,8,64,64]},{"name":"1x","rect":[224,8,8,8]},{"name":"2x","rect":[224,24,16,16]},{"name":"silhouette","rect":[8,80,64,64]},{"name":"changes","rect":[80,80,64,64]},{"name":"frames","rect":[152,80,88,56]}],"warnings":[]}
+```
+
+`size` is the sheet's, `zoom` the one used for the large tiles, and `rect` is
+`[x,y,w,h]` on the sheet. `since` (the rev of the last look) and `changed`
+(canvas pixels that differ from it) are left out when there is nothing to
+compare with, and `warnings` says why. It also says when an explicit
+`--zoom` had to be lowered, when the sheet is over 1024 px, and when this look
+couldn't be recorded. Without `--json` the warnings go to stderr. Errors: `usage` (`--zoom` out of
+range), `unsupported_format` (`-o` not a `.png`) and `unknown_frame`.
 
 `show --region` prints only that rect, clipped to the canvas (a rect off
 the canvas is `out_of_bounds`), instead of cropping to the content.

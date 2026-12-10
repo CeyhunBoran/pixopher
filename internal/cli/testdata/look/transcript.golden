@@ -1,0 +1,93 @@
+$ pxo look
+exit 0
+--- stdout
+.pixopher/look.png
+--- stderr
+warning: there is no earlier look of this document: no changes are highlighted
+
+$ pxo look --json
+exit 0
+--- stdout
+{"ok":true,"path":".pixopher/look.png","rev":22,"frame":0,"size":[248,152],"zoom":8,"since":22,"changed":0,"tiles":[{"name":"dark","rect":[8,8,64,64]},{"name":"light","rect":[80,8,64,64]},{"name":"grid","rect":[152,8,64,64]},{"name":"1x","rect":[224,8,8,8]},{"name":"2x","rect":[224,24,16,16]},{"name":"silhouette","rect":[8,80,64,64]},{"name":"changes","rect":[80,80,64,64]},{"name":"frames","rect":[152,80,88,56]}],"warnings":[]}
+
+$ pxo px 1,6 #ef7d57 --layer arm --frame 0
+exit 0
+--- stdout
+ok rev 23  +1px  bbox 1,6 1,1
+
+$ pxo rect 3,4 2,1 #1a1c2c --layer body
+exit 0
+--- stdout
+ok rev 24  +2px  bbox 3,4 2,1
+
+$ pxo px 2,3 . 2,4 . --layer body
+exit 0
+--- stdout
+ok rev 25  +2px  bbox 2,3 1,2
+
+$ pxo look -o out/changed.png --json
+exit 0
+--- stdout
+{"ok":true,"path":"out/changed.png","rev":25,"frame":0,"size":[248,152],"zoom":8,"since":22,"changed":5,"tiles":[{"name":"dark","rect":[8,8,64,64]},{"name":"light","rect":[80,8,64,64]},{"name":"grid","rect":[152,8,64,64]},{"name":"1x","rect":[224,8,8,8]},{"name":"2x","rect":[224,24,16,16]},{"name":"silhouette","rect":[8,80,64,64]},{"name":"changes","rect":[80,80,64,64]},{"name":"frames","rect":[152,80,88,56]}],"warnings":[]}
+
+$ pxo look -o out/again.png
+exit 0
+--- stdout
+out/again.png
+
+$ pxo look --frame 2 --zoom 4 -o out/frame2.png --json
+exit 0
+--- stdout
+{"ok":true,"path":"out/frame2.png","rev":25,"frame":2,"size":[152,96],"zoom":4,"since":25,"changed":0,"tiles":[{"name":"dark","rect":[8,8,32,32]},{"name":"light","rect":[48,8,32,32]},{"name":"grid","rect":[88,8,32,32]},{"name":"1x","rect":[128,8,8,8]},{"name":"2x","rect":[128,24,16,16]},{"name":"silhouette","rect":[8,48,32,32]},{"name":"changes","rect":[48,48,32,32]},{"name":"frames","rect":[88,48,40,40]}],"warnings":[]}
+
+$ pxo frame use 1
+exit 0
+--- stdout
+ok rev 26  +0px
+
+$ pxo look idle.pxo -o out/active.PNG --json
+exit 0
+--- stdout
+{"ok":true,"path":"out/active.PNG","rev":26,"frame":1,"size":[248,152],"zoom":8,"since":25,"changed":0,"tiles":[{"name":"dark","rect":[8,8,64,64]},{"name":"light","rect":[80,8,64,64]},{"name":"grid","rect":[152,8,64,64]},{"name":"1x","rect":[224,8,8,8]},{"name":"2x","rect":[224,24,16,16]},{"name":"silhouette","rect":[8,80,64,64]},{"name":"changes","rect":[80,80,64,64]},{"name":"frames","rect":[152,80,88,56]}],"warnings":[]}
+
+$ pxo look --zoom 0 --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"zoom must be 1 to 64, not 0","hint":"see `pixopher look --help`","arg":"zoom"}}
+
+$ pxo look --zoom 65 --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"zoom must be 1 to 64, not 65","hint":"see `pixopher look --help`","arg":"zoom"}}
+
+$ pxo look -o idle.pxo --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unsupported_format","message":"look writes PNG, not \"idle.pxo\"","hint":"use a path that ends in .png","arg":"out"}}
+
+$ pxo look -o out/sheet.gif
+exit 2
+--- stderr
+error[unsupported_format]: look writes PNG, not "out/sheet.gif"
+hint: use a path that ends in .png
+
+$ pxo look --frame 9 --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_frame","message":"there is no frame 9","hint":"frames are 0..3","arg":"frame"}}
+
+$ pxo look --frame tag:nope --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_frame","message":"there is no tag \"nope\"","hint":"tags: idle","arg":"frame"}}
+
+$ pxo look nope.pxo --json
+exit 4
+--- stdout
+{"ok":false,"error":{"code":"no_file","message":"nope.pxo does not exist","hint":"create it with `pxo new nope.pxo --size 32x32`"}}
+
+$ pxo look extra --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"unexpected argument \"extra\"","hint":"see `pixopher look --help`"}}
+

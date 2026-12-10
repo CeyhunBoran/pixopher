@@ -1,0 +1,135 @@
+package cli
+
+import (
+	"bytes"
+	"fmt"
+	"io"
+	"path/filepath"
+	"strings"
+
+	"github.com/spf13/cobra"
+
+	"github.com/CeyhunBoran/pixopher/internal/engine"
+	"github.com/CeyhunBoran/pixopher/internal/errs"
+	"github.com/CeyhunBoran/pixopher/internal/export"
+	"github.com/CeyhunBoran/pixopher/internal/ops"
+	"github.com/CeyhunBoran/pixopher/internal/render"
+)
+
+// lookFile is where look writes the sheet when -o is not given.
+const lookFile = ".pixopher/look.png"
+
+// look changes no document, but writes a file and needs the history log, so
+// like export it is a plain command, not a registry op; MCP gets it as its
+// own tool (D116).
+var lookSpec = ops.Spec{
+	Name:    "look",
+	Summary: "Write a preview sheet PNG: zooms, backgrounds, silhouette, changes since the last look and frames",
+	Args: []ops.ArgSpec{
+		{Name: "out", Short: "o", Kind: ops.KindString, Flag: true, Help: "output PNG (default " + lookFile + ")"},
+		{Name: "zoom", Kind: ops.KindInt, Flag: true, Help: fmt.Sprintf("zoom of the large tiles, 1 to %d (default %d), lowered to fit %d px", render.MaxZoom, render.LookZoom, render.LookMaxSide)},
+		{Name: "frame", Kind: ops.KindString, Flag: true, Help: "frame to show large (index or tag:<name>); default: the active frame"},
+	},
+	Examples: []string{
+		"look",
+		"look hero.pxo -o shots/hero.png --zoom 4",
+		"look --frame 2 --json",
+	},
+}
+
+// lookResult is the --json output of look.
+type lookResult struct {
+	OK       bool       `json:"ok"`
+	Path     string     `json:"path"`
+	Rev      int        `json:"rev"`
+	Frame    int        `json:"frame"`
+	Size     [2]int     `json:"size"`              // of the sheet, in pixels
+	Zoom     int        `json:"zoom"`              // of the large tiles
+	Since    *int       `json:"since,omitempty"`   // rev of the last look; absent when unknown
+	Changed  *int       `json:"changed,omitempty"` // canvas pixels changed since then
+	Tiles    []lookTile `json:"tiles"`
+	Warnings []string   `json:"warnings"`
+}
+
+type lookTile struct {
+	Name string `json:"name"`
+	Rect [4]int `json:"rect"` // [x, y, w, h] on the sheet
+}
+
+func newLookCmd(st *state) *cobra.Command {
+	return historyCmd(st, lookSpec, []ops.ArgSpec{fileFlag, jsonFlag}, st.runLook)
+}
+
+func (st *state) runLook(cmd *cobra.Command, args, _ ops.Args, path string) error {
+	zoom := render.LookZoom
+	if args.Has("zoom") {
+		zoom = args.Int("zoom")
+		if zoom < 1 || zoom > render.MaxZoom {
+			return errs.New(errs.Usage, "zoom must be 1 to %d, not %d", render.MaxZoom, zoom).WithArg("zoom")
+		}
+	}
+	out := lookFile
+	if args.Has("out") {
+		out = args.String("out")
+	}
+	// Only .png, so that a slip can't overwrite the document.
+	if !strings.EqualFold(filepath.Ext(out), ".png") {
+		return errs.New(errs.UnsupportedFormat, "look writes PNG, not %q", out).
+			WithHint("use a path that ends in .png").WithArg("out")
+	}
+
+	l, err := engine.Look(st.cfg.backend, path)
+	if err != nil {
+		return st.report(cmd, engine.Result{}, err)
+	}
+	d := l.Doc
+	frame := d.ActiveFrame()
+	if args.Has("frame") {
+		if frame, err = ops.ResolveFrame(d, "frame", args.String("frame")); err != nil {
+			return err
+		}
+	}
+	sheet := render.Look(d, frame, l.Base, zoom)
+	warnings := append([]string{}, l.Warnings...)
+	size := sheet.Image.Rect.Size()
+	if args.Has("zoom") && sheet.Zoom < zoom {
+		warnings = append(warnings, fmt.Sprintf("zoom %d doesn't fit %d px, so %d is used", zoom, render.LookMaxSide, sheet.Zoom))
+	}
+	if size.X > render.LookMaxSide || size.Y > render.LookMaxSide {
+		warnings = append(warnings, fmt.Sprintf("the sheet is %dx%d px, larger than %d", size.X, size.Y, render.LookMaxSide))
+	}
+
+	var buf bytes.Buffer
+	if err := export.PNG(&buf, sheet.Image, export.PNGOptions{}); err != nil {
+		return &errs.Error{Code: errs.IO, Message: err.Error()}
+	}
+	if err := writeOutput(out, buf.Bytes()); err != nil {
+		return err
+	}
+	// The sheet is written, so a state that can't be saved only costs the
+	// next look its highlights.
+	if err := engine.RecordLook(path, d.Rev); err != nil {
+		warnings = append(warnings, fmt.Sprintf("can't record this look: %v", err))
+	}
+
+	if *st.json {
+		res := lookResult{
+			OK: true, Path: out, Rev: d.Rev, Frame: frame, Size: [2]int{size.X, size.Y},
+			Zoom: sheet.Zoom, Warnings: warnings,
+		}
+		if l.Base != nil {
+			res.Since, res.Changed = &l.Since, &sheet.Changed
+		}
+		for _, t := range sheet.Tiles {
+			res.Tiles = append(res.Tiles, lookTile{t.Name, [4]int{t.Rect.Min.X, t.Rect.Min.Y, t.Rect.Dx(), t.Rect.Dy()}})
+		}
+		return writeJSON(cmd.OutOrStdout(), res)
+	}
+	for _, w := range warnings {
+		_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "warning: %s\n", w)
+	}
+	if _, err := io.WriteString(cmd.OutOrStdout(), out+"\n"); err != nil {
+		return &errs.Error{Code: errs.IO, Message: err.Error()}
+	}
+	return nil
+}

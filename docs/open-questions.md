@@ -51,6 +51,13 @@ far from a shape and a different color from everything near it, or a
 `[lint]` allow list. Decide with `look --critique` (slice 7), which shows
 the findings on the image and may make a speck easy to spot by eye.
 
+## Text labels on the `look` sheet
+
+The tiles of the preview sheet have no text, so an agent that doesn't use
+`--json` has to know their order from the guide. M7 vendors Spleen 5x8 for
+timelapse captions (D80); decide then whether `look` labels its tiles and
+numbers its frames with it, and puts rulers on the grid tile.
+
 ## Shell completion for `pxo`
 
 `pxo completion bash` prints a script registered for `pixopher`, because the

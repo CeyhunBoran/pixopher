@@ -107,7 +107,7 @@ atlas and SVG (per frame), all covered by golden tests.
 - [x] Slice 3: `stray-alpha`, `symmetry-break`, `lint fix` for fixable rules (D113), `--all-frames`, `--region`
 - [x] Slice 4: the remaining rules in [lint.md](lint.md) that don't need later features: `outline-gap`, `banding`, `pillow-shading`, `silhouette-noise`, `empty-layer`, `empty-frame`, `frame-jitter` (D114). `light-inconsistency` moved to M6 and `seam` stays in M10
 - [x] Slice 5: `diff` (rev or file, `--grid`), and `history.At` to rebuild a rev (D115)
-- [ ] Slice 6: `look` preview sheet (zooms, backgrounds, silhouette, changes since last look, frames strip)
+- [x] Slice 6: `look` preview sheet (zooms, backgrounds, silhouette, changes since last look, frames strip) (D116)
 - [ ] Slice 7: `look --critique`, and the 0.2 release
 
 **Done when** every lint rule that exists by the end of M5 has positive and
@@ -119,7 +119,7 @@ M6 and M10), and `look` output for a fixture matches its golden PNG.
 - [ ] `outline` (outer/inner, corners, selective, to-layer, each)
 - [ ] `shade` (soft/hard/rim, per-region light and occluders, D78) and `highlight`, `[meta] light`
 - [ ] `ramp gen` (OKLCH, hue shift)
-- [ ] `variant` and `recolor`, `export --variants`
+- [ ] `variant` and `recolor`, `export --variants`, `look --variants`
 - [ ] Transforms: `flip`, `rotate`, `shift --wrap`, `shear`, `scale`, `resize`, `crop`, `--move-markers`
 - [ ] `aa` pass (optional, can slip to later)
 - [ ] `lint` rule `light-inconsistency`, which reads `[meta] light` (D114)
@@ -143,7 +143,7 @@ matches its golden file.
 
 ## M8: Agent integration → release 0.4
 
-- [ ] `schema --json` from the registry, plus the engine commands `undo`, `redo`, `log` and `export`, which are not ops (D50, D58)
+- [ ] `schema --json` from the registry, plus the engine commands `undo`, `redo`, `log`, `export` and `look`, which are not ops (D50, D58, D116)
 - [ ] `guide` and topics, `guide --install`, craft notes; the guide covers `undo`, `redo` and `log` too (D50)
 - [ ] `mcp` stdio server with the tools and resources in [agent-workflow.md](agent-workflow.md#mcp-server), `--root` sandboxing
 - [ ] MCP `look` returns inline image content
