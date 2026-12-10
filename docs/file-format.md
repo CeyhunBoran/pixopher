@@ -160,7 +160,9 @@ A different base is stored with an inline table:
 - `link = { frame = 0 }` instead of `grid` means "same pixels as this layer's
   cel in frame 0". This saves space for static layers across animation frames.
   `cel link` makes them and `cel unlink` takes them away (D106). A link points at
-  a cel that has pixels of its own, never at another link.
+  a cel that has pixels of its own, never at another link. A step that leaves
+  that cel empty takes the links to it away, and `undo` brings them back
+  (D127).
 - **RLE encoding** for large cels: `encoding = "rle"` and `rows = [...]`,
   where each row is a sequence of `<count><key>` tokens, e.g. `"12. 4o 16."`.
   Writers use RLE automatically when a cel is wider than 128 px or when RLE

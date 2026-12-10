@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/CeyhunBoran/pixopher/internal/errs"
@@ -229,6 +230,111 @@ func TestLinkedCelsUndo(t *testing.T) {
 			sameDoc(t, read(t, path), after)
 			undo(t, path, "cli", history.Request{})
 			sameDoc(t, read(t, path), before)
+		})
+	}
+}
+
+// TestEmptiedLinkUndo: emptying the cel that others link to takes their
+// links away, and undo and redo bring both back exactly, whether the link
+// was made in an earlier transaction or in the same one.
+func TestEmptiedLinkUndo(t *testing.T) {
+	const link = "cel link main 1 0"
+	tests := []struct {
+		name  string
+		setup []Step // transactions before the one under test
+		steps []Step // the transaction under test
+	}{
+		{"clear", []Step{calls(t, link)}, []Step{calls(t, "clear")}},
+		{"clear through the link", []Step{calls(t, link)}, []Step{calls(t, "clear --frame 1")}},
+		{"erase", []Step{calls(t, link)}, []Step{calls(t, "erase 0,0 8,8")}},
+		{"shift", []Step{calls(t, link)}, []Step{calls(t, "shift 8,0")}},
+		{"crop", []Step{calls(t, link)}, []Step{calls(t, "crop 0,0 2,2")}},
+		{"resize", []Step{calls(t, link)}, []Step{calls(t, "resize 2,2")}},
+		{"retarget then clear", []Step{
+			calls(t, "frame add", "px 4,4 o --frame 2", "cel link main 1 2"),
+		}, []Step{calls(t, link, "clear")}},
+		{"one step", nil, []Step{calls(t, link, "clear")}},
+		{"two steps", nil, []Step{calls(t, link), calls(t, "clear")}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			path := newFile(t) // 8x8
+			apply(t, path, "cli", calls(t, "px 3,3 o", "frame add"))
+			for _, s := range tt.setup {
+				apply(t, path, "cli", s)
+			}
+			before := read(t, path)
+
+			apply(t, path, "cli", tt.steps...)
+			after := read(t, path)
+			if strings.Contains(string(after), "link = ") {
+				t.Fatalf("a link to an emptied cel is left:\n%s", after)
+			}
+			undo(t, path, "cli", history.Request{})
+			sameDoc(t, read(t, path), before)
+			undo(t, path, "cli", history.Request{Redo: true})
+			sameDoc(t, read(t, path), after)
+			undo(t, path, "cli", history.Request{})
+			sameDoc(t, read(t, path), before)
+
+			// An earlier rev rebuilt from the log has the links too (D50).
+			undo(t, path, "cli", history.Request{Redo: true})
+			d, chain, err := Direct{}.History(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, e := range chain.Entries {
+				if _, err := history.At(d, chain, e.Rev); err != nil {
+					t.Fatalf("At(%d): %v", e.Rev, err)
+				}
+			}
+		})
+	}
+}
+
+// TestUndoLinkOverNewPixels: undo and redo don't link a cel again over
+// pixels drawn on it since, unless forced, and a forced one records them.
+func TestUndoLinkOverNewPixels(t *testing.T) {
+	for _, redo := range []bool{false, true} {
+		name := "undo"
+		if redo {
+			name = "redo"
+		}
+		t.Run(name, func(t *testing.T) {
+			path := newFile(t) // 8x8
+			apply(t, path, "alice", calls(t, "px 3,3 o", "frame add"))
+			if redo {
+				apply(t, path, "alice", calls(t, "cel link main 1 0"))
+				undo(t, path, "alice", history.Request{})
+			} else {
+				apply(t, path, "alice", calls(t, "cel link main 1 0"))
+				apply(t, path, "alice", calls(t, "clear"))
+			}
+			apply(t, path, "bob", calls(t, "px 1,1 o --frame 1"))
+			before := read(t, path)
+
+			req := history.Request{Redo: redo}
+			_ = undoErr(t, path, "alice", req, errs.UndoConflict)
+			sameDoc(t, read(t, path), before)
+
+			req.Force = true
+			undo(t, path, "alice", req)
+			if !strings.Contains(string(read(t, path)), "link = { frame = 0 }") {
+				t.Fatalf("the link is not back:\n%s", read(t, path))
+			}
+			d, chain, err := Direct{}.History(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			at, err := history.At(d, chain, d.Rev-1)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := pxofile.Serialize(at)
+			if err != nil {
+				t.Fatal(err)
+			}
+			sameDoc(t, got, before)
 		})
 	}
 }

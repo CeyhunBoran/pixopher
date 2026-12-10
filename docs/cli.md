@@ -438,6 +438,9 @@ translucent layer has no palette colors to merge, which `flatten` will bake
 in), and neither layer locked (`layer_locked`); the bottom layer needs
 `--into`. Layer and frame steps that move linked cels give those cels pixels
 of their own, so the picture stays the same, and undo brings the links back.
+A step that leaves the shared cel empty (`clear`, `erase`, `shift`, `crop`,
+...) unlinks the cels that showed it, so they don't pick up what is drawn on
+it next; undo brings those links back too (D127).
 
 The `frame` and `tag` commands are **[done]** too (D105). `<n>` is a frame
 index or `tag:<name>`. `frame add` puts the frame after `--after` (default

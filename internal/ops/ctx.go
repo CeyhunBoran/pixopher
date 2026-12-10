@@ -161,8 +161,13 @@ func (c *Ctx) Written() []doc.PixelDelta {
 // start of the step, sorted, and a meta delta when the header changed. A
 // pixel whose index stays but names another palette entry afterwards, such
 // as one palette rm --replace moves onto the entry that slides into its
-// index, counts as changed (D60).
+// index, counts as changed (D60). A link to a cel the step left empty is
+// taken away and recorded: the document is written without it, and undo has
+// to bring it back (D127).
 func (c *Ctx) Finish() Change {
+	for _, k := range c.Doc.DeadLinks() {
+		c.SetLink(k.Layer, k.Frame, -1)
+	}
 	var ch Change
 	if h := c.Doc.Header(); !reflect.DeepEqual(h, c.header) {
 		ch.Meta = &doc.MetaDelta{Before: c.header, After: h}

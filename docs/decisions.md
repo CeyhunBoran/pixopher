@@ -2743,3 +2743,18 @@ layer may move with the canvas but not lose pixels.
 `pxo aa` is left for later, as the roadmap allows. Which corners of a curve
 to soften, and with which color, is a matter of taste that needs examples to
 judge, and a poor pass makes small sprites blurry.
+
+**D127: Emptying a linked cel takes the links away, on the record** (2026-12-10)
+It completes D106. The document is written without empty cels or links to
+them, so a link to an emptied cel was lost without a trace.
+- **Recorded**: at the end of a step, each link to a cel the step left empty is
+  taken away and added to the step's `links`, so undo, redo and rebuilding an
+  earlier rev have it. It goes by step, so each history entry leaves the
+  document as it is written; within one step, emptying the cel and drawing on
+  it again keeps the link.
+- **Pixels drawn since**: a frame that lost its link may get pixels of its
+  own. An undo or redo that would link it again over them is an
+  `undo_conflict`; `--force` removes them and records them, as it does for
+  pixels a resize cuts off (D123).
+*Why*: keeping a link to an empty cel instead would need the file to store
+empty cels.

@@ -421,6 +421,13 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 				}
 			}
 		}
+		// Likewise the pixels of a cel the step would link again.
+		for _, p := range linkedOver(d, links, req.Redo, pixels) {
+			changed[pixKey{p.Layer, p.Frame, p.X, p.Y}] = true
+			if conf.Count++; conf.Count <= MaxConflictPixels {
+				conf.Pixels = append(conf.Pixels, [4]int{p.Layer, p.Frame, p.X, p.Y})
+			}
+		}
 		var hit headerHit
 		if plan != nil {
 			if plan.whole {
@@ -481,6 +488,10 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 		}
 	} else if err := c.merge(d, plan, pixels, to, toPal, set, stuck); err != nil {
 		return ops.Change{}, err
+	}
+	// What --force links over is recorded too.
+	for _, p := range linkedOver(d, links, req.Redo, pixels) {
+		set(p.Layer, p.Frame, p.X, p.Y, doc.Transparent)
 	}
 	if resized != nil {
 		// What --force cuts off is recorded, so that the entry can be undone.
@@ -639,6 +650,34 @@ func cutOff(d *doc.Doc, w, h int, pixels []doc.PixelDelta) []doc.PixelDelta {
 			x, y := i%d.W, i/d.W
 			if v != doc.Transparent && (x >= w || y >= h) && !own[pixKey{ck.Layer, ck.Frame, x, y}] {
 				out = append(out, doc.PixelDelta{Layer: ck.Layer, Frame: ck.Frame, X: x, Y: y})
+			}
+		}
+	}
+	return out
+}
+
+// linkedOver returns the pixels, not among pixels, of the cels the step
+// would link again: they were drawn after it took the link away, and linking
+// would lose them.
+func linkedOver(d *doc.Doc, links []doc.LinkDelta, redo bool, pixels []doc.PixelDelta) []doc.PixelDelta {
+	own := make(map[pixKey]bool, len(pixels))
+	for _, p := range pixels {
+		own[pixKey{p.Layer, p.Frame, p.X, p.Y}] = true
+	}
+	var out []doc.PixelDelta
+	for _, l := range links {
+		to := l.Before
+		if redo {
+			to = l.After
+		}
+		cel := d.Cels[doc.CelKey{Layer: l.Layer, Frame: l.Frame}]
+		if to < 0 || cel == nil || cel.Linked {
+			continue
+		}
+		for i, v := range cel.Pix {
+			x, y := i%d.W, i/d.W
+			if v != doc.Transparent && !own[pixKey{l.Layer, l.Frame, x, y}] {
+				out = append(out, doc.PixelDelta{Layer: l.Layer, Frame: l.Frame, X: x, Y: y, Before: v})
 			}
 		}
 	}

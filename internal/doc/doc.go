@@ -392,20 +392,32 @@ func (c *Cel) Empty() bool {
 	return true
 }
 
-// PruneEmptyCels removes cels without content, and links that point to a
-// removed cel. A missing cel already means "empty", so this never changes
-// what the document looks like.
-func (d *Doc) PruneEmptyCels() {
-	for k, c := range d.Cels {
-		if !c.Linked && c.Empty() {
-			delete(d.Cels, k)
+// DeadLinks returns the linked cels whose link shows nothing, because the
+// cel it points at is empty, missing or itself linked, sorted by layer and
+// frame.
+func (d *Doc) DeadLinks() []CelKey {
+	var out []CelKey
+	for _, k := range d.CelKeys() {
+		if c := d.Cels[k]; c.Linked {
+			if t := d.Cels[CelKey{k.Layer, c.LinkFrame}]; t == nil || t.Linked || t.Empty() {
+				out = append(out, k)
+			}
 		}
 	}
+	return out
+}
+
+// PruneEmptyCels removes cels without content, and the links to them. A
+// missing cel already means "empty", so this never changes what the document
+// looks like. It records nothing: a step records the links it takes away
+// itself (D127).
+func (d *Doc) PruneEmptyCels() {
+	for _, k := range d.DeadLinks() {
+		delete(d.Cels, k)
+	}
 	for k, c := range d.Cels {
-		if c.Linked {
-			if t := d.Cels[CelKey{k.Layer, c.LinkFrame}]; t == nil || t.Linked {
-				delete(d.Cels, k)
-			}
+		if c.Empty() {
+			delete(d.Cels, k)
 		}
 	}
 }
