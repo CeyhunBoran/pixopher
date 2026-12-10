@@ -109,7 +109,7 @@ atlas and SVG (per frame), all covered by golden tests.
 - [x] Slice 5: `diff` (rev or file, `--grid`), and `history.At` to rebuild a rev (D115)
 - [x] Slice 6: `look` preview sheet (zooms, backgrounds, silhouette, changes since last look, frames strip) (D116)
 - [x] Slice 7: `look --critique`: the lint findings boxed on the grid tile and printed (D117)
-- [ ] The 0.2 release: tag `v0.2.0` and publish the binaries
+- [x] The 0.2 release: tag `v0.2.0` and publish the binaries
 
 **Done when** every lint rule that exists by the end of M5 has positive and
 negative fixtures (`light-inconsistency` and `seam` come with their features,
