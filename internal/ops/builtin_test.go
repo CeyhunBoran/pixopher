@@ -125,6 +125,33 @@ func fixture(t testing.TB, name string) *doc.Doc {
 		d.SetPixel(0, 3, 0, 0, 1)
 		d.SetActiveFrame(1)
 		return d
+	case "glyph":
+		// An 8x6 document for the transforms, on the default palette: an
+		// ink L with a coral dot on layer "main", a green pixel on layer
+		// "over", a second frame linked to the first on "main", the region
+		// "box" around the L, the anchor "tip" on its top, lit top-left.
+		d := fixture(t, "default")
+		d.Resize(8, 6)
+		d.Symmetry = doc.DefaultSymmetry(8, 6)
+		d.Meta.Light = "top-left"
+		d.Layers = append(d.Layers, doc.NewLayer("over"))
+		d.Frames = append(d.Frames, doc.Frame{DurationMS: 100})
+		entry := func(name string) doc.Index {
+			v, ok := d.Palette.ByName(name)
+			if !ok {
+				t.Fatalf("no entry %q", name)
+			}
+			return v
+		}
+		for _, p := range []doc.Point{{X: 1, Y: 1}, {X: 1, Y: 2}, {X: 1, Y: 3}, {X: 1, Y: 4}, {X: 2, Y: 4}, {X: 3, Y: 4}} {
+			d.SetPixel(0, 0, p.X, p.Y, entry("ink"))
+		}
+		d.SetPixel(0, 0, 2, 1, entry("coral"))
+		d.SetPixel(1, 0, 5, 2, entry("green"))
+		d.Cels[doc.CelKey{Layer: 0, Frame: 1}] = &doc.Cel{Linked: true}
+		d.Regions["box"] = doc.Rect{X: 1, Y: 1, W: 3, H: 4}
+		d.Anchors["tip"] = doc.Point{X: 1, Y: 1}
+		return d
 	case "parts":
 		// potion with a 3x2 part "tag" of six distinct pixels, ogG over
 		// rR. (the last one transparent).
@@ -616,6 +643,31 @@ var builtinCases = []struct {
 	{"recolor-name", "default", []string{"rect 0,0 2,2 green", "recolor name:green=name:blue"}},
 	{"recolor-absent", "potion", []string{"recolor #abcdef=ink ink=ink"}},
 	{"recolor-variant", "variants", []string{"recolor --variant night"}},
+	{"flip-h", "glyph", []string{"flip h"}},
+	{"flip-v-region", "glyph", []string{"flip v --region %box --move-markers"}},
+	{"flip-all-markers", "glyph", []string{"sym x --axis-x 3", "flip h --all --move-markers"}},
+	{"flip-mask", "glyph", []string{"flip h --mask %box"}},
+	{"rotate-90", "glyph", []string{"rotate 90"}},
+	{"rotate-180-region", "glyph", []string{"rotate 180 --region %box"}},
+	{"rotate-270-region", "glyph", []string{"rotate 270 --region %box --move-markers"}},
+	{"rotate-all-wide", "glyph", []string{"sym x --axis-x 3", "rotate 90 --all"}},
+	{"shift", "glyph", []string{"shift 3,-2"}},
+	{"shift-region", "glyph", []string{"shift 4,0 --region %box --move-markers"}},
+	{"shift-wrap", "glyph", []string{"shift -2,3 --wrap"}},
+	{"shift-wrap-region", "glyph", []string{"shift 1,1 --region 0,0,4,6 --wrap"}},
+	// One frame of two: the anchor gets a position in that frame only.
+	{"shift-frame-markers", "glyph", []string{"cel unlink main 1", "shift 1,0 --frame 1 --move-markers"}},
+	{"shift-all", "glyph", []string{"shift 0,1 --all --move-markers"}},
+	{"shear-h", "glyph", []string{"shear h 1 --step 2"}},
+	{"shear-v-markers", "glyph", []string{"shear v -1 --region %box --move-markers"}},
+	{"scale-region", "glyph", []string{"scale 2 --region %box --move-markers"}},
+	{"scale-all", "glyph", []string{"sym x --axis-x 3", "scale 2 --all"}},
+	{"resize-grow", "glyph", []string{"resize 12,10 --anchor c"}},
+	{"resize-shrink", "glyph", []string{"resize 5x5"}},
+	{"resize-between", "glyph", []string{"resize 12,6", "px 10,0 ink", "resize 4,6"}},
+	{"crop-auto", "glyph", []string{"sym x --axis-x 3", "crop auto"}},
+	{"crop-rect", "glyph", []string{"crop 1,0 6,5"}},
+	{"crop-region", "glyph", []string{"anchor set mid 2,2", "region set big 0,0 8,6", "crop %box"}},
 }
 
 // TestBuiltinGolden applies each case's lines as one step, compares the
@@ -653,7 +705,11 @@ func TestBuiltinGolden(t *testing.T) {
 			golden.Check(t, filepath.Join("testdata", "builtin", tt.name+".golden"), out.Bytes())
 			roundTrip(t, after)
 
-			undo := decode(t, ch, d.W)
+			width := d.W
+			if ch.Meta != nil {
+				width = max(ch.Meta.Before.W, ch.Meta.After.W)
+			}
+			undo := decode(t, ch, width)
 			Revert(d, undo)
 			if got := serialize(t, d); !bytes.Equal(got, before) {
 				t.Fatalf("undo is not the identity\n--- got\n%s\n--- want\n%s", got, before)
@@ -908,6 +964,24 @@ func TestBuiltinErrors(t *testing.T) {
 		{"potion", "px @cork+1048576,0 ink", errs.Usage, "at", "@cork+1048576,0 is at 1048584,1, beyond"},
 		{"potion", "px @cork+1,0 ink @nosuch ink", errs.UnknownAnchor, "at", `no anchor "nosuch"`},
 		{"locked", "erase @nosuch", errs.UnknownAnchor, "area", `no anchor "nosuch"`},
+		{"glyph", "flip h --all --layer over", errs.Usage, "layer", "--all and --layer can't be used together"},
+		{"glyph", "flip h --all --region %box", errs.Usage, "region", "--all and --region can't be used together"},
+		{"glyph", "rotate 45", errs.Usage, "degrees", `bad degrees "45"`},
+		{"glyph", "shift -2,0 --move-markers", errs.OutOfBounds, "move-markers", `anchor "tip" would end up off the canvas`},
+		{"glyph", "shift 7,0 --move-markers --all", errs.OutOfBounds, "move-markers", `region "box" would end up off the canvas`},
+		{"glyph", "shift 6,0 --move-markers --wrap", errs.OutOfBounds, "move-markers", `region "box" would wrap around the edge`},
+		{"glyph", "shear h 1 --step 0", errs.Usage, "step", "--step 0 is not 1 or more"},
+		{"glyph", "shear h 5000", errs.Usage, "k", "k 5000 is beyond"},
+		{"glyph", "scale 0", errs.Usage, "n", "n 0 is not in 1..1024"},
+		{"glyph", "scale 200 --all", errs.TooLarge, "size", "size 1600x1200 is too large"},
+		{"glyph", "resize 2000,8", errs.TooLarge, "size", "size 2000x8 is too large"},
+		{"glyph", "resize 4,4 --anchor br", errs.OutOfBounds, "size", `region "box" would end up off the canvas`},
+		{"glyph", "crop 0,0 9,6", errs.OutOfBounds, "area", "rect 0,0 9,6 reaches outside the canvas"},
+		{"glyph", "crop nothing", errs.Usage, "area", `bad rect "nothing" for area`},
+		{"blank", "crop auto", errs.Usage, "area", "there is nothing to crop to"},
+		{"stacked", "flip h --layer glow", errs.LayerLocked, "", `layer "glow" is locked`},
+		{"stacked", "shift 1,0 --all", errs.LayerLocked, "", `layer "glow" is locked and has pixels`},
+		{"stacked", "crop 0,0 8,8", errs.LayerLocked, "area", `layer "glow" is locked and would lose pixels`},
 		{"stacked", "layer add body", errs.AlreadyExists, "name", `layer "body" already exists`},
 		{"stacked", "layer add 9x", errs.Usage, "name", `invalid name "9x"`},
 		{"stacked", "layer add mid --below nosuch", errs.UnknownLayer, "below", `there is no layer "nosuch"`},

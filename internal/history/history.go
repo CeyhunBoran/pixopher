@@ -288,7 +288,23 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 		return errs.New(errs.UndoConflict, "%s doesn't match the document: %s", name, fmt.Sprintf(format, a...)).
 			WithHint("the history log is out of step with the document; --force can't override this")
 	}
-	if len(pixels) > 0 && width != d.W {
+	// canvas is the size the entry's pixels are written for: the document's,
+	// or the larger of both sides when the step changed the size (D123).
+	// Such a step is only undone on the canvas it left.
+	cw, rows := d.W, d.H
+	var resized *doc.Doc // the header with the size to end up at, or nil
+	if meta != nil && (meta.Before.W != meta.After.W || meta.Before.H != meta.After.H) {
+		from, to := meta.After, meta.Before
+		if req.Redo {
+			from, to = to, from
+		}
+		if d.W != from.W || d.H != from.H {
+			return ops.Change{}, mismatch("it left a %dx%d canvas, the document is %dx%d", from.W, from.H, d.W, d.H)
+		}
+		cw, rows = max(from.W, to.W), max(from.H, to.H)
+		resized = to
+	}
+	if len(pixels) > 0 && width != cw {
 		return ops.Change{}, mismatch("it was written for a canvas %d wide, the document is %d wide", width, d.W)
 	}
 	if len(pixels) > 0 {
@@ -313,7 +329,7 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 			return ops.Change{}, mismatch("layer %d doesn't exist", p.Layer)
 		case p.Frame >= frames:
 			return ops.Change{}, mismatch("frame %d doesn't exist", p.Frame)
-		case p.Y >= d.H:
+		case p.Y >= rows:
 			return ops.Change{}, mismatch("pixel %d,%d is outside the %dx%d canvas", p.X, p.Y, d.W, d.H)
 		}
 	}
@@ -395,6 +411,16 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 				}
 			}
 		}
+		// Pixels drawn since on the part of the canvas the step would cut
+		// off aren't among its own, and would be lost.
+		if resized != nil {
+			for _, p := range cutOff(d, resized.W, resized.H, pixels) {
+				changed[pixKey{p.Layer, p.Frame, p.X, p.Y}] = true
+				if conf.Count++; conf.Count <= MaxConflictPixels {
+					conf.Pixels = append(conf.Pixels, [4]int{p.Layer, p.Frame, p.X, p.Y})
+				}
+			}
+		}
 		var hit headerHit
 		if plan != nil {
 			if plan.whole {
@@ -441,13 +467,27 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 		rec = append(rec, doc.PixelDelta{Layer: layer, Frame: frame, X: x, Y: y, Before: d.Pixel(layer, frame, x, y), After: v})
 		d.SetPixel(layer, frame, x, y, v)
 	}
+	if resized != nil {
+		// Work on the canvas that holds both sizes, so that what the step
+		// cuts off is read before it goes.
+		d.Resize(cw, rows)
+	}
 	if plan != nil && plan.whole {
-		d.SetHeader(plan.to)
+		h := plan.to.Header()
+		h.W, h.H = d.W, d.H
+		d.SetHeader(h)
 		for _, p := range pixels {
 			set(p.Layer, p.Frame, p.X, p.Y, to(p))
 		}
 	} else if err := c.merge(d, plan, pixels, to, toPal, set, stuck); err != nil {
 		return ops.Change{}, err
+	}
+	if resized != nil {
+		// What --force cuts off is recorded, so that the entry can be undone.
+		for _, p := range cutOff(d, resized.W, resized.H, pixels) {
+			set(p.Layer, p.Frame, p.X, p.Y, doc.Transparent)
+		}
+		d.Resize(resized.W, resized.H)
 	}
 	d.ApplyLinks(links, !req.Redo, false) // new links after them
 	d.TrimCels()
@@ -507,6 +547,7 @@ func (c Chain) merge(d *doc.Doc, plan *headerPlan, pixels []doc.PixelDelta, to f
 		if plan.rest {
 			src = plan.to.Header()
 		}
+		src.W, src.H = d.W, d.H // apply sets the size
 		from := newTranslator(src.Palette.Entries, pal)
 		for _, rn := range doc.SortedKeys(src.Ramps) {
 			r := src.Ramps[rn]
@@ -579,6 +620,29 @@ func (c Chain) merge(d *doc.Doc, plan *headerPlan, pixels []doc.PixelDelta, to f
 		set(p.Layer, p.Frame, p.X, p.Y, own[pixKey{p.Layer, linkFrame(d, p.Layer, p.Frame), p.X, p.Y}])
 	}
 	return nil
+}
+
+// cutOff returns the pixels of d beyond a w x h canvas that are not among
+// pixels: the ones a change to that size would lose.
+func cutOff(d *doc.Doc, w, h int, pixels []doc.PixelDelta) []doc.PixelDelta {
+	own := make(map[pixKey]bool, len(pixels))
+	for _, p := range pixels {
+		own[pixKey{p.Layer, linkFrame(d, p.Layer, p.Frame), p.X, p.Y}] = true
+	}
+	var out []doc.PixelDelta
+	for _, ck := range d.CelKeys() {
+		cel := d.Cels[ck]
+		if cel.Linked {
+			continue
+		}
+		for i, v := range cel.Pix {
+			x, y := i%d.W, i/d.W
+			if v != doc.Transparent && (x >= w || y >= h) && !own[pixKey{ck.Layer, ck.Frame, x, y}] {
+				out = append(out, doc.PixelDelta{Layer: ck.Layer, Frame: ck.Frame, X: x, Y: y})
+			}
+		}
+	}
+	return out
 }
 
 // linkFrame is the frame whose cel holds the pixels of (layer, frame).

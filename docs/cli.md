@@ -208,8 +208,8 @@ Groups and commands. `[M#]` is the roadmap milestone that delivers the command.
 pxo new <file> [--size 32x32] [--bg <color>] [--palette default|none] [--force]   [done]  (palette files come with palette load, D53)
 pxo info                              size, rev, palette size, symmetry, light, layers, frames, regions, anchors   [done]
 pxo use <file>                        set current file for this directory   [done]
-pxo resize <w,h> [--anchor tl|c|...]  change canvas size, keeping pixels   [M6]
-pxo crop <rect|%region|auto>          crop canvas (auto = content bbox)   [M6]
+pxo resize <w,h> [--anchor tl|t|tr|l|c|r|bl|b|br]  change canvas size, keeping pixels   [done]
+pxo crop <rect|%region|auto>          crop canvas (auto = content bbox)   [done]
 pxo clear [color]                     clear target cel, or fill it with color   [done]
 pxo migrate                           upgrade old format versions   [later]
 ```
@@ -284,17 +284,27 @@ pxo gradient <rect> <ramp> [--dir down|up|right|left] [--dither none|checker|bay
 pxo dither <area|%r> <a> <b> [--pattern checker|bayer2|bayer4|bayer8] [--level 0.5]   --level is b's share; default pattern bayer4 (D68)   [done]
 ```
 
-### Symmetry and transforms [M2, M6]
+### Symmetry and transforms [done]
 
 ```
 pxo sym <off|x|y|xy> [--axis-x 16] [--axis-y 16]     document symmetry mode (mirrors every draw op); an axis left out is kept   [done]
 pxo mirror <h|v> [--region x,y,w,h|%r] [--from left|right|top|bottom]   copy one half onto the other, across the symmetry axis or the rect's center   [done]
-pxo flip <h|v> [--layer L | --region %r | --all]
-pxo rotate <90|180|270> [...]
-pxo shift <dx,dy> [--wrap] [...]                 nudge pixels
-pxo shear <h|v> <k> [...]                        "lean" by k px per row/col step
-pxo scale <n> [...]                              integer nearest-neighbor upscale of a layer/region
+pxo flip <h|v> [--layer L] [--region %r] [--move-markers]    or  flip <h|v> --all   [done]
+pxo rotate <90|180|270> [...]                    clockwise   [done]
+pxo shift <dx,dy> [--wrap] [...]                 nudge pixels   [done]
+pxo shear <h|v> <k> [--step 1] [...]             "lean" by k px every --step rows or columns   [done]
+pxo scale <n> [...]                              integer nearest-neighbor upscale   [done]
 ```
+
+The [transforms](drawing.md#transforms-done), `resize` and `crop` are in the
+`transforms` group. The transforms take `--layer`, `--frame`, `--mask`,
+`--region`, `--move-markers` and `--all`, and no symmetry. `--all` goes with
+none of `--layer`, `--frame`, `--mask` and `--region`. Errors: `usage` for
+that, a bad factor or step, and `crop auto` on an empty document;
+`out_of_bounds` for a `crop` rect that leaves the canvas and for a marker
+that would leave it; `too_large` above 1024 pixels a side; `layer_locked`
+when a locked layer would change (`--all`) or lose pixels (`resize`,
+`crop`).
 
 The draw ops that symmetry mirrors (see [drawing.md](drawing.md#symmetry-done))
 take `--no-sym`, which skips mirroring for that one call. It is an op
@@ -364,7 +374,7 @@ is `unknown_frame`. The commands are in the `markers` group.
 pxo outline [--color ink|auto] [--outer|--inner] [--corners] [--selective] [--light L] [--to-layer L2] [--each]   [done]
 pxo shade [--light L] [--style hard|soft|rim] [--strength 1] [--region-light %r=L,...] [--occluder %r,...] [--shadow 2]   [done]
 pxo highlight [--light L]                          specular pixels on the edges facing the light   [done]
-pxo aa [--layer L]                                 manual-style anti-aliasing on jaggy curves using ramp midtones (optional pass)   [M6]
+pxo aa [--layer L]                                 manual-style anti-aliasing on jaggy curves using ramp midtones (optional pass)   [planned]
 ```
 
 `L` is a [light direction](drawing.md#light-done). `outline`, `shade` and

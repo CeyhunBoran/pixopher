@@ -43,7 +43,7 @@ type ArgSpec struct {
 	Repeat   bool     // repeated positionals repeat together as one group (D40, D65)
 	Min      int      // least number of repetitions of a one-member repeat group (D65)
 	Default  string   // default in text form, shown in help and omitted from logged lines
-	Enum     []string // allowed values for KindEnum
+	Enum     []string // allowed values for KindEnum; for KindRect, words taken in place of a rect
 	Help     string
 }
 

@@ -13,7 +13,7 @@ import (
 var maskOps = []string{
 	"px", "line", "rect", "fill", "erase", "replace", "clear", "gradient", "dither",
 	"grid", "stamp", "ellipse", "circle", "poly", "polyline", "mirror", "lint fix",
-	"outline", "shade", "highlight",
+	"outline", "shade", "highlight", "flip", "rotate", "shift", "shear", "scale",
 }
 
 func TestMaskFlagOnWritingOps(t *testing.T) {

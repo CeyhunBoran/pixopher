@@ -2683,3 +2683,60 @@ First slice of M6.
 the document's own palette, and `default` in the list adds it. A document
 with none is `usage` rather than silently writing the base. `look --variants`
 adds tiles below the existing ones, so a sheet without the flag is unchanged.
+
+**D123: A step may change the canvas size** (2026-12-10)
+- **Same log format.** The entry's header pair already holds both sizes. Its
+  pixel deltas are encoded for the wider canvas, and a pixel off one of the
+  two canvases is transparent on that side, so what a step cuts off is
+  recorded like any change.
+- **Cels follow the header**: setting a header with another size lays the
+  cels out again, keeping each pixel at its coordinates. This settles D115's
+  note for `At`.
+- **Undo needs the canvas the step left**, forced or not, so an older step
+  can't be undone across a later resize before that resize is. Pixels drawn
+  since on a part of the canvas the undo would cut off are an
+  `undo_conflict`; `--force` removes them and records them.
+*Why*: whole-document snapshots in the log would need a new field and a
+second, all-or-nothing way to undo; deltas keep the one that exists.
+
+**D124: How the transforms move pixels** (2026-12-10)
+- **Lift and place**: a transform picks up the opaque pixels of its area,
+  clears it and puts them down. With `--region` they may leave the area, as
+  a moved selection does; clipping them to it would lose a nudged part's
+  edge. `shift --wrap` stays inside the area.
+- **Default area** is the canvas, not the content box, so that the cels of
+  all layers and frames move alike.
+- **`rotate`** turns about the area's center, rounding the offset toward
+  zero so that 90 then 270 is the identity. `--all` swaps the canvas sides.
+- **`shear`** keeps the bottom row (`h`) or left column (`v`), and gets
+  `--step` (default 1), since a pixel or more on every row is a lean of 45
+  degrees or steeper.
+- **`scale`** grows around the area's center; `--all` multiplies the canvas.
+- **`--mask`** limits which pixels change, as for every op that writes the
+  target cel (D89), so a masked pixel is neither cleared nor written.
+- **`--all`** changes the pixels of every cel once (linked cels follow), the
+  symmetry axes and the light. It goes with no `--layer`, `--frame`,
+  `--mask` or `--region`, and a locked layer with pixels stops it.
+- **Markers** move with `--move-markers` when they lie wholly in the area. A
+  region becomes the box around its moved pixels, cut to the canvas. A
+  marker that would end up off the canvas, or a region that `--wrap` would
+  split, is `out_of_bounds` rather than dropped without a word. When only
+  some frames show the moved pixels, anchors get per-frame positions and
+  regions stay.
+*Why*: see each point.
+
+**D125: `resize` and `crop`** (2026-12-10)
+They change the whole document, so regions, anchors and symmetry axes always
+move with the content: a region is cut to the new canvas, and one that would
+be left wholly outside, or such an anchor, is `out_of_bounds`. With symmetry
+off the axes return to the center. `resize` keeps the top left by default, so
+coordinates stay the same, and also takes `t`, `tr`, `l`, `c`, `r`, `bl`,
+`b` and `br`. `crop auto` is the box around the pixels of every layer and
+frame, hidden ones included; a `crop` rect must lie on the canvas. A locked
+layer may move with the canvas but not lose pixels.
+*Why*: a marker names a place on the picture, not a number.
+
+**D126: `aa` slips** (2026-12-10)
+`pxo aa` is left for later, as the roadmap allows. Which corners of a curve
+to soften, and with which color, is a matter of taste that needs examples to
+judge, and a poor pass makes small sprites blurry.

@@ -278,7 +278,9 @@ the file is append-only.
   part changed. The exact encoding is D31 in [decisions.md](decisions.md).
   `undo.links` is left out, or lists the cels linked or unlinked as `[layer,
   frame, before, after]`, where the frames are the link targets and `-1` means
-  "not linked" (D106).
+  "not linked" (D106). A step that changes the canvas size (`resize`,
+  `crop`, ...) encodes its pixels for the wider of the two canvases, and a
+  pixel off one of them is transparent on that side (D123).
 - `msg` is omitted when the step has no caption, and `bbox` when no pixel
   changed. A normal step that changes nothing writes no entry (D32);
   undo and redo entries are always written (D50).

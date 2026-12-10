@@ -117,6 +117,7 @@ func (c *Ctx) Mark() {
 // failed call leaves nothing behind. It panics without a mark.
 func (c *Ctx) Rollback() {
 	m := c.mark
+	c.Doc.Resize(m.header.W, m.header.H) // before the pixels, which are at its coordinates
 	for i, v := range m.afters {
 		p := &c.pixels[i]
 		p.After = v
@@ -193,6 +194,9 @@ func (ch Change) Empty() bool { return len(ch.Pixels) == 0 && len(ch.Links) == 0
 
 // Revert undoes ch on d: pixels first, then the header.
 func Revert(d *doc.Doc, ch Change) {
+	if ch.Meta != nil {
+		d.Resize(ch.Meta.Before.W, ch.Meta.Before.H) // before the pixels, which are at its coordinates
+	}
 	d.ApplyLinks(ch.Links, true, true)
 	d.ApplyPixels(ch.Pixels, true)
 	d.ApplyLinks(ch.Links, true, false)

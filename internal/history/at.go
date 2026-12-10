@@ -81,7 +81,9 @@ func revert(d *doc.Doc, e pxofile.Entry) error {
 		d.SetHeader(meta.Before)
 	}
 	for _, p := range slices.Backward(pixels) {
-		if p.X >= d.W || p.Y >= d.H {
+		// A step that grew the canvas has pixels off the one it started
+		// from, where they were transparent.
+		if (p.X >= d.W || p.Y >= d.H) && p.Before != doc.Transparent {
 			return errs.New(errs.NoHistory, "rev %d (%s) has a pixel %d,%d outside the %dx%d canvas", e.Rev, e.Tx, p.X, p.Y, d.W, d.H).
 				WithHint("the history log is out of step with the document").WithArg("since")
 		}

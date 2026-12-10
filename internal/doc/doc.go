@@ -282,6 +282,10 @@ func New(w, h int) (*Doc, error) {
 	}, nil
 }
 
+// CheckSize fails when a canvas can't be w x h: too_large above MaxSize,
+// out_of_bounds below 1.
+func CheckSize(w, h int) error { return checkSize(w, h) }
+
 func checkSize(w, h int) error {
 	if w > MaxSize || h > MaxSize {
 		return errs.New(errs.TooLarge, "size %dx%d is too large", w, h).
@@ -292,6 +296,27 @@ func checkSize(w, h int) error {
 			WithHint("width and height must be 1..%d", MaxSize).WithArg("size")
 	}
 	return nil
+}
+
+// Resize gives the canvas the size w x h and lays every cel out again,
+// keeping each pixel at its coordinates: pixels beyond the new canvas are
+// dropped and new ones are transparent. Nothing else changes, so the caller
+// sees to the regions, anchors and symmetry axes.
+func (d *Doc) Resize(w, h int) {
+	if w == d.W && h == d.H {
+		return
+	}
+	for _, c := range d.Cels {
+		if c.Linked {
+			continue
+		}
+		pix := make([]Index, w*h)
+		for y := range min(h, d.H) {
+			copy(pix[y*w:y*w+min(w, d.W)], c.Pix[y*d.W:])
+		}
+		c.Pix = pix
+	}
+	d.W, d.H = w, h
 }
 
 // LayerIndex returns the index of the layer called name, or -1.

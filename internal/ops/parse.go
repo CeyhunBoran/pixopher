@@ -265,6 +265,10 @@ func parseValue(a ArgSpec, tokens []string) (any, int, error) {
 			return parseRef(a, tokens)
 		}
 	}
+	// A rect argument may take words in place of a rect (crop auto).
+	if a.Kind == KindRect && slices.Contains(a.Enum, t) {
+		return t, 1, nil
+	}
 	switch a.Kind {
 	case KindString:
 		return t, 1, nil

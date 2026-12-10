@@ -124,8 +124,8 @@ Built in slices (D118).
 - [x] Slice 1: `lint` rule `light-inconsistency`, which reads `[meta] light` (D114)
 - [x] Slice 2: `ramp gen` (OKLCH, hue shift) (D120)
 - [x] Slice 2: `variant` and `recolor`, `export --variants`, `look --variants` (D121, D122)
-- [ ] Slice 3: transforms: `flip`, `rotate`, `shift --wrap`, `shear`, `scale`, `resize`, `crop`, `--move-markers`
-- [ ] Slice 3: `aa` pass (optional, can slip to later)
+- [x] Slice 3: transforms: `flip`, `rotate`, `shift --wrap`, `shear`, `scale`, `resize`, `crop`, `--move-markers` (D123 to D125)
+- [ ] Slice 3: `aa` pass (optional, slipped to later, D126)
 
 **Done when** a flat-colored sprite goes through `outline --selective` +
 `shade --light top-left` and produces the golden result, and `export

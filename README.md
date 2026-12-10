@@ -16,7 +16,8 @@ real terminal by [`docs/media/record.sh`](docs/media/record.sh).*
 > check it with `lint`. Export to PNG, SVG, GIF, spritesheets with an atlas,
 > or JSON. `outline`, `shade` and `highlight` light a flat-colored sprite, `ramp
 > gen` builds hue-shifted ramps and recolor variants export in one go.
-> Transforms, the web viewer and the MCP server are still to come. The design lives in [`docs/`](docs/README.md), and the build
+> Transforms flip, turn, shift, lean, scale, resize and
+> crop. The web viewer and the MCP server are still to come. The design lives in [`docs/`](docs/README.md), and the build
 > order is in [`docs/roadmap.md`](docs/roadmap.md).
 
 ## Install
@@ -75,13 +76,15 @@ reference.
 - **Exports**: PNG, SVG, GIF, spritesheet + JSON atlas and JSON.
 - **Style helpers**: selective outline, light-direction shading with cast
   shadows, highlights and hue-shifted ramp generation.
+- **Transforms**: flip, quarter turns, shift with wrap for tiles, shear,
+  integer scale, resize and crop, for a layer, a rect or the whole document.
 - **Recolor variants**: palette swaps stored in the document, previewed by
   `look --variants` and exported with `export --variants all`.
 
 ## Planned
 
 - An MCP server and a built-in agent guide.
-- Transforms and a built-in palette library.
+- A built-in palette library.
 - `pxo serve`, a web viewer with a timeline, replay and timelapse export.
 - JPEG, WebP and ICO export, and image import.
 

@@ -141,6 +141,9 @@ func formatValue(k ArgKind, v any) string {
 	case KindNumber:
 		return formatNumber(v.(Number))
 	case KindRect:
+		if word, ok := v.(string); ok {
+			return word
+		}
 		r := v.(doc.Rect)
 		return strconv.Itoa(r.X) + "," + strconv.Itoa(r.Y) + "," + strconv.Itoa(r.W) + "," + strconv.Itoa(r.H)
 	}

@@ -86,10 +86,10 @@ type MetaDelta struct {
 }
 
 // Pixel returns the palette index at (x, y) of (layer, frame), following a
-// link. An empty cel reads as transparent. The point must be on the canvas.
+// link. An empty cel and a point off the canvas read as transparent.
 func (d *Doc) Pixel(layer, frame, x, y int) Index {
 	pix := d.Pixels(layer, frame)
-	if pix == nil {
+	if pix == nil || !d.inCanvas(Point{X: x, Y: y}) {
 		return Transparent
 	}
 	return pix[y*d.W+x]
@@ -97,8 +97,13 @@ func (d *Doc) Pixel(layer, frame, x, y int) Index {
 
 // SetPixel sets the palette index at (x, y) of (layer, frame). It creates the
 // cel when it is missing and writes through a link to the cel it shares
-// pixels with. The point must be on the canvas.
+// pixels with. A point off the canvas is ignored: a step that changes the
+// canvas size has deltas there, and their value off the canvas is always
+// transparent.
 func (d *Doc) SetPixel(layer, frame, x, y int, v Index) {
+	if !d.inCanvas(Point{X: x, Y: y}) {
+		return
+	}
 	k := CelKey{layer, frame}
 	c := d.Cels[k]
 	if c != nil && c.Linked {
@@ -157,8 +162,10 @@ func (d *Doc) Header() *Doc {
 }
 
 // SetHeader replaces everything except the cels and Rev with a deep copy of
-// h's header.
+// h's header. When h has another canvas size, the cels are resized to it
+// (see Resize).
 func (d *Doc) SetHeader(h *Doc) {
+	d.Resize(h.W, h.H)
 	n := h.Header()
 	n.Rev, n.Cels = d.Rev, d.Cels
 	*d = *n

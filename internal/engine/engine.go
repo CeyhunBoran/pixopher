@@ -456,9 +456,15 @@ func entry(d *doc.Doc, ch ops.Change, lines []string, msg, tx, ts, author string
 	if err != nil {
 		return pxofile.Entry{}, err
 	}
+	// A step that changes the canvas size has pixels on both canvases, so
+	// they are encoded for the wider one (D123).
+	width := d.W
+	if ch.Meta != nil {
+		width = max(ch.Meta.Before.W, ch.Meta.After.W)
+	}
 	e := pxofile.Entry{
 		Rev: d.Rev, Tx: tx, TS: ts, Author: author, Msg: msg, Ops: lines,
-		Undo: pxofile.Undo{Pixels: pxofile.EncodePixels(ch.Pixels, d.W), Meta: meta, Links: pxofile.EncodeLinks(ch.Links)},
+		Undo: pxofile.Undo{Pixels: pxofile.EncodePixels(ch.Pixels, width), Meta: meta, Links: pxofile.EncodeLinks(ch.Links)},
 	}
 	if len(ch.Pixels) > 0 {
 		e.BBox = rectSlice(ch.BBox)

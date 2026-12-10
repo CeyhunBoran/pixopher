@@ -128,8 +128,8 @@ call.
   %head`, `--region-light` and `--occluder` use the same regions.
 - [planned] Viewers can show regions and anchors as overlays (toggle in
   `watch` and the web viewer).
-- [planned] `transform`-style ops that move pixels (`shift`, `flip` of a
-  layer) can move the regions/anchors inside the affected area with
+- [done] [Transforms](#transforms-done) (`shift`, `flip` of a layer, ...)
+  move the regions and anchors inside the affected area with
   `--move-markers`.
 
 ## Light [done]
@@ -220,12 +220,44 @@ Lint catches "pillow shading" (shading that follows the outline evenly on all
 sides) and "banding"; `shade` produces neither, which its tests check over
 many shapes, styles and lights (D78).
 
-## Transforms
+## Transforms [done]
 
 `flip`, `rotate` (90° steps only, so pixels stay exact), `shift` (with
 optional `--wrap` for tiles), `shear` (lean by whole pixels per step), and
-`scale` (integer nearest-neighbor). They apply to the target layer, a region
-(`--region`), or the whole document (`--all`, all layers and frames).
+`scale` (integer nearest-neighbor). They apply to the target cel (`--layer`,
+`--frame`), a rect of it (`--region`), or the whole document (`--all`, all
+layers and frames) (D124).
+
+```sh
+pxo flip h --all                 # the sprite faces the other way
+pxo shift 0,-1 --region %head    # nudge the head up
+pxo shift 8,0 --wrap             # scroll a tile
+pxo shear h 1 --step 4           # lean right, 1 px every 4 rows
+pxo scale 2 --all                # a 16x16 sprite becomes 32x32
+```
+
+- A transform picks up the opaque pixels of its area, clears it and puts
+  them down at their new places. They may land outside the area, over what
+  is there; what lands off the canvas is lost. Without `--region` the area
+  is the canvas, so `flip h` mirrors across the canvas center.
+- `rotate` turns an area about its center. `rotate 90 --all` turns the
+  canvas too, so a 32x16 document becomes 16x32.
+- `shift --wrap` wraps inside the area.
+- `shear h` keeps the area's bottom row and moves the rows above it right
+  (negative `k`: left); `shear v` keeps the left column and moves the ones
+  right of it down (negative: up). `--step` is the number of rows or columns
+  that move together. To plant a lean on a sprite's feet, give a `--region`
+  that ends at them.
+- `scale` grows an area around its center. `--all` multiplies the canvas
+  size.
+- `--move-markers` moves the regions and anchors that lie in the area. When
+  only some frames' pixels move, anchors get a position for those frames and
+  regions stay, as they have no per-frame position. A canvas that changes
+  size (`rotate --all`, `scale --all`) always takes the markers along.
+- `--all` also moves the symmetry axes with the document, except for
+  `shear` and `shift --wrap`. A flip or rotation turns its light too.
+- `resize` and `crop` change the canvas of every layer and frame, and the
+  regions, anchors and symmetry axes move with the content (D125).
 
 Arbitrary rotation is **[idea]** (RotSprite-style). It is rarely worth it at
 small sizes.

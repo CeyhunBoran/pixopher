@@ -147,6 +147,15 @@ var builtinUndoCases = []struct {
 	{"anchor-set", "potion", []string{"anchor set cork %neck.br"}},
 	{"anchor-set-frame", "potion", []string{"anchor set cork 8,2 --frame 0"}},
 	{"anchor-rm", "potion", []string{"anchor set cork 8,2 --frame 0", "anchor rm cork"}},
+	{"flip", "potion", []string{"flip h"}},
+	{"flip-all", "potion", []string{"flip v --all --move-markers"}},
+	{"rotate", "potion", []string{"rotate 90 --region %neck"}},
+	{"shift", "potion", []string{"shift 3,1 --move-markers"}},
+	{"shear", "potion", []string{"shear h 1 --step 3"}},
+	{"scale", "potion", []string{"scale 2 --all"}},
+	{"resize", "potion", []string{"resize 24,14 --anchor c"}},
+	{"resize-between", "potion", []string{"resize 32,32", "px 2,14 o", "resize 16,20"}},
+	{"crop", "potion", []string{"crop auto"}},
 	{"refs", "potion", []string{"region set head 2,10 4,4", "anchor set eye %head.tl+1,1", "rect %head #ff0000", "px @eye ink"}},
 }
 
