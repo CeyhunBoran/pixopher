@@ -397,24 +397,3 @@ func TestShadingRules(t *testing.T) {
 		}
 	})
 }
-
-func TestDistanceSquared(t *testing.T) {
-	_, in := grid(t, ".....", ".aaa.", ".aaa.", ".aaa.", ".....")
-	v := lineView{w: 5, h: 5, pix: in.Pix}
-	d2 := distanceSquared(v)
-	want := []int{0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 1, 2, 1, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0}
-	// the center is one step from the edge on each axis, so 1; the grid
-	// above is 3x3 solid, whose center has an empty pixel two steps away
-	// along each axis, and one diagonal step away from a corner.
-	want[12] = 4
-	if d2 == nil || !slices.Equal(d2, want) {
-		t.Errorf("distances %v", d2)
-	}
-	if _, in := grid(t, "aa", "aa"); distanceSquared(lineView{w: 2, h: 2, pix: in.Pix}) != nil {
-		t.Error("a canvas with nothing empty has a distance")
-	}
-	_, in = grid(t, "a...", "aa..", "....")
-	if d := distanceSquared(lineView{w: 4, h: 3, pix: in.Pix}); d[0] != 1 || d[4] != 1 || d[5] != 1 {
-		t.Errorf("distances %v", d)
-	}
-}

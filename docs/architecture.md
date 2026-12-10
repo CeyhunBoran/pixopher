@@ -129,7 +129,8 @@ testdata/     golden .pxo files and expected PNG/SVG outputs
 Dependency direction (no cycles): `doc` ← `color`, `raster` ← `fx` ← `ops` ←
 `script`, `history` ← `engine` ← (`cli`, `server`, `mcp`, `tui`). `history`
 uses `ops` and `pxofile` (for the log entries). `render`, `export`,
-`lint` and `importer` depend on `doc` and `color` only. `pxofile` depends on
+`lint` and `importer` depend on `doc` and `color` only; `lint` also reads
+`raster`, for the distance transform it shares with `fx`. `pxofile` depends on
 `doc` and `color`. `palettes` (the embedded built-ins) depends on `doc` and
 `pxofile`, and `ops` imports it (D53). `ops` also imports `render`, for
 `show --ansi` (D93); `render` needs nothing above `doc`, so there is no cycle.

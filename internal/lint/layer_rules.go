@@ -8,6 +8,7 @@ import (
 
 	"github.com/CeyhunBoran/pixopher/internal/color"
 	"github.com/CeyhunBoran/pixopher/internal/doc"
+	"github.com/CeyhunBoran/pixopher/internal/raster"
 )
 
 // Thresholds of banding and pillow-shading (D114). They are tuned on
@@ -43,87 +44,6 @@ type shadeChain struct {
 	at     int         // the first pixel, in reading order, of the outermost layer
 }
 
-// distanceSquared returns, for every pixel, the squared distance to the
-// nearest empty pixel on the canvas (an exact Euclidean distance transform),
-// or nil when nothing is empty. The canvas edge is not an edge of the
-// silhouette, so a shape cut by it is measured from its real edges only.
-func distanceSquared(v lineView) []int {
-	const inf = 1 << 30
-	w, h := v.w, v.h
-	col := make([]int, h)
-	g := make([]int, w*h)
-	found := false
-	for x := range w {
-		best := inf
-		for y := range h {
-			switch {
-			case v.empty(x, y):
-				best, found = 0, true
-			case best < inf:
-				best++
-			}
-			col[y] = best
-		}
-		best = inf
-		for y := h - 1; y >= 0; y-- {
-			switch {
-			case v.empty(x, y):
-				best = 0
-			case best < inf:
-				best++
-			}
-			col[y] = min(col[y], best)
-		}
-		for y := range h {
-			if col[y] >= inf {
-				g[y*w+x] = inf
-			} else {
-				g[y*w+x] = col[y] * col[y]
-			}
-		}
-	}
-	if !found {
-		return nil
-	}
-	out := make([]int, w*h)
-	vs := make([]int, w)
-	zs := make([]float64, w+1)
-	for y := range h {
-		row := g[y*w : (y+1)*w]
-		// The lower envelope of the parabolas of the finite columns.
-		k := -1
-		for q := range w {
-			if row[q] >= inf {
-				continue
-			}
-			if k < 0 {
-				k = 0
-				vs[0], zs[0], zs[1] = q, math.Inf(-1), math.Inf(1)
-				continue
-			}
-			for {
-				p := vs[k]
-				s := float64((row[q]+q*q)-(row[p]+p*p)) / float64(2*q-2*p)
-				if s > zs[k] {
-					k++
-					vs[k], zs[k], zs[k+1] = q, s, math.Inf(1)
-					break
-				}
-				k-- // zs[0] is -Inf, so k never drops below 0
-			}
-		}
-		k = 0
-		for x := range w {
-			for float64(x) > zs[k+1] {
-				k++
-			}
-			dx := x - vs[k]
-			out[y*w+x] = dx*dx + row[vs[k]]
-		}
-	}
-	return out
-}
-
 // shadeChains finds, in every shape of the pixels being linted, the longest
 // run of layers that follow the silhouette inward. A shape is an
 // 8-connected area of solid pixels with at least shadeMinArea pixels. A
@@ -140,7 +60,7 @@ func distanceSquared(v lineView) []int {
 func shadeChains(in *Input) []shadeChain {
 	d := in.Doc
 	v := lineView{w: d.W, h: d.H, pix: in.Pix}
-	d2 := distanceSquared(v)
+	d2 := raster.DistanceSquared(d.W, d.H, v.empty)
 	if d2 == nil {
 		return nil
 	}
