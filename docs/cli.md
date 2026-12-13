@@ -638,7 +638,10 @@ palette entry or other header part it changed that changed since is an
 so another author's new color doesn't block an undo (D54). An undo or redo
 that would empty a cel other cels link to is an `undo_conflict` even with
 `--force`: undo the link first, or have another author `cel unlink` it
-(D128).
+(D128). So is one that would cut off the last layers or frames (undoing a
+`frame add` or `layer add` at the end, redoing a `frame rm` of the last one)
+while another author has drawn or linked on them since, unless `--force`,
+which records what is lost (D129).
 Nothing to undo or redo is `no_history`. `redo` brings back what the same
 author undid, until that author draws again. The result adds the entries
 acted on, in order:

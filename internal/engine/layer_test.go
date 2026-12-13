@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"bytes"
 	"strings"
 	"testing"
 
@@ -373,5 +374,89 @@ func TestUndoEmptiesLinkedCel(t *testing.T) {
 				t.Fatalf("a link is left:\n%s", got)
 			}
 		})
+	}
+}
+
+// TestUndoDropsLaterCels: an undo or redo that restores a header with fewer
+// layers or frames is an undo_conflict while another author has drawn or
+// linked on the ones it removes, rather than losing that without a trace. A
+// forced one records it, so earlier revs can still be rebuilt (D129).
+func TestUndoDropsLaterCels(t *testing.T) {
+	tests := []struct {
+		name  string
+		setup []string // by "cli", before the step
+		step  string   // alice's
+		later []string // bob's, on what the step added (undo) or brought back (redo)
+		redo  bool
+	}{
+		{"frame add, drawn", nil, "frame add", []string{"px 1,1 o --frame 1"}, false},
+		{"frame add, linked", []string{"px 2,2 o"}, "frame add", []string{"cel link main 1 0"}, false},
+		{"frame add dup, drawn", []string{"px 2,2 o"}, "frame add --dup", []string{"px 1,1 o --frame 1"}, false},
+		{"frame add dup, linked", []string{"px 2,2 o"}, "frame add --dup", []string{"cel link main 1 0"}, false},
+		{"layer add, drawn", nil, "layer add shine", []string{"px 1,1 o --layer shine"}, false},
+		{"layer dup, drawn", []string{"px 2,2 o"}, "layer dup main", []string{"px 1,1 o --layer 1"}, false},
+		{"frame rm, drawn", []string{"frame add", "px 2,2 o --frame 1"}, "frame rm 1", []string{"px 1,1 o --frame 1"}, true},
+		{"frame rm, linked", []string{"frame add", "px 2,2 o"}, "frame rm 1", []string{"cel link main 1 0"}, true},
+		{"layer rm, drawn", []string{"layer add shine", "px 2,2 o --layer shine"}, "layer rm shine", []string{"px 1,1 o --layer shine"}, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			path := newFile(t)
+			for _, l := range tt.setup {
+				apply(t, path, "cli", calls(t, l))
+			}
+			apply(t, path, "alice", calls(t, tt.step))
+			if tt.redo {
+				undo(t, path, "alice", history.Request{})
+			}
+			for _, l := range tt.later {
+				apply(t, path, "bob", calls(t, l))
+			}
+			before := read(t, path)
+
+			req := history.Request{Redo: tt.redo}
+			e := undoErr(t, path, "alice", req, errs.UndoConflict)
+			conf, ok := e.Details.(history.Conflict)
+			if !ok || conf.Count == 0 || len(conf.Txs) == 0 {
+				t.Fatalf("details = %#v", e.Details)
+			}
+			sameDoc(t, read(t, path), before)
+
+			// Forced, it goes through and the history still adds up.
+			req.Force = true
+			undo(t, path, "alice", req)
+			if bytes.Equal(read(t, path), before) {
+				t.Fatal("the forced undo or redo changed nothing")
+			}
+			d, chain, err := Direct{}.History(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := history.At(d, chain, d.Rev-1)
+			if err != nil {
+				t.Fatal(err)
+			}
+			data, err := pxofile.Serialize(got)
+			if err != nil {
+				t.Fatal(err)
+			}
+			sameDoc(t, data, before)
+		})
+	}
+}
+
+// TestUndoDropsOwnCels: what the step itself put on the layer or frame it
+// adds goes with it, with no conflict.
+func TestUndoDropsOwnCels(t *testing.T) {
+	for _, line := range []string{"frame add --dup", "layer dup main", "layer add shine"} {
+		path := newFile(t)
+		apply(t, path, "cli", calls(t, "px 2,2 o"))
+		before := read(t, path)
+		apply(t, path, "alice", calls(t, line))
+		undo(t, path, "alice", history.Request{})
+		sameDoc(t, read(t, path), before)
+		undo(t, path, "alice", history.Request{Redo: true})
+		undo(t, path, "alice", history.Request{})
+		sameDoc(t, read(t, path), before)
 	}
 }

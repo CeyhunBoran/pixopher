@@ -1,6 +1,7 @@
 package history
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
 	"slices"
@@ -400,6 +401,15 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 		}
 	}
 
+	// Cels on the layers and frames the restored header no longer has go with
+	// them; the step's own pixels are cleared first, so what is left there was
+	// drawn or linked since and would be lost (D129).
+	keepLayers, keepFrames := len(d.Layers), len(d.Frames)
+	if plan != nil && (plan.whole || plan.rest) {
+		keepLayers, keepFrames = len(plan.to.Layers), len(plan.to.Frames)
+	}
+	lostPix, lostLinks := lostCels(d, keepLayers, keepFrames, pixels)
+
 	if !req.Force {
 		conf := Conflict{Target: t.Rev, Pixels: [][4]int{}, Txs: []string{}}
 		changed := map[pixKey]bool{}
@@ -423,6 +433,12 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 		}
 		// Likewise the pixels of a cel the step would link again.
 		for _, p := range linkedOver(d, links, req.Redo, pixels) {
+			changed[pixKey{p.Layer, p.Frame, p.X, p.Y}] = true
+			if conf.Count++; conf.Count <= MaxConflictPixels {
+				conf.Pixels = append(conf.Pixels, [4]int{p.Layer, p.Frame, p.X, p.Y})
+			}
+		}
+		for _, p := range lostPix {
 			changed[pixKey{p.Layer, p.Frame, p.X, p.Y}] = true
 			if conf.Count++; conf.Count <= MaxConflictPixels {
 				conf.Pixels = append(conf.Pixels, [4]int{p.Layer, p.Frame, p.X, p.Y})
@@ -458,6 +474,13 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 		}
 	}
 
+	// A linked cel that goes is unlinked first, so that the step's pixels
+	// on it are not written through the link to a cel that stays.
+	linkedGone := map[doc.CelKey]bool{}
+	for _, l := range lostLinks {
+		linkedGone[doc.CelKey{Layer: l.Layer, Frame: l.Frame}] = true
+		d.SetLink(l.Layer, l.Frame, -1)
+	}
 	var head *doc.Doc
 	var headText string
 	if plan != nil {
@@ -500,6 +523,13 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 		}
 		d.Resize(resized.W, resized.H)
 	}
+	// What --force drops with a layer or frame is recorded too: the pixels of
+	// the cels that hold their own, and the links of the others.
+	for _, p := range lostPix {
+		if !linkedGone[doc.CelKey{Layer: p.Layer, Frame: p.Frame}] {
+			set(p.Layer, p.Frame, p.X, p.Y, doc.Transparent)
+		}
+	}
 	d.ApplyLinks(links, !req.Redo, false) // new links after them
 	d.TrimCels()
 	if err := d.Validate(); err != nil {
@@ -530,6 +560,10 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 		}
 		ch.Links = append(ch.Links, l)
 	}
+	ch.Links = append(ch.Links, lostLinks...)
+	slices.SortFunc(ch.Links, func(a, b doc.LinkDelta) int {
+		return cmp.Or(cmp.Compare(a.Layer, b.Layer), cmp.Compare(a.Frame, b.Frame))
+	})
 	ch.Pixels = ops.NetPixels([]ops.Change{{Pixels: rec, Meta: ch.Meta}})
 	ch.BBox = ops.BBox(ch.Pixels)
 	return ch, nil
@@ -691,6 +725,47 @@ func linkedOver(d *doc.Doc, links []doc.LinkDelta, redo bool, pixels []doc.Pixel
 	return out
 }
 
+// lostCels returns what going down to layers layers and frames frames takes
+// from d besides the step's own pixels: the pixels the cels beyond that show,
+// and the links among those cels as deltas to "not linked". They were drawn
+// or linked after the step, and go with the layer or frame.
+func lostCels(d *doc.Doc, layers, frames int, pixels []doc.PixelDelta) ([]doc.PixelDelta, []doc.LinkDelta) {
+	gone := func(k doc.CelKey) bool { return k.Layer >= layers || k.Frame >= frames }
+	own := make(map[pixKey]bool, len(pixels))
+	for _, p := range pixels {
+		own[pixKey{p.Layer, p.Frame, p.X, p.Y}] = true
+	}
+	var px []doc.PixelDelta
+	var links []doc.LinkDelta
+	for _, ck := range d.CelKeys() {
+		if !gone(ck) {
+			continue
+		}
+		cel := d.Cels[ck]
+		src := ck
+		if cel.Linked {
+			src = doc.CelKey{Layer: ck.Layer, Frame: cel.LinkFrame}
+		}
+		shown := d.Cels[src]
+		if shown == nil || shown.Linked {
+			continue
+		}
+		n := 0
+		for i, v := range shown.Pix {
+			x, y := i%d.W, i/d.W
+			// The step clears its own pixels on cels that go as well.
+			if v != doc.Transparent && (!gone(src) || !own[pixKey{src.Layer, src.Frame, x, y}]) {
+				px = append(px, doc.PixelDelta{Layer: ck.Layer, Frame: ck.Frame, X: x, Y: y, Before: v})
+				n++
+			}
+		}
+		if cel.Linked && n > 0 {
+			links = append(links, doc.LinkDelta{Layer: ck.Layer, Frame: ck.Frame, Before: cel.LinkFrame, After: -1})
+		}
+	}
+	return px, links
+}
+
 // linkFrame is the frame whose cel holds the pixels of (layer, frame).
 func linkFrame(d *doc.Doc, layer, frame int) int {
 	if c := d.Cels[doc.CelKey{Layer: layer, Frame: frame}]; c != nil && c.Linked {
@@ -731,8 +806,19 @@ func (c Chain) blame(t pxofile.Entry, redo bool, pixels map[pixKey]bool, hit hea
 
 func touchesPixels(e pxofile.Entry, pixels map[pixKey]bool) bool {
 	ps, _ := pxofile.DecodePixels(e.Undo.Pixels)
-	return slices.ContainsFunc(ps, func(p doc.PixelDelta) bool {
+	if slices.ContainsFunc(ps, func(p doc.PixelDelta) bool {
 		return pixels[pixKey{p.Layer, p.Frame, p.X, p.Y}]
+	}) {
+		return true
+	}
+	// A cel linked or unlinked since counts for the pixels it shows.
+	return slices.ContainsFunc(pxofile.DecodeLinks(e.Undo.Links), func(l doc.LinkDelta) bool {
+		for k := range pixels {
+			if k.layer == l.Layer && k.frame == l.Frame {
+				return true
+			}
+		}
+		return false
 	})
 }
 

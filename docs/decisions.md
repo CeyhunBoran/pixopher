@@ -2774,3 +2774,31 @@ linked could no longer undo it.
 *Consequences*: a transaction that links a cel and then draws on it can't be
 undone once the other pixels of that cel are gone, even though the undo of
 the link would follow; nothing is lost by refusing.
+
+**D129: Undo and redo don't drop what others put on a removed layer or frame** (2026-12-13)
+It completes D123 and D127: they cover pixels a resize cuts off and links to
+an emptied cel; this covers the cels of layers and frames that the restored
+header no longer has, which were dropped without a check.
+- **Conflict**: an undo or redo that restores a header with fewer layers or
+  frames (undoing `frame add`, `layer add`, `layer dup` or `frame add --dup`
+  at the end, redoing `frame rm` or `layer rm` of the last one) is an
+  `undo_conflict` when a cel at an index the header no longer has still holds
+  pixels or a link that is not the step's own. The pixels a
+  linked cel shows are listed as its pixels, and `blame` names the author
+  whose `cel link` or `cel unlink` touched the cel.
+- **`--force`** goes through and records it like a cut-off pixel: pixels of
+  its own cels as deltas to transparent, links as deltas to "not linked", so
+  rebuilding an earlier rev (`At`) brings them back. Such a cel is unlinked
+  before the step's pixels are written, so a write never goes through the
+  link to a cel that stays.
+*Consequences*: after a forced undo, the other author's own undo of that
+`cel link` fails, since the cel is outside the document, as for D123; and a
+redo replays the original entry, so what was dropped does not come back (as in
+D128). The record serves rebuilding earlier revs.
+*Limits*: only indices the restored header no longer has are checked. A step
+in the middle (`frame add --after`, `layer add --below`, `frame rm 0`) shifts
+the cels after it, and what another author drew on those cels at pixels the
+step has no delta for moves or is lost unnoticed; see open-questions.
+*Why*: the same silent loss as D127, found for cels that go with a frame or
+layer; the second undo then failed with "changed outside the history log"
+and the work could not be found.

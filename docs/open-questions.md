@@ -73,3 +73,16 @@ document's one light is stored. The lint rule therefore flags a separate
 shape lit that way, which is art `shade` itself made. Options: store region
 lights in `[meta]` and have the rule use them, or have `shade` remember only
 the regions the rule should skip. Both add a file-format key.
+
+## Undo of a step in the middle of the layers or frames
+
+A step that inserts or removes a layer or frame before the last one (`layer
+add --below`, `frame add --after`, `frame rm 0`) restacks the cels after it,
+and its pixel deltas cover only the pixels that differ between the old and
+new positions. What another author drew on those cels at other pixels is
+neither flagged nor moved by an undo or redo: it lands on a neighbouring
+frame or layer, or is overwritten. D129 only catches cels beyond the end.
+Frames have no names to compare, and layer names say what moved but not what
+was drawn. Options: refuse when a later live step by another transaction has
+pixel or link deltas on the cels from the first moved index on (simple,
+over-eager), or record whole moved cels in the step so they can be compared.
