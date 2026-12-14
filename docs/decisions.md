@@ -2893,3 +2893,18 @@ it is refused rather than guessed at.
 *Consequences*: commands sent back to back wait for that parse and gain
 little. With the pause an agent leaves, a small edit of a 1024x1024 document
 takes about 30 ms served and 85 ms direct.
+
+**D135: What the 1024x1024 benchmark gates on** (2026-12-14)
+It carries out D79.
+- **Timed**: `px`, `line` and `rect` on a few pixels, and their `undo` and
+  `redo`, on a full 1024x1024 document. Their time is the load, the save and
+  the log. `TestBudget1024` runs like `TestBudget64` (D61) and fails over
+  200 ms: about 100 ms is the budget on a current laptop, and CI runners are
+  slower. The medians are about 85 ms.
+- **Not gated**: commands that change the whole canvas. `clear` takes about
+  1.2 s and undoing it 2 s, because their time follows the pixels changed
+  (see open-questions.md). The test logs them.
+- **Faster writes**: the serializer copies strings that need no escape, which
+  is every cel row, instead of building them rune by rune. It took the median
+  from about 100 ms to 85 ms with the same output.
+*Consequences*: `BenchmarkCommand1024` compares direct and served edits.

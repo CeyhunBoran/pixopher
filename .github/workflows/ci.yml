@@ -33,8 +33,8 @@ jobs:
           version: v2.15.0
       - name: test
         run: go test -race ./...
-      - name: 64x64 command budget
+      - name: command budgets (64x64 and 1024x1024)
         if: runner.os == 'Linux'
         env:
           PIXOPHER_BUDGET: "1"
-        run: go test -run TestBudget64 -count=1 -v ./internal/cli
+        run: go test -run 'TestBudget(64|1024)' -count=1 -v ./internal/cli

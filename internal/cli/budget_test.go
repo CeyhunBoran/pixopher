@@ -14,6 +14,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/engine"
 	"github.com/CeyhunBoran/pixopher/internal/ops"
 	"github.com/CeyhunBoran/pixopher/internal/pxofile"
+	"github.com/CeyhunBoran/pixopher/internal/server"
 	"github.com/CeyhunBoran/pixopher/palettes"
 )
 
@@ -21,9 +22,18 @@ import (
 // (docs/architecture.md, M1 in docs/roadmap.md).
 const Budget = 15 * time.Millisecond
 
+// Budget1024 fails a small edit on a 1024x1024 document. The budget is about
+// 100 ms on a current laptop (D79); the rest is room for slower CI runners
+// (D135).
+const Budget1024 = 200 * time.Millisecond
+
 // budgetHistory is how many transactions the budget document's log holds
-// before timing starts, so undo reads an honest log.
-const budgetHistory = 300
+// before timing starts, so undo reads an honest log. A large document gets
+// fewer, so that building it stays quick.
+const (
+	budgetHistory     = 300
+	budgetHistory1024 = 20
+)
 
 // budgetCommands are the commands of the M1 done-when flow and the M2
 // shapes, as timed by TestBudget64. Drawing alternates between two colors so every run changes
@@ -53,20 +63,31 @@ var budgetCommands = []struct {
 
 func budgetColor(i int) string { return [...]string{"ink", "red"}[i%2] }
 
-// budgetDoc writes a 64x64 document with the default palette and every
-// pixel set, in a pattern that defeats run-length encoding, plus
-// budgetHistory transactions of history. It returns its path.
-func budgetDoc(tb testing.TB) string {
+// budgetCommands1024 are what the 1024x1024 benchmark gates on: edits of a
+// few pixels, whose time is the load, the save and the log (D135), and their
+// undo. wholeCanvas1024 are timed too, but their time follows the number of
+// pixels they change, and they are over the budget.
+var (
+	budgetCommands1024 = []string{"px", "line", "rect", "undo", "redo"}
+	wholeCanvas1024    = []struct{ name, line string }{
+		{"clear", "clear"}, {"undo", "undo"}, {"fill", "fill 0,0 red --contiguous=false"},
+	}
+)
+
+// budgetDoc writes a size x size document with the default palette and every
+// pixel set, in a pattern that defeats run-length encoding, plus history
+// transactions of history. It returns its path.
+func budgetDoc(tb testing.TB, size, history int) string {
 	tb.Helper()
-	d, err := doc.New(64, 64)
+	d, err := doc.New(size, size)
 	if err != nil {
 		tb.Fatal(err)
 	}
 	pal, _ := palettes.Load(palettes.Default)
 	d.Palette, d.Ramps = pal.Palette, pal.Ramps
 	n := d.Palette.Len() - 1
-	for y := range 64 {
-		for x := range 64 {
+	for y := range size {
+		for x := range size {
 			d.SetPixel(0, 0, x, y, doc.Index(1+(x*7+y*13+x*y)%n))
 		}
 	}
@@ -81,7 +102,7 @@ func budgetDoc(tb testing.TB) string {
 	if err := os.WriteFile(path, data, 0o644); err != nil {
 		tb.Fatal(err)
 	}
-	for i := range budgetHistory {
+	for i := range history {
 		budgetRun(tb, path, fmt.Sprintf("px %d,%d %s", i%64, i/64, budgetColor(i)))
 	}
 	return path
@@ -89,11 +110,16 @@ func budgetDoc(tb testing.TB) string {
 
 // budgetRun runs one command in-process on path, as the binary would: the
 // command tree is built, the file is locked, loaded, changed, written and
-// logged. Only process start is left out.
+// logged, after the look for a server. Only process start is left out.
 func budgetRun(tb testing.TB, path, line string) {
 	tb.Helper()
+	budgetRunOn(tb, nil, path, line) // nil: the backend pxo itself uses
+}
+
+func budgetRunOn(tb testing.TB, backend engine.Backend, path, line string) {
+	tb.Helper()
 	cfg := config{
-		ops: ops.Default, backend: engine.Direct{},
+		ops: ops.Default, backend: backend,
 		getenv: func(string) string { return "" },
 		now:    time.Now,
 	}
@@ -111,7 +137,7 @@ func TestBudget64(t *testing.T) {
 	if os.Getenv("PIXOPHER_BUDGET") != "1" || raceEnabled {
 		t.Skip("set PIXOPHER_BUDGET=1 and run without -race")
 	}
-	path := budgetDoc(t)
+	path := budgetDoc(t, 64, budgetHistory)
 	t.Chdir(filepath.Dir(path))
 	const runs = 21
 	times := make([][]time.Duration, len(budgetCommands))
@@ -135,7 +161,7 @@ func TestBudget64(t *testing.T) {
 // BenchmarkCommand64 times each command of the M1 flow on a 64x64
 // document: go test -bench Command64 -run '^$' ./internal/cli
 func BenchmarkCommand64(b *testing.B) {
-	path := budgetDoc(b)
+	path := budgetDoc(b, 64, budgetHistory)
 	b.Chdir(filepath.Dir(path))
 	for _, c := range budgetCommands {
 		name := c.name
@@ -157,4 +183,80 @@ func BenchmarkCommand64(b *testing.B) {
 			}
 		})
 	}
+}
+
+func budgetLine(name string, i int) string {
+	for _, c := range budgetCommands {
+		if c.name == name {
+			return c.args(i)
+		}
+	}
+	panic("no budget command " + name)
+}
+
+// TestBudget1024 checks D79: a small edit of a full 1024x1024 document in
+// direct mode, gated like TestBudget64.
+func TestBudget1024(t *testing.T) {
+	if os.Getenv("PIXOPHER_BUDGET") != "1" || raceEnabled {
+		t.Skip("set PIXOPHER_BUDGET=1 and run without -race")
+	}
+	path := budgetDoc(t, 1024, budgetHistory1024)
+	t.Chdir(filepath.Dir(path))
+	const runs = 11
+	times := make([][]time.Duration, len(budgetCommands1024))
+	for i := range runs {
+		for j, name := range budgetCommands1024 {
+			line := budgetLine(name, i)
+			start := time.Now()
+			budgetRun(t, path, line)
+			times[j] = append(times[j], time.Since(start))
+		}
+	}
+	for j, name := range budgetCommands1024 {
+		slices.Sort(times[j])
+		med := times[j][runs/2]
+		t.Logf("%-5s median %v  max %v", name, med.Round(time.Millisecond), times[j][runs-1].Round(time.Millisecond))
+		if med > Budget1024 {
+			t.Errorf("%s: median %v is over the %v budget", name, med, Budget1024)
+		}
+	}
+	for _, c := range wholeCanvas1024 {
+		start := time.Now()
+		budgetRun(t, path, c.line)
+		t.Logf("%-5s whole canvas, not gated: %v", c.name, time.Since(start).Round(time.Millisecond))
+	}
+}
+
+// BenchmarkCommand1024 compares a small edit of a full 1024x1024 document in
+// direct mode with one forwarded to a server: go test -bench Command1024
+// -run '^$' ./internal/cli. The server parses for the next command after it
+// answers, so its case pauses between commands, as an agent does.
+func BenchmarkCommand1024(b *testing.B) {
+	path := budgetDoc(b, 1024, budgetHistory1024)
+	b.Chdir(filepath.Dir(path))
+	b.Run("direct", func(b *testing.B) {
+		for i := 0; b.Loop(); i++ {
+			budgetRun(b, path, budgetLine("px", i))
+		}
+	})
+	b.Run("served", func(b *testing.B) {
+		rt, err := os.MkdirTemp("", "px")
+		if err != nil {
+			b.Fatal(err)
+		}
+		defer func() { _ = os.RemoveAll(rt) }()
+		getenv := func(k string) string { return map[string]string{"XDG_RUNTIME_DIR": rt}[k] }
+		s, err := server.Listen(server.Config{Files: []string{path}, Getenv: getenv, Registry: ops.Default})
+		if err != nil {
+			b.Fatal(err)
+		}
+		defer func() { _ = s.Close() }()
+		client := &server.Client{Getenv: getenv}
+		for i := 0; b.Loop(); i++ {
+			b.StopTimer()
+			time.Sleep(200 * time.Millisecond)
+			b.StartTimer()
+			budgetRunOn(b, client, path, budgetLine("px", i))
+		}
+	})
 }

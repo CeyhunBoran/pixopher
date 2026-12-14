@@ -73,3 +73,13 @@ document's one light is stored. The lint rule therefore flags a separate
 shape lit that way, which is art `shade` itself made. Options: store region
 lights in `[meta]` and have the rule use them, or have `shade` remember only
 the regions the rule should skip. Both add a file-format key.
+
+## Whole-canvas commands on large documents
+
+On a full 1024x1024 layer `clear` takes about 1.2 s and undoing it 2 s,
+against D79's budget of about 100 ms, which small edits meet (D135). Most of
+the time goes into the maps that hold one entry per changed pixel (`Ctx`,
+`ops.NetPixels`, the undo merge) and into writing a million deltas to the
+log. Options: leave it, because such commands are rare on large canvases;
+skip the second map in `NetPixels` when there is one change; or keep dense
+arrays for large change sets. Decide before 1.0.

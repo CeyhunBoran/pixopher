@@ -225,7 +225,8 @@ is all that undo and redo need. The log encoding of a `Change` is in D31.
   both in memory and through the engine's history log. Guard tests fail
   when a registered op has no golden case or no undo identity case.
 - **Budget**: each command of the M1 flow runs under 15 ms on a 64x64
-  document (`PIXOPHER_BUDGET=1`, Linux CI, D61).
+  document (`PIXOPHER_BUDGET=1`, Linux CI, D61), and a small edit of a full
+  1024x1024 document takes about 100 ms (D79, D135).
 - **Lint fixtures**: one small `.pxo` per rule with expected findings.
 - **CLI tests**: run the command tree in-process and assert stdout/JSON/exit
   codes.
