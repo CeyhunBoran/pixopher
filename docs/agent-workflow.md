@@ -76,9 +76,10 @@ Syntax (details in D62 and D64) **[done]**:
 **Pacing for viewers**: `--pace 40ms` makes the engine emit each op as a
 separate live event with a delay, so the human sees strokes appear one by one
 even though the agent sent them in one call. It is purely cosmetic and only
-affects viewers. The file is written once at the end. Events need a running
-`serve` (M7); in direct mode nothing listens, so `--pace` is accepted and
-the run goes at full speed (D63).
+affects viewers. The file is written once at the end. Events come with the
+event stream, the second slice of M7 (D132); until then nothing listens,
+with or without `serve`, so `--pace` is accepted and the run goes at full
+speed (D63).
 
 ## Grid paint [done]
 
