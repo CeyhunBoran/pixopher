@@ -632,10 +632,12 @@ pxo replay [--from rev] [--speed 2x] [--tui]     [M7]
 `-m`, `--as`, `--expect-rev`, `--dry-run`, `--json`). They read
 the document's effective history (D49): entries above the document's rev,
 or abandoned after a rollback, are ignored with a warning. Each reverted or
-re-applied entry is checked against the document first, and a pixel,
-palette entry or other header part it changed that changed since is an
-`undo_conflict` unless `--force` (D20). Palette entries are matched by key,
-so another author's new color doesn't block an undo (D54). An undo or redo
+re-applied entry is checked against the document first, with the entries
+before it in the same run counted as undone or redone, so `undo 3` is checked
+like three single `undo`s, and writes nothing when one is refused (D131). A
+pixel, palette entry or other header part it changed that changed since is
+an `undo_conflict` unless `--force` (D20). Palette entries are matched by
+key, so another author's new color doesn't block an undo (D54). An undo or redo
 that would empty a cel other cels link to is an `undo_conflict` even with
 `--force`: undo the link first, or have another author `cel unlink` it
 (D128). So is one that would cut off the last layers or frames (undoing a

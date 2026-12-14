@@ -106,7 +106,8 @@ const MaxConflictPixels = 64
 
 // Run picks the entries req asks for and reverts or re-applies them on d,
 // one Step per entry, in order. Before each step its deltas are checked
-// against d (D49, D54): a delta that doesn't fit the document (canvas,
+// against d, with the entries of the earlier steps counted as undone or
+// redone (D49, D54, D131): a delta that doesn't fit the document (canvas,
 // layer or frame), a palette entry whose key or name was taken since, an
 // entry still used elsewhere that the step removes, an entry removed since
 // that the step restores, a cel left empty while another links to it, and a
@@ -122,6 +123,9 @@ func Run(d *doc.Doc, c Chain, req Request) ([]Step, error) {
 	if !req.Force && slices.ContainsFunc(targets, func(t pxofile.Entry) bool { return len(t.Undo.Shifted) > 0 }) {
 		orig = d.Clone()
 	}
+	// The checks of a step read which entries are in effect, and the steps
+	// before it changed that. c is a copy, but shares the map.
+	c.undone = maps.Clone(c.undone)
 	steps := make([]Step, 0, len(targets))
 	for _, t := range targets {
 		ch, err := c.apply(d, t, req, start, orig)
@@ -129,6 +133,7 @@ func Run(d *doc.Doc, c Chain, req Request) ([]Step, error) {
 			return nil, err
 		}
 		steps = append(steps, Step{Target: t, Change: ch})
+		c.undone[t.Rev] = !req.Redo
 	}
 	return steps, nil
 }
@@ -975,7 +980,8 @@ func layerNames(d *doc.Doc) []string {
 // checkFrames fails when a later step renumbered frames. Frames have no
 // names to compare, so unlike checkLayers this looks at the log: a later
 // normal entry in effect whose lines include frame add, rm or mv. When
-// that step has been undone it no longer counts (D105).
+// that step has been undone it no longer counts (D105), also when this run
+// is what undid it, and one this run redid counts again (D131).
 func (c Chain) checkFrames(t pxofile.Entry) error {
 	i := slices.IndexFunc(c.Entries, func(e pxofile.Entry) bool { return e.Rev == t.Rev })
 	for _, e := range c.Entries[i+1:] {

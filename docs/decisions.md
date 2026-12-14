@@ -2827,3 +2827,17 @@ checked as before. A redo of `frame rm` forced over a drawing that should
 have moved down still drops it at the end of the stack (D129). Keys that all
 changed since, as a wider `key_width` does, make every pixel on those cels
 differ, so the undo needs `--force` though nothing was drawn.
+
+**D131: One undo or redo of several entries checks as one at a time would** (2026-12-14)
+It completes D105: the frame check reads which later steps are in effect, and
+it read that from the log, which a run doesn't write until its end.
+- **In-run state**: each reverted entry counts as undone, and each re-applied
+  one as in effect, for the checks of the entries after it in the same run.
+  `blame` reads the same state, so it no longer names a transaction the run
+  has already reverted.
+*Why*: `undo 2`, and the undo of one `run` with two frame steps, refused with
+`undo_conflict`. A `redo 2` that applied a later frame step first went the
+other way: it wrote the older step's pixels on renumbered frames without a
+word, though the second single `redo` refuses.
+*Consequences*: such a `redo n` is now an `undo_conflict` as a whole, and
+writes nothing.

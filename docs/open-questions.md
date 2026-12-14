@@ -73,10 +73,3 @@ document's one light is stored. The lint rule therefore flags a separate
 shape lit that way, which is art `shade` itself made. Options: store region
 lights in `[meta]` and have the rule use them, or have `shade` remember only
 the regions the rule should skip. Both add a file-format key.
-
-## `undo 2` across two frame steps
-
-`undo 2` refuses when both transactions add, remove or move frames and the
-older one changed pixels: the frame check (D105) reads the log, which doesn't
-yet show the newer one as undone. Undoing them one at a time works. The check
-should count the entries reverted earlier in the same run.

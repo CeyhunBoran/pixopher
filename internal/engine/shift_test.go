@@ -2,6 +2,7 @@ package engine
 
 import (
 	"bytes"
+	"slices"
 	"testing"
 
 	"github.com/CeyhunBoran/pixopher/internal/errs"
@@ -110,9 +111,7 @@ func TestUndoMovedCelsUntouched(t *testing.T) {
 
 	apply(t, path, "bob", calls(t, "px 5,5 k --frame 1"))
 	undo(t, path, "bob", history.Request{})
-	// One at a time: undo 2 refuses two frame steps, whatever is drawn.
-	undo(t, path, "alice", history.Request{})
-	undo(t, path, "alice", history.Request{})
+	undo(t, path, "alice", history.Request{N: 2})
 	sameDoc(t, read(t, path), before)
 	undo(t, path, "alice", history.Request{Redo: true, N: 2})
 	sameDoc(t, read(t, path), after)
@@ -125,7 +124,63 @@ func TestUndoMovedCelsUntouched(t *testing.T) {
 
 	// "o" is unused and comes before "k", whose index changes.
 	apply(t, path, "bob", calls(t, "palette rm o"))
-	undo(t, path, "alice", history.Request{})
-	undo(t, path, "alice", history.Request{})
+	undo(t, path, "alice", history.Request{N: 2})
 	undo(t, path, "alice", history.Request{Redo: true, N: 2})
+}
+
+// TestUndoFrameStepsInOneRun: the check of a step counts the entries the same
+// undo or redo reverted or applied before it, so a run of several does what
+// the same ones do one at a time (D131).
+func TestUndoFrameStepsInOneRun(t *testing.T) {
+	t.Run("one transaction", func(t *testing.T) {
+		path := newFile(t)
+		for _, l := range threeFrames {
+			apply(t, path, "cli", calls(t, l))
+		}
+		before := read(t, path)
+		apply(t, path, "alice", calls(t, "frame add --after 0 --dup"), calls(t, "frame mv 0 3"))
+		after := read(t, path)
+
+		for _, req := range []history.Request{{}, {Step: true, N: 2}} {
+			undo(t, path, "alice", req)
+			sameDoc(t, read(t, path), before)
+			req.Redo = true
+			undo(t, path, "alice", req)
+			sameDoc(t, read(t, path), after)
+		}
+	})
+
+	// The redo stack holds bob's frame step on top of alice's older pixel:
+	// applying the first renumbers the frames under the second (D105).
+	t.Run("redo of a later step first", func(t *testing.T) {
+		path := newFile(t)
+		for _, l := range []string{"frame add", "frame add", "px 7,7 o --frame 2"} {
+			apply(t, path, "cli", calls(t, l))
+		}
+		apply(t, path, "alice", calls(t, "px 1,1 o --frame 0"))
+		apply(t, path, "bob", calls(t, "frame mv 0 1"))
+		undo(t, path, "bob", history.Request{})
+		undo(t, path, "alice", history.Request{})
+		undo(t, path, "bob", history.Request{Redo: true, Force: true})
+		undo(t, path, "alice", history.Request{Any: true})
+		before := read(t, path)
+
+		_ = undoErr(t, path, "alice", history.Request{Redo: true, N: 2}, errs.UndoConflict)
+		sameDoc(t, read(t, path), before)
+		undo(t, path, "alice", history.Request{Redo: true})
+		_ = undoErr(t, path, "alice", history.Request{Redo: true}, errs.UndoConflict)
+	})
+
+	// An entry this run already reverted is not what changed a pixel since.
+	t.Run("blame", func(t *testing.T) {
+		path := newFile(t)
+		apply(t, path, "alice", calls(t, "px 1,1 o"))
+		apply(t, path, "bob", calls(t, "clear"))
+		apply(t, path, "alice", calls(t, "px 1,1 o"))
+		e := undoErr(t, path, "alice", history.Request{N: 2}, errs.UndoConflict)
+		conf, ok := e.Details.(history.Conflict)
+		if !ok || !slices.Equal(conf.Txs, []string{"t_0002"}) {
+			t.Fatalf("%v, details = %#v", e, e.Details)
+		}
+	})
 }
