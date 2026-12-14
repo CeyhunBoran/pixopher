@@ -283,6 +283,9 @@ the file is append-only.
   "not linked" (D106). A step that changes the canvas size (`resize`,
   `crop`, ...) encodes its pixels for the wider of the two canvases, and a
   pixel off one of them is transparent on that side (D123).
+  `undo.shifted` is left out, or gives the layer and frame slots whose cels a
+  step moved as `[layer from, layer to, frame from, frame to]`, half-open and
+  `from = to` for none (D130).
 - `msg` is omitted when the step has no caption, and `bbox` when no pixel
   changed. A normal step that changes nothing writes no entry (D32);
   undo and redo entries are always written (D50).

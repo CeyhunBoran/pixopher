@@ -37,6 +37,32 @@ type LinkDelta struct {
 	Before, After int
 }
 
+// Span is a half-open range of layer or frame slots. The zero value, like
+// any with From == To, holds none.
+type Span struct{ From, To int }
+
+// Has reports whether slot i is in s.
+func (s Span) Has(i int) bool { return i >= s.From && i < s.To }
+
+// Cover widens s to hold t as well.
+func (s *Span) Cover(t Span) {
+	switch {
+	case t.From >= t.To:
+	case s.From >= s.To:
+		*s = t
+	default:
+		*s = Span{min(s.From, t.From), max(s.To, t.To)}
+	}
+}
+
+// Shift is the layer and frame slots whose cels a step moved, added or
+// removed: what is at one of them afterwards is not what was there before,
+// even where the pixels are equal (D130).
+type Shift struct{ Layers, Frames Span }
+
+// Empty reports whether no slot moved.
+func (s Shift) Empty() bool { return s.Layers.From >= s.Layers.To && s.Frames.From >= s.Frames.To }
+
 // LinkOf returns the frame whose cel (layer, frame) is linked to, or -1 when
 // it isn't linked.
 func (d *Doc) LinkOf(layer, frame int) int {

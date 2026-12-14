@@ -641,7 +641,12 @@ that would empty a cel other cels link to is an `undo_conflict` even with
 (D128). So is one that would cut off the last layers or frames (undoing a
 `frame add` or `layer add` at the end, redoing a `frame rm` of the last one)
 while another author has drawn or linked on them since, unless `--force`,
-which records what is lost (D129).
+which records what is lost (D129). And an
+undo or redo that moves cels to other layers or frames (undoing or redoing
+`layer add|rm|mv|dup|merge` or `frame add|rm|mv`) is an `undo_conflict` while
+the moved cels differ from what the step left, since a drawing made there
+since would stay behind on another layer or frame; with `--force` it does
+(D130).
 Nothing to undo or redo is `no_history`. `redo` brings back what the same
 author undid, until that author draws again. The result adds the entries
 acted on, in order:

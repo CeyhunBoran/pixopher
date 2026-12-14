@@ -18,6 +18,7 @@ type Ctx struct {
 	header *doc.Doc // header snapshot taken by NewCtx
 	pixels []doc.PixelDelta
 	links  []doc.LinkDelta
+	shift  doc.Shift      // slots the step's restacks moved cels in
 	index  map[pixKey]int // position of a pixel's delta in pixels
 	mark   *mark          // set by Mark
 	writes []doc.Point    // pixels Set wrote during a call, while Run tracks them
@@ -29,6 +30,7 @@ type Ctx struct {
 type mark struct {
 	n      int
 	nLinks int
+	shift  doc.Shift
 	header *doc.Doc
 	afters map[int]doc.Index // delta index (< n) to its After at the mark
 }
@@ -110,7 +112,7 @@ func (c *Ctx) SetAt(layer, frame, x, y int, v doc.Index) {
 // script when a failing call is skipped (--continue-on-error) or its
 // writes are reported as a live event (--pace).
 func (c *Ctx) Mark() {
-	c.mark = &mark{n: len(c.pixels), nLinks: len(c.links), header: c.Doc.Header(), afters: map[int]doc.Index{}}
+	c.mark = &mark{n: len(c.pixels), nLinks: len(c.links), shift: c.shift, header: c.Doc.Header(), afters: map[int]doc.Index{}}
 }
 
 // Rollback undoes every pixel write and header change since Mark, so a
@@ -132,6 +134,7 @@ func (c *Ctx) Rollback() {
 		c.Doc.SetLink(l.Layer, l.Frame, l.Before)
 	}
 	c.links = c.links[:m.nLinks]
+	c.shift = m.shift
 	c.Doc.SetHeader(m.header)
 	c.Mark()
 }
@@ -168,7 +171,7 @@ func (c *Ctx) Finish() Change {
 	for _, k := range c.Doc.DeadLinks() {
 		c.SetLink(k.Layer, k.Frame, -1)
 	}
-	var ch Change
+	ch := Change{Shift: c.shift}
 	if h := c.Doc.Header(); !reflect.DeepEqual(h, c.header) {
 		ch.Meta = &doc.MetaDelta{Before: c.header, After: h}
 	}
@@ -192,6 +195,7 @@ type Change struct {
 	Links  []doc.LinkDelta  // cels linked or unlinked, sorted by layer and frame (D106)
 	Meta   *doc.MetaDelta   // nil when only pixels changed
 	BBox   doc.Rect         // bounding box of Pixels; zero when there are none
+	Shift  doc.Shift        // slots whose cels moved (D130); not a change by itself
 }
 
 // Empty reports whether the change does nothing.

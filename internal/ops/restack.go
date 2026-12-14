@@ -96,6 +96,18 @@ const (
 	frameAxis
 )
 
+// movedSlots returns the range of slots that hold other cels after going
+// from oldN slots to the order src, as moveCels takes it.
+func movedSlots(oldN int, src []int) doc.Span {
+	var s doc.Span
+	for i := range max(oldN, len(src)) {
+		if i >= oldN || i >= len(src) || src[i] != i {
+			s.Cover(doc.Span{From: i, To: i + 1})
+		}
+	}
+	return s
+}
+
 // moveCels rewrites the cels along an axis: new slot i gets the cels of old
 // slot src[i] (nothing for -1), and slots from len(src) up to oldN are
 // emptied. Every slot is a layer or a frame, and the cels run across the
@@ -105,6 +117,12 @@ const (
 func (c *Ctx) moveCels(ax axis, oldN int, src []int) error {
 	d := c.Doc
 	newN := len(src)
+	moved := movedSlots(oldN, src)
+	if ax == layerAxis {
+		c.shift.Layers.Cover(moved)
+	} else {
+		c.shift.Frames.Cover(moved)
+	}
 	others := len(d.Frames) // the cels of one layer
 	key := func(slot, o int) doc.CelKey { return doc.CelKey{Layer: slot, Frame: o} }
 	slotOf := func(k doc.CelKey) int { return k.Layer }

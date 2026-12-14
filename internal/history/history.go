@@ -118,9 +118,13 @@ func Run(d *doc.Doc, c Chain, req Request) ([]Step, error) {
 		return nil, err
 	}
 	start := slices.Clone(d.Palette.Entries)
+	var orig *doc.Doc // d before the first step, to rebuild earlier revs from
+	if !req.Force && slices.ContainsFunc(targets, func(t pxofile.Entry) bool { return len(t.Undo.Shifted) > 0 }) {
+		orig = d.Clone()
+	}
 	steps := make([]Step, 0, len(targets))
 	for _, t := range targets {
-		ch, err := c.apply(d, t, req, start)
+		ch, err := c.apply(d, t, req, start, orig)
 		if err != nil {
 			return nil, err
 		}
@@ -270,8 +274,9 @@ func (c Chain) othersCanUndo(author string) bool {
 type pixKey struct{ layer, frame, x, y int }
 
 // apply reverts t on d (re-applies it for a redo) and returns what changed.
-// start is d's palette before the first step of this undo or redo.
-func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry) (ops.Change, error) {
+// start is d's palette before the first step of this undo or redo, and orig
+// is d itself then, set when an unforced step shifted cels.
+func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry, orig *doc.Doc) (ops.Change, error) {
 	verb := "undoing"
 	if req.Redo {
 		verb = "redoing"
@@ -350,6 +355,20 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 			return ops.Change{}, mismatch("cel (layer %d, frame %d) is not linked as it was", l.Layer, l.Frame)
 		}
 	}
+	// What another author did on the cels the step moved, before anything
+	// here changes them.
+	var displaced []doc.PixelDelta
+	if shift := pxofile.DecodeShift(t.Undo.Shifted); !req.Force && !shift.Empty() {
+		then, err := At(orig, c, c.lastApplied(t))
+		if err != nil {
+			return ops.Change{}, errs.New(errs.UndoConflict, "%s %s moves cels, and what was on them since can't be checked: %v", verb, name, err).
+				WithHint("pass --force to %s anyway", strings.TrimSuffix(verb, "ing"))
+		}
+		if then.W != d.W || then.H != d.H {
+			return ops.Change{}, mismatch("it moves cels of a %dx%d canvas, the document is %dx%d", then.W, then.H, d.W, d.H)
+		}
+		displaced = changedOn(d, then, shift)
+	}
 	// Links the step takes away go first, so the pixel checks below see the
 	// cels as the step's pixels do (D106). An error discards d anyway.
 	d.ApplyLinks(links, !req.Redo, true)
@@ -412,37 +431,39 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 
 	if !req.Force {
 		conf := Conflict{Target: t.Rev, Pixels: [][4]int{}, Txs: []string{}}
+		// The checks below overlap, and a pixel counts once.
 		changed := map[pixKey]bool{}
+		add := func(p doc.PixelDelta) {
+			k := pixKey{p.Layer, p.Frame, p.X, p.Y}
+			if changed[k] {
+				return
+			}
+			changed[k] = true
+			if conf.Count++; conf.Count <= MaxConflictPixels {
+				conf.Pixels = append(conf.Pixels, [4]int{p.Layer, p.Frame, p.X, p.Y})
+			}
+		}
 		for _, p := range pixels {
 			if w, ok := wantIn.index(want(p)); !ok || d.Pixel(p.Layer, p.Frame, p.X, p.Y) != w {
-				changed[pixKey{p.Layer, p.Frame, p.X, p.Y}] = true
-				if conf.Count++; conf.Count <= MaxConflictPixels {
-					conf.Pixels = append(conf.Pixels, [4]int{p.Layer, p.Frame, p.X, p.Y})
-				}
+				add(p)
 			}
 		}
 		// Pixels drawn since on the part of the canvas the step would cut
 		// off aren't among its own, and would be lost.
 		if resized != nil {
 			for _, p := range cutOff(d, resized.W, resized.H, pixels) {
-				changed[pixKey{p.Layer, p.Frame, p.X, p.Y}] = true
-				if conf.Count++; conf.Count <= MaxConflictPixels {
-					conf.Pixels = append(conf.Pixels, [4]int{p.Layer, p.Frame, p.X, p.Y})
-				}
+				add(p)
 			}
 		}
 		// Likewise the pixels of a cel the step would link again.
 		for _, p := range linkedOver(d, links, req.Redo, pixels) {
-			changed[pixKey{p.Layer, p.Frame, p.X, p.Y}] = true
-			if conf.Count++; conf.Count <= MaxConflictPixels {
-				conf.Pixels = append(conf.Pixels, [4]int{p.Layer, p.Frame, p.X, p.Y})
-			}
+			add(p)
 		}
 		for _, p := range lostPix {
-			changed[pixKey{p.Layer, p.Frame, p.X, p.Y}] = true
-			if conf.Count++; conf.Count <= MaxConflictPixels {
-				conf.Pixels = append(conf.Pixels, [4]int{p.Layer, p.Frame, p.X, p.Y})
-			}
+			add(p)
+		}
+		for _, p := range displaced {
+			add(p)
 		}
 		var hit headerHit
 		if plan != nil {
@@ -764,6 +785,53 @@ func lostCels(d *doc.Doc, layers, frames int, pixels []doc.PixelDelta) ([]doc.Pi
 		}
 	}
 	return px, links
+}
+
+// lastApplied returns the rev that last applied or reverted t: its own, a
+// redo's or an undo's. The document then held what t left, or what undoing
+// it left.
+func (c Chain) lastApplied(t pxofile.Entry) int {
+	rev := t.Rev
+	for _, e := range c.Entries {
+		if e.Kind != "" && e.Target == t.Rev {
+			rev = e.Rev
+		}
+	}
+	return rev
+}
+
+// changedOn returns the pixels in which d differs from then, the same
+// document at the rev the step left, on the cels of the slots in shift and
+// those linked into them. Undoing or redoing the step moves those slots and
+// only the pixels it wrote itself, so what was drawn there since would end
+// up on another layer or frame. Colors compare by palette key, and a cel
+// whose link changed counts with all it shows.
+func changedOn(d, then *doc.Doc, shift doc.Shift) []doc.PixelDelta {
+	keys := map[doc.CelKey]bool{}
+	for _, x := range []*doc.Doc{d, then} {
+		for k := range x.Cels {
+			if shift.Layers.Has(k.Layer) || shift.Frames.Has(k.Frame) ||
+				shift.Frames.Has(x.LinkOf(k.Layer, k.Frame)) {
+				keys[k] = true
+			}
+		}
+	}
+	in := newTranslator(then.Palette.Entries, d.Palette.Entries)
+	var out []doc.PixelDelta
+	for _, k := range slices.SortedFunc(maps.Keys(keys), func(a, b doc.CelKey) int {
+		return cmp.Or(cmp.Compare(a.Layer, b.Layer), cmp.Compare(a.Frame, b.Frame))
+	}) {
+		relinked := d.LinkOf(k.Layer, k.Frame) != then.LinkOf(k.Layer, k.Frame)
+		for i := range d.W * d.H {
+			x, y := i%d.W, i/d.W
+			got, was := d.Pixel(k.Layer, k.Frame, x, y), then.Pixel(k.Layer, k.Frame, x, y)
+			w, ok := in.index(was)
+			if !ok || got != w || relinked && (got != doc.Transparent || was != doc.Transparent) {
+				out = append(out, doc.PixelDelta{Layer: k.Layer, Frame: k.Frame, X: x, Y: y, Before: got})
+			}
+		}
+	}
+	return out
 }
 
 // linkFrame is the frame whose cel holds the pixels of (layer, frame).

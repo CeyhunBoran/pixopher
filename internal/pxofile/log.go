@@ -46,6 +46,10 @@ type Undo struct {
 	// Links are the cels linked or unlinked, as [layer, frame, before,
 	// after] with -1 for "not linked" (D106). Left out when there are none.
 	Links [][4]int `json:"links,omitempty"`
+	// Shifted are the slots whose cels the step moved, as [layer from,
+	// layer to, frame from, frame to], half-open (D130). Left out when the
+	// step restacked nothing.
+	Shifted []int `json:"shifted,omitempty"`
 }
 
 // MetaSnap is a header change: the canonical .pxo text of the document
@@ -353,6 +357,23 @@ func ioErr(err error) error {
 		return nil
 	}
 	return &errs.Error{Code: errs.IO, Message: err.Error()}
+}
+
+// EncodeShift returns the log form of a step's shifted slots, or nil for
+// none.
+func EncodeShift(s doc.Shift) []int {
+	if s.Empty() {
+		return nil
+	}
+	return []int{s.Layers.From, s.Layers.To, s.Frames.From, s.Frames.To}
+}
+
+// DecodeShift parses EncodeShift output. Anything else is no shift.
+func DecodeShift(v []int) doc.Shift {
+	if len(v) != 4 {
+		return doc.Shift{}
+	}
+	return doc.Shift{Layers: doc.Span{From: v[0], To: v[1]}, Frames: doc.Span{From: v[2], To: v[3]}}
 }
 
 // EncodeLinks returns the log form of link deltas, or nil for none.

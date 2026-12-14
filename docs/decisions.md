@@ -2795,10 +2795,35 @@ header no longer has, which were dropped without a check.
 `cel link` fails, since the cel is outside the document, as for D123; and a
 redo replays the original entry, so what was dropped does not come back (as in
 D128). The record serves rebuilding earlier revs.
-*Limits*: only indices the restored header no longer has are checked. A step
-in the middle (`frame add --after`, `layer add --below`, `frame rm 0`) shifts
-the cels after it, and what another author drew on those cels at pixels the
-step has no delta for moves or is lost unnoticed; see open-questions.
+*Limits*: this is about slots at the end. Cels that move to other slots are
+D130's.
 *Why*: the same silent loss as D127, found for cels that go with a frame or
 layer; the second undo then failed with "changed outside the history log"
 and the work could not be found.
+
+**D130: Undo and redo don't move cels out from under another author's work** (2026-12-14)
+A step that restacks layers or frames records pixel writes only where the
+pixels differ between a slot's old and new cel, so an undo or redo left what
+was drawn there since at its index, on another frame or layer, without a word.
+- **Recorded**: the entry holds the slots the restack moved, `undo.shifted`.
+  It can't be read off the pixel deltas (identical frames give none) or the
+  header (a layer rename changes names without moving anything).
+- **Compared with the step's own state**: before an undo or redo of such an
+  entry, the cels on those slots, and cels linked into them, are compared
+  with the document rebuilt (`At`) at the rev that last applied or reverted
+  the step. A difference in a color (by palette key) or a link is an
+  `undo_conflict`, listed with the other changed pixels. So work that was
+  undone since doesn't count, and neither does work on cels that stay.
+- **`--force`** skips the check: a drawing keeps its index, and what the
+  step's own pixels overwrite is recorded as always.
+- **No rebuild, no undo**: if the log can't reach that rev, it is the same
+  `undo_conflict`, and `--force` goes through.
+*Why*: refusing keeps to D123, D127 and D129. Moving the drawing along with
+its frame would be friendlier, but frames have no identity, so the log would
+have to hold the new order and undo would have to restack rather than write
+pixels; that can follow if the refusals get in the way.
+*Consequences*: entries written before this have no `shifted` and are only
+checked as before. A redo of `frame rm` forced over a drawing that should
+have moved down still drops it at the end of the stack (D129). Keys that all
+changed since, as a wider `key_width` does, make every pixel on those cels
+differ, so the undo needs `--force` though nothing was drawn.
