@@ -363,6 +363,11 @@ func float(v float64) string {
 
 // quote returns s as a TOML basic string.
 func quote(s string) string {
+	// Cel rows are most of a large document and never need an escape, so
+	// they skip the rune-by-rune loop (D135).
+	if plain(s) {
+		return `"` + s + `"`
+	}
 	var b strings.Builder
 	b.WriteByte('"')
 	for _, r := range s {
@@ -383,6 +388,16 @@ func quote(s string) string {
 	}
 	b.WriteByte('"')
 	return b.String()
+}
+
+// plain reports whether s is printable ASCII with nothing to escape.
+func plain(s string) bool {
+	for i := range len(s) {
+		if c := s[i]; c < 0x20 || c >= 0x7f || c == '"' || c == '\\' {
+			return false
+		}
+	}
+	return true
 }
 
 // quoteKey returns k as a TOML key: bare when it only uses A-Za-z0-9_-,
