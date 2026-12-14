@@ -53,7 +53,7 @@ func Parse(src string, reg *ops.Registry, keepGoing bool) ([]Step, error) {
 			if !keepGoing {
 				return nil, errs.AtLine(n, err)
 			}
-			call = ops.Call{Op: failOp{err}, Line: line}
+			call = Failed(line, err)
 		}
 		if call.Op == nil {
 			continue // blank or comment
@@ -145,6 +145,28 @@ func parseCall(tokens []string, block bool, reg *ops.Registry) (ops.Call, error)
 	return ops.Call{Op: op, Args: args, Line: ops.Format(spec, args)}, nil
 }
 
+// ParseCall reads one canonical line, as ops.Format or ops.SetLine wrote
+// it, back into the call of a mutating op. `serve` reads forwarded calls
+// with it.
+func ParseCall(line string, reg *ops.Registry) (ops.Call, error) {
+	i := 0
+	tokens, block, err := lineTokens(line, []string{line}, &i)
+	if err != nil {
+		return ops.Call{}, err
+	}
+	call, err := parseCall(tokens, block, reg)
+	if err == nil && call.Op == nil {
+		err = errs.New(errs.Usage, "%q has no op", line)
+	}
+	return call, err
+}
+
+// Tokens splits a canonical line into its tokens.
+func Tokens(line string) ([]string, error) {
+	tokens, _, err := fields(line)
+	return tokens, err
+}
+
 // lookup finds the op a line calls: a two-word name such as `palette add`
 // first, then a one-word one. Only ops that change an existing document
 // can run in a script.
@@ -188,6 +210,18 @@ func isGroup(reg *ops.Registry, name string) bool {
 	return slices.ContainsFunc(reg.All(), func(o ops.Op) bool {
 		return strings.HasPrefix(o.Spec().Name, name+" ")
 	})
+}
+
+// Failed is the call for a line that could not be read: applying it fails
+// with err.
+func Failed(line string, err error) ops.Call { return ops.Call{Op: failOp{err}, Line: line} }
+
+// Failure returns the error of a call made by Failed, or nil for any other.
+func Failure(c ops.Call) error {
+	if f, ok := c.Op.(failOp); ok {
+		return f.err
+	}
+	return nil
 }
 
 // failOp stands for a line that could not be read, so --continue-on-error

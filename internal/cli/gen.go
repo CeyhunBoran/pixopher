@@ -31,12 +31,15 @@ var (
 		{Name: "as", Kind: ops.KindString, Flag: true, Help: "author label (default $PIXOPHER_AUTHOR or cli)"},
 		{Name: "expect-rev", Kind: ops.KindInt, Flag: true, Help: "fail with rev_conflict unless the document is at this rev"},
 		dryRunFlag,
+		noServerFlag,
 	}
-	dryRunFlag = ops.ArgSpec{Name: "dry-run", Kind: ops.KindBool, Flag: true, Help: "report the change without writing anything"}
+	noServerFlag = ops.ArgSpec{Name: "no-server", Kind: ops.KindBool, Flag: true, Help: "don't forward to a running serve daemon"}
+	dryRunFlag   = ops.ArgSpec{Name: "dry-run", Kind: ops.KindBool, Flag: true, Help: "report the change without writing anything"}
 	// Creating ops (D39) take no -f: the file is their own positional.
 	// They write no history entry, so -m, --as and --expect-rev don't apply.
 	createFlags = []ops.ArgSpec{
 		dryRunFlag,
+		noServerFlag,
 		{Name: "force", Kind: ops.KindBool, Flag: true, Help: "replace an existing document and remove its history"},
 	}
 )
@@ -162,7 +165,7 @@ func (st *state) runOp(cmd *cobra.Command, op ops.Op, common []ops.ArgSpec, toke
 		return st.runObserve(cmd, o, args, path)
 	}
 	call := ops.Call{Op: op.(ops.Mutator), Args: args, Line: ops.Format(spec, args)}
-	res, err := st.cfg.backend.Apply(path, []engine.Step{{Msg: c.String("message"), Calls: []ops.Call{call}}}, st.options(c))
+	res, err := st.writer(c).Apply(path, []engine.Step{{Msg: c.String("message"), Calls: []ops.Call{call}}}, st.options(c))
 	return st.report(cmd, res, err)
 }
 
@@ -250,6 +253,15 @@ func (st *state) resolveDoc(own []ops.ArgSpec, c ops.Args, pos []string, flags m
 	return args, path, nil
 }
 
+// writer is the backend a command writes through: the configured one, which
+// forwards to a running server, or direct mode with --no-server.
+func (st *state) writer(c ops.Args) engine.Backend {
+	if c.Bool("no-server") {
+		return engine.Direct{}
+	}
+	return st.cfg.backend
+}
+
 // options turns the parsed common flags of a mutating command into engine
 // options.
 func (st *state) options(c ops.Args) engine.Options {
@@ -274,7 +286,7 @@ func (st *state) runCreate(cmd *cobra.Command, op ops.Creator, c ops.Args, pos [
 	}
 	opt := engine.Options{DryRun: c.Bool("dry-run"), Force: c.Bool("force"), Now: st.cfg.now}
 	call := ops.Call{Op: op, Args: args, Line: ops.Format(spec, args)}
-	res, err := st.cfg.backend.Create(args.String("file"), call, opt)
+	res, err := st.writer(c).Create(args.String("file"), call, opt)
 	return st.report(cmd, res, err)
 }
 

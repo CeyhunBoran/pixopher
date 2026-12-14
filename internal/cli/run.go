@@ -67,7 +67,7 @@ func (st *state) runScript(cmd *cobra.Command, args, c ops.Args, path string) er
 		}
 		steps[i] = engine.Step{Msg: s.Msg, Calls: s.Calls}
 	}
-	res, err := st.cfg.backend.Apply(path, steps, opt)
+	res, err := st.writer(c).Apply(path, steps, opt)
 	return st.report(cmd, res, err)
 }
 

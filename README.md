@@ -80,12 +80,14 @@ reference.
   integer scale, resize and crop, for a layer, a rect or the whole document.
 - **Recolor variants**: palette swaps stored in the document, previewed by
   `look --variants` and exported with `export --variants all`.
+- **Server mode**: `pxo serve` keeps documents in memory, and other commands
+  find it by themselves, with the same output.
 
 ## Planned
 
 - An MCP server and a built-in agent guide.
 - A built-in palette library.
-- `pxo serve`, a web viewer with a timeline, replay and timelapse export.
+- A web viewer on `pxo serve` with a timeline, replay and timelapse export.
 - JPEG, WebP and ICO export, and image import.
 
 ## License

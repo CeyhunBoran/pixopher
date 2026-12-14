@@ -191,6 +191,7 @@ Flags:
   -f, --file string      document to act on (default: $PIXOPHER_FILE, the file set by use, or the only *.pxo here)
   -h, --help             help for mark
   -m, --message string   caption for this transaction
+      --no-server        don't forward to a running serve daemon
   -s, --size int         side length (default 1)
       --style enum       (one of: solid, hollow) (default solid)
 

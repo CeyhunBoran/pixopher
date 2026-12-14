@@ -278,6 +278,7 @@ Flags:
       --layer string     draw on this layer (name or index) for this call; default: the active layer
       --mask mask        only change pixels inside this %region, or where this layer has pixels (in the target frame)
   -m, --message string   caption for this transaction
+      --no-server        don't forward to a running serve daemon
       --no-sym           ignore the document's symmetry for this call
 
 Global Flags:
@@ -304,6 +305,7 @@ Flags:
       --dry-run          report the change without writing anything
       --force            replace an existing document and remove its history
   -h, --help             help for new
+      --no-server        don't forward to a running serve daemon
       --palette string   built-in palette to start with (default or none for an empty palette) (default "default")
       --size size        canvas size, up to 1024x1024 (default 32x32)
 
@@ -518,6 +520,7 @@ Flags:
   -f, --file string      document to act on (default: $PIXOPHER_FILE, the file set by use, or the only *.pxo here)
   -h, --help             help for rm
   -m, --message string   caption for this transaction
+      --no-server        don't forward to a running serve daemon
       --replace color    repaint pixels using the entry with this palette color
 
 Global Flags:

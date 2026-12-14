@@ -2841,3 +2841,55 @@ other way: it wrote the older step's pixels on renumbered frames without a
 word, though the second single `redo` refuses.
 *Consequences*: such a `redo n` is now an `undo_conflict` as a whole, and
 writes nothing.
+
+**D132: M7 lands in slices** (2026-12-14)
+M7 is too large for one session. Its slices are: 1 `serve` with forwarding,
+write-through and reload, plus the direct-mode benchmark (this one); 2 the
+event stream (SSE) and `--pace`; 3 the embedded web viewer; 4 `checkpoint`,
+`restore`, `replay` and `export --timelapse`; 5 `watch` through the server.
+The 0.3 release follows slice 5.
+*Consequences*: until slice 3, `serve` takes no `--port` or `--open`, and
+until slice 2 `--pace` changes nothing with a server either (D63).
+
+**D133: How `serve` is reached** (2026-12-14)
+It fills in D75.
+- **One socket per document**, named by the first 16 hex digits of the
+  SHA-256 of its absolute path with symlinks resolved, because a Unix socket
+  path is limited to about 100 bytes. A client looks in
+  `$XDG_RUNTIME_DIR/pixopher` and then in the temp directory's
+  `pixopher-<uid>`, so a command run without `XDG_RUNTIME_DIR` still finds a
+  server started without it, and uses neither unless only its user can write
+  there.
+- **TCP fallback**: a port on `127.0.0.1`, named with a random token in a
+  `.port` file that only the user can read.
+- **Protocol**: one connection per transaction, one JSON line each way. The
+  server greets first with its protocol number and build. An op call travels
+  as its canonical line (D34), which the server parses again; the client's
+  clock sets the log timestamp. The protocol is private, not public API.
+- **Fallback**: a client goes direct only when it gets no greeting, so
+  nothing was sent. After the greeting every failure is final, because
+  running the change again could apply it twice: a broken connection or
+  another build is `server_unavailable`.
+*Why*: identical output is M7's criterion, and the engine's own log and
+errors are the shortest way to it. Another build would run other op code, so
+it is refused rather than guessed at.
+
+**D134: What `serve` forwards and holds** (2026-12-14)
+- **Only writes are forwarded** (`Apply`, `Create`, `Undo`). Reads and `diff`
+  read the file and the log, which write-through keeps current, so their
+  output can't differ. This supersedes D115's note that a server forwards
+  `Compare`.
+- **The lock is held** while a document is served, as architecture.md said.
+  `--no-server` writes and a second `serve` get `locked`. `watch` undo goes
+  through the server like any command.
+- **Reload**: the parsed copy is used only when the file still has the bytes
+  it was parsed from. Comparing bytes costs under 1 ms on a 3 MB file and
+  can't miss an edit, as a modification time can. `fsnotify` comes with the
+  event stream, which has to tell viewers on its own.
+- **Parse after the answer**: a transaction changes the parsed document in
+  place, so each copy is used once and the next one is parsed once the client
+  has its answer. A failed call or a dry run leaves nothing behind, and every
+  transaction starts from the file, as in direct mode.
+*Consequences*: commands sent back to back wait for that parse and gain
+little. With the pause an agent leaves, a small edit of a 1024x1024 document
+takes about 30 ms served and 85 ms direct.

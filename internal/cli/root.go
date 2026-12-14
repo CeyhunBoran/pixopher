@@ -3,6 +3,7 @@
 package cli
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -17,6 +18,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/engine"
 	"github.com/CeyhunBoran/pixopher/internal/errs"
 	"github.com/CeyhunBoran/pixopher/internal/ops"
+	"github.com/CeyhunBoran/pixopher/internal/server"
 	"github.com/CeyhunBoran/pixopher/internal/tui"
 )
 
@@ -28,6 +30,10 @@ type config struct {
 	getenv  func(string) string
 	now     func() time.Time
 	stdin   io.Reader // run's script when it names none; os.Stdin when nil
+	// ctx ends serve; context.Background when nil. serving, when set, is
+	// called once serve is listening.
+	ctx     context.Context
+	serving func()
 
 	// isTerminal and watch are what the viewer needs from the terminal:
 	// whether stdout is one, and showing a model on it.
@@ -37,7 +43,7 @@ type config struct {
 
 func defaultConfig() config {
 	return config{
-		ops: ops.Default, backend: engine.Direct{}, getenv: os.Getenv, now: time.Now,
+		ops: ops.Default, getenv: os.Getenv, now: time.Now,
 		isTerminal: isTerminal, watch: tui.Run,
 	}
 }
@@ -57,6 +63,9 @@ func NewRoot(info BuildInfo) *cobra.Command {
 }
 
 func newRoot(info BuildInfo, st *state) *cobra.Command {
+	if st.cfg.backend == nil {
+		st.cfg.backend = &server.Client{Getenv: st.cfg.getenv, Build: info.String()}
+	}
 	root := &cobra.Command{
 		Use:   "pixopher",
 		Short: "A pixel art CLI for agents to draw with while humans watch live",
@@ -75,7 +84,7 @@ func newRoot(info BuildInfo, st *state) *cobra.Command {
 	})
 	root.AddCommand(newVersionCmd(info, st), newUseCmd(st))
 	root.AddCommand(newHistoryCmds(st)...)
-	root.AddCommand(newExportCmd(st), newLookCmd(st), newRunCmd(st), newWatchCmd(st))
+	root.AddCommand(newExportCmd(st), newLookCmd(st), newRunCmd(st), newWatchCmd(st), newServeCmd(info, st))
 	for _, op := range st.cfg.ops.All() {
 		addOpCommand(root, op, st)
 	}
@@ -96,6 +105,9 @@ func execute(info BuildInfo, cfg config, args []string, stdout, stderr io.Writer
 	root.SetErr(stderr)
 	if cfg.stdin != nil {
 		root.SetIn(cfg.stdin)
+	}
+	if cfg.ctx != nil {
+		root.SetContext(cfg.ctx)
 	}
 	cmd, err := root.ExecuteC()
 	if err == nil {

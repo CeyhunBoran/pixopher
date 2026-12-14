@@ -77,8 +77,8 @@ type Target struct {
 	Tx  string `json:"tx"`
 }
 
-// Backend runs transactions on documents: in process (Direct) or, from M7,
-// through a running server.
+// Backend runs transactions on documents: in process (Direct) or through a
+// running server (internal/server).
 type Backend interface {
 	// Apply runs steps on the document at path as one transaction.
 	Apply(path string, steps []Step, opt Options) (Result, error)
@@ -94,19 +94,29 @@ type Backend interface {
 }
 
 // Direct is the in-process backend (docs/architecture.md#direct-mode-default-no-daemon).
-type Direct struct{}
+// The zero value is what the CLI uses; `serve` sets both fields (D133).
+type Direct struct {
+	// Held says the caller already holds the lock of every document it
+	// passes in (Lock), so no transaction takes it.
+	Held bool
+	// Cache, when set, hands Load documents it parsed ahead of time.
+	Cache *Cache
+}
 
 var _ Backend = Direct{}
 
 // Load reads and parses the document at path. It takes no lock: writers
 // replace the file atomically, so a reader never sees a partial write.
-func (Direct) Load(path string) (*doc.Doc, error) {
+func (b Direct) Load(path string) (*doc.Doc, error) {
 	data, err := os.ReadFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, noFile(path)
 	}
 	if err != nil {
 		return nil, ioErr(err)
+	}
+	if d := b.Cache.take(path, data); d != nil {
+		return d, nil
 	}
 	return pxofile.Parse(data)
 }
@@ -317,7 +327,7 @@ func (b Direct) begin(path string, opt *Options) (d *doc.Doc, release func(), er
 		opt.Now = time.Now
 	}
 	release = func() {}
-	if !opt.DryRun {
+	if !opt.DryRun && !b.Held {
 		// Don't leave a stray lock file next to a document that isn't there.
 		if _, err := os.Stat(path); errors.Is(err, fs.ErrNotExist) {
 			return nil, nil, noFile(path)
@@ -405,11 +415,13 @@ func (b Direct) Create(path string, call ops.Call, opt Options) (Result, error) 
 	// The lock keeps two writers from creating or replacing the same
 	// document at once. The existence check runs again under it, because
 	// another writer may have created the file in between.
-	l, err := acquire(LockPath(path), opt.LockTimeout)
-	if err != nil {
-		return Result{}, err
+	if !b.Held {
+		release, err := Lock(path, opt.LockTimeout)
+		if err != nil {
+			return Result{}, err
+		}
+		defer release()
 	}
-	defer func() { _ = l.release() }()
 	if err := checkCreate(path, opt.Force); err != nil {
 		return Result{}, err
 	}

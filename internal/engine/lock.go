@@ -12,6 +12,16 @@ import (
 // two writers hold "the" lock at once.
 func LockPath(path string) string { return path + ".lock" }
 
+// Lock takes the lock of the document at path and returns what releases it.
+// `serve` holds it for as long as it serves the document (D133).
+func Lock(path string, timeout time.Duration) (release func(), err error) {
+	l, err := acquire(LockPath(path), timeout)
+	if err != nil {
+		return nil, err
+	}
+	return func() { _ = l.release() }, nil
+}
+
 // lockPoll is how often a busy lock is retried.
 const lockPoll = 5 * time.Millisecond
 
@@ -38,7 +48,7 @@ func acquire(path string, timeout time.Duration) (*fileLock, error) {
 		if time.Now().After(deadline) {
 			_ = f.Close()
 			return nil, errs.New(errs.Locked, "%s is locked by another writer", path).
-				WithHint("waited %s; retry, or check for a stuck pixopher process", timeout)
+				WithHint("waited %s; retry, or check for a stuck pixopher process or a running `pxo serve`", timeout)
 		}
 		time.Sleep(lockPoll)
 	}

@@ -107,7 +107,7 @@ func (st *state) runUndo(cmd *cobra.Command, args, c ops.Args, path string, redo
 	req := history.Request{
 		Redo: redo, N: n, Step: args.Bool("step"), Any: args.Bool("any"), Force: args.Bool("force"),
 	}
-	res, err := st.cfg.backend.Undo(path, req, st.options(c))
+	res, err := st.writer(c).Undo(path, req, st.options(c))
 	return st.report(cmd, res, err)
 }
 

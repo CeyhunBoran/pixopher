@@ -157,6 +157,7 @@ Flags:
       --force            undo even when later changes touched the same pixels or header
   -h, --help             help for undo
   -m, --message string   caption for this transaction
+      --no-server        don't forward to a running serve daemon
       --step             count history entries (steps of a run) instead of transactions
 
 Global Flags:

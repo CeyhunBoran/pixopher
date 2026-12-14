@@ -27,7 +27,7 @@
                  │  save → log              │
                  └──────────────────────────┘
                           ▲  if a server is running for this file,
-                          │  the CLI forwards the op to it instead
+                          │  the CLI forwards the change to it instead
                  ┌──────────────────────────┐
                  │  pixopher serve          │  keeps docs hot in memory,
                  │  (optional daemon)       │  writes through to disk,
@@ -63,26 +63,33 @@ They read the newest log entry to know what changed and to show the caption.
 The target cost per command is under 15 ms for a 64x64 document, so direct
 mode is fine for most agent work. That matters because agents batch.
 
-### Server mode (`pixopher serve`)
+### Server mode (`pixopher serve`) [wip]
 
 `pixopher serve [files...]` starts a daemon that:
 
-- holds open documents in memory (no parse per command),
-- listens on a local socket: a Unix socket at
+- **[done]** holds its documents parsed in memory (no parse per command),
+- **[done]** listens on a local socket per document: a Unix socket at
   `$XDG_RUNTIME_DIR/pixopher/<hash-of-abs-path>.sock` (fallback
-  `os.TempDir()`) on every OS, Windows included, falling back to
-  `127.0.0.1` TCP with a token where Unix sockets are unavailable (D75),
-- writes through to disk after every transaction, so the file stays the
-  source of truth and a crash loses nothing,
-- serves the web viewer and the SSE event stream over HTTP on `127.0.0.1`
-  only.
+  `os.TempDir()/pixopher-<uid>`) on every OS, Windows included, falling back
+  to `127.0.0.1` TCP with a token where Unix sockets are unavailable (D75,
+  D133),
+- **[done]** writes through to disk after every transaction, so the file
+  stays the source of truth and a crash loses nothing,
+- **[planned]** serves the web viewer and the SSE event stream over HTTP on
+  `127.0.0.1` only.
 
-The CLI auto-detects a server for the resolved file and forwards ops over
-the socket. If none is running, it falls back to direct mode. Output is
-identical in both modes. `--no-server` forces direct mode.
+The CLI auto-detects a server for the resolved file and forwards changes over
+the socket: the engine's `Apply`, `Create` and `Undo`, with each op call as
+its canonical line. The server runs them through the same engine, so output
+and files are identical in both modes. Reads are not forwarded (D134). If no
+server is running, the CLI uses direct mode. `--no-server` forces direct
+mode.
 
-The server also takes the file lock while it holds a document, and reloads if
-the file changes on disk from outside (for example, a human hand-editing it).
+The server holds the file lock of each document for as long as it serves it.
+The lock doesn't stop an editor or `git`, so before each transaction the
+server compares the file's bytes with the ones it parsed, and reads the file
+again when they differ. After it answers, it parses the new file, ready for
+the next command.
 
 ### Concurrency
 
@@ -115,7 +122,7 @@ internal/
   lint/       lint rules + runner
   export/     png, svg, gif, sheet+json, jpeg, webp, ico
   importer/   png/jpeg/gif → doc, palette files (.hex .gpl .pal .ase), quantize/pixelate
-  server/     serve daemon: socket RPC, HTTP, SSE, document cache
+  server/     serve daemon and its client backend: socket RPC (HTTP and SSE later)
   webui/      embedded static web viewer (embed.FS), no build step required
   tui/        `watch` terminal viewer
   mcp/        MCP stdio server mapping registry ops to tools
@@ -127,7 +134,9 @@ testdata/     golden .pxo files and expected PNG/SVG outputs
 ```
 
 Dependency direction (no cycles): `doc` ← `color`, `raster` ← `fx` ← `ops` ←
-`script`, `history` ← `engine` ← (`cli`, `server`, `mcp`, `tui`). `history`
+`script`, `history` ← `engine` ← (`cli`, `server`, `mcp`, `tui`). `server`
+also uses `ops` and `script`, to read forwarded lines, and `cli` imports
+`server`. `history`
 uses `ops` and `pxofile` (for the log entries). `render`, `export`,
 `lint` and `importer` depend on `doc` and `color` only; `lint` also reads
 `raster`, for the distance transform it shares with `fx`. `pxofile` depends on

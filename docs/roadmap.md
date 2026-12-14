@@ -133,7 +133,7 @@ Built in slices (D118).
 
 ## M7: Server, web viewer, replay → release 0.3
 
-- [ ] `serve`: socket RPC (Unix sockets on every OS, TCP + token fallback, D75), CLI auto-forwarding, write-through, external-edit reload
+- [x] `serve`: socket RPC (Unix sockets on every OS, TCP + token fallback, D75), CLI auto-forwarding, write-through, external-edit reload
 - [ ] Direct-mode benchmark on a 1024x1024 document, about 100 ms per command (D79)
 - [ ] Event stream (SSE) and `--pace` live ops
 - [ ] Embedded web viewer: live canvas, timeline scrubber, animation player, side panels, multi-file tabs, token for writes

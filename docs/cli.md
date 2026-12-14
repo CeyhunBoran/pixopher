@@ -79,10 +79,10 @@ See [palettes.md](palettes.md#color-syntax-everywhere-a-color-is-accepted-done).
 | `--dry-run` | compute and report the change without writing |
 | `--mask <%region\|layer>` | only affect pixels inside the mask [done] (an op argument, see below) |
 | `--json` | machine-readable output (every command, not only mutating ones) |
-| `--no-server` | don't forward to a running `serve` daemon [M7] |
+| `--no-server` | don't forward to a running [`serve`](#serve-done) daemon |
 
-`-f`, `-m`, `--as`, `--expect-rev`, `--dry-run` and `--json` are
-**[done]**. `--mask` is **[done]** too, but it is an op argument like
+`-f`, `-m`, `--as`, `--expect-rev`, `--dry-run`, `--no-server` and `--json`
+are **[done]**. `--mask` is **[done]** too, but it is an op argument like
 `--no-sym`, not an engine flag: it works in `run` script lines and stays in
 the logged line (D89). Only the ops that write pixels of the target cel
 take it (`px`, `line`, `rect`, `fill`, `erase`, `replace`, `clear`,
@@ -678,7 +678,7 @@ With `--json`:
 
 ```
 pxo watch [file] [--mode auto|halfblock|kitty|ascii] [--read-only] [--poll <interval>]  [wip]
-pxo serve [files...] [--port 7777] [--open]                 [M7]
+pxo serve [files...]                                        [done]
 pxo mcp [--root dir]                                        [M8]
 ```
 
@@ -697,6 +697,40 @@ Some network and container mounts deliver no change events, so the view never
 updates there; `--poll <interval>` also re-reads the document on that timer
 (D97). It is off by default and takes `100ms` to `1m`, or `0` for off; any
 other value is a `usage` error (D100).
+
+#### serve [done]
+
+`serve` keeps documents parsed in memory and applies the changes that other
+commands forward to it, until it gets an interrupt or a terminate signal
+(D132-D134). With no files it serves the document that
+[file resolution](#file-resolution-done) picks. The files must exist. It
+prints where each one listens and then stays in the foreground:
+
+```
+serving hero.pxo on unix:/run/user/1000/pixopher/3f9c1e0a7b2d4c55.sock
+```
+
+With `--json`, one line for all of them:
+
+```json
+{"ok": true, "serving": [{"file": "hero.pxo", "network": "unix", "address": "/run/user/1000/pixopher/3f9c1e0a7b2d4c55.sock"}]}
+```
+
+`network` is `unix`, or `tcp` where a Unix socket can't be used. `--port` and
+`--open` belong to the web viewer and are not built yet.
+
+- **Nothing changes for the commands.** A mutating command, `new`, `run`,
+  `undo` and `redo` find the server by themselves and print, exit and write
+  exactly what they would without it. Reading commands read the file.
+- **The server holds each file's lock**, so `--no-server` on a served file
+  fails with `locked`, and so does a second `serve` of it.
+- **Edits from outside are kept**: before each change the server compares the
+  file with its parsed copy and reads it again if they differ.
+- **`server_unavailable`** (exit 4) means a server answered and the command
+  could not finish with it: the two are different builds of `pxo` (restart
+  `serve`), or the connection broke. In the second case the change may or may
+  not be written, so check `pxo log` before running it again. A server that
+  is gone is not an error: the command runs in direct mode.
 
 ### Import and export [M1, M4, M9]
 
