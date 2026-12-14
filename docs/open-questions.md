@@ -90,3 +90,11 @@ The stream of `serve` takes no token (D136), so another user on the same
 machine who finds the port can follow the drawing. The web viewer of M7 will
 print a token for writes (D14). Options: keep reads open, or ask for the same
 token on reads too, which makes the viewer's address the only way in.
+
+## Commands queued behind a long paced run
+
+A paced run holds its document until it ends (D137). A command waiting behind
+it gives up after 10 minutes with `server_unavailable`, and the server still
+applies its change later. That takes a run like 61 calls at `--pace 10s`.
+Options: tell the waiting client how long the run is, drop a request whose
+client has gone, or cap the total pacing of a run.
