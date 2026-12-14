@@ -1,20 +1,25 @@
 package server
 
 import (
+	"bytes"
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"net"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/fsnotify/fsnotify"
+
 	"github.com/CeyhunBoran/pixopher/internal/engine"
 	"github.com/CeyhunBoran/pixopher/internal/errs"
 	"github.com/CeyhunBoran/pixopher/internal/ops"
+	"github.com/CeyhunBoran/pixopher/internal/pxofile"
 	"github.com/CeyhunBoran/pixopher/internal/script"
 )
 
@@ -45,6 +50,11 @@ type Server struct {
 	docs []*served
 	wg   sync.WaitGroup
 
+	events hub
+	http   *http.Server  // the event stream
+	url    string        // its address
+	done   chan struct{} // closed by Close, to end the waits of paced runs
+
 	mu      sync.Mutex
 	reading map[net.Conn]bool // connections whose request has not arrived
 	closing bool
@@ -58,20 +68,29 @@ type served struct {
 	endpoint  string // the socket or port file to remove
 	release   func()
 	listener  net.Listener
+	watcher   *fsnotify.Watcher // for edits from outside
 
 	mu      sync.Mutex // one transaction at a time
 	cache   engine.Cache
 	backend engine.Direct
+	seen    []byte // the file as viewers were last told about it
+
+	rev int // of seen; guarded by Server.events.mu, which no transaction holds
 }
 
-// Listen takes the lock of every file and starts answering for it.
+// Listen takes the lock of every file and starts answering for it, and
+// streams their events.
 func Listen(cfg Config) (*Server, error) {
-	s := &Server{cfg: cfg}
+	s := &Server{cfg: cfg, done: make(chan struct{})}
 	for _, file := range cfg.Files {
 		if err := s.add(file); err != nil {
 			_ = s.Close()
 			return nil, err
 		}
+	}
+	if err := s.listenEvents(); err != nil {
+		_ = s.Close()
+		return nil, err
 	}
 	return s, nil
 }
@@ -85,14 +104,22 @@ func (s *Server) Addresses() []Address {
 	return out
 }
 
-// Close stops listening, drops the clients that have not sent a request,
-// waits for the transactions under way and releases the locks.
+// Close stops listening, drops the event subscribers and the clients that
+// have not sent a request, waits for the transactions under way and releases
+// the locks. A paced run finishes without waiting.
 func (s *Server) Close() error {
 	var errList []error
 	for _, d := range s.docs {
-		errList = append(errList, d.listener.Close())
+		errList = append(errList, d.listener.Close(), d.watcher.Close())
+	}
+	s.events.close()
+	if s.http != nil {
+		errList = append(errList, s.http.Close())
 	}
 	s.mu.Lock()
+	if !s.closing {
+		close(s.done)
+	}
 	s.closing = true
 	for c := range s.reading {
 		_ = c.SetReadDeadline(time.Now())
@@ -144,6 +171,12 @@ func (s *Server) add(file string) error {
 		return err
 	}
 	d.backend = engine.Direct{Held: true, Cache: &d.cache}
+	if err := s.follow(d); err != nil {
+		_ = d.listener.Close()
+		_ = os.Remove(d.endpoint)
+		release()
+		return err
+	}
 	d.cache.Warm(path)
 	s.docs = append(s.docs, d)
 	s.wg.Add(1)
@@ -229,7 +262,7 @@ func (s *Server) handle(d *served, conn net.Conn) {
 	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	res, err := s.execute(d, req)
+	res, err := s.publish(d, req)
 	resp := response{Result: res}
 	if err != nil {
 		resp.Error = toWire(err)
@@ -260,8 +293,41 @@ func (s *Server) read(conn net.Conn) (req request, ok bool) {
 	return req, err == nil
 }
 
-// execute runs a request on d through the engine.
-func (s *Server) execute(d *served, req request) (engine.Result, error) {
+// publish runs a request on d and tells the subscribers what it does: each
+// call as it applies, then the history entries written. When calls were
+// shown and nothing was written, viewers are told to read the file again.
+func (s *Server) publish(d *served, req request) (engine.Result, error) {
+	s.reread(d) // an edit from outside that the watcher has not reported yet
+	var opt engine.Options
+	streamed, committed := false, false
+	opt.OnCommit = func(c engine.Commit) {
+		committed, d.seen = true, c.Data
+		s.events.commit(d, c)
+	}
+	// A dry run writes nothing, so it shows nothing. Without a viewer there
+	// is nothing to show or to wait for (D137).
+	if !req.Options.DryRun && s.events.watched(d) {
+		opt.OnOp = func(e engine.OpEvent) {
+			if !s.events.watched(d) {
+				return
+			}
+			streamed = true
+			s.events.op(d, e)
+			select {
+			case <-time.After(req.Options.Pace):
+			case <-s.done:
+			}
+		}
+	}
+	res, err := s.execute(d, req, opt)
+	if streamed && !committed {
+		s.events.reload(d)
+	}
+	return res, err
+}
+
+// execute runs a request on d through the engine. opt carries the hooks.
+func (s *Server) execute(d *served, req request, opt engine.Options) (engine.Result, error) {
 	var none engine.Result
 	if subtle.ConstantTimeCompare([]byte(req.Token), []byte(d.token)) != 1 {
 		return none, errs.New(errs.ServerUnavailable, "the server refused the token").
@@ -272,11 +338,9 @@ func (s *Server) execute(d *served, req request) (engine.Result, error) {
 			WithHint("restart `pxo serve`")
 	}
 	o := req.Options
-	opt := engine.Options{
-		Author: o.Author, ExpectRev: o.ExpectRev, DryRun: o.DryRun, Force: o.Force,
-		Message: o.Message, ContinueOnError: o.ContinueOnError,
-		Now: func() time.Time { return o.Now },
-	}
+	opt.Author, opt.ExpectRev, opt.DryRun, opt.Force = o.Author, o.ExpectRev, o.DryRun, o.Force
+	opt.Message, opt.ContinueOnError = o.Message, o.ContinueOnError
+	opt.Now = func() time.Time { return o.Now }
 	switch {
 	case req.Op == opApply:
 		steps := make([]engine.Step, len(req.Steps))
@@ -333,4 +397,76 @@ func (s *Server) parseCreate(c call) (ops.Call, error) {
 		}
 	}
 	return ops.Call{}, errs.New(errs.ServerUnavailable, "the server does not know the op %q", c.Op)
+}
+
+// follow reads d as viewers first see it and watches for edits from outside,
+// which the lock doesn't stop: an editor, or git. Its lock is held.
+func (s *Server) follow(d *served) error {
+	data, err := os.ReadFile(d.path)
+	if err != nil {
+		return &errs.Error{Code: errs.IO, Message: err.Error()}
+	}
+	parsed, err := pxofile.Parse(data)
+	if err != nil {
+		return err
+	}
+	d.seen, d.rev = data, parsed.Rev
+
+	// A symlinked document can change under either of its two names.
+	names := map[string]bool{d.path: true}
+	if target, err := filepath.EvalSymlinks(d.path); err == nil {
+		names[target] = true
+	}
+	w, err := fsnotify.NewWatcher()
+	for name := range names {
+		if err == nil {
+			err = w.Add(filepath.Dir(name))
+		}
+	}
+	if err != nil {
+		if w != nil {
+			_ = w.Close()
+		}
+		return errs.New(errs.IO, "can't watch %s for changes: %v", d.File, err).
+			WithHint("the system may be out of file watches (on Linux, raise fs.inotify.max_user_watches)")
+	}
+	d.watcher = w
+	s.wg.Go(func() {
+		for {
+			select {
+			case ev, ok := <-w.Events:
+				if !ok {
+					return
+				}
+				if ev.Op == fsnotify.Chmod || !names[filepath.Clean(ev.Name)] {
+					continue
+				}
+			case _, ok := <-w.Errors:
+				if !ok {
+					return
+				}
+				// Events may have been lost: look at the file.
+			}
+			d.mu.Lock()
+			s.reread(d)
+			d.mu.Unlock()
+		}
+	})
+	return nil
+}
+
+// reread tells the subscribers to reload when the file of d no longer holds
+// what they were told about. A file that can't be read, such as one an editor
+// has half written, is looked at again on the next change. d.mu is held.
+func (s *Server) reread(d *served) {
+	data, err := os.ReadFile(d.path)
+	if err != nil || bytes.Equal(data, d.seen) {
+		return
+	}
+	parsed, err := pxofile.Parse(data)
+	if err != nil {
+		return
+	}
+	d.seen = data
+	s.events.edited(d, parsed.Rev)
 }

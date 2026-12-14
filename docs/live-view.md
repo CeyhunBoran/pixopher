@@ -9,17 +9,50 @@ nothing except an undo or redo the human asks for (`u`/`U` in `watch`, which
 Viewers consume a stream of **events**:
 
 ```json
-{"type":"tx","rev":13,"author":"agent","msg":"draw the cork","ops":["rect 6,1 4,2 cork"],"bbox":[6,1,4,2],"step":1,"steps":3}
-{"type":"op","rev":13,"op":"rect 6,1 4,2 cork","pixels":[[6,1,"C"],...]}     // only with --pace or from serve
-{"type":"reload","rev":14}                                                    // external edit, full re-read
+{"type":"reload","file":"hero.pxo","rev":12}
+{"type":"op","file":"hero.pxo","rev":13,"op":"rect 6,1 4,2 cork","size":[16,16],"layer":"main","frame":0,"pixels":[[6,1,"C"],[7,1,"C"]],"colors":{"C":"#a0673c"}}
+{"type":"tx","file":"hero.pxo","rev":13,"author":"agent","msg":"draw the cork","ops":["rect 6,1 4,2 cork"],"bbox":[6,1,4,2],"step":1,"steps":1}
 ```
 
 - **Direct mode**: viewers watch `sprite.pxo` and `sprite.pxo.log` with
   `fsnotify`. On change, they re-read the file and tail the log for the
   newest `tx` event.
-- **Server mode**: viewers subscribe to the daemon (SSE over HTTP, or the
-  socket). They get `op` events in real time, including paced replays of
-  batches.
+- **Server mode** [done]: `serve` streams the events as Server-Sent Events
+  (D136-D138). They are live, including paced runs.
+
+### The server's event stream [done]
+
+`serve` prints the address, on a free port of `127.0.0.1`:
+
+```
+events on http://127.0.0.1:41873/events
+```
+
+`GET /events` streams every served document; `?file=hero.pxo` only the one
+served under that name (404 for any other). Each message is one `data:` line
+holding one of these objects. `file` is the name the server was given.
+
+| `type` | Sent | Fields |
+| --- | --- | --- |
+| `reload` | first, once per document; after an edit from outside; after `new --force`; after `op` events whose changes were not written | `file`, `rev` |
+| `op` | as each call of a command applies, before the file is written | `file`, `rev` of the step it belongs to, `op` (the canonical line), `size` `[w,h]`, `layer`, `frame`, `pixels`, `colors` |
+| `tx` | once the file is written, one per history entry | `file`, `rev`, `author`, `msg`, `ops`, `bbox`, `step`, `steps`; `kind` (`undo` or `redo`) and `target` for those |
+
+- **`op` events are a preview.** `tx` and `reload` are when to read the
+  document again. A run that fails, or whose writes cancel out, ends in
+  `reload`, so strokes that never land don't stay on screen.
+- `pixels` are `[x, y, key]` of one cel: a call that writes several cels
+  (layers or frames) sends one event for each. `colors` gives each key's
+  color, because a key added earlier in the run isn't in the file yet. A call
+  that writes no pixel, such as `palette add`, sends one event with
+  `"pixels": []` and no `layer`, `frame` or `colors`.
+- A dry run sends nothing, and neither does a command that fails before its
+  first call applies.
+- A viewer that falls far behind is disconnected. It can connect again, and
+  starts with a `reload`.
+- The stream is read only and takes no token. A request whose `Host` is not
+  `127.0.0.1` or `localhost` is refused (403), so a web page can't reach it
+  through a name of its own.
 
 ## `pxo watch` (terminal viewer) [wip]
 
@@ -125,7 +158,8 @@ or checker background).
 
 ## `pxo serve` web viewer [M7]
 
-`pxo serve [files...] [--port 7777] [--open]` serves `http://127.0.0.1:7777`.
+`pxo serve [files...] [--port 7777] [--open]` serves `http://127.0.0.1:7777`,
+with the [event stream](#the-servers-event-stream-done) at `/events`.
 
 - Static assets are embedded (`embed.FS`): plain HTML, CSS and JS with a
   `<canvas>`, no framework and no build step.

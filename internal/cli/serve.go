@@ -23,6 +23,7 @@ func newServeCmd(info BuildInfo, st *state) *cobra.Command {
 		Short: "Keep documents in memory and apply the changes forwarded to them",
 		Long: "Keep documents in memory and apply the changes forwarded to them, until interrupted.\n" +
 			"Commands on a served document find the server by themselves; --no-server turns that off.\n" +
+			"Viewers subscribe to the events URL it prints (Server-Sent Events on 127.0.0.1).\n" +
 			"With no files, the document is resolved as for any command.",
 		Example: "  pxo serve hero.pxo\n  pxo serve sprites/*.pxo",
 		RunE: func(cmd *cobra.Command, files []string) error {
@@ -47,7 +48,7 @@ func newServeCmd(info BuildInfo, st *state) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if err := st.printServing(cmd, srv.Addresses()); err != nil {
+			if err := st.printServing(cmd, srv.Addresses(), srv.EventsURL()); err != nil {
 				_ = srv.Close()
 				return err
 			}
@@ -60,19 +61,21 @@ func newServeCmd(info BuildInfo, st *state) *cobra.Command {
 	}
 }
 
-// printServing says what is served: one line per document, or with --json
-// one line for all of them.
-func (st *state) printServing(cmd *cobra.Command, addrs []server.Address) error {
+// printServing says what is served and where the events are: one line per
+// document and one for the events, or with --json one line for all.
+func (st *state) printServing(cmd *cobra.Command, addrs []server.Address, events string) error {
 	if st.jsonOn(cmd, nil) {
 		return writeJSON(cmd.OutOrStdout(), struct {
 			OK      bool             `json:"ok"`
 			Serving []server.Address `json:"serving"`
-		}{true, addrs})
+			Events  string           `json:"events"`
+		}{true, addrs, events})
 	}
 	var b strings.Builder
 	for _, a := range addrs {
 		fmt.Fprintf(&b, "serving %s on %s:%s\n", a.File, a.Network, a.Address)
 	}
+	fmt.Fprintf(&b, "events on %s\n", events)
 	if _, err := fmt.Fprint(cmd.OutOrStdout(), b.String()); err != nil {
 		return &errs.Error{Code: errs.IO, Message: err.Error()}
 	}

@@ -81,7 +81,8 @@ reference.
 - **Recolor variants**: palette swaps stored in the document, previewed by
   `look --variants` and exported with `export --variants all`.
 - **Server mode**: `pxo serve` keeps documents in memory, and other commands
-  find it by themselves, with the same output.
+  find it by themselves, with the same output. It streams what they draw to
+  viewers as Server-Sent Events, stroke by stroke with `run --pace`.
 
 ## Planned
 

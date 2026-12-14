@@ -14,7 +14,7 @@ import (
 // way: the server greets, the client sends a request, the server answers
 // and closes. It is private to pixopher and not a public API.
 const (
-	protocol = 1
+	protocol = 2
 	program  = "pixopher"
 )
 
@@ -53,6 +53,10 @@ type options struct {
 	Message         string    `json:"message,omitempty"`
 	ContinueOnError bool      `json:"continue_on_error,omitempty"`
 	Now             time.Time `json:"now"` // the client's clock, for log timestamps
+
+	// Pace is run --pace: how long the server waits after each call while a
+	// viewer is subscribed to the document's events.
+	Pace time.Duration `json:"pace,omitempty"`
 }
 
 type step struct {

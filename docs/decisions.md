@@ -2908,3 +2908,35 @@ It carries out D79.
   is every cel row, instead of building them rune by rune. It took the median
   from about 100 ms to 85 ms with the same output.
 *Consequences*: `BenchmarkCommand1024` compares direct and served edits.
+
+**D136: Where the event stream listens** (2026-12-14)
+- **One HTTP listener** for all served documents, on a free port of
+  `127.0.0.1`, printed at start as `events` in the `serve` output. The
+  per-document sockets can't carry it: they greet first, and browsers don't
+  speak to them. `--port` and its default of 7777 arrive with the web viewer
+  (D132).
+- **No token**, as writes are what D14 guards and the stream only reads. A
+  request whose `Host` isn't the loopback address or `localhost` is refused,
+  which stops a web page that points its own name at `127.0.0.1`.
+*Consequences*: any local user who finds the port can follow the drawing,
+unlike the socket, which only its owner can open (see open-questions.md).
+
+**D137: When a served run is paced** (2026-12-14)
+It carries out D63.
+- **Only for a viewer**: the server sends `op` events, and waits `--pace`,
+  only while someone is subscribed to the document. A viewer that connects
+  in the middle of a run sees the `tx` events at its end.
+- **The server waits, not the engine**, so that stopping `serve` ends the
+  waits and the run finishes at once.
+- **Dry runs** send nothing.
+*Why*: waiting for no one slows the agent for nothing, and a long pace must
+not keep Ctrl-C from stopping the server.
+
+**D138: What the events carry** (2026-12-14)
+The shapes are in live-view.md and are public. Every event names its `file`,
+because one stream holds all served documents. An `op` event is per cel and
+carries `layer`, `frame`, `size` and the `colors` of its keys, because the
+file a viewer could read is older than the run. It lists what the call wrote,
+including pixels that kept their color. `op` events are a preview, and every
+run whose `op` events don't end in `tx` ends in `reload`.
+

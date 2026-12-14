@@ -83,3 +83,10 @@ the time goes into the maps that hold one entry per changed pixel (`Ctx`,
 log. Options: leave it, because such commands are rare on large canvases;
 skip the second map in `NetPixels` when there is one change; or keep dense
 arrays for large change sets. Decide before 1.0.
+
+## Who may read the event stream
+
+The stream of `serve` takes no token (D136), so another user on the same
+machine who finds the port can follow the drawing. The web viewer of M7 will
+print a token for writes (D14). Options: keep reads open, or ask for the same
+token on reads too, which makes the viewer's address the only way in.

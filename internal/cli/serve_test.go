@@ -1,8 +1,11 @@
 package cli
 
 import (
+	"bufio"
 	"bytes"
 	"context"
+	"fmt"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -50,6 +53,13 @@ func (e serveEnv) run(t *testing.T, stdin string, args ...string) string {
 // it.
 func (e serveEnv) serve(t *testing.T, files ...string) (stop func() string) {
 	t.Helper()
+	_, stop = e.serveStarted(t, files...)
+	return stop
+}
+
+// serveStarted is serve that also returns what serve printed on starting.
+func (e serveEnv) serveStarted(t *testing.T, files ...string) (started string, stop func() string) {
+	t.Helper()
 	t.Chdir(e.dir)
 	ctx, cancel := context.WithCancel(context.Background())
 	ready := make(chan struct{})
@@ -75,7 +85,36 @@ func (e serveEnv) serve(t *testing.T, files ...string) (stop func() string) {
 		return out.String()
 	}
 	t.Cleanup(func() { stop() })
-	return stop
+	// serve has printed and now waits to be stopped.
+	return out.String(), stop
+}
+
+// watchEvents subscribes to the events that serve named on starting, and counts them
+// by type until the server stops.
+func watchEvents(t *testing.T, started string) (counts func() map[string]int) {
+	t.Helper()
+	_, url, ok := strings.Cut(strings.TrimSpace(started), "events on ")
+	if !ok {
+		t.Fatalf("serve named no events: %q", started)
+	}
+	resp, err := http.Get(url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := make(chan map[string]int, 1)
+	go func() {
+		defer func() { _ = resp.Body.Close() }()
+		n := map[string]int{}
+		lines := bufio.NewScanner(resp.Body)
+		for lines.Scan() {
+			if rest, ok := strings.CutPrefix(lines.Text(), `data: {"type":"`); ok {
+				kind, _, _ := strings.Cut(rest, `"`)
+				n[kind]++
+			}
+		}
+		seen <- n
+	}()
+	return func() map[string]int { return <-seen }
 }
 
 // servedScript draws with most of what a command can carry to the server:
@@ -128,13 +167,23 @@ var servedScript = []struct{ stdin, line string }{
 }
 
 // The M7 criterion: a command prints and writes the same with and without
-// a server.
+// a server, whether or not a viewer follows its events.
 func TestServedOutputIsTheSame(t *testing.T) {
+	for _, watched := range []bool{false, true} {
+		t.Run(fmt.Sprintf("watched=%v", watched), func(t *testing.T) { servedOutputIsTheSame(t, watched) })
+	}
+}
+
+func servedOutputIsTheSame(t *testing.T, watched bool) {
 	direct, served := newServeEnv(t), newServeEnv(t)
 	for _, e := range []serveEnv{direct, served} {
 		e.run(t, "", "new", "s.pxo", "--size", "8x8")
 	}
-	served.serve(t, "s.pxo")
+	started, stop := served.serveStarted(t, "s.pxo")
+	var counts func() map[string]int
+	if watched {
+		counts = watchEvents(t, started)
+	}
 	// The server holds the lock, so whatever succeeds from here on was
 	// forwarded to it.
 	if got := served.run(t, "", "px", "0,0", "ink", "--no-server"); !strings.Contains(got, "error[locked]") {
@@ -157,6 +206,12 @@ func TestServedOutputIsTheSame(t *testing.T) {
 			}
 		}
 	}
+	if watched {
+		stop()
+		if n := counts(); n["op"] == 0 || n["tx"] == 0 || n["reload"] == 0 {
+			t.Errorf("the viewer got %v", n)
+		}
+	}
 }
 
 func TestServeCommand(t *testing.T) {
@@ -164,7 +219,10 @@ func TestServeCommand(t *testing.T) {
 	e.run(t, "", "new", "a.pxo", "--size", "4x4")
 	e.run(t, "", "new", "b.pxo", "--size", "4x4")
 	out := e.serve(t, "a.pxo", "b.pxo", "--json")()
-	for _, want := range []string{`{"ok":true,"serving":[{"file":"a.pxo","network":"unix",`, `"file":"b.pxo"`} {
+	for _, want := range []string{
+		`{"ok":true,"serving":[{"file":"a.pxo","network":"unix",`, `"file":"b.pxo"`,
+		`],"events":"http://127.0.0.1:`,
+	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("serve --json printed %q, without %q", out, want)
 		}

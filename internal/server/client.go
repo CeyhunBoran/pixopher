@@ -104,13 +104,17 @@ func (c *Client) forward(path string, req request, opt engine.Options) (res engi
 	req.Token, req.Path = token, abs
 	req.Options = options{
 		Author: opt.Author, ExpectRev: opt.ExpectRev, DryRun: opt.DryRun, Force: opt.Force,
-		Message: opt.Message, ContinueOnError: opt.ContinueOnError, Now: now(),
+		Message: opt.Message, ContinueOnError: opt.ContinueOnError, Now: now(), Pace: opt.Pace,
 	}
 	lost := func(err error) error {
 		return errs.New(errs.ServerUnavailable, "lost the server of %s: %v", path, err).
 			WithHint("the change may or may not be written: check `pxo log` before you run it again")
 	}
-	_ = conn.SetDeadline(time.Now().Add(replyTimeout))
+	wait := replyTimeout
+	for _, st := range req.Steps {
+		wait += opt.Pace * time.Duration(len(st.Calls)) // the server may pace each call
+	}
+	_ = conn.SetDeadline(time.Now().Add(wait))
 	enc := json.NewEncoder(conn)
 	enc.SetEscapeHTML(false)
 	if err := enc.Encode(req); err != nil {

@@ -27,7 +27,7 @@ var runSpec = ops.Spec{
 	Summary: "Apply a batch script as one transaction",
 	Args: []ops.ArgSpec{
 		{Name: "script", Kind: ops.KindString, Help: "script file, or - for stdin (default: stdin)"},
-		{Name: "pace", Kind: ops.KindString, Flag: true, Help: "delay between ops for live viewers, such as 40ms (from serve, M7)"},
+		{Name: "pace", Kind: ops.KindString, Flag: true, Help: "delay between ops for viewers of a served document, such as 40ms"},
 		{Name: "continue-on-error", Kind: ops.KindBool, Flag: true, Help: "skip lines that fail and report them as warnings"},
 	},
 	Examples: []string{"run draw.pxs -m 'block in'", "run - < draw.pxs", "run draw.pxs --continue-on-error --json"},
@@ -47,7 +47,7 @@ func (st *state) runScript(cmd *cobra.Command, args, c ops.Args, path string) er
 			return errs.New(errs.Usage, "bad pace %q", args.String("pace")).
 				WithHint("pace is a duration from 0 to %s, such as 40ms", maxPace).WithArg("pace")
 		}
-		// Direct mode has no live viewer to pace for, so nothing sets
+		// Only `serve` has viewers to pace for. In direct mode nothing sets
 		// opt.OnOp and the script runs at full speed (D63).
 		opt.Pace = pace
 	}

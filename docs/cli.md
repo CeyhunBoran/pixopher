@@ -615,8 +615,10 @@ pxo run [<script>|-] [-m msg] [--continue-on-error] [--pace 40ms]   [done]
 
 `run` takes the common flags of mutating commands. With no script, or `-`,
 it reads stdin. `-m` captions the steps that have no `--- message` of their
-own. The result is one line for the whole run, like any mutating command;
-with `--continue-on-error`, each skipped line adds a warning (D62).
+own. `--pace` takes `0` to `10s` and only has an effect with
+[`serve`](#serve-done) (D63, D137). The result is one line for the whole run,
+like any mutating command; with `--continue-on-error`, each skipped line adds
+a warning (D62).
 Details are in [agent-workflow.md](agent-workflow.md#batch-scripts).
 
 ### History [M1, M7]
@@ -708,16 +710,19 @@ prints where each one listens and then stays in the foreground:
 
 ```
 serving hero.pxo on unix:/run/user/1000/pixopher/3f9c1e0a7b2d4c55.sock
+events on http://127.0.0.1:41873/events
 ```
 
 With `--json`, one line for all of them:
 
 ```json
-{"ok": true, "serving": [{"file": "hero.pxo", "network": "unix", "address": "/run/user/1000/pixopher/3f9c1e0a7b2d4c55.sock"}]}
+{"ok": true, "serving": [{"file": "hero.pxo", "network": "unix", "address": "/run/user/1000/pixopher/3f9c1e0a7b2d4c55.sock"}], "events": "http://127.0.0.1:41873/events"}
 ```
 
 `network` is `unix`, or `tcp` where a Unix socket can't be used. `--port` and
-`--open` belong to the web viewer and are not built yet.
+`--open` belong to the web viewer and are not built yet. `events` is the
+[event stream](live-view.md#the-servers-event-stream-done) viewers subscribe
+to, on a port picked at start.
 
 - **Nothing changes for the commands.** A mutating command, `new`, `run`,
   `undo` and `redo` find the server by themselves and print, exit and write
@@ -725,7 +730,11 @@ With `--json`, one line for all of them:
 - **The server holds each file's lock**, so `--no-server` on a served file
   fails with `locked`, and so does a second `serve` of it.
 - **Edits from outside are kept**: before each change the server compares the
-  file with its parsed copy and reads it again if they differ.
+  file with its parsed copy and reads it again if they differ. Viewers are
+  told to reload as soon as the file changes.
+- **`run --pace`** waits after each call only while a viewer is subscribed to
+  the document. The run holds the server's turn for that document meanwhile,
+  so other changes to it wait.
 - **`server_unavailable`** (exit 4) means a server answered and the command
   could not finish with it: the two are different builds of `pxo` (restart
   `serve`), or the connection broke. In the second case the change may or may

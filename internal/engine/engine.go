@@ -42,6 +42,17 @@ type Options struct {
 	// (D63).
 	OnOp func(OpEvent)
 	Pace time.Duration
+	// OnCommit, when set, is called once the document is written, by
+	// Apply, Create and Undo. A dry run or a transaction that changes
+	// nothing writes nothing and doesn't call it.
+	OnCommit func(Commit)
+}
+
+// Commit is what a transaction wrote.
+type Commit struct {
+	Rev     int             // the document's rev now
+	Data    []byte          // the bytes of the document file
+	Entries []pxofile.Entry // the history entries, one per step; none for Create
 }
 
 // OpEvent is one call of a transaction as it applies, for live viewers:
@@ -50,6 +61,9 @@ type OpEvent struct {
 	Rev    int              // the rev of the step the call is in, once that step is written
 	Op     string           // the call's canonical line
 	Pixels []doc.PixelDelta // what the call wrote: Before is the value at the start of its step
+	// Doc is the document as the call left it, to read the names, the
+	// colors and the size Pixels refer to. It is only valid during OnOp.
+	Doc *doc.Doc
 }
 
 // Step is one history entry's worth of calls, with its caption.
@@ -167,7 +181,7 @@ func (b Direct) Apply(path string, steps []Step, opt Options) (Result, error) {
 			}
 			lines = append(lines, c.Line)
 			if opt.OnOp != nil && !ops.IsSet(c) {
-				opt.OnOp(OpEvent{Rev: d.Rev + 1, Op: c.Line, Pixels: ctx.Written()})
+				opt.OnOp(OpEvent{Rev: d.Rev + 1, Op: c.Line, Pixels: ctx.Written(), Doc: d})
 				time.Sleep(opt.Pace)
 			}
 		}
@@ -196,7 +210,7 @@ func (b Direct) Apply(path string, steps []Step, opt Options) (Result, error) {
 	if len(entries) == 0 {
 		return res, nil
 	}
-	return res, commit(path, d, entries, opt.DryRun)
+	return res, commit(path, d, entries, opt)
 }
 
 // applyCall runs one call on ctx. A failing call from a script line fails as a
@@ -297,7 +311,7 @@ func (b Direct) Undo(path string, req history.Request, opt Options) (Result, err
 	} else {
 		res.Undone = targets
 	}
-	return res, commit(path, d, entries, opt.DryRun)
+	return res, commit(path, d, entries, opt)
 }
 
 // History reads the document at path and its effective history. Like Load,
@@ -351,13 +365,13 @@ func (b Direct) begin(path string, opt *Options) (d *doc.Doc, release func(), er
 	return d, release, nil
 }
 
-// commit writes d and appends entries to its log, unless dryRun is set.
-func commit(path string, d *doc.Doc, entries []pxofile.Entry, dryRun bool) error {
+// commit writes d and appends entries to its log, unless opt.DryRun is set.
+func commit(path string, d *doc.Doc, entries []pxofile.Entry, opt Options) error {
 	data, err := pxofile.Serialize(d)
 	if err != nil {
 		return err
 	}
-	if dryRun {
+	if opt.DryRun {
 		return nil
 	}
 	// The document is the source of truth, so it is written first. If the
@@ -366,7 +380,12 @@ func commit(path string, d *doc.Doc, entries []pxofile.Entry, dryRun bool) error
 	if err := writeAtomic(path, data); err != nil {
 		return err
 	}
-	return pxofile.AppendLog(pxofile.LogPath(path), entries)
+	err = pxofile.AppendLog(pxofile.LogPath(path), entries)
+	// The document has changed even when the log could not be appended to.
+	if opt.OnCommit != nil {
+		opt.OnCommit(Commit{Rev: d.Rev, Data: data, Entries: entries})
+	}
+	return err
 }
 
 // Create runs a creating op (D39) and writes its document at rev 0, with no
@@ -428,7 +447,11 @@ func (b Direct) Create(path string, call ops.Call, opt Options) (Result, error) 
 	if err := writeAtomic(path, data); err != nil {
 		return Result{}, err
 	}
-	if err := os.Remove(pxofile.LogPath(path)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+	err = os.Remove(pxofile.LogPath(path))
+	if opt.OnCommit != nil {
+		opt.OnCommit(Commit{Rev: d.Rev, Data: data})
+	}
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return Result{}, ioErr(err)
 	}
 	return res, nil

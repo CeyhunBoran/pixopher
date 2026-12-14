@@ -73,13 +73,13 @@ Syntax (details in D62 and D64) **[done]**:
   instead, the rest of the run lands, and each skip is a warning:
   `line 7 skipped: unknown_color: unknown color "inc" (did you mean "ink"?)`.
 
-**Pacing for viewers**: `--pace 40ms` makes the engine emit each op as a
+**Pacing for viewers** [done]: `--pace 40ms` makes the engine emit each op as a
 separate live event with a delay, so the human sees strokes appear one by one
 even though the agent sent them in one call. It is purely cosmetic and only
-affects viewers. The file is written once at the end. Events come with the
-event stream, the second slice of M7 (D132); until then nothing listens,
-with or without `serve`, so `--pace` is accepted and the run goes at full
-speed (D63).
+affects viewers. The file is written once at the end. It takes a running
+[`serve`](cli.md#serve-done) with a viewer subscribed to its
+[events](live-view.md#event-model); otherwise `--pace` is accepted and the run
+goes at full speed (D63, D137).
 
 ## Grid paint [done]
 
