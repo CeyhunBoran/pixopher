@@ -4,7 +4,10 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
+	"io"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -101,7 +104,11 @@ func watchEvents(t *testing.T, started string) (counts func() map[string]int) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	seen := make(chan map[string]int, 1)
+	type tally struct {
+		n   map[string]int
+		err error
+	}
+	seen := make(chan tally, 1)
 	go func() {
 		defer func() { _ = resp.Body.Close() }()
 		n := map[string]int{}
@@ -112,9 +119,16 @@ func watchEvents(t *testing.T, started string) (counts func() map[string]int) {
 				n[kind]++
 			}
 		}
-		seen <- n
+		seen <- tally{n, lines.Err()}
 	}()
-	return func() map[string]int { return <-seen }
+	return func() map[string]int {
+		got := <-seen
+		// Stopping the server drops the connection, which ends the stream.
+		if got.err != nil && !errors.Is(got.err, io.ErrUnexpectedEOF) && !errors.Is(got.err, net.ErrClosed) {
+			t.Errorf("reading the events: %v", got.err)
+		}
+		return got.n
+	}
 }
 
 // servedScript draws with most of what a command can carry to the server:
