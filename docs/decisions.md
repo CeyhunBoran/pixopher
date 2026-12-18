@@ -3088,3 +3088,24 @@ on the server keeps one source of pixels.
 *Consequences*: the `events` address and `--json` field of `serve` carry the
 token, and `--json` gains `viewer`. `internal/webui` holds the embedded files
 and `server` imports `render`, `export` and `history`.
+
+**D149: `watch` learns the server's token from the document's socket** (2026-12-18)
+Settles the open question on how `watch` gets the token (D139, D148).
+- **A new socket request, `events`**, answered with the address of the HTTP
+  listener and the token of that run. `watch` finds the server as the
+  commands do (D133), asks for them, and reads `/events` like the browser.
+- **One stream reader**: `watch` doesn't get a second way to stream events,
+  and no token is written to a file.
+- **The protocol goes from 2 to 3.** A different build of `pxo` gets
+  `server_unavailable`, as for any request the server doesn't know.
+- **The reply names the real address**, so a viewer on a port that replaced a
+  busy 7777 (D148) is found as well.
+- **The token is server-wide**, so any document's socket yields access to
+  every served document. All the sockets are in one private directory
+  (D133), so whoever can open one could open the others.
+*Why*: the socket already proves its caller is the owner, and the TCP
+fallback already keeps a token in its private port file. A token file would
+need cleaning up after a crash, and events over the socket would break its
+one request, one answer shape.
+*Consequences*: built with slice 5 of M7 (`watch` connects to the server),
+which also bumps `protocol` in `internal/server/wire.go`.
