@@ -2,6 +2,7 @@ package tui
 
 import (
 	"hash/fnv"
+	"strconv"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -50,7 +51,31 @@ type probe struct {
 // enough (D95).
 func placeholderTerminal(version string) bool {
 	v := strings.ToLower(version)
-	return strings.HasPrefix(v, "kitty") || strings.HasPrefix(v, "ghostty")
+	return (strings.HasPrefix(v, "kitty") && !oldKitty(v)) || strings.HasPrefix(v, "ghostty")
+}
+
+// minKittyMinor is the first kitty 0.x with Unicode placeholders (D140).
+const minKittyMinor = 28
+
+// oldKitty reports whether an XTVERSION reply names a kitty older than 0.28,
+// which has the graphics protocol but draws the placeholders as bare lines
+// (D103, D140). A reply with no readable version is not old.
+func oldKitty(version string) bool {
+	v := strings.ToLower(version)
+	if !strings.HasPrefix(v, "kitty(") {
+		return false
+	}
+	v = strings.TrimSuffix(strings.TrimPrefix(v, "kitty("), ")")
+	parts := strings.SplitN(v, ".", 3)
+	if len(parts) < 2 {
+		return false
+	}
+	major, err1 := strconv.Atoi(parts[0])
+	minor, err2 := strconv.Atoi(parts[1])
+	if err1 != nil || err2 != nil {
+		return false
+	}
+	return major == 0 && minor < minKittyMinor
 }
 
 // probeRequest is what Init sends while probing: the terminal's name, the
@@ -80,7 +105,7 @@ func (m *Model) learn(msg tea.Msg) {
 			return
 		}
 		m.probing = false
-		if m.found.graphic && (m.gfx.Hint || placeholderTerminal(m.found.version)) {
+		if m.found.graphic && !oldKitty(m.found.version) && (m.gfx.Hint || placeholderTerminal(m.found.version)) {
 			m.mode = Kitty
 			m.auto = true // the zoom is now in screen pixels, not half cells
 			m.refit()

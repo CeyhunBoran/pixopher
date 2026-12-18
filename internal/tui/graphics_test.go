@@ -99,6 +99,15 @@ func TestProbeSwitchesToKittyWhenTheGraphicsReplyComesBeforeDA1(t *testing.T) {
 	}
 }
 
+func TestProbeAcceptsKittyFrom028(t *testing.T) {
+	for _, name := range []string{"kitty(0.28.0)", "kitty(0.51.1)", "kitty(1.0.0)", "kitty"} {
+		m, _ := feed(t, probing(t, Graphics{}), size80x24, tea.TerminalVersionMsg{Name: name}, gfxOK, da1)
+		if m.Mode() != Kitty {
+			t.Errorf("%s: mode %v, want kitty", name, m.Mode())
+		}
+	}
+}
+
 func TestProbeStaysHalfblock(t *testing.T) {
 	for _, c := range []struct {
 		name string
@@ -109,6 +118,8 @@ func TestProbeStaysHalfblock(t *testing.T) {
 		{"no answer to the graphics query", Graphics{}, []tea.Msg{tea.TerminalVersionMsg{Name: "kitty(0.35)"}, da1}},
 		{"WezTerm takes graphics but not placeholders", Graphics{}, []tea.Msg{tea.TerminalVersionMsg{Name: "WezTerm 20240203"}, gfxOK, da1}},
 		{"Konsole, the same", Graphics{}, []tea.Msg{tea.TerminalVersionMsg{Name: "Konsole 23.08"}, gfxOK, da1}},
+		{"kitty 0.21 has no placeholders", Graphics{}, []tea.Msg{tea.TerminalVersionMsg{Name: "kitty(0.21.2)"}, gfxOK, da1}},
+		{"kitty 0.21 under the environment hint", Graphics{Hint: true}, []tea.Msg{tea.TerminalVersionMsg{Name: "kitty(0.21.2)"}, gfxOK, da1}},
 		{"no name and no hint", Graphics{}, []tea.Msg{gfxOK, da1}},
 		{"a graphics reply for some other image", Graphics{Hint: true}, []tea.Msg{
 			uv.KittyGraphicsEvent{Options: kitty.Options{ID: 7}, Payload: []byte("OK")}, da1}},
