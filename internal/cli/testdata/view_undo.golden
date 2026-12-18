@@ -1,0 +1,233 @@
+$ pxo new a.pxo --size 8x8 --json
+exit 0
+--- stdout
+{"ok":true,"rev":0,"changed":0,"warnings":[]}
+
+$ pxo px 1,1 #ef7d57 --json -m the-drawing
+exit 0
+--- stdout
+{"ok":true,"rev":1,"changed":1,"bbox":[1,1,1,1],"warnings":[]}
+
+$ pxo layer add top --json
+exit 0
+--- stdout
+{"ok":true,"rev":2,"changed":0,"warnings":[]}
+
+$ pxo layer use top --json
+exit 0
+--- stdout
+{"ok":true,"rev":3,"changed":0,"warnings":[]}
+
+$ pxo frame add --json
+exit 0
+--- stdout
+{"ok":true,"rev":4,"changed":0,"warnings":[]}
+
+$ pxo onion on --json
+exit 0
+--- stdout
+{"ok":true,"rev":5,"changed":0,"warnings":[]}
+
+$ pxo undo --any --json
+exit 0
+--- stdout
+{"ok":true,"rev":6,"changed":0,"undone":[{"rev":4,"tx":"t_0004"}],"warnings":[]}
+
+$ pxo undo --any --json
+exit 0
+--- stdout
+{"ok":true,"rev":7,"changed":0,"undone":[{"rev":2,"tx":"t_0002"}],"warnings":[]}
+
+$ pxo undo --any --json
+exit 0
+--- stdout
+{"ok":true,"rev":8,"changed":1,"bbox":[1,1,1,1],"undone":[{"rev":1,"tx":"t_0001"}],"warnings":[]}
+
+$ pxo undo --any --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"no_history","message":"nothing to undo","hint":"changes to the active layer or frame, solo and onion skin are skipped; run the command again to change them back"}}
+
+$ pxo log --limit 6
+exit 0
+--- stdout
+rev 8  t_0008  cli  2026-11-25T09:00:00Z  undo rev 1
+rev 7  t_0007  cli  2026-11-25T09:00:00Z  undo rev 2
+rev 6  t_0006  cli  2026-11-25T09:00:00Z  undo rev 4
+rev 5  t_0005  cli  2026-11-25T09:00:00Z  onion on
+rev 4  t_0004  cli  2026-11-25T09:00:00Z  frame add  (undone)
+rev 3  t_0003  cli  2026-11-25T09:00:00Z  layer use top
+
+$ pxo new b.pxo --size 8x8 --json
+exit 0
+--- stdout
+{"ok":true,"rev":0,"changed":0,"warnings":[]}
+
+$ pxo px 1,1 #ef7d57 -f b.pxo --json
+exit 0
+--- stdout
+{"ok":true,"rev":1,"changed":1,"bbox":[1,1,1,1],"warnings":[]}
+
+$ pxo layer add top -f b.pxo --json
+exit 0
+--- stdout
+{"ok":true,"rev":2,"changed":0,"warnings":[]}
+
+$ pxo undo -f b.pxo --json
+exit 0
+--- stdout
+{"ok":true,"rev":3,"changed":0,"undone":[{"rev":2,"tx":"t_0002"}],"warnings":[]}
+
+$ pxo undo -f b.pxo --json
+exit 0
+--- stdout
+{"ok":true,"rev":4,"changed":1,"bbox":[1,1,1,1],"undone":[{"rev":1,"tx":"t_0001"}],"warnings":[]}
+
+$ pxo layer use main -f b.pxo --json
+exit 0
+--- stdout
+{"ok":true,"rev":4,"changed":0,"warnings":[]}
+
+$ pxo redo -f b.pxo --json
+exit 0
+--- stdout
+{"ok":true,"rev":5,"changed":1,"bbox":[1,1,1,1],"redone":[{"rev":1,"tx":"t_0001"}],"warnings":[]}
+
+$ pxo new c.pxo --size 8x8 --json
+exit 0
+--- stdout
+{"ok":true,"rev":0,"changed":0,"warnings":[]}
+
+$ pxo frame add -f c.pxo --json
+exit 0
+--- stdout
+{"ok":true,"rev":1,"changed":0,"warnings":[]}
+
+$ pxo rect 0,0,3,3 #ef7d57 -f c.pxo --json
+exit 0
+--- stdout
+{"ok":true,"rev":2,"changed":9,"bbox":[0,0,3,3],"warnings":[]}
+
+$ pxo frame use 1 -f c.pxo --json
+exit 0
+--- stdout
+{"ok":true,"rev":3,"changed":0,"warnings":[]}
+
+$ pxo diff -f c.pxo --json
+exit 0
+--- stdout
+{"ok":true,"from":"rev 1","to":"rev 3","frame":1,"layer":"main","changed":0,"cells":[],"cels":[{"layer":"main","frame":0,"changed":9}],"header":[]}
+
+$ pxo new d.pxo --size 8x8 --json
+exit 0
+--- stdout
+{"ok":true,"rev":0,"changed":0,"warnings":[]}
+
+$ pxo layer add top -f d.pxo --json
+exit 0
+--- stdout
+{"ok":true,"rev":1,"changed":0,"warnings":[]}
+
+$ pxo layer opacity top 128 -f d.pxo --json
+exit 0
+--- stdout
+{"ok":true,"rev":2,"changed":0,"warnings":[]}
+
+$ pxo layer use top -f d.pxo --as bot --json
+exit 0
+--- stdout
+{"ok":true,"rev":3,"changed":0,"warnings":[]}
+
+$ pxo undo -f d.pxo --json
+exit 0
+--- stdout
+{"ok":true,"rev":4,"changed":0,"undone":[{"rev":2,"tx":"t_0002"}],"warnings":[]}
+
+$ pxo new e.pxo --force --size 8x8 --json
+exit 0
+--- stdout
+{"ok":true,"rev":0,"changed":0,"warnings":[]}
+
+$ pxo layer add top -f e.pxo --json
+exit 0
+--- stdout
+{"ok":true,"rev":1,"changed":0,"warnings":[]}
+
+$ pxo px 2,2 #ef7d57 --layer top -f e.pxo --json
+exit 0
+--- stdout
+{"ok":true,"rev":2,"changed":1,"bbox":[2,2,1,1],"warnings":[]}
+
+$ pxo layer use top -f e.pxo --json
+exit 0
+--- stdout
+{"ok":true,"rev":3,"changed":0,"warnings":[]}
+
+$ pxo layer rm top -f e.pxo --json
+exit 0
+--- stdout
+{"ok":true,"rev":4,"changed":1,"bbox":[2,2,1,1],"warnings":[]}
+
+$ pxo undo -f e.pxo --json
+exit 0
+--- stdout
+{"ok":true,"rev":5,"changed":1,"bbox":[2,2,1,1],"undone":[{"rev":4,"tx":"t_0004"}],"warnings":[]}
+
+$ pxo new e.pxo --force --size 8x8 --json
+exit 0
+--- stdout
+{"ok":true,"rev":0,"changed":0,"warnings":[]}
+
+$ pxo layer add top -f e.pxo --json
+exit 0
+--- stdout
+{"ok":true,"rev":1,"changed":0,"warnings":[]}
+
+$ pxo px 2,2 #ef7d57 --layer top -f e.pxo --json
+exit 0
+--- stdout
+{"ok":true,"rev":2,"changed":1,"bbox":[2,2,1,1],"warnings":[]}
+
+$ pxo layer use top -f e.pxo --json
+exit 0
+--- stdout
+{"ok":true,"rev":3,"changed":0,"warnings":[]}
+
+$ pxo layer rm top -f e.pxo --json
+exit 0
+--- stdout
+{"ok":true,"rev":4,"changed":1,"bbox":[2,2,1,1],"warnings":[]}
+
+$ pxo onion on -f e.pxo --as bot --json
+exit 0
+--- stdout
+{"ok":true,"rev":5,"changed":0,"warnings":[]}
+
+$ pxo undo -f e.pxo --json
+exit 0
+--- stdout
+{"ok":true,"rev":6,"changed":1,"bbox":[2,2,1,1],"undone":[{"rev":4,"tx":"t_0004"}],"warnings":[]}
+
+$ pxo new f.pxo --size 8x8 --json
+exit 0
+--- stdout
+{"ok":true,"rev":0,"changed":0,"warnings":[]}
+
+$ pxo layer add top -f f.pxo --json
+exit 0
+--- stdout
+{"ok":true,"rev":1,"changed":0,"warnings":[]}
+
+$ pxo run -f f.pxo --json
+--- stdin
+layer use top
+rect 0,0,2,2 #ef7d57
+exit 0
+--- stdout
+{"ok":true,"rev":2,"changed":4,"bbox":[0,0,2,2],"warnings":[]}
+
+$ pxo undo -f f.pxo --json
+exit 0
+--- stdout
+{"ok":true,"rev":3,"changed":4,"bbox":[0,0,2,2],"undone":[{"rev":2,"tx":"t_0002"}],"warnings":[]}
+

@@ -200,17 +200,17 @@ exit 1
 $ pxo undo
 exit 0
 --- stdout
-ok rev 23  +0px  undid t_0022
+ok rev 23  +44px  bbox 0,0 6,3  undid t_0020
 
 $ pxo undo
 exit 0
 --- stdout
-ok rev 24  +0px  undid t_0021
+ok rev 24  +8px  bbox 1,0 5,1  undid t_0019
 
 $ pxo undo
 exit 0
 --- stdout
-ok rev 25  +44px  bbox 0,0 6,3  undid t_0020
+ok rev 25  +43px  bbox 0,0 6,3  undid t_0018
 
 $ pxo info
 exit 0
@@ -219,25 +219,25 @@ size     6x3
 rev      25
 palette  16 colors, key width 1
 symmetry off
-layers   hero, main (active)
-frames   3 (100, 100, 100 ms), active 1
+layers   main (active), hero
+frames   3 (100, 100, 100 ms), active 2
 regions  none
 anchors  none
 
 $ pxo redo
 exit 0
 --- stdout
-ok rev 26  +44px  bbox 0,0 6,3  redid t_0020
+ok rev 26  +43px  bbox 0,0 6,3  redid t_0018
 
 $ pxo redo
 exit 0
 --- stdout
-ok rev 27  +0px  redid t_0021
+ok rev 27  +8px  bbox 1,0 5,1  redid t_0019
 
 $ pxo redo
 exit 0
 --- stdout
-ok rev 28  +0px  redid t_0022
+ok rev 28  +44px  bbox 0,0 6,3  redid t_0020
 
 $ pxo info
 exit 0
@@ -247,7 +247,7 @@ rev      28
 palette  16 colors, key width 1
 symmetry off
 layers   hero
-frames   3 (100, 100, 100 ms), active 2
+frames   3 (100, 100, 100 ms), active 1
 regions  none
 anchors  none
 

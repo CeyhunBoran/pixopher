@@ -6,7 +6,9 @@
 2. **One operation registry.** Every drawing/editing command is defined once
    as an *op*: name, typed arguments, docs, and an apply function. The CLI,
    batch scripts, MCP tools, the `guide` command and the JSON schema are all
-   generated from that registry, so they can never drift apart.
+   generated from that registry, so they can never drift apart. Commands
+   that work on the history log or outside the document are not ops; they are
+   a fixed list (D153).
 3. **Every change is a transaction.** A command or a batch (`run`) applies
    atomically. Each step inside it bumps the revision and writes one history
    entry with its caption. All entries of one transaction share a `tx` id,
@@ -71,8 +73,8 @@ mode is fine for most agent work. That matters because agents batch.
 - **[done]** listens on a local socket per document: a Unix socket at
   `$XDG_RUNTIME_DIR/pixopher/<hash-of-abs-path>.sock` (fallback
   `os.TempDir()/pixopher-<uid>`) on every OS, Windows included, falling back
-  to `127.0.0.1` TCP with a token where Unix sockets are unavailable (D75,
-  D133),
+  to `127.0.0.1` TCP with a token in a private `.port` file where Unix
+  sockets are unavailable (D75, D133, D152),
 - **[done]** writes through to disk after every transaction, so the file
   stays the source of truth and a crash loses nothing,
 - **[done]** streams [events](live-view.md#event-model) to viewers as SSE over
@@ -119,7 +121,7 @@ internal/
   fx/         outline, shade, dither, gradient (used by ops)
   script/     batch script lexer/parser → []ops.Call
   engine/     transaction: lock, load, apply, save, log; Backend interface (direct | server client)
-  history/    undo/redo, checkpoints, replay iteration over the log
+  history/    undo/redo, checkpoints, rebuilding a rev from the log's deltas (D151)
   render/     compositing (layers, opacity, blend), scaling, preview sheets, ANSI/kitty/sixel encoders
   lint/       lint rules + runner
   export/     png, svg, gif, sheet+json, jpeg, webp, ico
@@ -129,7 +131,7 @@ internal/
   tui/        `watch` terminal viewer
   mcp/        MCP stdio server mapping registry ops to tools
   guide/      agent manual, generated from the registry + hand-written craft notes
-  cli/        cobra command tree generated from the registry + non-op commands
+  cli/        cobra command tree generated from the registry + the fixed list of non-op commands (D153)
   golden/     test helper: the -update flag and golden file comparison
 palettes/     built-in palette files (embedded)
 testdata/     golden .pxo files and expected PNG/SVG outputs

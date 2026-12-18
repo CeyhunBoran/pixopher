@@ -116,6 +116,37 @@ type Meta struct {
 // MaxOnion is the most frames of onion skin on each side.
 const MaxOnion = 8
 
+// View is the part of the header that only says where drawing goes by default
+// and what a viewer shows: the active layer and frame, the solo layer and the
+// onion skin (D104, D109). Undo and redo leave it alone (D150).
+type View struct {
+	ActiveLayer             string
+	ActiveFrame             int
+	SoloLayer               string
+	OnionBefore, OnionAfter int
+}
+
+// View returns the view settings of d.
+func (d *Doc) View() View {
+	m := d.Meta
+	return View{m.ActiveLayer, m.ActiveFrame, m.SoloLayer, m.OnionBefore, m.OnionAfter}
+}
+
+// SetView replaces the view settings of d. It doesn't check them against the
+// layers and frames.
+func (d *Doc) SetView(v View) {
+	d.Meta.ActiveLayer, d.Meta.ActiveFrame, d.Meta.SoloLayer = v.ActiveLayer, v.ActiveFrame, v.SoloLayer
+	d.Meta.OnionBefore, d.Meta.OnionAfter = v.OnionBefore, v.OnionAfter
+}
+
+// WithoutView returns the header of d with the default view settings, to
+// compare what is not view state (D150).
+func (d *Doc) WithoutView() *Doc {
+	h := d.Header()
+	h.SetView(View{})
+	return h
+}
+
 // Ramp is an ordered list of palette entries, dark to light.
 type Ramp struct {
 	Steps []Index

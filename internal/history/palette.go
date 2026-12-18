@@ -146,11 +146,12 @@ func planHeader(want, to, cur *doc.Doc) (*headerPlan, error) {
 		p.whole = true
 		return p, nil
 	}
-	w, err := pxofile.HeaderRest(want)
+	// The view settings are not part of the comparison (D150).
+	w, err := pxofile.HeaderRest(want.WithoutView())
 	if err != nil {
 		return nil, err
 	}
-	t, err := pxofile.HeaderRest(to)
+	t, err := pxofile.HeaderRest(to.WithoutView())
 	if err != nil {
 		return nil, err
 	}
@@ -239,8 +240,8 @@ func (h headerHit) touches(e pxofile.Entry) bool {
 		return true
 	}
 	if h.rest {
-		b, err1 := pxofile.HeaderRest(m.Before)
-		a, err2 := pxofile.HeaderRest(m.After)
+		b, err1 := pxofile.HeaderRest(m.Before.WithoutView())
+		a, err2 := pxofile.HeaderRest(m.After.WithoutView())
 		return err1 != nil || err2 != nil || a != b
 	}
 	return false

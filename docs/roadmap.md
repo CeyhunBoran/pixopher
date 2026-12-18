@@ -143,6 +143,7 @@ Built in slices (D118).
 - [ ] `look` labels its tiles and numbers its frames, with `--no-labels` (D141)
 - [ ] `checkpoint` / `restore`, `replay`, `export --timelapse` (captions in Spleen 5x8 (D80), per-step, per-pixel, duration target)
 - [ ] `watch` connects to the server when available
+- [x] `undo`, `redo` and `diff` skip view-only transactions, and undo leaves view settings alone (D150)
 
 **Done when** the CLI gives the same output with and without `serve` (one
 test suite run in both modes), and a timelapse GIF of an M2 golden script

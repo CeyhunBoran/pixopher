@@ -6,6 +6,23 @@ supersedes it.
 
 Format: **D<n>: title** (date), then the decision, why, and consequences.
 
+## Entries that later ones overtake
+
+An old entry keeps its text, so some of it is out of date. This table is the
+one place that says which part, and where the current rule is. It is edited
+when a new entry overtakes an old one; the entries themselves are not.
+
+| Entry | What is out of date | Current rule |
+| --- | --- | --- |
+| D5 | "Everything is an op" reads wider than it is | D153 says what an op is and lists the commands that are not |
+| D14 | the token guards writes only | D139, D148 (one token per run, for reads and writes) and D152 |
+| D20 | what `--force` overrides | the table in cli.md, "Undo and redo rules" |
+| D42 | a replay uses the defaults of its binary | D151: replay does not run the logged lines |
+| D112 | "three thresholds and nothing else", and "no op sets them" | `max_colors` (D77) and `frame_jitter_px` (D113) are keys of `[lint]` too; `lint config` and `allow_alpha` (D143) are planned |
+| D133 | the TCP token is "the token" | D152: it guards the socket protocol only |
+| D101 | "nothing else publishes" | holds for releases; the GitHub Pages job of D96 is not built yet and gets its own workflow |
+| D150 | "replay needs" the view settings | D151: they stay for D109 and for re-running a script |
+
 ---
 
 **D1: Go, pure Go, no CGO** (2026-11-23)
@@ -3109,3 +3126,127 @@ need cleaning up after a crash, and events over the socket would break its
 one request, one answer shape.
 *Consequences*: built with slice 5 of M7 (`watch` connects to the server),
 which also bumps `protocol` in `internal/server/wire.go`.
+
+**D150: View-only transactions are not undo targets, and undo leaves view settings alone** (2026-12-18)
+Amends D104, D109 and D115, and fixes what D99 meant to do.
+- **The problem.** `layer use`, `frame use`, `layer solo|unsolo` and `onion`
+  write a history entry (D104, D109), so they are the "latest transaction".
+  After `px ...`, `layer add top`, `layer use top`, a plain `undo --any`
+  (and the viewer's `u`, D99) reverts the `layer use` and leaves the drawing
+  that was meant to go. The same entries make `diff` with no argument show
+  nothing after a layer switch, and a later `layer use` by anyone turns the
+  undo of an older header step (`layer opacity`, `region set`) into a
+  conflict whose `--force` also reverts that `layer use` (D104's known cost).
+- **View-only.** A transaction is view-only when every entry in it has no
+  pixel deltas, no link deltas and no shifted slots, and its header delta
+  differs only in `active_layer`, `active_frame`, `solo_layer`,
+  `onion_before` and `onion_after`. It is decided from the deltas, not from
+  op names, so a new op that only moves view state is covered. A run that
+  also draws is not view-only and is undone whole, as before (D16).
+  `light`, `symmetry` and the other header parts are document state, not
+  view state.
+- **Not targets.** `undo`, `undo --step` and `undo --any` pick the latest
+  transactions that are not view-only, and `n` counts only those. `diff`
+  with no argument takes the state before the latest transaction that is not
+  view-only. A view-only entry never clears an author's redo stack (D50).
+  Nothing else to undo is `no_history` as before, and its hint says that
+  view changes are skipped. View-only entries stay in the log and in `log`,
+  and they still bump the rev, so viewers and `watch` follow them (D92). To
+  take one back, run the command again (`layer use main`).
+- **Undo leaves view settings alone.** When an undo or redo compares and
+  restores the header (D54), the five view keys are not compared and so
+  never conflict. A step that changed one as part of other work (`layer rm`
+  of the active layer makes the layer below active, D104) gets it back
+  only when it still holds the value the step left; otherwise it keeps its
+  current value. A key that would name a layer or frame the restored header
+  doesn't have falls back: the active layer to the bottom one, solo to none,
+  the active frame to the last frame. So apply-then-undo
+  stays an identity for every op when nobody touched the view in between.
+- **Not changed.** The settings stay in the document and in the log: the
+  active layer and frame are inputs to the ops after them, so replay needs
+  them (D132 slice 4), and D109 wants them shared between viewers.
+*Why*: the alternatives were worse. Moving the settings out of the document,
+as `look` keeps its last rev in `.pixopher/state` (D116), changes the file
+format and loses them from replay. An `undo --view` flag would only restore
+what one `layer use` sets again, and a person pressing `u` should not need to
+know it exists.
+*Consequences*: built the same day, with a roadmap item in M7 (D99's viewer is
+where it shows). `history.Chain` knows which entries are view-only
+(`Chain.ViewOnly`), `doc.View` names the five settings, and the engine's
+undo identity test expects `no_history` from a step that only changes them.
+A redo can move the active frame with its frame (D105) even after a later
+`frame use`, since the setting still held what the step started from. Tests: `undo` after `layer use`, `solo` and `onion` reverts the drawing; the
+redo stack survives a `layer use`; `diff` after a `frame use`; undoing
+`layer opacity` after another author's `layer use` is no conflict; `layer rm`
+of the active layer undoes back to the same bytes, with and without a view
+change in between. cli.md says so under "Undo and redo rules".
+
+**D151: Replay and timelapse run from deltas; logged lines are for captions** (2026-12-18)
+Settles which of two replay models the log serves. D34, D42 and D85 describe
+replaying the logged lines; D50, D115 and D150 describe rebuilding from
+deltas. Only one of them can be the model.
+- **Deltas are the model.** `history.At` (D115) rebuilds the document at any
+  rev from the entries' `undo` data, and `restore`, `replay` and
+  `export --timelapse` (M7 slice 4) walk the chain with it. Undo and redo
+  entries have deltas of their own (D50), so a replay shows mistakes and
+  their reversal like any other step.
+- **Logged lines are text, not code.** `ops` feeds captions (`log`, `watch`,
+  the viewer, `--captions`) and tells a person or an agent what was done. No
+  command runs them again. A change to how an op draws (D69, D94, D119) or to
+  a default (D42) therefore cannot change what an old log replays to.
+- **What D42 still guards**: a script someone runs again with `run`, or an
+  agent that copies a line from a log. Their result follows the binary that
+  runs them, so a default stays public API.
+- **A rebuilt rev must equal the saved one.** `TestHistoryAt…` (D115) is the
+  check.
+*Why*: re-running lines would tie every old log to the code of the day it was
+written, and each fix to an algorithm would quietly redraw history. Deltas
+carry the pixels themselves. The cost is that a log says what happened and
+cannot be run to draw it somewhere else; `export` and `run` scripts cover
+that.
+*Consequences*: file-format.md and live-view.md say "captions" where they
+said the lines power replay. D150's wish to keep the view settings "for
+replay" is not needed any more; they stay in the document because D109 shares
+them between viewers and because ops read the active layer when a script is
+run again.
+
+**D152: Two secrets, with different jobs** (2026-12-18)
+D14, D133, D139, D148 and D149 each say "the token" for something else.
+- **The run token** is made once per `serve` run (D139) and guards the
+  HTTP listener: the page's data routes, `/events` and the write (D148). It
+  is never written to a file. The `events` request over the socket (D149)
+  hands it to `watch`, which is why a client needs to be able to reach the
+  socket first.
+- **The port-file token** exists only in the TCP fallback (D133). It is made
+  for each served document, lives in the `.port` file that only its user can
+  read, and each request over that connection carries it. It stands in for
+  what the Unix socket gets from its directory's permissions, and it takes no
+  part in HTTP.
+- **The socket is the proof of the owner.** On a Unix socket nothing is
+  sent, and D149's "no token is written to a file" means the run token.
+*Why*: a TCP port is open to every local user, so it needs a secret the
+socket does not. Making the HTTP token the same secret would put it in a file
+that survives a crash.
+*Consequences*: docs only. live-view.md and architecture.md name which token
+they mean.
+
+**D153: What an op is, and a list of the commands that are not** (2026-12-18)
+D5 says every command comes from the registry; D35, D50, D58, D116 and the
+rest made exceptions one at a time.
+- **An op** reads or changes **one document** through `Apply` or `Observe`,
+  and everything it needs is in its arguments. The CLI, `run`, MCP, `schema`
+  and `guide` are generated from it.
+- **A command is not an op** when it does one of these: it works on the
+  history log and not through `Apply` (`undo`, `redo`, `log`), it needs a
+  file or process outside the document (`export`, `look`, `use`, `serve`,
+  `watch`, `version`), or it runs other commands (`run`).
+- **The list** is fixed in `nonOpCommands` in `internal/cli`, and a test fails
+  when a command outside the registry is added without it. A new entry needs
+  its own decision that names the reason.
+- **They are still described by specs.** `undo`, `redo` and `log` parse their
+  arguments with `ops.Split` and `ops.Build` (D50), so help, `schema` and
+  the guide can list them, and MCP exposes them as `pixopher_history`.
+*Why*: "never hand-write a cobra command for something that should be an op"
+has no force without a test and a definition. The three reasons are the ones
+every past exception used.
+

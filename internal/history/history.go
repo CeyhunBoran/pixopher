@@ -22,6 +22,7 @@ type Chain struct {
 	Warnings []string
 
 	undone map[int]bool // rev of a normal entry → currently undone
+	view   map[int]bool // rev of a normal entry → it changes only view settings (D150)
 }
 
 // Build returns the chain of a document at rev from its log entries in file
@@ -59,11 +60,15 @@ func Build(entries []pxofile.Entry, rev int) Chain {
 			"the document is at rev %d but %s; later changes can't be undone", rev, what))
 	}
 	c.undone = map[int]bool{}
+	c.view = map[int]bool{}
 	normal := map[int]bool{}
 	for _, e := range c.Entries {
 		switch e.Kind {
 		case "":
 			normal[e.Rev] = true
+			if viewOnly(e) {
+				c.view[e.Rev] = true
+			}
 		case pxofile.KindUndo, pxofile.KindRedo:
 			if normal[e.Target] {
 				c.undone[e.Target] = e.Kind == pxofile.KindUndo
@@ -150,7 +155,7 @@ func (c Chain) targets(req Request) ([]pxofile.Entry, error) {
 		var picked []pxofile.Entry
 		for _, tx := range slices.Backward(txs) {
 			first := c.Entries[tx[0]]
-			if first.Kind != "" || !req.Any && first.Author != req.Author {
+			if first.Kind != "" || !req.Any && first.Author != req.Author || c.viewTx(tx) {
 				continue
 			}
 			for _, i := range slices.Backward(tx) {
@@ -187,7 +192,7 @@ func (c Chain) redoTargets(req Request) ([]pxofile.Entry, error) {
 		switch {
 		case e.Kind == "":
 			byRev[e.Rev] = e
-			if e.Author == req.Author {
+			if e.Author == req.Author && !c.view[e.Rev] { // a view change keeps the redo stack (D150)
 				stack = nil
 			}
 		case e.Author != req.Author:
@@ -263,6 +268,8 @@ func (c Chain) nothingTo(req Request, done int) error {
 		e = e.WithHint("redo only brings back what %s undid, until %s draws again", req.Author, req.Author)
 	case !req.Any && c.othersCanUndo(req.Author):
 		e = e.WithHint("undo --any also reverts other authors' transactions")
+	case c.hasViewOnly():
+		e = e.WithHint("changes to the active layer or frame, solo and onion skin are skipped; run the command again to change them back")
 	}
 	return e
 }
@@ -392,6 +399,7 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 	}
 	var plan *headerPlan
 	var wantPal, toPal []doc.Entry
+	curView, wantView, toView := d.View(), doc.View{}, doc.View{}
 	if meta != nil {
 		w, t := meta.After, meta.Before
 		if req.Redo {
@@ -401,6 +409,7 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 			return ops.Change{}, err
 		}
 		wantPal, toPal = w.Palette.Entries, t.Palette.Entries
+		wantView, toView = w.View(), t.View()
 	} else {
 		if wantPal, err = c.paletteAt(t.Rev, start); err != nil {
 			return ops.Change{}, err
@@ -473,11 +482,11 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 		var hit headerHit
 		if plan != nil {
 			if plan.whole {
-				head, err := headerText(d)
+				head, err := headerText(d.WithoutView())
 				if err != nil {
 					return ops.Change{}, err
 				}
-				w, err := headerText(plan.want)
+				w, err := headerText(plan.want.WithoutView())
 				if err != nil {
 					return ops.Change{}, err
 				}
@@ -485,7 +494,7 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 			} else {
 				hit.keys = plan.changedKeys(cur)
 				if plan.rest {
-					r, err := pxofile.HeaderRest(d)
+					r, err := pxofile.HeaderRest(d.WithoutView())
 					if err != nil {
 						return ops.Change{}, err
 					}
@@ -537,6 +546,9 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 		}
 	} else if err := c.merge(d, plan, pixels, to, toPal, set, stuck); err != nil {
 		return ops.Change{}, err
+	}
+	if meta != nil {
+		d.SetView(restoreView(d, curView, wantView, toView)) // D150
 	}
 	// What --force links over is recorded too.
 	for _, p := range linkedOver(d, links, req.Redo, pixels) {

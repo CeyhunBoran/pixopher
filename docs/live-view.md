@@ -195,15 +195,17 @@ was not given, a free port is used and the printed address says which.
 - **[done] Multiple files**: tabs for each served document, with a dot on a
   tab that changed while it was in the background.
 - **[done] Undo and redo** (`u`, `U`, or the buttons): the newest change by
-  anyone is undone, as author `viewer`, like `u` in `watch` (D99). It never
-  forces, and shows the error of a conflict. `--read-only` turns it off.
+  anyone is undone (view-only ones such as `layer use` don't count, D150),
+  as author `viewer`, like `u` in `watch` (D99). It never forces, and shows
+  the error of a conflict. `--read-only` turns it off.
 - **[planned] Record**: download the session as GIF or WebM, recorded
   client-side from the canvas, or trigger `export --timelapse` on the server.
   It comes with the timelapse (M7 slice 4).
 - Security: bind to `127.0.0.1` only. A random token, sent as the `token`
   query parameter, is required to read the event stream, every data route
   and for the write (D139, D148). The page and its script hold no document,
-  so they need none. The token is printed on start. Every response sends
+  so they need none. The token is printed on start; it is the run token of
+  D152, never written to a file. Every response sends
   `Referrer-Policy: no-referrer`, a Content-Security-Policy that allows only
   the page's own files, and the `Host` check applies to every route.
 
@@ -233,7 +235,9 @@ waits for a transaction under way.
 ## Replay and timelapse [M7]
 
 - `pxo replay [--from rev] [--to rev] [--speed 2x] [--tui]` re-plays the
-  history log in `watch` (or streams it to an open web viewer).
+  history log in `watch` (or streams it to an open web viewer). It rebuilds
+  each rev from the log's deltas and shows the logged lines as captions; it
+  does not run the lines again (D151).
 - `pxo export --timelapse out.gif [--fps 12] [--scale 8] [--captions]
   [--hold-last 2s]` renders one frame per op, or per tx with
   `--per-step`. It can burn captions in with the built-in Spleen 5x8 bitmap font (D80),

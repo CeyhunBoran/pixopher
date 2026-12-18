@@ -414,8 +414,8 @@ pxo onion <on|off> [--before 1 --after 1]          viewer setting stored in doc 
 ```
 
 `layer solo`, `layer unsolo` and `onion` are **[done]** (D109) and are viewer
-settings: they are stored in `[meta]`, undo like any step, and only `watch`
-uses them (`render`, `export`, `show` and the rest ignore them). `onion on`
+settings: they are stored in `[meta]`, are logged like any step but are not
+undo targets (D150), and only `watch` uses them (`render`, `export`, `show` and the rest ignore them). `onion on`
 ghosts `--before` and `--after` frames (0..8, default 1 each, not both 0);
 `onion off` clears both. Renaming the soloed layer keeps it soloed, and
 removing it clears the solo.
@@ -636,21 +636,9 @@ the document's effective history (D49): entries above the document's rev,
 or abandoned after a rollback, are ignored with a warning. Each reverted or
 re-applied entry is checked against the document first, with the entries
 before it in the same run counted as undone or redone, so `undo 3` is checked
-like three single `undo`s, and writes nothing when one is refused (D131). A
-pixel, palette entry or other header part it changed that changed since is
-an `undo_conflict` unless `--force` (D20). Palette entries are matched by
-key, so another author's new color doesn't block an undo (D54). An undo or redo
-that would empty a cel other cels link to is an `undo_conflict` even with
-`--force`: undo the link first, or have another author `cel unlink` it
-(D128). So is one that would cut off the last layers or frames (undoing a
-`frame add` or `layer add` at the end, redoing a `frame rm` of the last one)
-while another author has drawn or linked on them since, unless `--force`,
-which records what is lost (D129). And an
-undo or redo that moves cels to other layers or frames (undoing or redoing
-`layer add|rm|mv|dup|merge` or `frame add|rm|mv`) is an `undo_conflict` while
-the moved cels differ from what the step left, since a drawing made there
-since would stay behind on another layer or frame; with `--force` it does
-(D130).
+like three single `undo`s, and writes nothing when one is refused (D131). The
+checks, and which of them `--force` can override, are listed under
+[Undo and redo rules](#undo-and-redo-rules).
 Nothing to undo or redo is `no_history`. `redo` brings back what the same
 author undid, until that author draws again. The result adds the entries
 acted on, in order:
@@ -675,6 +663,59 @@ With `--json`:
 ```json
 {"ok": true, "rev": 4, "entries": [{"rev": 4, "tx": "t_0004", "ts": "2026-11-25T09:00:00Z", "author": "cli", "kind": "undo", "target": 3, "ops": [], "bbox": [0, 7, 8, 1]}, {"rev": 3, "tx": "t_0003", "ts": "2026-11-25T09:00:00Z", "author": "bot", "ops": ["line 0,7 7,7 #38b764"], "bbox": [0, 7, 8, 1], "undone": true}], "warnings": []}
 ```
+
+### Undo and redo rules
+
+One place for what `undo` and `redo` pick and refuse. The reasons are in the
+decisions named in each row; an older decision may say `--force` can do more
+than it does now.
+
+**What is picked**
+
+- `undo [n]` reverts the latest `n` transactions of the current author
+  (`--as`, `PIXOPHER_AUTHOR`, default `cli`); `--any` takes anyone's; `--step`
+  counts entries, not transactions. A `run` is one transaction (D16, D20).
+- Undo and redo write new entries and never rewrite the log. Undo and redo
+  entries are never targets themselves (D50).
+- `redo` re-applies what the same author undid, newest first, until that
+  author draws again. Other authors' work doesn't clear it (D50).
+- A view-only transaction (`layer use`, `frame use`,
+  `layer solo|unsolo`, `onion`) is skipped by `undo`, `undo --any` and the
+  viewer's `u`, doesn't count in `n`, and doesn't clear the redo stack. `diff`
+  with no argument skips it too. It stays in `log`. Run the command again to
+  take it back. Undoing or redoing anything else leaves these settings as
+  they are, unless the step itself changed one and nobody has since, and then
+  gives it back; a setting that names a layer or frame that is gone falls
+  back to the bottom layer, no solo, or the last frame (D150).
+- The viewer's `u` is `undo --any` and `U` is `redo`, both as author `viewer`
+  and never forced (D99).
+- `undo 3` is checked as three single undos and writes nothing if one is
+  refused. Fewer than `n` available is `no_history` and also writes nothing
+  (D50, D131).
+
+**What is refused** (`undo_conflict`, exit 3). Pixels are
+`[layer, frame, x, y]` in `details` (D51).
+
+| Refused when | `--force` | Decision |
+| --- | --- | --- |
+| a pixel the step wrote, or a header part it changed, has changed since | overrides | D20, D49 |
+| the step's deltas don't fit the canvas width, layers, frames or rows now | no | D49 |
+| the result wouldn't validate (a pixel would name a palette entry that is gone) | no | D49 |
+| a palette key or name the step brings back is taken, an entry it removes is still used, or pixels would go to a removed entry | no | D54 |
+| another author's new palette entry | never a conflict | D54 |
+| a later layer `mv`, `rm`, `add`, `dup` or `rename` is in effect | no | D104 |
+| a later frame `add`, `rm` or `mv` is in effect | no | D105, D131 |
+| cels aren't linked as the step left them | no | D106 |
+| it would leave a linked cel showing an emptied one | no | D128 |
+| it would link a frame over pixels drawn there since | overrides, removes them | D127 |
+| it would cut pixels off after a canvas resize, or needs the canvas the step left | overrides, records the loss | D123 |
+| it would drop layers or frames that hold others' pixels or links | overrides, records the loss | D129 |
+| cels a restack moved differ from what the step left, or the log can't rebuild that rev | overrides | D130 |
+
+A hand edit that changes a pixel and changes it back is not a conflict, and
+entries above the document's rev or abandoned by a rollback are ignored with
+a warning (D49). `--force` never removes a conflict that would corrupt the
+document, which is why most structural rows say no.
 
 ### Live and integration
 

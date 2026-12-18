@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/CeyhunBoran/pixopher/internal/doc"
+	"github.com/CeyhunBoran/pixopher/internal/errs"
 	"github.com/CeyhunBoran/pixopher/internal/history"
 	"github.com/CeyhunBoran/pixopher/internal/ops"
 	"github.com/CeyhunBoran/pixopher/internal/pxofile"
@@ -194,6 +195,16 @@ func TestBuiltinUndoIdentity(t *testing.T) {
 			}
 			if n := logEntries(t, path); n != 1 {
 				t.Fatalf("log has %d entries after one transaction, want 1", n)
+			}
+
+			// A step that only changes view settings is not an undo target
+			// (D150): undo finds nothing and leaves the document alone.
+			if log, err := pxofile.ReadLog(pxofile.LogPath(path)); err != nil {
+				t.Fatal(err)
+			} else if rev := log[len(log)-1].Rev; history.Build(log, rev).ViewOnly(rev) {
+				_ = undoErr(t, path, "cli", history.Request{}, errs.NoHistory)
+				sameDoc(t, read(t, path), drawn)
+				return
 			}
 
 			undo(t, path, "cli", history.Request{})

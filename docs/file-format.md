@@ -228,7 +228,8 @@ it is 0, and must be a frame (`parse_error` otherwise).
 
 `meta.solo_layer` (a layer name), `meta.onion_before` and `meta.onion_after`
 (0..8 each) are viewer settings (D109): only `watch` reads them, and they
-are omitted at their defaults, no solo layer and 0.
+are omitted at their defaults, no solo layer and 0. Changing only them is a
+logged step that undo skips (D150).
 
 `meta.light` is a [light direction](drawing.md#light-done): one of the eight
 names or whole degrees `0`..`359` clockwise from the top. `shade`,
@@ -270,8 +271,9 @@ the file is append-only.
   `undo_conflict` unless `--force` is given (see D20 and D54 in
   [decisions.md](decisions.md)).
 
-- `ops` holds the normalized script lines that were applied. This powers
-  replay, timelapse and the captions in viewers.
+- `ops` holds the normalized script lines that were applied. They feed the
+  captions in viewers and `log`. No command runs them again: replay and
+  timelapse rebuild each rev from the `undo` deltas (D151).
 - `undo` holds the deltas in both directions, enough to undo and redo
   without document snapshots **[done]**. `undo.pixels` is base64 of
   run-packed pixel deltas, `""` when no pixel changed. `undo.meta` is `[]`,
@@ -312,7 +314,7 @@ the file is append-only.
 - `pixopher log --compact` rewrites the log, keeping checkpoints and the
   messages.
 
-Commit the log to git next to its document; it powers replay and timelapse.
+Commit the log to git next to its document; replay and timelapse need it.
 To keep diffs readable, add `*.pxo.log -diff` to `.gitattributes`,
 and run `log --compact` if a log grows too
 large. If the log is missing, the document still opens, with no undo history.
