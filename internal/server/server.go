@@ -34,6 +34,14 @@ type Config struct {
 	Build    string // only clients of the same build are answered
 	Registry *ops.Registry
 
+	// Port is the port of the web viewer and the event stream on 127.0.0.1;
+	// 0 picks a free one. With FreeIfBusy, a port that can't be listened on
+	// is replaced by a free one, as for the default of 7777 (D148).
+	Port       int
+	FreeIfBusy bool
+	// ReadOnly turns off the viewer's undo and redo.
+	ReadOnly bool
+
 	tcp bool // tests: listen as where Unix sockets are unavailable
 }
 
@@ -51,8 +59,9 @@ type Server struct {
 	wg   sync.WaitGroup
 
 	events hub
-	http   *http.Server  // the event stream
-	url    string        // its address
+	http   *http.Server  // the web viewer and the event stream
+	base   string        // its address
+	token  string        // the viewer's, for the routes (D139)
 	done   chan struct{} // closed by Close, to end the waits of paced runs
 
 	mu      sync.Mutex
@@ -88,7 +97,7 @@ func Listen(cfg Config) (*Server, error) {
 			return nil, err
 		}
 	}
-	if err := s.listenEvents(); err != nil {
+	if err := s.listenHTTP(); err != nil {
 		_ = s.Close()
 		return nil, err
 	}

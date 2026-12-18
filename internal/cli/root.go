@@ -34,6 +34,8 @@ type config struct {
 	// called once serve is listening.
 	ctx     context.Context
 	serving func()
+	// open shows a URL in the user's browser, for serve --open.
+	open func(url string) error
 
 	// isTerminal and watch are what the viewer needs from the terminal:
 	// whether stdout is one, and showing a model on it.
@@ -44,7 +46,7 @@ type config struct {
 func defaultConfig() config {
 	return config{
 		ops: ops.Default, getenv: os.Getenv, now: time.Now,
-		isTerminal: isTerminal, watch: tui.Run,
+		isTerminal: isTerminal, watch: tui.Run, open: openBrowser,
 	}
 }
 

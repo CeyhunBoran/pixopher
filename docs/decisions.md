@@ -3047,3 +3047,44 @@ Settles the open question that D135 left (D79).
 that stays. Small edits, the case D79 budgets for, meet it, and a whole
 canvas on a large document is rare. `TestBudget1024` keeps timing only the
 small ones, and logs the others. Revisit only if a real use shows up.
+
+**D148: How the web viewer is built and reached** (2026-12-18)
+It carries out D14, D132 and D139 for slice 3 of M7.
+- **One listener**: the viewer and the event stream share the HTTP listener
+  of D136, on `--port` (default 7777). With the default, a port that is busy
+  is replaced by a free one and the printed address says which, because two
+  `serve` runs for two icon sets is an ordinary day; a port named with
+  `--port` that is busy is an `io` error. `--port 0` always picks a free
+  one.
+- **The token**: one random token per `serve` run, sent as the `token` query
+  parameter (an `EventSource` can't send headers) and compared in constant
+  time. It guards the event stream, every data route and the write. The
+  page, its script and its stylesheet hold no document and take none: the
+  page reads the token from the address it was opened at. Every answer sends
+  `Referrer-Policy: no-referrer` and a Content-Security-Policy that allows
+  only the page's own files. The `Host` check stays.
+- **The server draws, the page doesn't**: `/frame.png` is `render` and
+  `export` output (`?frame=`, `?rev=`, `?onion=`), so the viewer can't drift
+  from `export` and the blend modes are written once. The page draws the
+  PNG and paints each `op` event over it as a preview, until `tx` or `reload`.
+- **The side panels and scrubber call the observations**: `/api/info`,
+  `/api/palette`, `/api/lint` and `/api/log` return the `--json` reports of
+  `info`, `palette list`, `lint` and `log` byte for byte (`ops.ReportJSON`
+  and `history.LogEntry` are shared with the CLI), and each takes `?rev=` for
+  the document as it was. Only `/events` is public; the other routes are the
+  viewer's own and may change with it.
+- **Reads take no lock**, as the reading commands do, so a viewer isn't held
+  up by a paced run that holds the document's turn.
+- **One write, undo and redo**, as in `watch` (D99): `POST /api/undo`
+  (`?redo=1`) undoes the newest change by anyone as author `viewer`, never
+  forces, and queues behind a transaction under way. `--read-only` turns it
+  off. "Restore to here" arrives with `restore` (slice 4).
+- **`--open`** starts the default browser on the printed address; a browser
+  that fails to start is a warning, not an error.
+- **Left for later**: Record (GIF or WebM of the session) and the button for
+  `export --timelapse` come with the timelapse (slice 4).
+*Why*: no framework or build step keeps `go install` working, and rendering
+on the server keeps one source of pixels.
+*Consequences*: the `events` address and `--json` field of `serve` carry the
+token, and `--json` gains `viewer`. `internal/webui` holds the embedded files
+and `server` imports `render`, `export` and `history`.

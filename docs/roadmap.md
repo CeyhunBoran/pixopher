@@ -136,7 +136,7 @@ Built in slices (D118).
 - [x] `serve`: socket RPC (Unix sockets on every OS, TCP + token fallback, D75), CLI auto-forwarding, write-through, external-edit reload
 - [x] Direct-mode benchmark on a 1024x1024 document, about 100 ms per command (D79)
 - [x] Event stream (SSE) and `--pace` live ops (D136-D138)
-- [ ] Embedded web viewer: live canvas, timeline scrubber, animation player, side panels, multi-file tabs, one token to read the event stream and to write (D139)
+- [x] Embedded web viewer: live canvas, timeline scrubber, animation player, side panels, multi-file tabs, one token to read the event stream and to write (D139, D148)
 - [ ] Cap the total pacing of one `run` at about 2 minutes (D139)
 - [x] `auto` keeps kitty older than 0.28 on halfblock (D140)
 - [ ] One manual pass on real terminals (kitty flicker, tmux, alacritty) before 0.3 (D140)

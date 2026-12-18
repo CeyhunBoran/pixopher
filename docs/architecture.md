@@ -63,7 +63,7 @@ They read the newest log entry to know what changed and to show the caption.
 The target cost per command is under 15 ms for a 64x64 document, so direct
 mode is fine for most agent work. That matters because agents batch.
 
-### Server mode (`pixopher serve`) [wip]
+### Server mode (`pixopher serve`) [done]
 
 `pixopher serve [files...]` starts a daemon that:
 
@@ -77,7 +77,7 @@ mode is fine for most agent work. That matters because agents batch.
   stays the source of truth and a crash loses nothing,
 - **[done]** streams [events](live-view.md#event-model) to viewers as SSE over
   HTTP on `127.0.0.1` only,
-- **[planned]** serves the web viewer on the same address.
+- **[done]** serves the web viewer on the same address, with a token (D148).
 
 The CLI auto-detects a server for the resolved file and forwards changes over
 the socket: the engine's `Apply`, `Create` and `Undo`, with each op call as
@@ -124,7 +124,7 @@ internal/
   lint/       lint rules + runner
   export/     png, svg, gif, sheet+json, jpeg, webp, ico
   importer/   png/jpeg/gif → doc, palette files (.hex .gpl .pal .ase), quantize/pixelate
-  server/     serve daemon and its client backend: socket RPC, SSE events over HTTP
+  server/     serve daemon and its client backend: socket RPC, SSE events and the web viewer's routes over HTTP
   webui/      embedded static web viewer (embed.FS), no build step required
   tui/        `watch` terminal viewer
   mcp/        MCP stdio server mapping registry ops to tools
@@ -139,8 +139,9 @@ Dependency direction (no cycles): `doc` ← `color`, `raster` ← `fx` ← `ops`
 `script`, `history` ← `engine` ← (`cli`, `server`, `mcp`, `tui`). `server`
 also uses `ops` and `script`, to read forwarded lines, `pxofile`, to read the
 document and the entries written, and `color`, for events (and `fsnotify`,
-for edits from outside); `cli` imports
-`server`. `history`
+for edits from outside); for the web viewer it draws with `render` and
+`export` and serves the files of `webui`, which imports nothing of ours; `cli`
+imports `server`. `history`
 uses `ops` and `pxofile` (for the log entries). `render`, `export`,
 `lint` and `importer` depend on `doc` and `color` only; `lint` also reads
 `raster`, for the distance transform it shares with `fx`. `pxofile` depends on

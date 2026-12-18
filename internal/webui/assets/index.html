@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pixopher</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <span class="brand">pixopher</span>
+  <nav id="tabs" aria-label="Documents"></nav>
+  <span class="grow"></span>
+  <span id="docinfo" class="muted"></span>
+  <button id="undo" title="Undo the newest change (u)">Undo</button>
+  <button id="redo" title="Redo (U)">Redo</button>
+  <span id="live" class="pill" title="Connection to the server">offline</span>
+</header>
+
+<div id="notice" class="notice" hidden></div>
+
+<main>
+  <section id="stage-col">
+    <div id="toolbar">
+      <button id="zoom-out" title="Zoom out (-)">&minus;</button>
+      <span id="zoom-label" class="muted">1x</span>
+      <button id="zoom-in" title="Zoom in (+)">+</button>
+      <button id="zoom-fit" title="Fit to the window (0)">Fit</button>
+      <span class="sep"></span>
+      <label><input type="checkbox" id="opt-grid" checked> Grid</label>
+      <label><input type="checkbox" id="opt-marks" checked> Regions &amp; anchors</label>
+      <select id="opt-onion" title="Onion skin: neighbor frames as a faint ghost">
+        <option value="doc">Onion: as saved</option>
+        <option value="off">Onion: off</option>
+        <option value="1,1">Onion: 1 frame</option>
+        <option value="2,2">Onion: 2 frames</option>
+      </select>
+      <span class="sep"></span>
+      <button id="bg" title="Background behind transparent pixels (b)">Checker</button>
+      <span class="grow"></span>
+      <span id="cursor" class="muted"></span>
+    </div>
+    <div id="stage" tabindex="0">
+      <div id="board">
+        <canvas id="pixels"></canvas>
+        <canvas id="overlay"></canvas>
+      </div>
+    </div>
+    <div id="timeline">
+      <div id="player">
+        <button id="play" title="Play the animation (space)">Play</button>
+        <select id="tag" title="Which frames to play"></select>
+        <span id="frame-label" class="muted"></span>
+        <span class="grow"></span>
+        <span id="caption" class="caption"></span>
+      </div>
+      <div id="scrub">
+        <button id="step-back" title="One change back (left)">&lsaquo;</button>
+        <input type="range" id="scrubber" min="0" max="0" value="0" aria-label="History">
+        <button id="step-fwd" title="One change forward (right)">&rsaquo;</button>
+        <button id="to-live" title="Follow the drawing again">Live</button>
+        <span id="rev-label" class="muted"></span>
+      </div>
+    </div>
+  </section>
+
+  <aside id="side">
+    <details open><summary>Palette <span id="n-palette" class="count"></span></summary><div id="palette"></div></details>
+    <details open><summary>Layers <span id="n-layers" class="count"></span></summary><div id="layers"></div></details>
+    <details open><summary>Frames <span id="n-frames" class="count"></span></summary><div id="frames"></div></details>
+    <details open><summary>Lint <span id="n-lint" class="count"></span></summary><div id="lint"></div></details>
+    <details open><summary>History <span id="n-log" class="count"></span></summary><div id="log"></div></details>
+  </aside>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

@@ -680,7 +680,7 @@ With `--json`:
 
 ```
 pxo watch [file] [--mode auto|halfblock|kitty|ascii] [--read-only] [--poll <interval>]  [wip]
-pxo serve [files...]                                        [done]
+pxo serve [files...] [--port 7777] [--open] [--read-only]  [done]
 pxo mcp [--root dir]                                        [M8]
 ```
 
@@ -706,23 +706,31 @@ other value is a `usage` error (D100).
 commands forward to it, until it gets an interrupt or a terminate signal
 (D132-D134). With no files it serves the document that
 [file resolution](#file-resolution-done) picks. The files must exist. It
-prints where each one listens and then stays in the foreground:
+prints where each one listens, then where the events and the web viewer are,
+and stays in the foreground:
 
 ```
 serving hero.pxo on unix:/run/user/1000/pixopher/3f9c1e0a7b2d4c55.sock
-events on http://127.0.0.1:41873/events
+events on http://127.0.0.1:7777/events?token=GJ3K5Q7ZQ1M0TXH4A2EXAMPLE
+viewer on http://127.0.0.1:7777/?token=GJ3K5Q7ZQ1M0TXH4A2EXAMPLE
 ```
 
 With `--json`, one line for all of them:
 
 ```json
-{"ok": true, "serving": [{"file": "hero.pxo", "network": "unix", "address": "/run/user/1000/pixopher/3f9c1e0a7b2d4c55.sock"}], "events": "http://127.0.0.1:41873/events"}
+{"ok": true, "serving": [{"file": "hero.pxo", "network": "unix", "address": "/run/user/1000/pixopher/3f9c1e0a7b2d4c55.sock"}], "events": "http://127.0.0.1:7777/events?token=GJ3K5Q7ZQ1M0TXH4A2EXAMPLE", "viewer": "http://127.0.0.1:7777/?token=GJ3K5Q7ZQ1M0TXH4A2EXAMPLE"}
 ```
 
-`network` is `unix`, or `tcp` where a Unix socket can't be used. `--port` and
-`--open` belong to the web viewer and are not built yet. `events` is the
-[event stream](live-view.md#the-servers-event-stream-done) viewers subscribe
-to, on a port picked at start.
+`network` is `unix`, or `tcp` where a Unix socket can't be used. `events` is
+the [event stream](live-view.md#the-servers-event-stream-done) viewers
+subscribe to, and `viewer` is the [web viewer](live-view.md#pxo-serve-web-viewer-wip),
+both on `127.0.0.1` with the token of this run (D139, D148).
+
+| Flag | Meaning |
+| --- | --- |
+| `--port n` | the viewer's port, default 7777. When the default is busy a free port is used; a busy port named here is an `io` error. `0` picks a free one. Outside 0..65535 is a `usage` error |
+| `--open` | open the viewer in the default browser (a browser that won't start is a warning) |
+| `--read-only` | the viewer's undo and redo are refused |
 
 - **Nothing changes for the commands.** A mutating command, `new`, `run`,
   `undo` and `redo` find the server by themselves and print, exit and write

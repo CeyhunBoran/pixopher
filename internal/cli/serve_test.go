@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -70,7 +71,11 @@ func (e serveEnv) serveStarted(t *testing.T, files ...string) (started string, s
 	var out, errOut bytes.Buffer
 	cfg := e.cfg
 	cfg.ctx, cfg.serving = ctx, func() { close(ready) }
-	go func() { done <- execute(BuildInfo{}, cfg, append([]string{"serve"}, files...), &out, &errOut) }()
+	args := append([]string{"serve"}, files...)
+	if !slices.Contains(files, "--port") {
+		args = append(args, "--port", "0") // a test never takes the user's 7777
+	}
+	go func() { done <- execute(BuildInfo{}, cfg, args, &out, &errOut) }()
 	select {
 	case <-ready:
 	case code := <-done:
@@ -96,10 +101,11 @@ func (e serveEnv) serveStarted(t *testing.T, files ...string) (started string, s
 // by type until the server stops.
 func watchEvents(t *testing.T, started string) (counts func() map[string]int) {
 	t.Helper()
-	_, url, ok := strings.Cut(strings.TrimSpace(started), "events on ")
+	_, rest, ok := strings.Cut(started, "events on ")
 	if !ok {
 		t.Fatalf("serve named no events: %q", started)
 	}
+	url, _, _ := strings.Cut(rest, "\n")
 	resp, err := http.Get(url)
 	if err != nil {
 		t.Fatal(err)
@@ -235,7 +241,7 @@ func TestServeCommand(t *testing.T) {
 	out := e.serve(t, "a.pxo", "b.pxo", "--json")()
 	for _, want := range []string{
 		`{"ok":true,"serving":[{"file":"a.pxo","network":"unix",`, `"file":"b.pxo"`,
-		`],"events":"http://127.0.0.1:`,
+		`],"events":"http://127.0.0.1:`, `/events?token=`, `,"viewer":"http://127.0.0.1:`, `/?token=`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("serve --json printed %q, without %q", out, want)
@@ -250,5 +256,82 @@ func TestServeCommand(t *testing.T) {
 	}
 	if got := e.run(t, "", "serve", "none.pxo"); !strings.HasPrefix(got, "exit 4\n") {
 		t.Errorf("serve of a missing file: %s", got)
+	}
+}
+
+// viewerOf is the address that serve printed for the web viewer.
+func viewerOf(t *testing.T, started string) string {
+	t.Helper()
+	_, rest, ok := strings.Cut(started, "viewer on ")
+	if !ok {
+		t.Fatalf("serve named no viewer: %q", started)
+	}
+	addr, _, _ := strings.Cut(rest, "\n")
+	return addr
+}
+
+func TestServeViewerFlags(t *testing.T) {
+	e := newServeEnv(t)
+	e.run(t, "", "new", "a.pxo", "--size", "4x4")
+
+	for _, port := range []string{"-1", "65536", "x"} {
+		if got := e.run(t, "", "serve", "a.pxo", "--port", port); !strings.HasPrefix(got, "exit 1\n") || !strings.Contains(got, "error[usage]") {
+			t.Errorf("serve --port %s: %s", port, got)
+		}
+	}
+
+	// --open shows the printed address, and a browser that fails to start
+	// only warns.
+	var opened []string
+	e.cfg.open = func(url string) error { opened = append(opened, url); return errors.New("no browser here") }
+	started, stop := e.serveStarted(t, "a.pxo", "--open", "--port", "0")
+	if want := viewerOf(t, started); len(opened) != 1 || opened[0] != want {
+		t.Errorf("--open opened %v, the viewer is at %s", opened, want)
+	}
+	resp, err := http.Get(viewerOf(t, started))
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(resp.Body)
+	_ = resp.Body.Close()
+	if resp.StatusCode != 200 || !strings.Contains(string(body), "<title>pixopher</title>") {
+		t.Errorf("the viewer: %d %.80s", resp.StatusCode, body)
+	}
+	stop()
+
+	// Without --open nothing is opened, and a busy port named with --port is
+	// an error, where the default is replaced by a free one.
+	opened = nil
+	busy, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = busy.Close() })
+	port := fmt.Sprint(busy.Addr().(*net.TCPAddr).Port)
+	if got := e.run(t, "", "serve", "a.pxo", "--port", port); !strings.HasPrefix(got, "exit 4\n") || !strings.Contains(got, "error[io]") {
+		t.Errorf("serve --port %s while it is busy: %s", port, got)
+	}
+	if len(opened) != 0 {
+		t.Errorf("opened %v without --open", opened)
+	}
+}
+
+func TestServeReadOnlyTurnsOffUndo(t *testing.T) {
+	e := newServeEnv(t)
+	e.run(t, "", "new", "a.pxo", "--size", "4x4")
+	started, _ := e.serveStarted(t, "a.pxo", "--read-only", "--port", "0")
+	e.run(t, "", "px", "1,1", "ink")
+	viewer := viewerOf(t, started)
+	resp, err := http.Post(strings.Replace(viewer, "/?token=", "/api/undo?token=", 1), "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(resp.Body)
+	_ = resp.Body.Close()
+	if resp.StatusCode != 400 || !strings.Contains(string(body), "read-only") {
+		t.Errorf("undo on a read-only server: %d %s", resp.StatusCode, body)
+	}
+	if got := e.run(t, "", "log", "--json"); strings.Contains(got, `"kind":"undo"`) {
+		t.Errorf("the viewer wrote:\n%s", got)
 	}
 }

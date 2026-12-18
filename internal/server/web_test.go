@@ -1,0 +1,437 @@
+package server
+
+import (
+	"bytes"
+	"encoding/json"
+	"image"
+	"io"
+	"net"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/CeyhunBoran/pixopher/internal/doc"
+	"github.com/CeyhunBoran/pixopher/internal/engine"
+	"github.com/CeyhunBoran/pixopher/internal/errs"
+	"github.com/CeyhunBoran/pixopher/internal/export"
+	"github.com/CeyhunBoran/pixopher/internal/history"
+	"github.com/CeyhunBoran/pixopher/internal/ops"
+	"github.com/CeyhunBoran/pixopher/internal/render"
+)
+
+// get fetches a route of s with its token and the query's parameters, and
+// returns the status, the content type and the body.
+func (f *fixture) get(s *Server, route string, params ...string) (int, string, []byte) {
+	f.t.Helper()
+	return f.send(s, "GET", route, params...)
+}
+
+func (f *fixture) send(s *Server, method, route string, params ...string) (int, string, []byte) {
+	f.t.Helper()
+	q := url.Values{"token": {s.Token()}, "file": {f.path}}
+	for i := 0; i+1 < len(params); i += 2 {
+		q.Set(params[i], params[i+1])
+	}
+	req, err := http.NewRequest(method, s.Base()+route+"?"+q.Encode(), nil)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return resp.StatusCode, resp.Header.Get("Content-Type"), body
+}
+
+// The viewer's page needs no token, and everything that holds a document
+// does (D139).
+func TestWebAssetsNeedNoTokenAndDataDoes(t *testing.T) {
+	f := newFixture(t)
+	s := f.serve(f.config())
+	for _, c := range []struct{ path, typ string }{
+		{"/", "text/html"}, {"/index.html", "text/html"},
+		{"/app.js", "text/javascript"}, {"/app.css", "text/css"},
+	} {
+		resp, err := http.Get(s.Base() + c.path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		body, _ := io.ReadAll(resp.Body)
+		_ = resp.Body.Close()
+		if resp.StatusCode != 200 || !strings.HasPrefix(resp.Header.Get("Content-Type"), c.typ) || len(body) == 0 {
+			t.Errorf("GET %s: %d %q, %d bytes", c.path, resp.StatusCode, resp.Header.Get("Content-Type"), len(body))
+		}
+		if got := resp.Header.Get("Referrer-Policy"); got != "no-referrer" {
+			t.Errorf("GET %s: Referrer-Policy %q", c.path, got)
+		}
+		if got := resp.Header.Get("Content-Security-Policy"); !strings.Contains(got, "default-src 'none'") {
+			t.Errorf("GET %s: Content-Security-Policy %q", c.path, got)
+		}
+	}
+	resp, err := http.Get(s.Base() + "/nope.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close()
+	if resp.StatusCode != 404 {
+		t.Errorf("GET /nope.js: %d", resp.StatusCode)
+	}
+
+	routes := []string{eventsPath, filesPath, infoPath, palettePth, lintPath, logPath, framePath}
+	for _, r := range routes {
+		for _, query := range []string{"", "?token=wrong", "?token="} {
+			resp, err := http.Get(s.Base() + r + query)
+			if err != nil {
+				t.Fatal(err)
+			}
+			_ = resp.Body.Close()
+			if resp.StatusCode != 401 {
+				t.Errorf("GET %s%s: %d, want 401", r, query, resp.StatusCode)
+			}
+		}
+	}
+	// The token is also needed to write, and a wrong Host is refused.
+	resp, err = http.Post(s.Base()+undoPath, "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close()
+	if resp.StatusCode != 401 {
+		t.Errorf("POST %s without a token: %d", undoPath, resp.StatusCode)
+	}
+	req, _ := http.NewRequest("GET", s.Base()+filesPath+"?token="+s.Token(), nil)
+	req.Host = "evil.example"
+	if resp, err = http.DefaultClient.Do(req); err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close()
+	if resp.StatusCode != 403 {
+		t.Errorf("a foreign Host: %d, want 403", resp.StatusCode)
+	}
+	if got := s.ViewerURL(); got != s.Base()+"/?token="+s.Token() {
+		t.Errorf("ViewerURL %q", got)
+	}
+}
+
+func TestWebFilesListsEveryDocument(t *testing.T) {
+	f, other := newFixture(t), newFixture(t)
+	cfg := f.config()
+	cfg.Files = []string{f.path, other.path}
+	cfg.ReadOnly = true
+	s := f.serve(cfg)
+	status, typ, body := f.get(s, filesPath)
+	var got struct {
+		OK       bool     `json:"ok"`
+		Files    []string `json:"files"`
+		ReadOnly bool     `json:"read_only"`
+	}
+	if err := json.Unmarshal(body, &got); err != nil || status != 200 || typ != "application/json" {
+		t.Fatalf("%d %s %s: %v", status, typ, body, err)
+	}
+	if !got.OK || len(got.Files) != 2 || got.Files[0] != f.path || got.Files[1] != other.path || !got.ReadOnly {
+		t.Errorf("files: %+v", got)
+	}
+	// With two documents, a route has to say which.
+	resp, err := http.Get(s.Base() + infoPath + "?token=" + s.Token())
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close()
+	if resp.StatusCode != 404 {
+		t.Errorf("no file= among two documents: %d", resp.StatusCode)
+	}
+}
+
+// The observation routes print what the commands print with --json.
+func TestWebObservationsAreTheJSONOfTheCommands(t *testing.T) {
+	f := newFixture(t)
+	s := f.serve(f.config())
+	f.mustRun("px 1,1 ink\nrect 2,2 3,3 red\n", engine.Options{})
+	d, err := engine.Direct{}.Load(f.path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		route, op string
+		params    []string
+		tokens    []string
+	}{
+		{infoPath, "info", nil, nil},
+		{palettePth, "palette list", nil, nil},
+		{lintPath, "lint", nil, nil},
+		{lintPath, "lint", []string{"frame", "0"}, []string{"--frame", "0"}},
+	} {
+		op, _ := ops.Default.Lookup(c.op)
+		args, err := ops.Parse(op.Spec().Args, c.tokens)
+		if err != nil {
+			t.Fatal(err)
+		}
+		rep, err := ops.Observe(op.(ops.Observer), d, args)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want, err := ops.ReportJSON(rep)
+		if err != nil {
+			t.Fatal(err)
+		}
+		status, typ, got := f.get(s, c.route, c.params...)
+		if status != 200 || typ != "application/json" || !bytes.Equal(got, want) {
+			t.Errorf("GET %s %v: %d %s\n got %s\nwant %s", c.route, c.params, status, typ, got, want)
+		}
+	}
+	// At an older rev they describe the document as it was.
+	_, _, old := f.get(s, infoPath, "rev", "0")
+	if !strings.Contains(string(old), `"rev":0`) {
+		t.Errorf("info at rev 0: %s", old)
+	}
+	_, _, now := f.get(s, infoPath)
+	if !strings.Contains(string(now), `"rev":1`) {
+		t.Errorf("info now: %s", now)
+	}
+
+	// The log is `log --json`.
+	_, _, body := f.get(s, logPath)
+	var log struct {
+		OK      bool               `json:"ok"`
+		Rev     int                `json:"rev"`
+		Entries []history.LogEntry `json:"entries"`
+	}
+	if err := json.Unmarshal(body, &log); err != nil {
+		t.Fatal(err)
+	}
+	if log.Rev != 1 || len(log.Entries) != 1 || len(log.Entries[0].Ops) != 2 {
+		t.Errorf("log: %s", body)
+	}
+	_, _, one := f.get(s, logPath, "limit", "1")
+	if !strings.Contains(string(one), `"entries":[{"rev":`) {
+		t.Errorf("log --limit 1: %s", one)
+	}
+
+	// Bad parameters are usage errors in the envelope of --json.
+	for _, c := range []struct {
+		route  string
+		params []string
+		code   errs.Code
+		status int
+	}{
+		{lintPath, []string{"frame", "x"}, errs.Usage, 400},
+		{lintPath, []string{"frame", "-1"}, errs.Usage, 400},
+		{infoPath, []string{"rev", "x"}, errs.Usage, 400},
+		{infoPath, []string{"rev", "99"}, errs.OutOfBounds, 400},
+		{logPath, []string{"limit", "-1"}, errs.Usage, 400},
+		{framePath, []string{"frame", "5"}, errs.UnknownFrame, 400},
+		{framePath, []string{"onion", "9,9"}, errs.Usage, 400},
+		{infoPath, []string{"file", "nope.pxo"}, errs.NoFile, 404},
+	} {
+		status, _, body := f.get(s, c.route, c.params...)
+		var e struct {
+			OK    bool        `json:"ok"`
+			Error *errs.Error `json:"error"`
+		}
+		if err := json.Unmarshal(body, &e); err != nil || e.OK || e.Error == nil || e.Error.Code != c.code || status != c.status {
+			t.Errorf("GET %s %v: %d %s, want %s", c.route, c.params, status, body, c.code)
+		}
+	}
+}
+
+// /frame.png is the composite of the frame, from the same encoder as export,
+// and the scrubber's older revs are the document as it was.
+func TestWebFramePNG(t *testing.T) {
+	f := newFixture(t)
+	s := f.serve(f.config())
+	f.mustRun("px 1,1 ink\n", engine.Options{})
+	f.mustRun("rect 2,2 3,3 red\n", engine.Options{})
+	d, chain, err := engine.Direct{}.History(f.path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	encode := func(rev int) []byte {
+		t.Helper()
+		at, err := history.At(d, chain, rev)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var buf bytes.Buffer
+		if err := export.PNG(&buf, render.Composite(at, 0), export.PNGOptions{}); err != nil {
+			t.Fatal(err)
+		}
+		return buf.Bytes()
+	}
+	status, typ, head := f.get(s, framePath)
+	if status != 200 || typ != "image/png" || !bytes.Equal(head, encode(2)) {
+		t.Errorf("head frame: %d %s", status, typ)
+	}
+	for _, rev := range []int{0, 1} {
+		_, _, got := f.get(s, framePath, "rev", strconv.Itoa(rev), "frame", "0")
+		if !bytes.Equal(got, encode(rev)) {
+			t.Errorf("frame at rev %d is not the document then", rev)
+		}
+	}
+	if bytes.Equal(encode(0), encode(2)) {
+		t.Fatal("the revs draw the same, so the test proves nothing")
+	}
+}
+
+// ?onion= and ?frame= choose what is drawn: by default the document's own
+// onion skin, and with B,A that many neighbors.
+func TestWebFrameOnionAndFrames(t *testing.T) {
+	f := newFixture(t)
+	s := f.serve(f.config())
+	f.mustRun("px 1,1 ink\nframe add\npx 4,4 red --frame 1\n", engine.Options{})
+	d, err := engine.Direct{}.Load(f.path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	encode := func(img *image.NRGBA) []byte {
+		t.Helper()
+		var buf bytes.Buffer
+		if err := export.PNG(&buf, img, export.PNGOptions{}); err != nil {
+			t.Fatal(err)
+		}
+		return buf.Bytes()
+	}
+	for _, c := range []struct {
+		name   string
+		params []string
+		want   []byte
+	}{
+		{"frame 1", []string{"frame", "1"}, encode(render.Composite(d, 1))},
+		{"frame 0", []string{"frame", "0"}, encode(render.Composite(d, 0))},
+		{"doc onion, none saved", []string{"frame", "1", "onion", "doc"}, encode(render.Composite(d, 1))},
+		{"onion off", []string{"frame", "1", "onion", "off"}, encode(render.Composite(d, 1))},
+		{"onion 1,1", []string{"frame", "1", "onion", "1,1"}, encode(render.Onion(d, 1, 1, 1, render.Options{}))},
+		{"onion 1,0", []string{"frame", "1", "onion", "1,0"}, encode(render.Onion(d, 1, 1, 0, render.Options{}))},
+	} {
+		if status, _, got := f.get(s, framePath, c.params...); status != 200 || !bytes.Equal(got, c.want) {
+			t.Errorf("%s: %d, the picture is not the one the renderer makes", c.name, status)
+		}
+	}
+	if bytes.Equal(encode(render.Onion(d, 1, 1, 1, render.Options{})), encode(render.Composite(d, 1))) {
+		t.Error("the onion skin draws nothing here, so the test proves nothing")
+	}
+}
+
+// A viewer is never held up by a transaction under way: a paced run holds
+// the document's turn for as long as it paces, and the reads still answer
+// while it is waiting.
+func TestWebReadsDuringAPacedRun(t *testing.T) {
+	f := newFixture(t)
+	s := f.serve(f.config())
+	v := view(t, s, "")
+	v.expect(f.reload("0"))
+	done := make(chan error)
+	go func() {
+		_, err := f.run(f.client(), "px 1,1 ink\npx 2,2 ink\n", engine.Options{Pace: 3 * time.Second})
+		done <- err
+	}()
+	v.next() // the run is now waiting, holding the turn
+	for _, route := range []string{infoPath, palettePth, lintPath, logPath, framePath} {
+		if status, _, body := f.get(s, route); status != 200 {
+			t.Fatalf("GET %s during the run: %d %s", route, status, body)
+		}
+	}
+	select {
+	case err := <-done:
+		t.Errorf("the run finished (%v) before the reads did, so they may have waited for it", err)
+	default:
+	}
+	if err := s.Close(); err != nil { // ends the waits of the run
+		t.Fatal(err)
+	}
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestWebUndoAndRedo(t *testing.T) {
+	f := newFixture(t)
+	s := f.serve(f.config())
+	f.mustRun("px 1,1 ink\n", engine.Options{})
+	v := view(t, s, "")
+	v.expect(f.reload("1"))
+
+	status, _, body := f.send(s, "POST", undoPath)
+	if status != 200 || !strings.Contains(string(body), `"rev":2`) {
+		t.Fatalf("undo: %d %s", status, body)
+	}
+	v.expect(f.tx("2", `"author":"viewer","kind":"undo","target":1,"ops":[],"bbox":[1,1,1,1],"step":1,"steps":1`))
+	d, chain, err := engine.Direct{}.History(f.path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.Rev != 2 || inkAt(d) || !chain.Undone(1) {
+		t.Errorf("after the undo: rev %d, undone %v", d.Rev, chain.Undone(1))
+	}
+
+	status, _, body = f.send(s, "POST", undoPath, "redo", "1")
+	if status != 200 || !strings.Contains(string(body), `"rev":3`) {
+		t.Fatalf("redo: %d %s", status, body)
+	}
+	if d, err = (engine.Direct{}).Load(f.path); err != nil || !inkAt(d) {
+		t.Errorf("after the redo: %v", err)
+	}
+
+	// Nothing left to redo is an error of the usual kind.
+	status, _, body = f.send(s, "POST", undoPath, "redo", "1")
+	if status != 404 || !strings.Contains(string(body), `"code":"no_history"`) {
+		t.Errorf("a redo with nothing to redo: %d %s", status, body)
+	}
+	if status, _, _ = f.get(s, undoPath); status == 200 {
+		t.Errorf("GET %s did something", undoPath)
+	}
+}
+
+// inkAt reports whether pixel 1,1 of the first cel is drawn.
+func inkAt(d *doc.Doc) bool {
+	pix := d.Pixels(0, 0)
+	return pix != nil && pix[1*d.W+1] != doc.Transparent
+}
+
+func TestWebReadOnlyNeverWrites(t *testing.T) {
+	f := newFixture(t)
+	cfg := f.config()
+	cfg.ReadOnly = true
+	s := f.serve(cfg)
+	f.mustRun("px 1,1 ink\n", engine.Options{})
+	before := f.read()
+	status, _, body := f.send(s, "POST", undoPath)
+	if status != 400 || !strings.Contains(string(body), "read-only") {
+		t.Errorf("undo on a read-only server: %d %s", status, body)
+	}
+	if f.read() != before {
+		t.Error("a read-only server wrote")
+	}
+}
+
+func TestWebPort(t *testing.T) {
+	busy, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = busy.Close() })
+	port := busy.Addr().(*net.TCPAddr).Port
+
+	f := newFixture(t)
+	cfg := f.config()
+	cfg.Port = port
+	if _, err := Listen(cfg); errs.CodeOf(err) != errs.IO { // the wording is the system's
+		t.Errorf("an explicit port that is busy: %v", err)
+	}
+	// The failed start released the file again.
+	cfg.FreeIfBusy = true
+	s := f.serve(cfg)
+	if strings.HasSuffix(s.Base(), ":"+strconv.Itoa(port)) {
+		t.Errorf("the busy port %d was used: %s", port, s.Base())
+	}
+	if status, _, _ := f.get(s, filesPath); status != 200 {
+		t.Errorf("the fallback port does not serve: %d", status)
+	}
+}

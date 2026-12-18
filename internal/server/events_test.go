@@ -29,7 +29,8 @@ type viewer struct {
 	events chan arrival
 }
 
-// view subscribes to the event stream of s at query. It is subscribed when
+// view subscribes to the event stream of s, with query added to its address
+// as more parameters, such as "&file=a.pxo". It is subscribed when
 // view returns.
 func view(t *testing.T, s *Server, query string) *viewer {
 	t.Helper()
@@ -315,7 +316,7 @@ func TestEventsOfOneFileAndRefusals(t *testing.T) {
 	cfg := f.config()
 	cfg.Files = []string{f.path, other.path}
 	s := f.serve(cfg)
-	all, one := view(t, s, ""), view(t, s, "?file="+url.QueryEscape(other.path))
+	all, one := view(t, s, ""), view(t, s, "&file="+url.QueryEscape(other.path))
 	all.expect(f.reload("0"), other.reload("0"))
 	one.expect(other.reload("0"))
 	f.mustRun("px 1,1 ink\n", engine.Options{})
@@ -328,15 +329,16 @@ func TestEventsOfOneFileAndRefusals(t *testing.T) {
 		t.Errorf("events at %s", s.EventsURL())
 	}
 
-	port := s.EventsURL()[strings.LastIndex(s.EventsURL(), ":")+1 : strings.LastIndex(s.EventsURL(), "/")]
+	port := s.Base()[strings.LastIndex(s.Base(), ":")+1:]
 	for _, c := range []struct {
 		method, url, host string
 		status            int
 	}{
-		{"GET", s.EventsURL() + "?file=nope.pxo", "", 404},
+		{"GET", s.EventsURL() + "&file=nope.pxo", "", 404},
 		{"GET", s.EventsURL(), "evil.example:" + port, 403},
 		{"POST", s.EventsURL(), "", 405},
-		{"GET", strings.TrimSuffix(s.EventsURL(), eventsPath) + "/", "", 404},
+		{"GET", s.Base() + eventsPath, "", 401},
+		{"GET", s.Base() + eventsPath + "?token=wrong", "", 401},
 	} {
 		req, err := http.NewRequest(c.method, c.url, nil)
 		if err != nil {

@@ -1,26 +1,71 @@
 package server
 
 import (
+	"bytes"
+	"crypto/rand"
+	"crypto/subtle"
+	"encoding/json"
+	"errors"
 	"net"
 	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
 	"time"
 
+	"github.com/CeyhunBoran/pixopher/internal/doc"
+	"github.com/CeyhunBoran/pixopher/internal/engine"
 	"github.com/CeyhunBoran/pixopher/internal/errs"
+	"github.com/CeyhunBoran/pixopher/internal/export"
+	"github.com/CeyhunBoran/pixopher/internal/history"
+	"github.com/CeyhunBoran/pixopher/internal/ops"
+	"github.com/CeyhunBoran/pixopher/internal/render"
+	"github.com/CeyhunBoran/pixopher/internal/webui"
 )
 
-// eventsPath is where the events are, as Server-Sent Events: of every served
-// document, or with ?file=, of one by the name it was served as.
-const eventsPath = "/events"
+// The routes of the HTTP listener. Only /events is documented as public
+// (docs/live-view.md); the /api routes and /frame.png are the web viewer's
+// own and may change with it (D148).
+const (
+	eventsPath = "/events" // Server-Sent Events of every served document, or with ?file=, of one
+	filesPath  = "/api/files"
+	infoPath   = "/api/info"
+	palettePth = "/api/palette"
+	lintPath   = "/api/lint"
+	logPath    = "/api/log"
+	undoPath   = "/api/undo" // POST; ?redo=1 redoes
+	framePath  = "/frame.png"
+)
 
-// EventsURL is the address of the event stream.
-func (s *Server) EventsURL() string { return s.url }
+// viewerAuthor is who the undos and redos of the web viewer are written as,
+// like those of `watch`.
+const viewerAuthor = "viewer"
 
-// listenEvents serves the event stream on a free port of the loopback
-// address. It only reads, so it takes no token (D14, D136).
-func (s *Server) listenEvents() error {
-	l, err := net.Listen("tcp", "127.0.0.1:0")
+// Base is the address the viewer and its routes are under, with no path.
+func (s *Server) Base() string { return s.base }
+
+// Token is what the routes that read or write a document ask for, as the
+// token query parameter (D139).
+func (s *Server) Token() string { return s.token }
+
+// ViewerURL is the address of the web viewer, with its token.
+func (s *Server) ViewerURL() string { return s.base + "/?token=" + url.QueryEscape(s.token) }
+
+// EventsURL is the address of the event stream, with its token.
+func (s *Server) EventsURL() string {
+	return s.base + eventsPath + "?token=" + url.QueryEscape(s.token)
+}
+
+// listenHTTP serves the web viewer and the event stream on the loopback
+// address. With Config.Port set to the default (D148) a busy port is
+// replaced by a free one; with an explicit one it is an error.
+func (s *Server) listenHTTP() error {
+	l, err := net.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(s.cfg.Port)))
+	if err != nil && s.cfg.Port != 0 && s.cfg.FreeIfBusy {
+		l, err = net.Listen("tcp", "127.0.0.1:0")
+	}
 	if err != nil {
-		return &errs.Error{Code: errs.IO, Message: err.Error()}
+		return errs.New(errs.IO, "%s", err.Error()).WithHint("pick another --port").WithArg("port")
 	}
 	addr := l.Addr().String()
 	_, port, err := net.SplitHostPort(addr)
@@ -28,11 +73,40 @@ func (s *Server) listenEvents() error {
 		_ = l.Close()
 		return &errs.Error{Code: errs.IO, Message: err.Error()}
 	}
+	s.token = randomToken()
+	s.base = "http://" + addr
 	hosts := map[string]bool{addr: true, net.JoinHostPort("localhost", port): true}
-	mux := http.NewServeMux()
 	docs := s.docs // Close drops s.docs while a handler may still run
-	mux.HandleFunc("GET "+eventsPath, func(w http.ResponseWriter, r *http.Request) { s.stream(w, r, docs) })
-	s.url = "http://" + addr + eventsPath
+	mux := http.NewServeMux()
+	guard := func(h func(http.ResponseWriter, *http.Request, []*served)) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			if subtle.ConstantTimeCompare([]byte(r.URL.Query().Get("token")), []byte(s.token)) != 1 {
+				http.Error(w, "missing or wrong token", http.StatusUnauthorized)
+				return
+			}
+			w.Header().Set("Cache-Control", "no-store")
+			h(w, r, docs)
+		}
+	}
+	mux.HandleFunc("GET "+eventsPath, guard(s.stream))
+	mux.HandleFunc("GET "+filesPath, guard(s.files))
+	mux.HandleFunc("GET "+infoPath, guard(s.observer("info", nil)))
+	mux.HandleFunc("GET "+palettePth, guard(s.observer("palette list", nil)))
+	mux.HandleFunc("GET "+lintPath, guard(s.observer("lint", func(q url.Values) ([]string, error) {
+		if !q.Has("frame") {
+			return nil, nil
+		}
+		if n, err := strconv.Atoi(q.Get("frame")); err != nil || n < 0 {
+			return nil, errs.New(errs.Usage, "frame must be 0 or more").WithArg("frame")
+		}
+		return []string{"--frame", q.Get("frame")}, nil
+	})))
+	mux.HandleFunc("GET "+logPath, guard(s.log))
+	mux.HandleFunc("GET "+framePath, guard(s.frame))
+	mux.HandleFunc("POST "+undoPath, guard(s.undo))
+	// The page and its scripts hold no document, so they take no token: the
+	// page reads its own from the address it was opened at.
+	mux.Handle("GET /", http.FileServerFS(webui.FS()))
 	s.http = &http.Server{
 		ReadHeaderTimeout: ioTimeout,
 		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -42,6 +116,11 @@ func (s *Server) listenEvents() error {
 				http.Error(w, "unknown host", http.StatusForbidden)
 				return
 			}
+			h := w.Header()
+			h.Set("Referrer-Policy", "no-referrer") // the token is in the address
+			h.Set("X-Content-Type-Options", "nosniff")
+			h.Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; "+
+				"connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 			mux.ServeHTTP(w, r)
 		}),
 	}
@@ -68,7 +147,6 @@ func (s *Server) stream(w http.ResponseWriter, r *http.Request, docs []*served) 
 	sub := s.events.subscribe(only, docs)
 	defer s.events.unsubscribe(sub)
 	w.Header().Set("Content-Type", "text/event-stream")
-	w.Header().Set("Cache-Control", "no-store")
 	rc := http.NewResponseController(w)
 	for {
 		select {
@@ -91,3 +169,287 @@ func (s *Server) stream(w http.ResponseWriter, r *http.Request, docs []*served) 
 		}
 	}
 }
+
+// files lists the served documents, for the tabs.
+func (s *Server) files(w http.ResponseWriter, _ *http.Request, docs []*served) {
+	names := make([]string, len(docs))
+	for i, d := range docs {
+		names[i] = d.File
+	}
+	writeJSONBody(w, http.StatusOK, struct {
+		OK       bool     `json:"ok"`
+		Files    []string `json:"files"`
+		ReadOnly bool     `json:"read_only"`
+	}{true, names, s.cfg.ReadOnly})
+}
+
+// target finds the document a request is about: ?file=, or the only one.
+func target(r *http.Request, docs []*served) (*served, error) {
+	name := r.URL.Query().Get("file")
+	if name == "" && len(docs) == 1 {
+		return docs[0], nil
+	}
+	for _, d := range docs {
+		if d.File == name {
+			return d, nil
+		}
+	}
+	return nil, errs.New(errs.NoFile, "%q is not a served file", name).WithArg("file")
+}
+
+// load reads the document of d from its file, as a reading command does: it
+// takes no lock, so a paced run never holds a viewer up. With ?rev= it is
+// the document as it was at that rev.
+func load(r *http.Request, d *served) (*doc.Doc, error) {
+	q := r.URL.Query()
+	if !q.Has("rev") {
+		return (engine.Direct{}).Load(d.path)
+	}
+	rev, err := strconv.Atoi(q.Get("rev"))
+	if err != nil {
+		return nil, errs.New(errs.Usage, "rev must be a number").WithArg("rev")
+	}
+	cur, chain, err := (engine.Direct{}).History(d.path)
+	if err != nil {
+		return nil, err
+	}
+	return history.At(cur, chain, rev)
+}
+
+// observer serves an observation op as its --json report, byte for byte.
+// args turns the query into the op's tokens.
+func (s *Server) observer(name string, args func(url.Values) ([]string, error)) func(http.ResponseWriter, *http.Request, []*served) {
+	return func(w http.ResponseWriter, r *http.Request, docs []*served) {
+		d, err := target(r, docs)
+		if err != nil {
+			writeError(w, err)
+			return
+		}
+		op, _ := s.cfg.Registry.Lookup(name)
+		o, ok := op.(ops.Observer)
+		if !ok {
+			writeError(w, errs.New(errs.Usage, "%s is not an observation", name))
+			return
+		}
+		var tokens []string
+		if args != nil {
+			if tokens, err = args(r.URL.Query()); err != nil {
+				writeError(w, err)
+				return
+			}
+		}
+		parsed, err := ops.Parse(o.Spec().Args, tokens)
+		if err != nil {
+			writeError(w, err)
+			return
+		}
+		cur, err := load(r, d)
+		if err != nil {
+			writeError(w, err)
+			return
+		}
+		rep, err := ops.Observe(o, cur, parsed)
+		if err != nil {
+			writeError(w, err)
+			return
+		}
+		line, err := ops.ReportJSON(rep)
+		if err != nil {
+			writeError(w, err)
+			return
+		}
+		writeBody(w, http.StatusOK, "application/json", line)
+	}
+}
+
+// log serves `log --json`, with ?limit= as the flag.
+func (s *Server) log(w http.ResponseWriter, r *http.Request, docs []*served) {
+	d, err := target(r, docs)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	limit := 0
+	if v := r.URL.Query().Get("limit"); v != "" {
+		if limit, err = strconv.Atoi(v); err != nil || limit < 0 {
+			writeError(w, errs.New(errs.Usage, "limit must be 0 or more").WithArg("limit"))
+			return
+		}
+	}
+	cur, chain, err := (engine.Direct{}).History(d.path)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	warnings := chain.Warnings
+	if warnings == nil {
+		warnings = []string{}
+	}
+	writeJSONBody(w, http.StatusOK, struct {
+		OK       bool               `json:"ok"`
+		Rev      int                `json:"rev"`
+		Entries  []history.LogEntry `json:"entries"`
+		Warnings []string           `json:"warnings"`
+	}{true, cur.Rev, chain.Log(limit), warnings})
+}
+
+// frame draws one frame as a PNG at one pixel per pixel, for the page to
+// scale: ?frame= (default the active one), ?rev= for an older document, and
+// ?onion=off|doc|B,A (default doc, the document's own settings, as `watch`
+// starts). It shows the layer the document solos, like `watch` does.
+func (s *Server) frame(w http.ResponseWriter, r *http.Request, docs []*served) {
+	d, err := target(r, docs)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	cur, err := load(r, d)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	q := r.URL.Query()
+	_, frame := ops.Target(cur)
+	if q.Has("frame") {
+		if frame, err = strconv.Atoi(q.Get("frame")); err != nil {
+			writeError(w, errs.New(errs.Usage, "frame must be a number").WithArg("frame"))
+			return
+		}
+	}
+	if frame < 0 || frame >= len(cur.Frames) {
+		writeError(w, errs.New(errs.UnknownFrame, "frame %d is not in 0..%d", frame, len(cur.Frames)-1).WithArg("frame"))
+		return
+	}
+	before, after, err := onionOf(q.Get("onion"), cur)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	var opt render.Options
+	if i := cur.LayerIndex(cur.Meta.SoloLayer); cur.Meta.SoloLayer != "" && i >= 0 {
+		opt = render.Options{Layers: []int{i}, IncludeHidden: true}
+	}
+	img := render.CompositeWith(cur, frame, opt)
+	if before+after > 0 {
+		img = render.Onion(cur, frame, before, after, opt)
+	}
+	var buf bytes.Buffer
+	if err := export.PNG(&buf, img, export.PNGOptions{}); err != nil {
+		writeError(w, err)
+		return
+	}
+	writeBody(w, http.StatusOK, "image/png", buf.Bytes())
+}
+
+// onionOf reads ?onion=: nothing or "doc" is the document's own, "off" none,
+// and "B,A" that many frames before and after.
+func onionOf(v string, d *doc.Doc) (before, after int, err error) {
+	switch v {
+	case "", "doc":
+		return d.Meta.OnionBefore, d.Meta.OnionAfter, nil
+	case "off":
+		return 0, 0, nil
+	}
+	b, a, ok := strings.Cut(v, ",")
+	nb, e1 := strconv.Atoi(b)
+	na, e2 := strconv.Atoi(a)
+	if !ok || e1 != nil || e2 != nil || nb < 0 || na < 0 || nb > doc.MaxOnion || na > doc.MaxOnion {
+		return 0, 0, errs.New(errs.Usage, "onion is off, doc or B,A with 0..%d each", doc.MaxOnion).WithArg("onion")
+	}
+	return nb, na, nil
+}
+
+// undo is the one write of the viewer (D99, D148): the newest transaction
+// of anyone is undone, or with ?redo=1 the last undo is redone. It queues
+// behind the transaction under way like any other command, and never forces.
+func (s *Server) undo(w http.ResponseWriter, r *http.Request, docs []*served) {
+	if s.cfg.ReadOnly {
+		writeError(w, errs.New(errs.Usage, "the server is read-only").WithHint("restart `pxo serve` without --read-only"))
+		return
+	}
+	d, err := target(r, docs)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	// Close waits for it, so the lock of the file is not released under it.
+	s.mu.Lock()
+	if s.closing {
+		s.mu.Unlock()
+		writeError(w, errs.New(errs.ServerUnavailable, "the server is stopping"))
+		return
+	}
+	s.wg.Add(1)
+	s.mu.Unlock()
+	defer s.wg.Done()
+	redo := r.URL.Query().Get("redo") == "1"
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	res, err := s.publish(d, request{
+		Token: d.token, Op: opUndo, Path: d.path,
+		Undo:    &history.Request{Redo: redo, N: 1, Any: !redo},
+		Options: options{Author: viewerAuthor, Now: time.Now().UTC()},
+	})
+	d.cache.Warm(d.path)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSONBody(w, http.StatusOK, struct {
+		OK  bool `json:"ok"`
+		Rev int  `json:"rev"`
+	}{true, res.Rev})
+}
+
+// statusOf is the HTTP status of an error.
+func statusOf(err error) int {
+	e, ok := asErr(err)
+	if !ok {
+		return http.StatusInternalServerError
+	}
+	switch e.Code {
+	case errs.NoFile, errs.NoHistory:
+		return http.StatusNotFound
+	case errs.UndoConflict, errs.Locked, errs.RevConflict:
+		return http.StatusConflict
+	case errs.IO:
+		return http.StatusInternalServerError
+	case errs.ServerUnavailable:
+		return http.StatusServiceUnavailable
+	}
+	return http.StatusBadRequest
+}
+
+// writeError answers with the error envelope of `--json`.
+func writeError(w http.ResponseWriter, err error) {
+	e, ok := asErr(err)
+	if !ok {
+		e = &errs.Error{Code: errs.IO, Message: err.Error()}
+	}
+	writeJSONBody(w, statusOf(err), struct {
+		OK    bool        `json:"ok"`
+		Error *errs.Error `json:"error"`
+	}{false, e})
+}
+
+func writeJSONBody(w http.ResponseWriter, status int, v any) {
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(v); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	writeBody(w, status, "application/json", buf.Bytes())
+}
+
+func writeBody(w http.ResponseWriter, status int, contentType string, body []byte) {
+	w.Header().Set("Content-Type", contentType)
+	w.WriteHeader(status)
+	_, _ = w.Write(body)
+}
+
+func asErr(err error) (*errs.Error, bool) { return errors.AsType[*errs.Error](err) }
+
+// randomToken is the secret of one server run (D139).
+func randomToken() string { return rand.Text() }

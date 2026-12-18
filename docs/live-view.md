@@ -1,8 +1,9 @@
 # Live view
 
 The human watches while the agent draws. There are two viewers. They write
-nothing except an undo or redo the human asks for (`u`/`U` in `watch`, which
-`--read-only` turns off), and neither needs a GUI toolkit.
+nothing except an undo or redo the human asks for (`u`/`U` in `watch`, the
+buttons of the web viewer; `--read-only` turns each off), and neither needs a
+GUI toolkit.
 
 ## Event model
 
@@ -22,14 +23,15 @@ Viewers consume a stream of **events**:
 
 ### The server's event stream [done]
 
-`serve` prints the address, on a free port of `127.0.0.1`:
+`serve` prints the address, on `--port` (default 7777) of `127.0.0.1`, with
+the token:
 
 ```
-events on http://127.0.0.1:41873/events
+events on http://127.0.0.1:7777/events?token=GJ3K5Q7ZQ1M0TXH4A2EXAMPLE
 ```
 
-`GET /events` streams every served document; `?file=hero.pxo` only the one
-served under that name (404 for any other). Each message is one `data:` line
+`GET /events?token=...` streams every served document; add `&file=hero.pxo` for
+only the one served under that name (404 for any other). Each message is one `data:` line
 holding one of these objects. `file` is the name the server was given.
 
 | `type` | Sent | Fields |
@@ -52,8 +54,8 @@ holding one of these objects. `file` is the name the server was given.
   starts with a `reload`.
 - The stream is read only. A request whose `Host` is not `127.0.0.1` or
   `localhost` is refused (403), so a web page can't reach it through a name
-  of its own. It takes no token yet; from the web viewer on it needs the same
-  token as writes (D139).
+  of its own. It needs the same `token` as the viewer's writes, which the
+  printed address holds, and is refused without it (401) (D139, D148).
 
 ## `pxo watch` (terminal viewer) [wip]
 
@@ -157,28 +159,76 @@ or checker background).
   the same rev changes nothing on screen.
 - The viewer deletes its image when it quits, so none is left on the terminal.
 
-## `pxo serve` web viewer [M7]
+## `pxo serve` web viewer [wip]
 
-`pxo serve [files...] [--port 7777] [--open]` serves `http://127.0.0.1:7777`,
-with the [event stream](#the-servers-event-stream-done) at `/events`.
+`pxo serve [files...] [--port 7777] [--open] [--read-only]` serves the
+viewer on `127.0.0.1`, with the [event stream](#the-servers-event-stream-done)
+at `/events` (D148). It prints the address to open, which holds the token:
 
-- Static assets are embedded (`embed.FS`): plain HTML, CSS and JS with a
-  `<canvas>`, no framework and no build step.
-- **Live canvas** with `image-rendering: pixelated`, zoom, pan, pixel grid,
-  checkerboard, and region/anchor overlays.
-- **Timeline scrubber** over the history log: drag to any rev, step through
-  ops, and read each caption. Scrubbing is a view only; "restore to here"
-  is an explicit button.
-- **Animation player** for frames and tags, with onion skin.
-- **Side panel**: palette, ramps, layers, frames, lint findings (click to
-  jump to a pixel).
-- **Record**: download the session as GIF or WebM, recorded client-side from
-  the canvas, or trigger `export --timelapse` on the server.
-- **Multiple files**: tabs for each served document, which helps when an
-  agent draws a whole icon set.
-- Security: bind to `127.0.0.1` only. A random token in the URL is required
-  to read the event stream and for write actions (D139). The token is
-  printed on start.
+```
+viewer on http://127.0.0.1:7777/?token=GJ3K5Q7ZQ1M0TXH4A2EXAMPLE
+```
+
+`--open` opens it in the default browser. If port 7777 is busy, and `--port`
+was not given, a free port is used and the printed address says which.
+
+- **[done]** Static assets are embedded (`embed.FS`, package `internal/webui`):
+  plain HTML, CSS and JS with a `<canvas>`, no framework and no build step.
+- **[done] Live canvas**: the server renders the frame as a PNG
+  (`/frame.png`, the same pixels as `export`), the page shows it with
+  `image-rendering: pixelated`, and paints each `op` event over it as the
+  agent draws, with a brief flash, until `tx` or `reload` says to read the
+  document again. Zoom (buttons, `+`/`-`, ctrl-wheel, fit), pan (drag), a
+  pixel grid, a checkerboard, dark or light background, region and anchor
+  overlays, and the color under the pointer.
+- **[done] Timeline scrubber** over the history log: drag, or step with the
+  arrow keys, to any rev; the canvas, palette, layers, frames and lint all
+  show the document as it was then, and the caption reads that entry.
+  Scrubbing is a view only. **Live** returns to following the drawing.
+  ("Restore to here" arrives with `restore`, M7 slice 4.)
+- **[done] Animation player**: play and pause (space), a tag or all frames,
+  each frame for its own duration, `,` and `.` to step frames, and an onion
+  skin (the document's own, off, or 1 or 2 frames each side).
+- **[done] Side panels**: palette and ramps, layers, frames and tags, lint
+  findings of the frame shown (click one to select its frame and mark its
+  pixel), and the history list (click an entry to look at it).
+- **[done] Multiple files**: tabs for each served document, with a dot on a
+  tab that changed while it was in the background.
+- **[done] Undo and redo** (`u`, `U`, or the buttons): the newest change by
+  anyone is undone, as author `viewer`, like `u` in `watch` (D99). It never
+  forces, and shows the error of a conflict. `--read-only` turns it off.
+- **[planned] Record**: download the session as GIF or WebM, recorded
+  client-side from the canvas, or trigger `export --timelapse` on the server.
+  It comes with the timelapse (M7 slice 4).
+- Security: bind to `127.0.0.1` only. A random token, sent as the `token`
+  query parameter, is required to read the event stream, every data route
+  and for the write (D139, D148). The page and its script hold no document,
+  so they need none. The token is printed on start. Every response sends
+  `Referrer-Policy: no-referrer`, a Content-Security-Policy that allows only
+  the page's own files, and the `Host` check applies to every route.
+
+### The viewer's routes
+
+Only `/events` is public API. The others belong to the viewer and may change
+with it. All but the page take `?token=` and, with more than one served
+document, `?file=` (the name it was served as).
+
+| Route | Answers |
+| --- | --- |
+| `GET /`, `/app.js`, `/app.css` | the page (no token) |
+| `GET /api/files` | `{"ok":true,"files":[...],"read_only":false}` |
+| `GET /api/info`, `/api/palette` | the `--json` of `info` and `palette list` |
+| `GET /api/lint[?frame=n]` | the `--json` of `lint` for that frame |
+| `GET /api/log[?limit=n]` | the `--json` of `log` |
+| `GET /frame.png[?frame=n][&onion=off\|doc\|B,A]` | one frame as a PNG at one pixel per pixel, with the layer the document solos |
+| `POST /api/undo[?redo=1]` | undoes (or redoes) the newest change; `{"ok":true,"rev":n}` |
+
+`info`, `palette`, `lint` and `frame.png` also take `?rev=n`, for the document
+as it was at that rev. Errors have the envelope of `--json`, with an HTTP
+status of 400 (a bad parameter or a refused change), 401 (no token), 404
+(`no_file`, `no_history`), 409 (`undo_conflict`, `locked`), 500 (`io`) or 503
+(the server is stopping). A read never
+waits for a transaction under way.
 
 ## Replay and timelapse [M7]
 
