@@ -3,7 +3,6 @@ package cli
 import (
 	"fmt"
 	"io"
-	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -11,7 +10,6 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/errs"
 	"github.com/CeyhunBoran/pixopher/internal/history"
 	"github.com/CeyhunBoran/pixopher/internal/ops"
-	"github.com/CeyhunBoran/pixopher/internal/pxofile"
 )
 
 // undo, redo and log work on the history log rather than through an op's
@@ -111,21 +109,6 @@ func (st *state) runUndo(cmd *cobra.Command, args, c ops.Args, path string, redo
 	return st.report(cmd, res, err)
 }
 
-// logEntry is one entry of `log --json`: a history entry without its undo
-// deltas, plus whether it is currently undone.
-type logEntry struct {
-	Rev    int      `json:"rev"`
-	Tx     string   `json:"tx"`
-	TS     string   `json:"ts"`
-	Author string   `json:"author"`
-	Kind   string   `json:"kind,omitempty"`
-	Target int      `json:"target,omitempty"`
-	Msg    string   `json:"msg,omitempty"`
-	Ops    []string `json:"ops"`
-	BBox   []int    `json:"bbox,omitempty"`
-	Undone bool     `json:"undone,omitempty"`
-}
-
 func (st *state) runLog(cmd *cobra.Command, args, _ ops.Args, path string) error {
 	limit := args.Int("limit")
 	if limit < 0 {
@@ -135,30 +118,17 @@ func (st *state) runLog(cmd *cobra.Command, args, _ ops.Args, path string) error
 	if err != nil {
 		return err
 	}
-	entries := []logEntry{}
-	for _, e := range slices.Backward(chain.Entries) {
-		if limit > 0 && len(entries) == limit {
-			break
-		}
-		lines := e.Ops
-		if lines == nil {
-			lines = []string{}
-		}
-		entries = append(entries, logEntry{
-			Rev: e.Rev, Tx: e.Tx, TS: e.TS, Author: e.Author, Kind: e.Kind, Target: e.Target,
-			Msg: e.Msg, Ops: lines, BBox: e.BBox, Undone: e.Kind == "" && chain.Undone(e.Rev),
-		})
-	}
+	entries := chain.Log(limit)
 	warnings := chain.Warnings
 	if warnings == nil {
 		warnings = []string{}
 	}
 	if *st.json {
 		return writeJSON(cmd.OutOrStdout(), struct {
-			OK       bool       `json:"ok"`
-			Rev      int        `json:"rev"`
-			Entries  []logEntry `json:"entries"`
-			Warnings []string   `json:"warnings"`
+			OK       bool               `json:"ok"`
+			Rev      int                `json:"rev"`
+			Entries  []history.LogEntry `json:"entries"`
+			Warnings []string           `json:"warnings"`
 		}{true, d.Rev, entries, warnings})
 	}
 	return printLog(cmd.OutOrStdout(), cmd.ErrOrStderr(), entries, warnings)
@@ -168,7 +138,7 @@ func (st *state) runLog(cmd *cobra.Command, args, _ ops.Args, path string) error
 // `rev 3  t_0003  cli  2026-11-25T09:00:00Z  px 6,8 ink  -m eyes`. An undo
 // or redo shows `undo rev 2`, and an entry that is currently undone ends in
 // `  (undone)`.
-func printLog(out, errOut io.Writer, entries []logEntry, warnings []string) error {
+func printLog(out, errOut io.Writer, entries []history.LogEntry, warnings []string) error {
 	for _, w := range warnings {
 		_, _ = fmt.Fprintf(errOut, "warning: %s\n", w)
 	}
@@ -178,7 +148,7 @@ func printLog(out, errOut io.Writer, entries []logEntry, warnings []string) erro
 	}
 	for _, e := range entries {
 		what := strings.Join(e.Ops, "; ")
-		if e.Kind == pxofile.KindUndo || e.Kind == pxofile.KindRedo {
+		if e.IsUndoRedo() {
 			what = fmt.Sprintf("%s rev %d", e.Kind, e.Target)
 		}
 		fmt.Fprintf(&b, "rev %d  %s  %s  %s  %s", e.Rev, e.Tx, e.Author, e.TS, what)

@@ -1,8 +1,6 @@
 package cli
 
 import (
-	"bytes"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -343,24 +341,10 @@ func (st *state) printReport(cmd *cobra.Command, rep ops.Report, err error) erro
 // writeReport writes an observation report as one line of JSON, with
 // "ok": true before the report's own fields (D52).
 func writeReport(w io.Writer, rep ops.Report) error {
-	var buf bytes.Buffer
-	enc := json.NewEncoder(&buf)
-	enc.SetEscapeHTML(false)
-	if err := enc.Encode(rep); err != nil {
-		return &errs.Error{Code: errs.IO, Message: err.Error()}
+	line, err := ops.ReportJSON(rep)
+	if err != nil {
+		return err
 	}
-	body := bytes.TrimSpace(buf.Bytes())
-	if len(body) < 2 || body[0] != '{' {
-		return &errs.Error{Code: errs.IO, Message: fmt.Sprintf("report %T is not a JSON object", rep)}
-	}
-	line := []byte(`{"ok":true`)
-	if rest := body[1:]; string(rest) != "}" {
-		line = append(line, ',')
-		line = append(line, rest...)
-	} else {
-		line = append(line, '}')
-	}
-	line = append(line, '\n')
 	if _, err := w.Write(line); err != nil {
 		return &errs.Error{Code: errs.IO, Message: err.Error()}
 	}
