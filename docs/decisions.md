@@ -2940,3 +2940,110 @@ file a viewer could read is older than the run. It lists what the call wrote,
 including pixels that kept their color. `op` events are a preview, and every
 run whose `op` events don't end in `tx` ends in `reload`.
 
+
+**D139: Paced runs are capped, and one token guards the event stream** (2026-12-18)
+Settles two open questions on `serve` (D136, D137).
+- **A cap on pacing**: the waits of one run add up to at most about 2
+  minutes. After that the rest of the run goes at full speed, and its `op`
+  events are still sent. A command queued behind a run then waits for 2
+  minutes at the most, well under the 10 minutes after which it gives up
+  with `server_unavailable`.
+- **One token for reads and writes**: the token of D14 is also needed to
+  read the event stream, so the address the web viewer prints is the only
+  way in. This replaces the "no token" of D136; the `Host` check stays.
+*Why*: a cap is the least that keeps a mistake like 61 calls at
+`--pace 10s` from locking a document for 10 minutes, and it needs no new
+protocol. A second kind of token would be one more thing to explain, and
+another user on the machine should not be able to follow the drawing.
+*Consequences*: both land in M7. The stream takes a token when the web viewer
+does; until then it still takes none. Docs: live-view.md and cli.md.
+
+**D140: `auto` needs kitty 0.28, and the kitty checks are done once** (2026-12-18)
+Settles the last open question on kitty (D95, D98, D103).
+- **Version check**: under `--mode auto`, a terminal named `kitty(<version>)`
+  by XTVERSION is switched to graphics only from 0.28, the first version with
+  Unicode placeholders. An older one, like the 0.21 of the Ubuntu package,
+  stays on halfblock. A version that can't be read counts as new enough, as
+  ghostty does. `--mode kitty` still forces graphics.
+- **Manual pass**: one run on real terminals, before the 0.3 release: whether
+  kitty flickers when an image is re-sent under the same id, how tmux 3.4 and
+  later treat the placeholder cells with `--mode kitty` and
+  `allow-passthrough on`, and that alacritty prints no stray characters from
+  the `auto` probe. What it finds goes into a decision or a fix, not into
+  open-questions.md.
+*Why*: 0.21 draws the placeholders as bare lines (D103), and a viewer that
+looks broken on a distro's own package is worse than halfblock.
+
+**D141: `look` labels its tiles and numbers its frames** (2026-12-18)
+Settles the open question on text on the sheet (D80, D116).
+- **On by default**: each tile gets a short label (`zoom 4`, `silhouette`,
+  `changes`, the variant name) and each cell of the frames strip its number,
+  drawn in Spleen 5x8, which M7 vendors for timelapse captions.
+- **`--no-labels`** turns them off, for a sheet that should be only pixels.
+- Outside the scope here: rulers on the grid tile. `show --rulers` exists.
+*Why*: an agent that doesn't read `--json` can then tell the tiles apart
+without the guide. The look sheet's bytes change by default, so its golden
+files are refreshed in the same commit as the code.
+*Consequences*: M7, with the captions.
+
+**D142: Agent-facing tooling ideas** (2026-12-18)
+Settles the list of candidates in the open questions.
+- **Help on demand** joins M8 next to `guide`: `pxo help <op>` prints one
+  op's full reference with examples, from the registry.
+- **Receipts are done**: the result line of a mutating command already says
+  what changed in numbers (`+24px bbox`), and `diff` and `look` cover the
+  rest. No more work is planned under this name.
+- **Post-1.0**: a named style anchor, asset library tags and projects, and
+  export of one asset in every format from one command. They go to the
+  post-1.0 list in the roadmap.
+*Why*: help-on-demand is cheap once the registry generates the guide, and the
+others each change the file format or need libraries that don't exist yet.
+
+**D143: `lint config`, and a per-color allow list for `stray-alpha`** (2026-12-18)
+Settles two open questions on the `[lint]` table (D112, D113).
+- **`lint config`** is a mutating op that sets one key of `[lint]` (a
+  threshold or `max_colors`) or disables or enables a rule. It is undoable,
+  because the table is in the history header, and it is in the registry, so
+  `schema` and MCP get it. `lint`'s hints name it instead of "raise X in the
+  [lint] table".
+- **`allow_alpha = ["glass"]`** is a new key of `[lint]` that lists palette
+  entries `stray-alpha` skips. `lint config` sets it too. It is a change of
+  the file format, so file-format.md changes with it.
+*Consequences*: M8, when `schema` and the MCP tools make "an agent can't edit
+the file" matter.
+
+**D144: `lint fix --all-frames`, and `palette tidy` in M9** (2026-12-18)
+Settles the open question on D113's left-out items.
+- **`lint fix --all-frames`** walks every frame of the target layer in one
+  transaction, as `lint --all-frames` does. It conflicts with `--frame`.
+  `--all-layers` is not added: `--layer` and the composite stay as they are.
+- **`off-palette` gets its fix from `palette tidy`**, which M9 builds with
+  the other palette work (`palette load/save`, `palette widen`). Until then
+  `off-palette` has no fix.
+*Consequences*: `--all-frames` goes to M8 with `lint config`, as both are
+about how an agent runs the lint loop.
+
+**D145: Region lights are stored, and `light-inconsistency` reads them** (2026-12-18)
+Settles the open question on `shade --region-light` (D114).
+- **`[meta]` stores the lights** that `shade --region-light` was given, by
+  region name (the key's exact shape is settled when it is built).
+- **The rule** uses them, so art `shade` lit from another side is no longer
+  flagged.
+- It adds a key to the file format. A document without it reads and writes
+  as before, byte for byte.
+*Consequences*: M8 (see D144). `TestRegionLightIsNotStored` pins the old
+behavior and changes then.
+
+**D146: `completion` takes `--name`** (2026-12-18)
+Settles the open question on completion for `pxo` (D73, D101).
+`pxo completion bash --name pxo` prints the script registered for that
+command name; without it the name is `pixopher`. The packages of M11 install
+one file for each name, both made by the same command, so no second source
+is kept.
+
+**D147: Whole-canvas commands on large documents are left as they are** (2026-12-18)
+Settles the open question that D135 left (D79).
+`clear` takes about 1.2 s and its undo 2 s on a full 1024x1024 layer, and
+that stays. Small edits, the case D79 budgets for, meet it, and a whole
+canvas on a large document is rare. `TestBudget1024` keeps timing only the
+small ones, and logs the others. Revisit only if a real use shows up.

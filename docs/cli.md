@@ -734,7 +734,8 @@ to, on a port picked at start.
   told to reload as soon as the file changes.
 - **`run --pace`** waits after each call only while a viewer is subscribed to
   the document. The run holds the server's turn for that document meanwhile,
-  so other changes to it wait.
+  so other changes to it wait. The waits of one run will add up to at most
+  about 2 minutes, and the rest of the run goes at full speed (D139, M7).
 - **`server_unavailable`** (exit 4) means a server answered and the command
   could not finish with it: the two are different builds of `pxo` (restart
   `serve`), or the connection broke. In the second case the change may or may

@@ -166,7 +166,7 @@ func TestShadowFallsAwayFromTheLight(t *testing.T) {
 
 // TestRegionLightIsNotStored pins what light-inconsistency says about a shape
 // lit from its own side: only the document's light is stored, so it is
-// flagged (docs/open-questions.md).
+// flagged (D145 will store region lights).
 func TestRegionLightIsNotStored(t *testing.T) {
 	d := effectDoc(t)
 	run(t, d, "circle 16,32 8 coral", "circle 48,32 8 coral", "region set other 38,22 20,20",

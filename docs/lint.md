@@ -182,8 +182,8 @@ drawn from scratch in the tests.
   advice and not two hundred. A composite pixel that is the result of
   blending (a layer's opacity or blend mode) is skipped; that is an effect
   on purpose. Glass and shadow colors that are meant to be see-through are
-  allowed by putting `stray-alpha` in `[lint] disable`. A per-color allow
-  list is an open question.
+  allowed by putting `stray-alpha` in `[lint] disable`. A per-color
+  `allow_alpha` list in `[lint]` is planned (D143, M8).
 - `symmetry-break` does nothing while the document's symmetry is off. With
   it on, it uses the same mirror maps drawing uses (`sym x`, `y`, `xy`, any
   axis), so what pixopher draws with symmetry on never triggers it (a test
@@ -277,8 +277,7 @@ drawn from scratch in the tests.
   1 pixel and a tenth of the ramp's extent, and both groups have 3 pixels or
   more. One finding per shape and ramp, at the first light pixel. Only
   `[meta] light` is stored, so a separate shape that `shade --region-light`
-  lit from another side is flagged too; it is info for that reason (see
-  [open-questions.md](open-questions.md#region-lights-and-light-inconsistency)).
+  lit from another side is flagged too; it is info for that reason. Storing region lights is planned (D145, M8).
 - `empty-layer` and `empty-frame` follow linked cels to their source, count
   hidden layers, and say nothing for a document with nothing drawn, so a new
   document stays quiet. `empty-frame` also needs more than one frame. Each is

@@ -136,7 +136,11 @@ Built in slices (D118).
 - [x] `serve`: socket RPC (Unix sockets on every OS, TCP + token fallback, D75), CLI auto-forwarding, write-through, external-edit reload
 - [x] Direct-mode benchmark on a 1024x1024 document, about 100 ms per command (D79)
 - [x] Event stream (SSE) and `--pace` live ops (D136-D138)
-- [ ] Embedded web viewer: live canvas, timeline scrubber, animation player, side panels, multi-file tabs, token for writes
+- [ ] Embedded web viewer: live canvas, timeline scrubber, animation player, side panels, multi-file tabs, one token to read the event stream and to write (D139)
+- [ ] Cap the total pacing of one `run` at about 2 minutes (D139)
+- [x] `auto` keeps kitty older than 0.28 on halfblock (D140)
+- [ ] One manual pass on real terminals (kitty flicker, tmux, alacritty) before 0.3 (D140)
+- [ ] `look` labels its tiles and numbers its frames, with `--no-labels` (D141)
 - [ ] `checkpoint` / `restore`, `replay`, `export --timelapse` (captions in Spleen 5x8 (D80), per-step, per-pixel, duration target)
 - [ ] `watch` connects to the server when available
 
@@ -150,6 +154,9 @@ matches its golden file.
 - [ ] `guide` and topics, `guide --install`, craft notes; the guide covers `undo`, `redo` and `log` too (D50)
 - [ ] `mcp` stdio server with the tools and resources in [agent-workflow.md](agent-workflow.md#mcp-server), `--root` sandboxing
 - [ ] MCP `look` returns inline image content
+- [ ] `pxo help <op>`: one op's full reference with examples, from the registry (D142)
+- [ ] `lint config` (set a key, disable a rule), `[lint] allow_alpha`, and `lint fix --all-frames` (D143, D144)
+- [ ] `[meta] region_lights`, read by `light-inconsistency` (D145)
 - [ ] `pxo docs --markdown`: one page per op, an index and `llms.txt` from the registry, published with GitHub Pages, with a test that fails when the output drifts (D96)
 
 **Done when** an MCP client can create, draw, look, lint and export a sprite
@@ -161,6 +168,7 @@ using only MCP tools, with viewers updating live.
 - [ ] `import` PNG/GIF/JPEG/WebP with `keep` / `quantize` / `doc` palettes, `--pixelate`, `--detect-scale`, `--frames`
 - [ ] Reference layers (locked, excluded from export), `--ramps auto`
 - [ ] `palette load/save` for `.hex .gpl .pal .ase`
+- [ ] `palette tidy`, which also gives `off-palette` its fix (D144)
 - [ ] `palette widen`, and width-2 keys for new documents that need over 82 colors (D56)
 
 ## M10: Libraries and helpers → release 0.6
@@ -173,12 +181,12 @@ using only MCP tools, with viewers updating live.
 
 - [ ] Homebrew tap (goreleaser), Docker image (headless, for CI agents)
 - [ ] `.deb` / `.rpm` (goreleaser nfpm) and AUR package
-- [ ] Shell completion for both `pixopher` and `pxo`, installed by the packages above (D101)
+- [ ] `completion --name`, and shell completion for both `pixopher` and `pxo`, installed by the packages above (D101, D146)
 - [ ] Format version frozen at `pixopher = 1`, with a stability promise for the CLI, error codes and atlas JSON
 - [ ] Full docs pass: every `[planned]` marker is `[done]` or moved to a post-1.0 list
 
 ## Post-1.0 ideas
 
-Parts with color slots, style presets, sprite templates, `.aseprite` import,
+A named style anchor stored in `[meta]`, asset library tags and projects, export of one asset in every format from one command (D142), parts with color slots, style presets, sprite templates, `.aseprite` import,
 animated WebP, RotSprite rotation, `lint --compare ref`, a plugin hook for
 custom lint rules.

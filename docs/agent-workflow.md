@@ -180,7 +180,8 @@ one frame: the active one, or `--frame`.
   empty layers) have no box, only their line.
 - The sheet stays small, so it is cheap to put into a model's context: the
   zoom is lowered until everything but the strip fits 1024 x 1024.
-- The tiles have no text labels. `--json` names each one and gives its rect
+- The tiles have no text labels yet; M7 adds them, with `--no-labels` to turn
+  them off (D141). `--json` names each one and gives its rect
   (see [cli.md](cli.md#observation-non-mutating)).
 - `--variants` adds one tile per variant below the sheet, in name order, with
   the frame shown large in that variant's colors on mid gray. The tiles are

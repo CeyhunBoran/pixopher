@@ -50,9 +50,10 @@ holding one of these objects. `file` is the name the server was given.
   first call applies.
 - A viewer that falls far behind is disconnected. It can connect again, and
   starts with a `reload`.
-- The stream is read only and takes no token. A request whose `Host` is not
-  `127.0.0.1` or `localhost` is refused (403), so a web page can't reach it
-  through a name of its own.
+- The stream is read only. A request whose `Host` is not `127.0.0.1` or
+  `localhost` is refused (403), so a web page can't reach it through a name
+  of its own. It takes no token yet; from the web viewer on it needs the same
+  token as writes (D139).
 
 ## `pxo watch` (terminal viewer) [wip]
 
@@ -176,7 +177,8 @@ with the [event stream](#the-servers-event-stream-done) at `/events`.
 - **Multiple files**: tabs for each served document, which helps when an
   agent draws a whole icon set.
 - Security: bind to `127.0.0.1` only. A random token in the URL is required
-  for write actions. The token is printed on start.
+  to read the event stream and for write actions (D139). The token is
+  printed on start.
 
 ## Replay and timelapse [M7]
 
