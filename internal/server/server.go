@@ -6,6 +6,7 @@ import (
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
+	"io"
 	"net"
 	"net/http"
 	"os"
@@ -26,6 +27,10 @@ import (
 // ioTimeout bounds reading a request and writing an answer, so a stuck
 // client can't keep the server from stopping.
 const ioTimeout = 30 * time.Second
+
+// closeTimeout bounds waiting for a client to close its end once it has its
+// answer.
+const closeTimeout = 5 * time.Second
 
 // Config is what a server serves.
 type Config struct {
@@ -65,7 +70,7 @@ type Server struct {
 	done   chan struct{} // closed by Close, to end the waits of paced runs
 
 	mu      sync.Mutex
-	reading map[net.Conn]bool // connections whose request has not arrived
+	reading map[net.Conn]bool // connections the server waits on: for the request, or for the client to close
 	closing bool
 }
 
@@ -269,37 +274,59 @@ func (s *Server) handle(d *served, conn net.Conn) {
 	if !ok {
 		return // a client that only looked whether someone answers
 	}
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	res, err := s.publish(d, req)
-	resp := response{Result: res}
-	if err != nil {
-		resp.Error = toWire(err)
-	}
-	_ = conn.SetDeadline(time.Now().Add(ioTimeout))
-	_ = enc.Encode(resp)
-	_ = conn.Close()
-	// Parse for the next transaction while the client is thinking.
-	d.cache.Warm(d.path)
+	func() {
+		d.mu.Lock()
+		defer d.mu.Unlock()
+		res, err := s.publish(d, req)
+		resp := response{Result: res}
+		if err != nil {
+			resp.Error = toWire(err)
+		}
+		_ = conn.SetDeadline(time.Now().Add(ioTimeout))
+		_ = enc.Encode(resp)
+		// Parse for the next transaction while the client is thinking.
+		d.cache.Warm(d.path)
+	}()
+	s.awaitClose(conn)
 }
 
 // read reads the request of conn, unless the server closes first.
 func (s *Server) read(conn net.Conn) (req request, ok bool) {
+	var err error
+	if !s.waitOn(conn, func() { err = json.NewDecoder(conn).Decode(&req) }) {
+		return req, false
+	}
+	return req, err == nil
+}
+
+// awaitClose reads conn until the client closes its end, which it does once
+// it has read the answer. Only then may the server close: on Windows,
+// closing a socket that still holds unread bytes (the newline after the
+// request) resets the connection, and the reset can throw the answer away
+// before the client reads it.
+func (s *Server) awaitClose(conn net.Conn) {
+	_ = conn.SetReadDeadline(time.Now().Add(closeTimeout))
+	s.waitOn(conn, func() { _, _ = io.Copy(io.Discard, conn) })
+}
+
+// waitOn runs wait, which blocks reading conn, so that Close can cut it
+// short by closing conn. It runs nothing once the server is closing.
+func (s *Server) waitOn(conn net.Conn, wait func()) bool {
 	s.mu.Lock()
 	if s.closing {
 		s.mu.Unlock()
-		return req, false
+		return false
 	}
 	if s.reading == nil {
 		s.reading = map[net.Conn]bool{}
 	}
 	s.reading[conn] = true
 	s.mu.Unlock()
-	err := json.NewDecoder(conn).Decode(&req)
+	wait()
 	s.mu.Lock()
 	delete(s.reading, conn)
 	s.mu.Unlock()
-	return req, err == nil
+	return true
 }
 
 // publish runs a request on d and tells the subscribers what it does: each

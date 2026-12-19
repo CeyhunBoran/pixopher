@@ -494,3 +494,32 @@ func TestManyForwardedRequests(t *testing.T) {
 		t.Fatalf("rev %d, want %d", d.Rev, n)
 	}
 }
+
+// TestCloseDoesNotWaitForAClientThatStaysOpen: the server waits for a client
+// to close its end after the answer, but Close cuts that short.
+func TestCloseDoesNotWaitForAClientThatStaysOpen(t *testing.T) {
+	f := newFixture(t)
+	s, err := Listen(f.config())
+	if err != nil {
+		t.Fatal(err)
+	}
+	conn, _, _, err := dial(f.getenv, key(f.path))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = conn.Close() }()
+	if err := json.NewEncoder(conn).Encode(request{Op: "nothing", Path: f.path}); err != nil {
+		t.Fatal(err)
+	}
+	var resp response
+	if err := json.NewDecoder(conn).Decode(&resp); err != nil || resp.Error == nil {
+		t.Fatalf("answer %+v, %v", resp, err)
+	}
+	start := time.Now()
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if d := time.Since(start); d > closeTimeout/3 {
+		t.Fatalf("Close took %v", d)
+	}
+}
