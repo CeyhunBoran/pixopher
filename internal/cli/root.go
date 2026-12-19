@@ -41,12 +41,13 @@ type config struct {
 	// whether stdout is one, and showing a model on it.
 	isTerminal func(io.Writer) bool
 	watch      func(tui.Model, string, engine.Backend) error
+	replay     func(tui.Model, *tui.Player) error
 }
 
 func defaultConfig() config {
 	return config{
 		ops: ops.Default, getenv: os.Getenv, now: time.Now,
-		isTerminal: isTerminal, watch: tui.Run, open: openBrowser,
+		isTerminal: isTerminal, watch: tui.Run, replay: tui.Replay, open: openBrowser,
 	}
 }
 
@@ -86,7 +87,7 @@ func newRoot(info BuildInfo, st *state) *cobra.Command {
 	})
 	root.AddCommand(newVersionCmd(info, st), newUseCmd(st))
 	root.AddCommand(newHistoryCmds(st)...)
-	root.AddCommand(newExportCmd(st), newLookCmd(st), newRunCmd(st), newWatchCmd(st), newServeCmd(info, st))
+	root.AddCommand(newExportCmd(st), newLookCmd(st), newRunCmd(st), newWatchCmd(st), newReplayCmd(st), newServeCmd(info, st))
 	for _, op := range st.cfg.ops.All() {
 		addOpCommand(root, op, st)
 	}

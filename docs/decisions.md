@@ -23,6 +23,7 @@ when a new entry overtakes an old one; the entries themselves are not.
 | D101 | "nothing else publishes" | holds for releases; the GitHub Pages job of D96 is not built yet and gets its own workflow |
 | D80 | captions scale by the same `--scale` as the frame | D155: the font scale is a quarter of `--scale`, at least 1 |
 | D150 | "replay needs" the view settings | D151: they stay for D109 and for re-running a script |
+| D148 | Record and the timelapse button come with slice 4 | D156: deferred, with a roadmap line in M7 |
 | D149 | "the protocol goes from 2 to 3" | D154 took 3 for checkpoint and restore; slice 5 bumps it to 4 |
 
 ---
@@ -3350,3 +3351,32 @@ output deterministic.
 compares four timelapse GIFs (captions, `--per-pixel` with a short
 `--duration`, `--per-tx`, a `--from`/`--to` range). `engine` imports
 `render`.
+
+**D156: Replay plays in the terminal; the viewer's Record waits** (2026-12-19)
+Settles `replay` (M7 slice 4) and what of D148's slice-4 list is left.
+- **Terminal only.** `replay` hands the model of `watch` (D92) a player that
+  walks the history forward with `history.Walk` (D155) and sends the
+  document at each rev, with the log up to it for the caption bar, so the
+  flash and the captions work as when watching live. It never writes: there
+  is no `u`. It needs a terminal, like `watch`.
+- **Speed**: at `1x` each step shows for half a second; `--speed` takes `2x`,
+  `0.5x` or a bare number, from 0.1 to 100. The entries' timestamps are not
+  used: they are whole seconds, and an agent's steps come in bursts.
+- **Range**: `--from` defaults to the oldest rev the log reaches and `--to`
+  to the document's, checked as `export --timelapse` checks them. `--mode`
+  is `watch`'s. A document can be named as the positional argument or `-f`.
+- **No `--tui`.** live-view.md had `replay` stream to an open web viewer by
+  default and `--tui` force the terminal. Streaming needs a new public
+  `/events` type and viewer code, and the user chose to leave it out of this
+  slice. When it comes it is a flag of its own, so that `replay` keeps
+  meaning the terminal.
+- **Deferred, with a roadmap line in M7**: the web viewer's Record (a GIF or
+  WebM recorded in the page, or a server route for `export --timelapse`) and
+  replay streamed to the viewer. "Restore to here" is built (D154).
+- **Not an op (D153)**: it works on the history log, so it joins
+  `nonOpCommands`.
+*Why*: the terminal viewer already does all of it once fed revs, and a
+fixed step time gives a replay that reads the same whatever the log's clock
+says.
+*Consequences*: `tui.Run` and `tui.Replay` share the program setup, and
+`tui.Player` is tested without a terminal.

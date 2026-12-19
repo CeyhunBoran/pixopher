@@ -627,7 +627,7 @@ Details are in [agent-workflow.md](agent-workflow.md#batch-scripts).
 pxo undo [n] [--step] [--any] [--force] | redo [n] [--step] [--force]   own last n transactions (a whole `run`), or n steps with --step; --any: anyone's   [done]
 pxo log [--limit 20] [-f file] [--json]          0 shows all   [done]
 pxo checkpoint <name> | restore <name|rev>       [done]
-pxo replay [--from rev] [--speed 2x] [--tui]     [M7]
+pxo replay [--from rev] [--to rev] [--speed 2x] [--mode m]   [done]
 ```
 
 `undo` and `redo` also take the common flags of mutating commands (`-f`,
@@ -663,6 +663,12 @@ With `--json`:
 ```json
 {"ok": true, "rev": 4, "entries": [{"rev": 4, "tx": "t_0004", "ts": "2026-11-25T09:00:00Z", "author": "cli", "kind": "undo", "target": 3, "ops": [], "bbox": [0, 7, 8, 1]}, {"rev": 3, "tx": "t_0003", "ts": "2026-11-25T09:00:00Z", "author": "bot", "ops": ["line 0,7 7,7 #38b764"], "bbox": [0, 7, 8, 1], "undone": true}], "warnings": []}
 ```
+
+`replay` plays the history in the terminal viewer; see
+[live-view.md](live-view.md#replay-and-timelapse-m7) (D156). A bad
+`--speed` is `usage`, a `--from` or `--to` outside `0..rev` is
+`out_of_bounds`, a `--from` the log can't reach is `no_history`, and it
+needs a terminal like `watch`.
 
 `checkpoint <name>` names the document as it is (D154). It writes an entry
 of its own, `"kind": "checkpoint"` with `"name"`, that takes a rev and changes

@@ -28,6 +28,16 @@ func Run(m Model, path string, b engine.Backend) error {
 		return err
 	}
 	defer func() { _ = f.Close() }()
+	return show(m, f.Run)
+}
+
+// Replay shows m on the terminal and plays p into it, until the user quits
+// (D156). The model is the one `watch` uses, so its keys work the same.
+func Replay(m Model, p *Player) error { return show(m, p.Run) }
+
+// show runs the viewer with feed sending it messages, and gives the screen
+// back on the way out. See Run for the color profile.
+func show(m Model, feed func(context.Context, func(tea.Msg))) error {
 	var opts []tea.ProgramOption
 	if m.mode != ASCII {
 		opts = append(opts, tea.WithColorProfile(colorprofile.TrueColor))
@@ -37,7 +47,7 @@ func Run(m Model, path string, b engine.Backend) error {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		f.Run(ctx, p.Send)
+		feed(ctx, p.Send)
 	}()
 	final, err := p.Run()
 	cancel()

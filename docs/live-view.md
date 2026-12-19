@@ -202,7 +202,7 @@ was not given, a free port is used and the printed address says which.
   the error of a conflict. `--read-only` turns it off.
 - **[planned] Record**: download the session as GIF or WebM, recorded
   client-side from the canvas, or trigger `export --timelapse` on the server.
-  It comes with the timelapse (M7 slice 4).
+  Not built with the timelapse (D156).
 - Security: bind to `127.0.0.1` only. A random token, sent as the `token`
   query parameter, is required to read the event stream, every data route
   and for the write (D139, D148). The page and its script hold no document,
@@ -237,10 +237,16 @@ waits for a transaction under way.
 
 ## Replay and timelapse [M7]
 
-- `pxo replay [--from rev] [--to rev] [--speed 2x] [--tui]` re-plays the
-  history log in `watch` (or streams it to an open web viewer). It rebuilds
-  each rev from the log's deltas and shows the logged lines as captions; it
-  does not run the lines again (D151).
+- **[done]** `pxo replay [doc.pxo] [--from rev] [--to rev] [--speed 2x]
+  [--mode m]` plays the history log in the terminal viewer of `watch` (same
+  keys, never writes), from `--from` (default: the oldest rev the log
+  reaches) to `--to` (default: the document's). It rebuilds each rev from the
+  log's deltas, flashes each step's pixels and captions it from the log; it
+  does not run the lines again (D151). At `1x` each step shows for half a
+  second; `--speed` is `0.1x` to `100x` (D156). It stops at the last rev, and
+  `q` quits. It needs a terminal, like `watch`.
+- **[planned]** Streaming a replay to an open web viewer, and the viewer's
+  Record button (D156).
 - **[done]** `pxo export --timelapse out.gif [--fps 12] [--scale 8]
   [--captions] [--from rev] [--to rev] [--per-tx|--per-pixel]
   [--duration 20s] [--hold-last 2s] [--frame n] [--loop n]` renders the
