@@ -38,6 +38,9 @@ type TimelapseOptions struct {
 	Frame    int           // the document frame to show; < 0 for each rev's active frame
 	Scale    int
 	Captions bool
+	// MaxSide is the largest width or height of a frame, checked before
+	// any frame is scaled up; 0 for no limit.
+	MaxSide int
 }
 
 // TimelapseFrame is one frame of a timelapse, ready to encode.
@@ -131,6 +134,16 @@ func Timelapse(d *doc.Doc, c history.Chain, opt TimelapseOptions) ([]TimelapseFr
 		}
 	}
 
+	if opt.MaxSide > 0 {
+		w, h := maxW*opt.Scale, maxH*opt.Scale
+		if opt.Captions {
+			h += render.CaptionHeight(opt.Scale)
+		}
+		if max(w, h) > opt.MaxSide {
+			return nil, nil, errs.New(errs.TooLarge, "the timelapse would be %dx%d px at --scale %d", w, h, opt.Scale).
+				WithHint("frames are at most %d px a side; use a smaller --scale", opt.MaxSide).WithArg("scale")
+		}
+	}
 	var frames []TimelapseFrame
 	var last []byte
 	for _, s := range shots {

@@ -162,7 +162,8 @@ func TestCheckpointRestoreErrors(t *testing.T) {
 	if err := os.Remove(pxofile.LogPath(path)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := (Direct{}).Restore(path, "0", opts()); errs.CodeOf(err) != errs.NoHistory {
+	_, err := Direct{}.Restore(path, "0", opts())
+	if e, ok := errors.AsType[*errs.Error](err); !ok || e.Code != errs.NoHistory || e.Arg != "to" {
 		t.Errorf("restore without a log: %v", err)
 	}
 }

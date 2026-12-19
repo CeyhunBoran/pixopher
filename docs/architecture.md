@@ -128,7 +128,7 @@ internal/
   importer/   png/jpeg/gif → doc, palette files (.hex .gpl .pal .ase), quantize/pixelate
   server/     serve daemon and its client backend: socket RPC, SSE events and the web viewer's routes over HTTP
   webui/      embedded static web viewer (embed.FS), no build step required
-  tui/        `watch` terminal viewer
+  tui/        `watch` and `replay` terminal viewers
   mcp/        MCP stdio server mapping registry ops to tools
   guide/      agent manual, generated from the registry + hand-written craft notes
   cli/        cobra command tree generated from the registry + the fixed list of non-op commands (D153)

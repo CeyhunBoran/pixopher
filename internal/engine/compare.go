@@ -9,6 +9,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/errs"
 	"github.com/CeyhunBoran/pixopher/internal/history"
 	"github.com/CeyhunBoran/pixopher/internal/ops"
+	"github.com/CeyhunBoran/pixopher/internal/pxofile"
 )
 
 // Compare loads the document at path and the state of it that since names,
@@ -69,10 +70,11 @@ func beforeLatest(d *doc.Doc, c history.Chain) (int, error) {
 		return 0, errs.New(errs.NoHistory, "the document is at rev %d but there is no history log for it", d.Rev).
 			WithHint("pass a file to compare with, or a rev the log reaches").WithArg("since")
 	}
-	// The latest transaction that changes more than view settings (D150);
-	// when there is none, the latest one.
+	// The latest transaction that changes more than view settings (D150)
+	// and is not a checkpoint, which changes nothing (D154); when there is
+	// none, the latest one.
 	end := n - 1
-	for end >= 0 && c.ViewOnly(c.Entries[end].Rev) {
+	for end >= 0 && (c.ViewOnly(c.Entries[end].Rev) || c.Entries[end].Kind == pxofile.KindCheckpoint) {
 		end--
 	}
 	if end < 0 {

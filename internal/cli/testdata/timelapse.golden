@@ -121,3 +121,14 @@ exit 1
 error[usage]: --timelapse writes one document's history; give its output without --out
 hint: see `pixopher export --help`
 
+$ pxo new wide.pxo --size 200x10
+exit 0
+--- stdout
+ok rev 0  +0px
+
+$ pxo export --timelapse wide.gif -f wide.pxo --scale 64
+exit 2
+--- stderr
+error[too_large]: the timelapse would be 12800x640 px at --scale 64
+hint: frames are at most 8192 px a side; use a smaller --scale
+

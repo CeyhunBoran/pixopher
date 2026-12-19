@@ -3373,8 +3373,8 @@ Settles `replay` (M7 slice 4) and what of D148's slice-4 list is left.
 - **Deferred, with a roadmap line in M7**: the web viewer's Record (a GIF or
   WebM recorded in the page, or a server route for `export --timelapse`) and
   replay streamed to the viewer. "Restore to here" is built (D154).
-- **Not an op (D153)**: it works on the history log, so it joins
-  `nonOpCommands`.
+- **Not an op (D153)**: it needs a terminal, like `watch` (D153's second
+  reason), so it joins `nonOpCommands`.
 *Why*: the terminal viewer already does all of it once fed revs, and a
 fixed step time gives a replay that reads the same whatever the log's clock
 says.

@@ -153,3 +153,18 @@ Flags:
 Global Flags:
       --json   machine-readable output (PIXOPHER_JSON=1 turns it on everywhere)
 
+$ pxo px 5,5 #1a1c2c
+exit 0
+--- stdout
+ok rev 11  +1px  bbox 5,5 1,1
+
+$ pxo checkpoint dot
+exit 0
+--- stdout
+ok rev 12  +0px  checkpoint dot
+
+$ pxo diff --json
+exit 0
+--- stdout
+{"ok":true,"from":"rev 10","to":"rev 12","frame":0,"layer":"main","changed":1,"bbox":[5,5,1,1],"cells":[{"x":5,"y":5,"before":".","after":"a"}],"cels":[{"layer":"main","frame":0,"changed":1}],"header":["palette +a auto_1a1c2c #1a1c2c"]}
+

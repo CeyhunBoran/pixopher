@@ -59,10 +59,6 @@ func (st *state) exportTimelapse(cmd *cobra.Command, args ops.Args, path string)
 	if err != nil {
 		return err
 	}
-	if b := frames[0].Image.Bounds(); max(b.Dx(), b.Dy()) > export.MaxSide {
-		return errs.New(errs.TooLarge, "the timelapse is %dx%d px at --scale %d", b.Dx(), b.Dy(), opt.Scale).
-			WithHint("exports are at most %d px a side; use a smaller --scale", export.MaxSide).WithArg("scale")
-	}
 	gf := make([]export.GIFFrame, len(frames))
 	for i, f := range frames {
 		gf[i] = export.GIFFrame{Image: f.Image, DurationMS: f.DurationMS, Index: i}
@@ -96,7 +92,7 @@ func (st *state) exportTimelapse(cmd *cobra.Command, args ops.Args, path string)
 func timelapseOptions(args ops.Args) (engine.TimelapseOptions, error) {
 	opt := engine.TimelapseOptions{
 		From: -1, To: -1, FPS: engine.DefaultFPS, Duration: engine.DefaultDuration, HoldLast: engine.DefaultHoldLast,
-		Frame: -1, Scale: args.Int("scale"), Captions: args.Bool("captions"),
+		Frame: -1, Scale: args.Int("scale"), Captions: args.Bool("captions"), MaxSide: export.MaxSide,
 		PerTx: args.Bool("per-tx"), PerPixel: args.Bool("per-pixel"),
 	}
 	if opt.PerTx && opt.PerPixel {

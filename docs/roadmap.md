@@ -141,7 +141,7 @@ Built in slices (D118).
 - [x] `auto` keeps kitty older than 0.28 on halfblock (D140)
 - [ ] One manual pass on real terminals (kitty flicker, tmux, alacritty) before 0.3 (D140)
 - [ ] `look` labels its tiles and numbers its frames, with `--no-labels` (D141)
-- [x] `checkpoint` / `restore`, `replay`, `export --timelapse` (captions in Spleen 5x8 (D80), per-step, per-pixel, duration target) (D154-D156)
+- [x] `checkpoint` / `restore`, `replay`, `export --timelapse` (captions in Spleen 5x8 (D80), per-entry, per-tx, per-pixel, duration target) (D154-D156)
 - [ ] Web viewer: the Record button, and a replay streamed to an open viewer (D156)
 - [ ] `watch` connects to the server when available
 - [x] `undo`, `redo` and `diff` skip view-only transactions, and undo leaves view settings alone (D150)

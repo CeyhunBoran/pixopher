@@ -53,6 +53,8 @@ func TestTimelapse(t *testing.T) {
 	s.sh("export --timelapse out.gif --frame tag:idle")
 	s.sh("export --timelapse out.gif --scale 300")
 	s.sh("export --timelapse --out out.gif hero.pxo")
+	s.sh("new wide.pxo --size 200x10")
+	s.sh("export --timelapse wide.gif -f wide.pxo --scale 64")
 
 	golden.Check(t, filepath.Join(testdata, "timelapse.golden"), []byte(s.out.String()))
 	for _, g := range gifs {

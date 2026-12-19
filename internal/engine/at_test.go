@@ -95,6 +95,11 @@ var richHistory = []string{
 	"palette rm k --replace outline",
 	"layer rm under",
 	"layer merge shine --into main",
+	"px 7,7 outline 6,1 outline",
+	"resize 7x7",
+	"crop 1,1 5,4",
+	"resize 9x6",
+	"px 8,5 outline",
 	"clear",
 }
 

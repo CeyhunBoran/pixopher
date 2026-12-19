@@ -120,5 +120,11 @@ func TestCheckpointRestoreTranscript(t *testing.T) {
 	s.run("checkpoint 'before eyes' --json", "checkpoint", "before eyes", "--json")
 	s.sh("restore --help")
 
+	// diff skips a checkpoint, which changes nothing, as it skips view
+	// changes (D150).
+	s.sh("px 5,5 #1a1c2c")
+	s.sh("checkpoint dot")
+	s.sh("diff --json")
+
 	golden.Check(t, filepath.Join(testdata, "checkpoint.golden"), []byte(s.out.String()))
 }

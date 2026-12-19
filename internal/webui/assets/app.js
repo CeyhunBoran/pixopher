@@ -564,7 +564,11 @@ async function restoreHere() {
     const r = await fetch(url('/api/restore', { file: d.file, rev: rev }), { method: 'POST' });
     const body = await r.json();
     if (!body.ok) { notice('Restore: ' + body.error.message + (body.error.hint ? ' (' + body.error.hint + ')' : '')); return; }
-    seek(d, d.head);
+    seek(d, body.rev);
+    // The log may not have the restore yet: read it again, and caption the
+    // newest entry from it.
+    d.caption = '';
+    loadLog(d);
   } catch (e) { notice(e.message); }
 }
 

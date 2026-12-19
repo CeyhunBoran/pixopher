@@ -373,6 +373,9 @@ func (b Direct) Restore(path, to string, opt Options) (Result, error) {
 		return Result{}, err
 	}
 	then, err := history.At(d, chain, rev)
+	if e, ok := errors.AsType[*errs.Error](err); ok {
+		e.Arg = "to" // At names diff's argument
+	}
 	if err != nil {
 		return Result{}, err
 	}
