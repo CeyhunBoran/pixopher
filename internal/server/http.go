@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"path"
 	"strconv"
 	"strings"
 	"time"
@@ -108,7 +109,15 @@ func (s *Server) listenHTTP() error {
 	mux.HandleFunc("POST "+restorePth, guard(s.restore))
 	// The page and its scripts hold no document, so they take no token: the
 	// page reads its own from the address it was opened at.
-	mux.Handle("GET /", http.FileServerFS(webui.FS()))
+	assets := http.FileServerFS(webui.FS())
+	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
+		// The file server takes types from the OS's table, which differs
+		// (Windows says application/javascript), so they are fixed here.
+		if typ, ok := assetTypes[path.Ext(r.URL.Path)]; ok {
+			w.Header().Set("Content-Type", typ)
+		}
+		assets.ServeHTTP(w, r)
+	})
 	s.http = &http.Server{
 		ReadHeaderTimeout: ioTimeout,
 		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -128,6 +137,15 @@ func (s *Server) listenHTTP() error {
 	}
 	go func(srv *http.Server) { _ = srv.Serve(l) }(s.http) // until Close
 	return nil
+}
+
+// assetTypes are the content types of the web viewer's files, by
+// extension; "" is the page at "/".
+var assetTypes = map[string]string{
+	"":      "text/html; charset=utf-8",
+	".html": "text/html; charset=utf-8",
+	".js":   "text/javascript; charset=utf-8",
+	".css":  "text/css; charset=utf-8",
 }
 
 // stream sends events until the viewer leaves, falls behind or the server
