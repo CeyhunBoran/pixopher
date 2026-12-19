@@ -24,8 +24,9 @@ type Entry struct {
 	Tx     string   `json:"tx"`
 	TS     string   `json:"ts"` // UTC, RFC 3339, whole seconds
 	Author string   `json:"author"`
-	Kind   string   `json:"kind,omitempty"`   // "" for a normal step, KindUndo or KindRedo
+	Kind   string   `json:"kind,omitempty"`   // "" for a normal step, KindUndo, KindRedo or KindCheckpoint
 	Target int      `json:"target,omitempty"` // for undo and redo: the rev of the entry reverted or re-applied
+	Name   string   `json:"name,omitempty"`   // for a checkpoint: its name
 	Msg    string   `json:"msg,omitempty"`
 	Ops    []string `json:"ops"`
 	BBox   []int    `json:"bbox,omitempty"` // [x, y, w, h] of the changed pixels
@@ -36,6 +37,9 @@ type Entry struct {
 const (
 	KindUndo = "undo" // reverts the entry whose rev is Target
 	KindRedo = "redo" // applies the entry whose rev is Target again
+	// KindCheckpoint names the document as it is, and changes nothing
+	// (D154). Undo and redo skip it.
+	KindCheckpoint = "checkpoint"
 )
 
 // Undo holds an entry's deltas in both directions, so it can be undone and

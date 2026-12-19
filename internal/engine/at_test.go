@@ -26,33 +26,7 @@ func TestHistoryAtRebuildsEveryRev(t *testing.T) {
 	}
 	save := func() { snap[rev()] = read(t, path) }
 
-	for _, line := range []string{
-		"palette add k #ffcc99 skin",
-		"px 0,0 o 1,1 k 2,2 o",
-		"layer add shine",
-		"layer use shine",
-		"px 3,3 o 4,3 k",
-		"frame add",
-		"frame add",
-		"frame add",
-		"cel link shine 1-3 0",
-		"px 5,5 o --layer shine --frame 2",
-		"cel unlink shine 2",
-		"layer dup shine",
-		"layer add under --below shine",
-		"layer mv shine 0",
-		"frame mv 0 2",
-		"frame rm 0",
-		"frame add --after 1 --dup",
-		"palette set o #333333",
-		"palette rename o outline",
-		"palette add b #3b5dc9 blue",
-		"px 6,6 b 7,7 b",
-		"palette rm k --replace outline",
-		"layer rm under",
-		"layer merge shine --into main",
-		"clear",
-	} {
+	for _, line := range richHistory {
 		apply(t, path, "cli", bstep(t, "", line))
 		save()
 	}
@@ -92,6 +66,36 @@ func TestHistoryAtRebuildsEveryRev(t *testing.T) {
 	if data, _ := pxofile.Serialize(d); !bytes.Equal(data, read(t, path)) {
 		t.Fatal("At changed the document it was given")
 	}
+}
+
+// richHistory is a run of single-op steps that change pixels, the palette,
+// layers, frames and links.
+var richHistory = []string{
+	"palette add k #ffcc99 skin",
+	"px 0,0 o 1,1 k 2,2 o",
+	"layer add shine",
+	"layer use shine",
+	"px 3,3 o 4,3 k",
+	"frame add",
+	"frame add",
+	"frame add",
+	"cel link shine 1-3 0",
+	"px 5,5 o --layer shine --frame 2",
+	"cel unlink shine 2",
+	"layer dup shine",
+	"layer add under --below shine",
+	"layer mv shine 0",
+	"frame mv 0 2",
+	"frame rm 0",
+	"frame add --after 1 --dup",
+	"palette set o #333333",
+	"palette rename o outline",
+	"palette add b #3b5dc9 blue",
+	"px 6,6 b 7,7 b",
+	"palette rm k --replace outline",
+	"layer rm under",
+	"layer merge shine --into main",
+	"clear",
 }
 
 // bstep is a step of real ops (builtinCall) with a caption.

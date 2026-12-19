@@ -103,6 +103,8 @@ func describe(e pxofile.Entry) string {
 	switch {
 	case e.Kind == pxofile.KindUndo || e.Kind == pxofile.KindRedo:
 		return fmt.Sprintf("%s of rev %d", e.Kind, e.Target)
+	case e.Kind == pxofile.KindCheckpoint:
+		return fmt.Sprintf("checkpoint %q", e.Name)
 	case e.Msg != "":
 		return fmt.Sprintf("%q", e.Msg)
 	case len(e.Ops) == 1:

@@ -10,10 +10,12 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/errs"
 	"github.com/CeyhunBoran/pixopher/internal/history"
 	"github.com/CeyhunBoran/pixopher/internal/ops"
+	"github.com/CeyhunBoran/pixopher/internal/pxofile"
 )
 
-// undo, redo and log work on the history log rather than through an op's
-// Apply, so they are engine commands, not registry ops (D50). Their
+// undo, redo, log, checkpoint and restore work on the history log rather
+// than through an op's Apply, so they are engine commands, not registry ops
+// (D50, D153, D154). Their
 // arguments still parse with ops.Split, like generated commands (D37).
 var (
 	countArg = ops.ArgSpec{Name: "n", Kind: ops.KindInt, Default: "1", Help: "how many transactions (entries with --step)"}
@@ -37,6 +39,20 @@ var (
 		},
 		Examples: []string{"redo", "redo 2", "redo --step"},
 	}
+	checkpointSpec = ops.Spec{
+		Name:    "checkpoint",
+		Summary: "Name the document as it is now, to restore it later",
+		Args: []ops.ArgSpec{{Name: "name", Kind: ops.KindString, Required: true,
+			Help: fmt.Sprintf("1 to %d printable characters, not only digits; a name used before moves here", history.MaxCheckpointName)}},
+		Examples: []string{`checkpoint "before arms"`, "checkpoint base --json"},
+	}
+	restoreSpec = ops.Spec{
+		Name:    "restore",
+		Summary: "Bring the document back to a rev or a checkpoint, as one change that undo takes back",
+		Args: []ops.ArgSpec{{Name: "to", Kind: ops.KindString, Required: true,
+			Help: "a rev from `pxo log`, or a checkpoint's name"}},
+		Examples: []string{`restore "before arms"`, "restore 12", "restore 0 --dry-run --json"},
+	}
 	logSpec = ops.Spec{
 		Name:     "log",
 		Summary:  "Show the document's history, newest first",
@@ -53,6 +69,14 @@ func newHistoryCmds(st *state) []*cobra.Command {
 		}),
 		historyCmd(st, redoSpec, mutate, func(cmd *cobra.Command, args, c ops.Args, path string) error {
 			return st.runUndo(cmd, args, c, path, true)
+		}),
+		historyCmd(st, checkpointSpec, mutate, func(cmd *cobra.Command, args, c ops.Args, path string) error {
+			res, err := st.writer(c).Checkpoint(path, args.String("name"), st.options(c))
+			return st.report(cmd, res, err)
+		}),
+		historyCmd(st, restoreSpec, mutate, func(cmd *cobra.Command, args, c ops.Args, path string) error {
+			res, err := st.writer(c).Restore(path, args.String("to"), st.options(c))
+			return st.report(cmd, res, err)
 		}),
 		historyCmd(st, logSpec, []ops.ArgSpec{fileFlag, jsonFlag}, st.runLog),
 	}
@@ -148,8 +172,11 @@ func printLog(out, errOut io.Writer, entries []history.LogEntry, warnings []stri
 	}
 	for _, e := range entries {
 		what := strings.Join(e.Ops, "; ")
-		if e.IsUndoRedo() {
+		switch {
+		case e.IsUndoRedo():
 			what = fmt.Sprintf("%s rev %d", e.Kind, e.Target)
+		case e.Kind == pxofile.KindCheckpoint:
+			what = "checkpoint " + ops.Quote(e.Name)
 		}
 		fmt.Fprintf(&b, "rev %d  %s  %s  %s  %s", e.Rev, e.Tx, e.Author, e.TS, what)
 		if e.Msg != "" {

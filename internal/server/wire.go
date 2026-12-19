@@ -14,16 +14,18 @@ import (
 // way: the server greets, the client sends a request, the server answers
 // and closes. It is private to pixopher and not a public API.
 const (
-	protocol = 2
+	protocol = 3 // 3: checkpoint and restore (D154)
 	program  = "pixopher"
 )
 
 // The operations of a request, one per writing method of engine.Backend.
 // Reads are not forwarded: the file is always current (D134).
 const (
-	opApply  = "apply"
-	opCreate = "create"
-	opUndo   = "undo"
+	opApply      = "apply"
+	opCreate     = "create"
+	opUndo       = "undo"
+	opCheckpoint = "checkpoint"
+	opRestore    = "restore"
 )
 
 // greeting is what the server says first, so the client knows who answers
@@ -42,6 +44,8 @@ type request struct {
 	Steps   []step           `json:"steps,omitempty"` // apply
 	Call    *call            `json:"call,omitempty"`  // create
 	Undo    *history.Request `json:"undo,omitempty"`
+	Name    string           `json:"name,omitempty"` // checkpoint
+	To      string           `json:"to,omitempty"`   // restore: a rev or a checkpoint name
 }
 
 // options is engine.Options without what stays in the client's process.

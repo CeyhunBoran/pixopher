@@ -44,8 +44,9 @@ type txEvent struct {
 	File   string   `json:"file"`
 	Rev    int      `json:"rev"`
 	Author string   `json:"author"`
-	Kind   string   `json:"kind,omitempty"`   // undo or redo
+	Kind   string   `json:"kind,omitempty"`   // undo, redo or checkpoint
 	Target int      `json:"target,omitempty"` // the rev it reverted or re-applied
+	Name   string   `json:"name,omitempty"`   // a checkpoint's name
 	Msg    string   `json:"msg,omitempty"`
 	Ops    []string `json:"ops"`
 	BBox   []int    `json:"bbox,omitempty"`
@@ -190,7 +191,7 @@ func (h *hub) commit(d *served, c engine.Commit) {
 			ops = []string{}
 		}
 		events = append(events, encode(txEvent{
-			Type: typeTx, File: d.File, Rev: e.Rev, Author: e.Author, Kind: e.Kind, Target: e.Target,
+			Type: typeTx, File: d.File, Rev: e.Rev, Author: e.Author, Kind: e.Kind, Target: e.Target, Name: e.Name,
 			Msg: e.Msg, Ops: ops, BBox: e.BBox, Step: i + 1, Steps: len(c.Entries),
 		}))
 	}

@@ -372,6 +372,10 @@ func (s *Server) execute(d *served, req request, opt engine.Options) (engine.Res
 		return d.backend.Create(req.Path, c, opt)
 	case req.Op == opUndo && req.Undo != nil:
 		return d.backend.Undo(req.Path, *req.Undo, opt)
+	case req.Op == opCheckpoint:
+		return d.backend.Checkpoint(req.Path, req.Name, opt)
+	case req.Op == opRestore:
+		return d.backend.Restore(req.Path, req.To, opt)
 	}
 	return none, errs.New(errs.ServerUnavailable, "the server does not know the request %q", req.Op)
 }

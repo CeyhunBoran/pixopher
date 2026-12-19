@@ -626,7 +626,7 @@ Details are in [agent-workflow.md](agent-workflow.md#batch-scripts).
 ```
 pxo undo [n] [--step] [--any] [--force] | redo [n] [--step] [--force]   own last n transactions (a whole `run`), or n steps with --step; --any: anyone's   [done]
 pxo log [--limit 20] [-f file] [--json]          0 shows all   [done]
-pxo checkpoint <name> | restore <name|rev>       [M7]
+pxo checkpoint <name> | restore <name|rev>       [done]
 pxo replay [--from rev] [--speed 2x] [--tui]     [M7]
 ```
 
@@ -664,6 +664,32 @@ With `--json`:
 {"ok": true, "rev": 4, "entries": [{"rev": 4, "tx": "t_0004", "ts": "2026-11-25T09:00:00Z", "author": "cli", "kind": "undo", "target": 3, "ops": [], "bbox": [0, 7, 8, 1]}, {"rev": 3, "tx": "t_0003", "ts": "2026-11-25T09:00:00Z", "author": "bot", "ops": ["line 0,7 7,7 #38b764"], "bbox": [0, 7, 8, 1], "undone": true}], "warnings": []}
 ```
 
+`checkpoint <name>` names the document as it is (D154). It writes an entry
+of its own, `"kind": "checkpoint"` with `"name"`, that takes a rev and changes
+nothing else; undo and redo skip it, and it doesn't clear a redo stack. A
+name is 1 to 64 printable characters with no space at either end, and not only
+digits (so `restore 12` is always a rev); anything else is `usage`. A name
+used before moves to the new rev, with a warning. The result adds
+`"checkpoint": "<name>"`, and the human line ends in `  checkpoint '<name>'`.
+
+`restore <name|rev>` brings the document back to a rev, or to the rev of the
+newest checkpoint with that name, rebuilt from the log's deltas (D151). It is
+one normal entry, logged as `restore 12`, so `undo` takes it back like any
+step; the view settings (active layer and frame, solo, onion) stay as they
+are, with D150's fallback when they name a layer or frame that rev lacks. A
+restore that changes nothing writes nothing. A rev above the document's is
+`out_of_bounds`, and an unknown name, or a rev the log can't reach, is
+`no_history`, both with `"arg": "to"`. Both take the common flags of mutating
+commands. The result adds the rev restored:
+
+```json
+{"ok": true, "rev": 7, "changed": 2, "bbox": [1, 1, 4, 1], "restored": 2, "warnings": []}
+```
+
+and the human line is `ok rev 7  +2px  bbox 1,1 4,1  restored rev 2`. `log`
+shows a checkpoint as `checkpoint 'before eyes'`, and `--json` gives its
+`kind` and `name`.
+
 ### Undo and redo rules
 
 One place for what `undo` and `redo` pick and refuse. The reasons are in the
@@ -675,8 +701,9 @@ than it does now.
 - `undo [n]` reverts the latest `n` transactions of the current author
   (`--as`, `PIXOPHER_AUTHOR`, default `cli`); `--any` takes anyone's; `--step`
   counts entries, not transactions. A `run` is one transaction (D16, D20).
-- Undo and redo write new entries and never rewrite the log. Undo and redo
-  entries are never targets themselves (D50).
+- Undo and redo write new entries and never rewrite the log. Undo, redo and
+  checkpoint entries are never targets themselves (D50, D154); a `restore` is
+  a normal step and is.
 - `redo` re-applies what the same author undid, newest first, until that
   author draws again. Other authors' work doesn't clear it (D50).
 - A view-only transaction (`layer use`, `frame use`,

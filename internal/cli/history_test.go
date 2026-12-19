@@ -84,3 +84,41 @@ func TestHistoryTranscript(t *testing.T) {
 		t.Fatalf("after undoing everything:\n%s\nwant:\n%s", got, fresh)
 	}
 }
+
+// TestCheckpointRestoreTranscript: checkpoint names a rev, restore brings
+// the document back to it (or to a rev) as one step that undo takes back,
+// and log, --json and the errors say so (D154).
+func TestCheckpointRestoreTranscript(t *testing.T) {
+	testdata, err := filepath.Abs("testdata")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(t.TempDir())
+	s := &session{t: t, env: map[string]string{}, ops: ops.Default}
+
+	s.sh("new hero.pxo --size 6x6 --palette none --json")
+	s.sh("rect 0,0 3,3 #ef7d57")
+	s.run("checkpoint 'before eyes' -m 'body done'", "checkpoint", "before eyes", "-m", "body done")
+	s.sh("layer add eyes")
+	s.sh("layer use eyes")
+	s.sh("px 1,1 #1a1c2c 4,1 #1a1c2c")
+	s.sh("resize 8x4")
+	s.sh("log")
+	s.run("restore 'before eyes' --dry-run --json", "restore", "before eyes", "--dry-run", "--json")
+	s.run("restore 'before eyes' --json", "restore", "before eyes", "--json")
+	s.sh("show --grid")
+	s.sh("info --json")
+	s.sh("undo")
+	s.sh("show --grid")
+	s.sh("restore 0")
+	s.sh("restore 0")
+	s.sh("log --limit 3 --json")
+	s.sh("restore 99")
+	s.sh("restore later")
+	s.sh("checkpoint 7")
+	s.run("checkpoint ''", "checkpoint", "")
+	s.run("checkpoint 'before eyes' --json", "checkpoint", "before eyes", "--json")
+	s.sh("restore --help")
+
+	golden.Check(t, filepath.Join(testdata, "checkpoint.golden"), []byte(s.out.String()))
+}

@@ -173,8 +173,15 @@ function markChanged(d) {
   renderTabs();
 }
 
+// what is what an entry did, as the log and the caption say it.
+function whatOf(e) {
+  if (e.kind === 'checkpoint') return 'checkpoint "' + e.name + '"';
+  if (e.kind) return e.kind + ' of rev ' + e.target;
+  return e.msg || (e.ops || []).join('; ');
+}
+
 function captionOf(e) {
-  const what = e.kind ? e.kind + ' of rev ' + e.target : (e.msg || (e.ops || []).join('; '));
+  const what = whatOf(e);
   return 'rev ' + e.rev + ' · ' + e.author + (what ? ' · ' + what : '');
 }
 
@@ -433,6 +440,7 @@ function renderTimeline() {
   const rev = d.view == null ? d.head : d.view;
   $('rev-label').textContent = d.view == null ? 'rev ' + d.head + ' · live' : 'rev ' + d.view + ' of ' + d.head + ' · viewing the past';
   $('to-live').disabled = d.view == null;
+  $('restore').disabled = d.view == null || S.readOnly;
   $('step-back').disabled = idx <= 0;
   $('step-fwd').disabled = idx >= last;
   if (d.view != null) {
@@ -447,7 +455,7 @@ function renderTimeline() {
   $('n-log').textContent = d.entries.length;
   for (const e of d.entries.slice(0, 200)) {
     const row = el('div', 'entry' + (e.rev === rev ? ' on' : '') + (e.undone ? ' undone' : ''));
-    row.append(el('div', '', e.kind ? e.kind + ' of rev ' + e.target : (e.msg || e.ops.join('; ') || '(no ops)')),
+    row.append(el('div', '', whatOf(e) || '(no ops)'),
       el('small', '', 'rev ' + e.rev + ' · ' + e.author));
     row.onclick = () => seek(d, e.rev);
     box.append(row);
@@ -546,6 +554,20 @@ async function undo(redo) {
   } catch (e) { notice(e.message); }
 }
 
+// restoreHere brings the document back to the rev on view, as one change
+// that undo takes back, and follows the drawing again.
+async function restoreHere() {
+  const d = cur();
+  if (!d || d.view == null || S.readOnly) return;
+  const rev = d.view;
+  try {
+    const r = await fetch(url('/api/restore', { file: d.file, rev: rev }), { method: 'POST' });
+    const body = await r.json();
+    if (!body.ok) { notice('Restore: ' + body.error.message + (body.error.hint ? ' (' + body.error.hint + ')' : '')); return; }
+    seek(d, d.head);
+  } catch (e) { notice(e.message); }
+}
+
 function switchTo(file) {
   stopPlay();
   S.cur = file;
@@ -570,6 +592,7 @@ function bind() {
   $('step-back').onclick = () => stepHistory(cur(), -1);
   $('step-fwd').onclick = () => stepHistory(cur(), 1);
   $('to-live').onclick = () => { const d = cur(); seek(d, d.head); };
+  $('restore').onclick = restoreHere;
   $('zoom-in').onclick = () => zoomBy(1);
   $('zoom-out').onclick = () => zoomBy(-1);
   $('zoom-fit').onclick = () => { S.zoom = 0; layout(); };

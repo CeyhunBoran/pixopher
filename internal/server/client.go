@@ -80,6 +80,25 @@ func (c *Client) Undo(path string, undo history.Request, opt engine.Options) (en
 	return res, err
 }
 
+// Checkpoint forwards a checkpoint to the server of path, or runs it
+// directly.
+func (c *Client) Checkpoint(path, name string, opt engine.Options) (engine.Result, error) {
+	res, served, err := c.forward(path, request{Op: opCheckpoint, Name: name}, opt)
+	if !served {
+		return c.direct.Checkpoint(path, name, opt)
+	}
+	return res, err
+}
+
+// Restore forwards a restore to the server of path, or runs it directly.
+func (c *Client) Restore(path, to string, opt engine.Options) (engine.Result, error) {
+	res, served, err := c.forward(path, request{Op: opRestore, To: to}, opt)
+	if !served {
+		return c.direct.Restore(path, to, opt)
+	}
+	return res, err
+}
+
 // forward sends req to the server of path. served is false when there is
 // none to reach, and nothing was sent. Once a server has answered, a failure
 // is final: the change may already be written, so it is never run again.

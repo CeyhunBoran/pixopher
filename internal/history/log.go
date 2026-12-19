@@ -15,6 +15,7 @@ type LogEntry struct {
 	Author string   `json:"author"`
 	Kind   string   `json:"kind,omitempty"`
 	Target int      `json:"target,omitempty"`
+	Name   string   `json:"name,omitempty"`
 	Msg    string   `json:"msg,omitempty"`
 	Ops    []string `json:"ops"`
 	BBox   []int    `json:"bbox,omitempty"`
@@ -34,7 +35,7 @@ func (c Chain) Log(limit int) []LogEntry {
 			lines = []string{}
 		}
 		entries = append(entries, LogEntry{
-			Rev: e.Rev, Tx: e.Tx, TS: e.TS, Author: e.Author, Kind: e.Kind, Target: e.Target,
+			Rev: e.Rev, Tx: e.Tx, TS: e.TS, Author: e.Author, Kind: e.Kind, Target: e.Target, Name: e.Name,
 			Msg: e.Msg, Ops: lines, BBox: e.BBox, Undone: e.Kind == "" && c.Undone(e.Rev),
 		})
 	}

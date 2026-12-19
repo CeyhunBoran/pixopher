@@ -382,6 +382,12 @@ func printResult(out, errOut io.Writer, res engine.Result) error {
 	if len(res.Redone) > 0 {
 		line += "  redid " + txList(res.Redone)
 	}
+	if res.Restored != nil {
+		line += fmt.Sprintf("  restored rev %d", *res.Restored)
+	}
+	if res.Checkpoint != "" {
+		line += "  checkpoint " + ops.Quote(res.Checkpoint)
+	}
 	if res.DryRun {
 		line += "  (dry run)"
 	}

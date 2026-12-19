@@ -1,0 +1,155 @@
+$ pxo new hero.pxo --size 6x6 --palette none --json
+exit 0
+--- stdout
+{"ok":true,"rev":0,"changed":0,"warnings":[]}
+
+$ pxo rect 0,0 3,3 #ef7d57
+exit 0
+--- stdout
+ok rev 1  +9px  bbox 0,0 3,3
+
+$ pxo checkpoint 'before eyes' -m 'body done'
+exit 0
+--- stdout
+ok rev 2  +0px  checkpoint 'before eyes'
+
+$ pxo layer add eyes
+exit 0
+--- stdout
+ok rev 3  +0px
+
+$ pxo layer use eyes
+exit 0
+--- stdout
+ok rev 4  +0px
+
+$ pxo px 1,1 #1a1c2c 4,1 #1a1c2c
+exit 0
+--- stdout
+ok rev 5  +2px  bbox 1,1 4,1
+
+$ pxo resize 8x4
+exit 0
+--- stdout
+ok rev 6  +0px
+
+$ pxo log
+exit 0
+--- stdout
+rev 6  t_0006  cli  2026-11-25T09:00:00Z  resize 8,4
+rev 5  t_0005  cli  2026-11-25T09:00:00Z  px 1,1 #1a1c2c 4,1 #1a1c2c
+rev 4  t_0004  cli  2026-11-25T09:00:00Z  layer use eyes
+rev 3  t_0003  cli  2026-11-25T09:00:00Z  layer add eyes
+rev 2  t_0002  cli  2026-11-25T09:00:00Z  checkpoint 'before eyes'  -m 'body done'
+rev 1  t_0001  cli  2026-11-25T09:00:00Z  rect 0,0,3,3 #ef7d57
+
+$ pxo restore 'before eyes' --dry-run --json
+exit 0
+--- stdout
+{"ok":true,"rev":7,"changed":2,"bbox":[1,1,4,1],"restored":2,"warnings":[],"dry_run":true}
+
+$ pxo restore 'before eyes' --json
+exit 0
+--- stdout
+{"ok":true,"rev":7,"changed":2,"bbox":[1,1,4,1],"restored":2,"warnings":[]}
+
+$ pxo show --grid
+exit 0
+--- stdout
+aaa...
+aaa...
+aaa...
+......
+......
+......
+
+$ pxo info --json
+exit 0
+--- stdout
+{"ok":true,"rev":7,"size":[6,6],"key_width":1,"palette":1,"symmetry":{"mode":"off","axis_x":3,"axis_y":3},"layers":[{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal","active":true}],"frames":[{"duration_ms":100,"active":true}],"tags":[],"regions":{},"anchors":{}}
+
+$ pxo undo
+exit 0
+--- stdout
+ok rev 8  +2px  bbox 1,1 4,1  undid t_0007
+
+$ pxo show --grid
+exit 0
+--- stdout
+........
+.b..b...
+........
+........
+
+$ pxo restore 0
+exit 0
+--- stdout
+ok rev 9  +11px  bbox 0,0 5,3  restored rev 0
+
+$ pxo restore 0
+exit 0
+--- stdout
+ok rev 9  +0px  restored rev 0
+
+$ pxo log --limit 3 --json
+exit 0
+--- stdout
+{"ok":true,"rev":9,"entries":[{"rev":9,"tx":"t_0009","ts":"2026-11-25T09:00:00Z","author":"cli","ops":["restore 0"],"bbox":[0,0,5,3]},{"rev":8,"tx":"t_0008","ts":"2026-11-25T09:00:00Z","author":"cli","kind":"undo","target":7,"ops":[],"bbox":[1,1,4,1]},{"rev":7,"tx":"t_0007","ts":"2026-11-25T09:00:00Z","author":"cli","ops":["restore 2"],"bbox":[1,1,4,1],"undone":true}],"warnings":[]}
+
+$ pxo restore 99
+exit 2
+--- stderr
+error[out_of_bounds]: rev 99 is not in 0..9
+hint: the document is at rev 9
+
+$ pxo restore later
+exit 2
+--- stderr
+error[no_history]: no checkpoint named "later"
+hint: the checkpoints are "before eyes"
+
+$ pxo checkpoint 7
+exit 1
+--- stderr
+error[usage]: bad checkpoint name "7": a name of only digits would read as a rev
+hint: a name such as "before arms": 1 to 64 printable characters, not only digits
+
+$ pxo checkpoint ''
+exit 1
+--- stderr
+error[usage]: bad checkpoint name "": it is empty
+hint: a name such as "before arms": 1 to 64 printable characters, not only digits
+
+$ pxo checkpoint 'before eyes' --json
+exit 0
+--- stdout
+{"ok":true,"rev":10,"changed":0,"checkpoint":"before eyes","warnings":["checkpoint \"before eyes\" moves from rev 2"]}
+
+$ pxo restore --help
+exit 0
+--- stdout
+Bring the document back to a rev or a checkpoint, as one change that undo takes back
+
+Arguments:
+  to  text; a rev from `pxo log`, or a checkpoint's name
+
+Usage:
+  pixopher restore <to> [flags]
+
+Examples:
+  pxo restore "before arms"
+  pxo restore 12
+  pxo restore 0 --dry-run --json
+
+Flags:
+      --as string        author label (default $PIXOPHER_AUTHOR or cli)
+      --dry-run          report the change without writing anything
+      --expect-rev int   fail with rev_conflict unless the document is at this rev
+  -f, --file string      document to act on (default: $PIXOPHER_FILE, the file set by use, or the only *.pxo here)
+  -h, --help             help for restore
+  -m, --message string   caption for this transaction
+      --no-server        don't forward to a running serve daemon
+
+Global Flags:
+      --json   machine-readable output (PIXOPHER_JSON=1 turns it on everywhere)
+

@@ -389,6 +389,33 @@ func TestWebUndoAndRedo(t *testing.T) {
 	}
 }
 
+// TestWebRestore is "Restore to here": the document goes back to a rev as
+// author viewer, in one step that undo takes back (D154).
+func TestWebRestore(t *testing.T) {
+	f := newFixture(t)
+	s := f.serve(f.config())
+	f.mustRun("px 1,1 ink\n", engine.Options{})
+	v := view(t, s, "")
+	v.expect(f.reload("1"))
+
+	status, _, body := f.send(s, "POST", restorePth, "rev", "0")
+	if status != 200 || !strings.Contains(string(body), `"rev":2`) {
+		t.Fatalf("restore: %d %s", status, body)
+	}
+	v.expect(f.tx("2", `"author":"viewer","ops":["restore 0"],"bbox":[1,1,1,1],"step":1,"steps":1`))
+	if d, err := (engine.Direct{}).Load(f.path); err != nil || inkAt(d) {
+		t.Errorf("after the restore: %v", err)
+	}
+	for _, rev := range []string{"", "-1", "x", "01"} {
+		if status, _, body := f.send(s, "POST", restorePth, "rev", rev); status != 400 || !strings.Contains(string(body), `"arg":"rev"`) {
+			t.Errorf("rev %q: %d %s", rev, status, body)
+		}
+	}
+	if status, _, body := f.send(s, "POST", restorePth, "rev", "9"); status != 400 || !strings.Contains(string(body), "out_of_bounds") {
+		t.Errorf("rev 9: %d %s", status, body)
+	}
+}
+
 // inkAt reports whether pixel 1,1 of the first cel is drawn.
 func inkAt(d *doc.Doc) bool {
 	pix := d.Pixels(0, 0)
@@ -402,9 +429,11 @@ func TestWebReadOnlyNeverWrites(t *testing.T) {
 	s := f.serve(cfg)
 	f.mustRun("px 1,1 ink\n", engine.Options{})
 	before := f.read()
-	status, _, body := f.send(s, "POST", undoPath)
-	if status != 400 || !strings.Contains(string(body), "read-only") {
-		t.Errorf("undo on a read-only server: %d %s", status, body)
+	for _, p := range []string{undoPath, restorePth} {
+		status, _, body := f.send(s, "POST", p, "rev", "0")
+		if status != 400 || !strings.Contains(string(body), "read-only") {
+			t.Errorf("%s on a read-only server: %d %s", p, status, body)
+		}
 	}
 	if f.read() != before {
 		t.Error("a read-only server wrote")

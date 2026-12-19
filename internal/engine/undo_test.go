@@ -52,18 +52,20 @@ func undoErr(t *testing.T, path, author string, req history.Request, code errs.C
 // sameDoc compares two documents' bytes, ignoring rev.
 func sameDoc(t *testing.T, got []byte, want []byte) {
 	t.Helper()
-	strip := func(b []byte) string {
-		var out []string
-		for l := range strings.Lines(string(b)) {
-			if !strings.HasPrefix(l, "rev = ") {
-				out = append(out, l)
-			}
-		}
-		return strings.Join(out, "")
-	}
-	if a, b := strip(got), strip(want); a != b {
+	if a, b := withoutRev(got), withoutRev(want); a != b {
 		t.Fatalf("document:\n%s\nwant:\n%s", a, b)
 	}
+}
+
+// withoutRev is the text of a document without its rev line.
+func withoutRev(b []byte) string {
+	var out []string
+	for l := range strings.Lines(string(b)) {
+		if !strings.HasPrefix(l, "rev = ") {
+			out = append(out, l)
+		}
+	}
+	return strings.Join(out, "")
 }
 
 // TestUndoRedoIdentity: undoing every transaction gives the original

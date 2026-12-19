@@ -22,6 +22,7 @@ when a new entry overtakes an old one; the entries themselves are not.
 | D133 | the TCP token is "the token" | D152: it guards the socket protocol only |
 | D101 | "nothing else publishes" | holds for releases; the GitHub Pages job of D96 is not built yet and gets its own workflow |
 | D150 | "replay needs" the view settings | D151: they stay for D109 and for re-running a script |
+| D149 | "the protocol goes from 2 to 3" | D154 took 3 for checkpoint and restore; slice 5 bumps it to 4 |
 
 ---
 
@@ -3250,3 +3251,52 @@ rest made exceptions one at a time.
 has no force without a test and a definition. The three reasons are the ones
 every past exception used.
 
+**D154: Checkpoints are entries of their own, and restore is a normal step** (2026-12-19)
+Builds M7 slice 4's `checkpoint` and `restore` (D132) on the delta model of
+D151.
+- **A checkpoint takes a rev.** `checkpoint <name>` appends one entry with
+  `"kind": "checkpoint"`, a new optional `"name"`, `"ops": []` and empty
+  deltas. It has to take a rev of its own: `history.Build` keeps an entry
+  only when its rev is below the one after it, so an entry that shared the
+  rev of the step before would push that step out of the chain. The rev bump
+  rewrites the document, as a view-only step does (D150); D32's "a step that
+  changes nothing writes no entry" doesn't apply to it. The format stays
+  `pixopher = 1` (an optional key).
+- **Undo and redo skip it**, like undo and redo entries, and it doesn't clear
+  a redo stack. `history.At` reverts it as a no-op.
+- **Names**: 1 to 64 printable characters, no space at either end, not only
+  digits, so `restore 12` always means a rev; else `usage` with `"arg":
+  "name"`. A name used again moves to the new rev with a warning; `restore`
+  takes the newest checkpoint of that name in the effective history, so one
+  on an abandoned branch is gone with it.
+- **No snapshot.** The snapshot every 100 revs in file-format.md is for
+  `log --compact`, which drops deltas. `At` walks back from the document, so
+  until compaction exists a snapshot only makes the log bigger.
+- **Restore is a normal step.** `restore <name|rev>` rebuilds the rev with
+  `history.At` and writes one entry with no `kind`, `"ops": ["restore 12"]`
+  and the deltas from the document to that rev, made through an `ops.Ctx`
+  (links taken away, pixels cleared, the header set, the old pixels and links
+  written back, D106) so they are recorded like any op's. Plain `undo` takes
+  it back; a new kind would make it impossible to undo. The line is a
+  caption (D151): `restore` is not a script command and nothing runs it.
+- **View settings stay**, as undo leaves them (D150), with D150's fallback
+  when one names a layer or frame the restored rev lacks. Restoring rev n
+  therefore gives the document of rev n apart from rev and view settings,
+  and undoing the restore gives back the bytes before it (the test).
+- **Errors**: a rev above the document's is `out_of_bounds`; an unknown name,
+  or a rev the log can't reach, is `no_history`, both with `"arg": "to"`. A
+  restore that changes nothing writes nothing, and the result gains
+  `"restored"`; a checkpoint's gains `"checkpoint"`.
+- **Not ops (D153).** Both work on the history log rather than through
+  `Apply`, the first of D153's reasons, so they join `nonOpCommands`.
+- **Forwarded.** `engine.Backend` gains `Checkpoint` and `Restore`, the
+  socket protocol two requests, and its number goes from 2 to 3; the bump
+  D149 planned for `events` becomes 3 to 4. The `tx` event gains `name` for
+  a checkpoint.
+- **Restore to here** in the web viewer is `POST /api/restore?rev=n`, as
+  author `viewer`, off with `--read-only` (D148).
+*Why*: an entry of its own keeps every reader of the chain (undo, `At`,
+`log`, viewers) working unchanged, and a normal step for restore gets undo,
+conflict checks and events for free.
+*Consequences*: `log` prints `checkpoint 'name'`, `watch` and the viewer
+caption it the same way, and `log --json` has `kind` and `name`.

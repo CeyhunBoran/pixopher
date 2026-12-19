@@ -33,7 +33,8 @@ const (
 	palettePth = "/api/palette"
 	lintPath   = "/api/lint"
 	logPath    = "/api/log"
-	undoPath   = "/api/undo" // POST; ?redo=1 redoes
+	undoPath   = "/api/undo"    // POST; ?redo=1 redoes
+	restorePth = "/api/restore" // POST ?rev=n
 	framePath  = "/frame.png"
 )
 
@@ -104,6 +105,7 @@ func (s *Server) listenHTTP() error {
 	mux.HandleFunc("GET "+logPath, guard(s.log))
 	mux.HandleFunc("GET "+framePath, guard(s.frame))
 	mux.HandleFunc("POST "+undoPath, guard(s.undo))
+	mux.HandleFunc("POST "+restorePth, guard(s.restore))
 	// The page and its scripts hold no document, so they take no token: the
 	// page reads its own from the address it was opened at.
 	mux.Handle("GET /", http.FileServerFS(webui.FS()))
@@ -359,10 +361,28 @@ func onionOf(v string, d *doc.Doc) (before, after int, err error) {
 	return nb, na, nil
 }
 
-// undo is the one write of the viewer (D99, D148): the newest transaction
-// of anyone is undone, or with ?redo=1 the last undo is redone. It queues
-// behind the transaction under way like any other command, and never forces.
+// undo is a write of the viewer (D99, D148): the newest transaction of
+// anyone is undone, or with ?redo=1 the last undo is redone. It never forces.
 func (s *Server) undo(w http.ResponseWriter, r *http.Request, docs []*served) {
+	redo := r.URL.Query().Get("redo") == "1"
+	s.write(w, r, docs, request{Op: opUndo, Undo: &history.Request{Redo: redo, N: 1, Any: !redo}})
+}
+
+// restore is "Restore to here" (D154): the document goes back to ?rev=n as
+// one step, which undo takes back.
+func (s *Server) restore(w http.ResponseWriter, r *http.Request, docs []*served) {
+	rev := r.URL.Query().Get("rev")
+	if n, err := strconv.Atoi(rev); err != nil || n < 0 || strconv.Itoa(n) != rev {
+		writeError(w, errs.New(errs.Usage, "rev must be 0 or more").WithArg("rev"))
+		return
+	}
+	s.write(w, r, docs, request{Op: opRestore, To: rev})
+}
+
+// write runs one of the viewer's writes as author viewer. It queues behind
+// the transaction under way like any other command, and --read-only turns
+// it off.
+func (s *Server) write(w http.ResponseWriter, r *http.Request, docs []*served, req request) {
 	if s.cfg.ReadOnly {
 		writeError(w, errs.New(errs.Usage, "the server is read-only").WithHint("restart `pxo serve` without --read-only"))
 		return
@@ -382,14 +402,11 @@ func (s *Server) undo(w http.ResponseWriter, r *http.Request, docs []*served) {
 	s.wg.Add(1)
 	s.mu.Unlock()
 	defer s.wg.Done()
-	redo := r.URL.Query().Get("redo") == "1"
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	res, err := s.publish(d, request{
-		Token: d.token, Op: opUndo, Path: d.path,
-		Undo:    &history.Request{Redo: redo, N: 1, Any: !redo},
-		Options: options{Author: viewerAuthor, Now: time.Now().UTC()},
-	})
+	req.Token, req.Path = d.token, d.path
+	req.Options = options{Author: viewerAuthor, Now: time.Now().UTC()}
+	res, err := s.publish(d, req)
 	d.cache.Warm(d.path)
 	if err != nil {
 		writeError(w, err)

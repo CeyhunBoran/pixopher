@@ -2,7 +2,8 @@
 
 The human watches while the agent draws. There are two viewers. They write
 nothing except an undo or redo the human asks for (`u`/`U` in `watch`, the
-buttons of the web viewer; `--read-only` turns each off), and neither needs a
+buttons of the web viewer, which can also restore an earlier rev; `--read-only`
+turns each off), and neither needs a
 GUI toolkit.
 
 ## Event model
@@ -38,7 +39,7 @@ holding one of these objects. `file` is the name the server was given.
 | --- | --- | --- |
 | `reload` | first, once per document; after an edit from outside; after `new --force`; after `op` events whose changes were not written | `file`, `rev` |
 | `op` | as each call of a command applies, before the file is written | `file`, `rev` of the step it belongs to, `op` (the canonical line), `size` `[w,h]`, `layer`, `frame`, `pixels`, `colors` |
-| `tx` | once the file is written, one per history entry | `file`, `rev`, `author`, `msg`, `ops`, `bbox`, `step`, `steps`; `kind` (`undo` or `redo`) and `target` for those |
+| `tx` | once the file is written, one per history entry | `file`, `rev`, `author`, `msg`, `ops`, `bbox`, `step`, `steps`; `kind` (`undo` or `redo`) and `target` for those; `kind` `checkpoint` and `name` for a checkpoint (D154) |
 
 - **`op` events are a preview.** `tx` and `reload` are when to read the
   document again. A run that fails, or whose writes cancel out, ends in
@@ -185,7 +186,8 @@ was not given, a free port is used and the printed address says which.
   arrow keys, to any rev; the canvas, palette, layers, frames and lint all
   show the document as it was then, and the caption reads that entry.
   Scrubbing is a view only. **Live** returns to following the drawing.
-  ("Restore to here" arrives with `restore`, M7 slice 4.)
+  **Restore to here** runs `restore <rev>` on the rev shown, as author
+  `viewer`; undo takes it back (D154). `--read-only` turns it off.
 - **[done] Animation player**: play and pause (space), a tag or all frames,
   each frame for its own duration, `,` and `.` to step frames, and an onion
   skin (the document's own, off, or 1 or 2 frames each side).
@@ -224,6 +226,7 @@ document, `?file=` (the name it was served as).
 | `GET /api/log[?limit=n]` | the `--json` of `log` |
 | `GET /frame.png[?frame=n][&onion=off\|doc\|B,A]` | one frame as a PNG at one pixel per pixel, with the layer the document solos |
 | `POST /api/undo[?redo=1]` | undoes (or redoes) the newest change; `{"ok":true,"rev":n}` |
+| `POST /api/restore?rev=n` | restores rev `n` (D154); `{"ok":true,"rev":n}` |
 
 `info`, `palette`, `lint` and `frame.png` also take `?rev=n`, for the document
 as it was at that rev. Errors have the envelope of `--json`, with an HTTP

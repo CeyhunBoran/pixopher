@@ -76,13 +76,16 @@ type Step struct {
 // output of a mutating command (docs/cli.md#output-done).
 type Result struct {
 	OK       bool     `json:"ok"`
-	Rev      int      `json:"rev"`               // rev after the transaction (would-be rev for a dry run)
-	Changed  int      `json:"changed"`           // pixels that differ from before the transaction
-	BBox     []int    `json:"bbox,omitempty"`    // [x, y, w, h] of the changed pixels
-	Undone   []Target `json:"undone,omitempty"`  // undo: the entries reverted, in order
-	Redone   []Target `json:"redone,omitempty"`  // redo: the entries applied again, in order
-	Warnings []string `json:"warnings"`          // never null
-	DryRun   bool     `json:"dry_run,omitempty"` // true when nothing was written
+	Rev      int      `json:"rev"`                // rev after the transaction (would-be rev for a dry run)
+	Changed  int      `json:"changed"`            // pixels that differ from before the transaction
+	BBox     []int    `json:"bbox,omitempty"`     // [x, y, w, h] of the changed pixels
+	Undone   []Target `json:"undone,omitempty"`   // undo: the entries reverted, in order
+	Redone   []Target `json:"redone,omitempty"`   // redo: the entries applied again, in order
+	Restored *int     `json:"restored,omitempty"` // restore: the rev the document is back at
+	// Checkpoint is the name of the checkpoint written (D154).
+	Checkpoint string   `json:"checkpoint,omitempty"`
+	Warnings   []string `json:"warnings"`          // never null
+	DryRun     bool     `json:"dry_run,omitempty"` // true when nothing was written
 }
 
 // Target names a history entry that undo reverted or redo applied again.
@@ -101,6 +104,11 @@ type Backend interface {
 	// Undo reverts (or, with req.Redo, re-applies) history entries of the
 	// document at path as one transaction.
 	Undo(path string, req history.Request, opt Options) (Result, error)
+	// Checkpoint names the document's current state (D154).
+	Checkpoint(path, name string, opt Options) (Result, error)
+	// Restore brings the document at path back to a rev, or to the rev of
+	// a checkpoint, as one transaction (D154).
+	Restore(path, to string, opt Options) (Result, error)
 	// Load reads the document at path.
 	Load(path string) (*doc.Doc, error)
 	// History reads the document at path and its effective history (D49).
@@ -312,6 +320,78 @@ func (b Direct) Undo(path string, req history.Request, opt Options) (Result, err
 		res.Undone = targets
 	}
 	return res, commit(path, d, entries, opt)
+}
+
+// Checkpoint writes a checkpoint entry named name, which takes a rev of its
+// own and changes nothing else (D154). A name already used moves to the new
+// rev, with a warning.
+func (b Direct) Checkpoint(path, name string, opt Options) (Result, error) {
+	if err := history.CheckName(name); err != nil {
+		return Result{}, err
+	}
+	d, release, err := b.begin(path, &opt)
+	if err != nil {
+		return Result{}, err
+	}
+	defer release()
+	log, err := pxofile.ReadLog(pxofile.LogPath(path))
+	if err != nil {
+		return Result{}, err
+	}
+	chain := history.Build(log, d.Rev)
+	warnings := append([]string{}, chain.Warnings...)
+	if old, ok := chain.Checkpoint(name); ok {
+		warnings = append(warnings, fmt.Sprintf("checkpoint %q moves from rev %d", name, old))
+	}
+	d.Rev++
+	e, err := entry(d, ops.Change{}, nil, opt.Message, TxID(d.Rev), opt.Now().UTC().Format(time.RFC3339), opt.Author)
+	if err != nil {
+		return Result{}, err
+	}
+	e.Kind, e.Name = pxofile.KindCheckpoint, name
+	res := Result{OK: true, Rev: d.Rev, Checkpoint: name, Warnings: warnings, DryRun: opt.DryRun}
+	return res, commit(path, d, []pxofile.Entry{e}, opt)
+}
+
+// Restore brings the document back to the rev to names (a rev, or a
+// checkpoint) as one normal entry, so undo takes it back like any step
+// (D154). The rev is rebuilt from the log's deltas (D151), and the view
+// settings stay (D150). A restore that changes nothing writes nothing.
+func (b Direct) Restore(path, to string, opt Options) (Result, error) {
+	d, release, err := b.begin(path, &opt)
+	if err != nil {
+		return Result{}, err
+	}
+	defer release()
+	log, err := pxofile.ReadLog(pxofile.LogPath(path))
+	if err != nil {
+		return Result{}, err
+	}
+	chain := history.Build(log, d.Rev)
+	rev, err := chain.Resolve(to, d.Rev)
+	if err != nil {
+		return Result{}, err
+	}
+	then, err := history.At(d, chain, rev)
+	if err != nil {
+		return Result{}, err
+	}
+	ch := history.Restore(d, then)
+	res := Result{OK: true, Rev: d.Rev, Restored: &rev, Warnings: append([]string{}, chain.Warnings...), DryRun: opt.DryRun}
+	if ch.Empty() {
+		return res, nil
+	}
+	d.Rev++
+	e, err := entry(d, ch, []string{fmt.Sprintf("restore %d", rev)}, opt.Message, TxID(d.Rev),
+		opt.Now().UTC().Format(time.RFC3339), opt.Author)
+	if err != nil {
+		return Result{}, err
+	}
+	res.Rev, res.Changed = d.Rev, len(ch.Pixels)
+	if len(ch.Pixels) > 0 {
+		res.BBox = rectSlice(ch.BBox)
+	}
+	return res, commit(path, d, []pxofile.Entry{e}, opt)
 }
 
 // History reads the document at path and its effective history. Like Load,
