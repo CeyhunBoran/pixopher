@@ -472,3 +472,25 @@ func TestErrorDetailsKeepTheirOrder(t *testing.T) {
 		t.Fatalf("code %s", got.Code)
 	}
 }
+
+// TestManyForwardedRequests sends a few hundred commands in a row through
+// the server. Each one is a connection of its own, so every way a reply can
+// be lost while the connection closes gets its chance.
+func TestManyForwardedRequests(t *testing.T) {
+	f := newFixture(t)
+	f.serve(f.config())
+	const n = 300
+	for i := range n {
+		color := [...]string{"ink", "red"}[i%2]
+		if _, err := f.apply(f.client(), "px 3,3 "+color, engine.Options{}); err != nil {
+			t.Fatalf("request %d: %v", i, err)
+		}
+	}
+	d, err := (engine.Direct{}).Load(f.path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.Rev != n {
+		t.Fatalf("rev %d, want %d", d.Rev, n)
+	}
+}
