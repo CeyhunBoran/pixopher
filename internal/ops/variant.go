@@ -213,7 +213,7 @@ func (variantListOp) Spec() Spec {
 }
 
 // VariantReport is the result of variant list. Its JSON form is the --json
-// output of `pxo variant list` (docs/palettes.md#variants, D121).
+// output of `pxo variant list` (docs/palettes.md#variants).
 type VariantReport struct {
 	Variants map[string]VariantEntry `json:"variants"`
 }

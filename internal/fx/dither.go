@@ -2,7 +2,7 @@ package fx
 
 // Pattern is an ordered dither threshold matrix. Thresholds are taken at
 // canvas coordinates (x mod size, y mod size), not from the corner of the
-// filled area, so neighboring fills tile without seams (D68).
+// filled area, so neighboring fills tile without seams.
 type Pattern struct {
 	size int
 	m    []int // size*size values, each 0..size*size-1 (checker: 0..1)

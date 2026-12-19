@@ -9,7 +9,7 @@ import (
 // Polygon calls visit for every pixel inside clip whose center is inside
 // the polygon by the even-odd rule, or on one of its edges. The vertices
 // are doubled (2*x, 2*y) so they may be whole or .5; coordinates name
-// pixel edges, so pixel x's center is at x+.5 (D66). Counting centers on
+// pixel edges, so pixel x's center is at x+.5. Counting centers on
 // an edge as inside keeps the result mirror-symmetric, and whole-number
 // vertices never put a center on an axis-aligned edge, so
 // Polygon(0,0 4,0 4,4 0,4) covers the same pixels as rect 0,0,4,4. All

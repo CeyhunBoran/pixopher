@@ -14,9 +14,9 @@ import (
 )
 
 // undo, redo, log, checkpoint and restore work on the history log rather
-// than through an op's Apply, so they are engine commands, not registry ops
-// (D50, D153, D154). Their
-// arguments still parse with ops.Split, like generated commands (D37).
+// than through an op's Apply, so they are engine commands, not registry ops.
+// Their
+// arguments still parse with ops.Split, like generated commands.
 var (
 	countArg = ops.ArgSpec{Name: "n", Kind: ops.KindInt, Default: "1", Help: "how many transactions (entries with --step)"}
 	stepFlag = ops.ArgSpec{Name: "step", Kind: ops.KindBool, Flag: true, Help: "count history entries (steps of a run) instead of transactions"}

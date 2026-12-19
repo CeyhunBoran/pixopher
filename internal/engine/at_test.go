@@ -13,7 +13,7 @@ import (
 // TestHistoryAtRebuildsEveryRev: after a long run of steps that change
 // pixels, the palette, layers, frames and links, with undo and redo among
 // them, history.At gives back, for every rev, exactly the bytes the document
-// had when it was at that rev (D115).
+// had when it was at that rev.
 func TestHistoryAtRebuildsEveryRev(t *testing.T) {
 	path := newFile(t)
 	snap := map[int][]byte{0: read(t, path)}

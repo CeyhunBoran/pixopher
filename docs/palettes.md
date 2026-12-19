@@ -49,7 +49,7 @@ pxo palette rm k [--replace o]         # remove; pixels using it are remapped or
 pxo palette load endesga32             # built-in or file (.hex .gpl .pal .ase .png strip)
 pxo palette save my.gpl
 pxo palette tidy                       # merge duplicates, name auto entries, drop unused (with --unused)
-pxo palette widen                      # key width 1 → 2, doubling every key (o → oo), D56   [M9]
+pxo palette widen                      # key width 1 → 2, doubling every key (o → oo)   [M9]
 pxo ramp add skin S s t [--base s]     # [done]
 pxo ramp gen skin '#e0a070' --steps 4 --hue-shift 12 --keys "S s t T"   # [done]
 pxo ramp rm skin                       # [done]
@@ -60,7 +60,7 @@ and hex colors don't pick an entry. `add` and `set` take `#hex` colors.
 Removing an entry renumbers the entries after it on every cel and part. It
 fails with `in_use` while the entry is a ramp step or a variant override, or
 while pixels use it and no `--replace` is given. A taken key or name is
-`already_exists` (D53).
+`already_exists`.
 
 `palette list --json` is one line (wrapped here):
 
@@ -87,7 +87,7 @@ Writers quote palette keys that are not bare TOML keys. Bare keys are
 `ramp gen skin <base> --steps n --keys "..."` creates n palette entries named
 `skin_0` (darkest) to `skin_<n-1>`, using the given keys or free ones, plus a
 ramp `skin` over them. It builds a pixel-art-style ramp from a single base
-color in OKLCH space (D120):
+color in OKLCH space:
 
 - **The base color is one of the steps**, unchanged, and is the ramp's base,
   so `skin` and `skin+1` mean what you expect. It takes the middle step,
@@ -100,7 +100,7 @@ color in OKLCH space (D120):
 - **Chroma** drops a tenth of the base's per step away from it, so shadows and
   highlights don't get over-saturated.
 - **Minimum ΔE** between neighbors: at least the document's `[lint]`
-  `low_contrast_delta_e`, else 8 (`lint.DefaultLowContrastDE`; D112). The
+  `low_contrast_delta_e`, else 8 (`lint.DefaultLowContrastDE`). The
   steps move apart or closer to keep it. When `--steps` colors can't, it is a
   `usage` error that says how many fit.
 
@@ -130,7 +130,7 @@ pxo look --variants
   one length and copies the second's colors as they are now: a later change
   to that ramp doesn't change the variant.
 - An entry overridden by `--set` takes that color even when an overridden
-  ramp holds it too (D121).
+  ramp holds it too.
 - One variant can't override a ramp and an entry of the **same name** (the
   default palette's `blue` and `green` are both): they would be one key of
   the file's table. Give the color in the ramp's list instead. `variant add`
@@ -182,7 +182,7 @@ pxo recolor --variant night         # the palette takes night's colors
 
 ## Built-in palette library [wip]
 
-`default` is **[done]** (D53): the 16 colors of Sweetie 16 by GrafxKid, with
+`default` is **[done]**: the 16 colors of Sweetie 16 by GrafxKid, with
 the ramps `warm`, `green`, `blue` and `gray`, and keys that recall the names
 (`o` ink, `r` red, `c` coral, `y` yellow, `l` lime, `g` green, `t` teal, `n`
 navy, `b` blue, `s` sky, `i` ice, `w` white, `f` fog, `a` ash, `d` dusk, `p`
@@ -199,13 +199,13 @@ attribution goes in `palettes/README.md`. Candidates:
   right away.
 
 `pxo palette library` lists them with swatches (rendered in the terminal).
-Each palette also carries metadata for agents (D87) **[planned, M10]**: its
+Each palette also carries metadata for agents **[planned, M10]**: its
 color count, tags such as `warm`, `muted`, `retro-console` or `4-shade`, a
 one-line "good for", and its ramps. `palette library --json` and
 `pixopher://palettes` return it, and `guide palettes` gives the rule for
 choosing: the palette the user names, else tags matching the request's style
 words, else a size that fits the sprite (4-16 colors for small sprites,
-32-64 for scenes), else `default`. There is no `palette suggest`. Tags come from a fixed list kept in this doc and checked by a test, and the metadata lives in each palette's own file (D88). A [lint](lint.md) rule flags a document that uses far more colors than its size suggests (D88).
+32-64 for scenes), else `default`. There is no `palette suggest`. Tags come from a fixed list kept in this doc and checked by a test, and the metadata lives in each palette's own file. A [lint](lint.md) rule flags a document that uses far more colors than its size suggests.
 
 Import formats: `.hex` (one hex per line), `.gpl` (GIMP), `.pal` (JASC),
 `.ase`/`.aseprite` palette chunk, and a PNG strip (one pixel per color).

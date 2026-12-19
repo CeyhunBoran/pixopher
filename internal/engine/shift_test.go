@@ -19,7 +19,7 @@ var (
 // TestUndoMovedCels: an undo or redo that moves cels to other frames or
 // layers is an undo_conflict while another author has drawn or linked on
 // them, since the drawing would stay behind on another one. A forced one
-// goes through, and cels that don't move don't count (D130).
+// goes through, and cels that don't move don't count.
 func TestUndoMovedCels(t *testing.T) {
 	identical := []string{"px 2,2 o", "frame add --dup"}
 	tests := []struct {
@@ -130,7 +130,7 @@ func TestUndoMovedCelsUntouched(t *testing.T) {
 
 // TestUndoFrameStepsInOneRun: the check of a step counts the entries the same
 // undo or redo reverted or applied before it, so a run of several does what
-// the same ones do one at a time (D131).
+// the same ones do one at a time.
 func TestUndoFrameStepsInOneRun(t *testing.T) {
 	t.Run("one transaction", func(t *testing.T) {
 		path := newFile(t)
@@ -151,7 +151,7 @@ func TestUndoFrameStepsInOneRun(t *testing.T) {
 	})
 
 	// The redo stack holds bob's frame step on top of alice's older pixel:
-	// applying the first renumbers the frames under the second (D105).
+	// applying the first renumbers the frames under the second.
 	t.Run("redo of a later step first", func(t *testing.T) {
 		path := newFile(t)
 		for _, l := range []string{"frame add", "frame add", "px 7,7 o --frame 2"} {

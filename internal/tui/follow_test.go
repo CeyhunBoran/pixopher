@@ -170,7 +170,7 @@ func TestFollowNeedsADirectory(t *testing.T) {
 	}
 }
 
-// On a file system without change events, only --poll sees a change (D97).
+// On a file system without change events, only --poll sees a change.
 // The control run shows that the setup really gets no events.
 func TestPollReadsWithoutEvents(t *testing.T) {
 	const poll = 50 * time.Millisecond

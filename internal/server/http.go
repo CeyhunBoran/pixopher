@@ -25,7 +25,7 @@ import (
 
 // The routes of the HTTP listener. Only /events is documented as public
 // (docs/live-view.md); the /api routes and /frame.png are the web viewer's
-// own and may change with it (D148).
+// own and may change with it.
 const (
 	eventsPath = "/events" // Server-Sent Events of every served document, or with ?file=, of one
 	filesPath  = "/api/files"
@@ -46,7 +46,7 @@ const viewerAuthor = "viewer"
 func (s *Server) Base() string { return s.base }
 
 // Token is what the routes that read or write a document ask for, as the
-// token query parameter (D139).
+// token query parameter.
 func (s *Server) Token() string { return s.token }
 
 // ViewerURL is the address of the web viewer, with its token.
@@ -58,7 +58,7 @@ func (s *Server) EventsURL() string {
 }
 
 // listenHTTP serves the web viewer and the event stream on the loopback
-// address. With Config.Port set to the default (D148) a busy port is
+// address. With Config.Port set to the default a busy port is
 // replaced by a free one; with an explicit one it is an error.
 func (s *Server) listenHTTP() error {
 	l, err := net.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(s.cfg.Port)))
@@ -361,14 +361,14 @@ func onionOf(v string, d *doc.Doc) (before, after int, err error) {
 	return nb, na, nil
 }
 
-// undo is a write of the viewer (D99, D148): the newest transaction of
+// undo is a write of the viewer: the newest transaction of
 // anyone is undone, or with ?redo=1 the last undo is redone. It never forces.
 func (s *Server) undo(w http.ResponseWriter, r *http.Request, docs []*served) {
 	redo := r.URL.Query().Get("redo") == "1"
 	s.write(w, r, docs, request{Op: opUndo, Undo: &history.Request{Redo: redo, N: 1, Any: !redo}})
 }
 
-// restore is "Restore to here" (D154): the document goes back to ?rev=n as
+// restore is "Restore to here": the document goes back to ?rev=n as
 // one step, which undo takes back.
 func (s *Server) restore(w http.ResponseWriter, r *http.Request, docs []*served) {
 	rev := r.URL.Query().Get("rev")
@@ -468,5 +468,5 @@ func writeBody(w http.ResponseWriter, status int, contentType string, body []byt
 
 func asErr(err error) (*errs.Error, bool) { return errors.AsType[*errs.Error](err) }
 
-// randomToken is the secret of one server run (D139).
+// randomToken is the secret of one server run.
 func randomToken() string { return rand.Text() }

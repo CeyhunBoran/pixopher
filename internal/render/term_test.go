@@ -179,7 +179,7 @@ func TestFlashSet(t *testing.T) {
 }
 
 // TestFlashContrasts: a flashed pixel is pulled toward white, or toward
-// black when it is light, whatever it is drawn on (D92).
+// black when it is light, whatever it is drawn on.
 func TestFlashContrasts(t *testing.T) {
 	d := viewDoc(t)
 	img := Composite(d, 0)

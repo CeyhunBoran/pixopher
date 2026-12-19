@@ -567,7 +567,7 @@ var builtinCases = []struct {
 	{"anchor-set-default-keeps-frame", "linked", []string{"anchor set cork 8,2 --frame 1", "anchor set cork 9,1"}},
 	{"anchor-rm", "potion", []string{"anchor rm cork"}},
 	{"anchor-rm-frames", "linked", []string{"anchor set cork 8,2 --frame 1", "anchor rm cork"}},
-	// References in the arguments of drawing ops (D85).
+	// References in the arguments of drawing ops.
 	{"ref-px", "potion", []string{"px @cork ink @cork+1,-1 shine 0,0 ink"}},
 	{"ref-rect", "potion", []string{"rect %neck shine --outline"}},
 	{"ref-rect-point-size", "potion", []string{"rect @cork+-2,0 2,2 ink"}},
@@ -593,7 +593,7 @@ var builtinCases = []struct {
 	{"ref-sym", "parts", []string{"sym x", "stamp tag %flask.tl+0,2"}},
 	{"ref-set-then-use", "blank", []string{"region set head 2,1 4,3", "anchor set eye %head.tl+1,1", "rect %head #ff0000", "px @eye #ffffff"}},
 	// --mask limits a call's writes to a %region, or to the pixels a layer
-	// has in the target frame (D89). potion has the regions flask and neck;
+	// has in the target frame. potion has the regions flask and neck;
 	// "linked" has the layer shine with pixels at 5,5 and 6,5.
 	{"mask-px", "potion", []string{"px 0,0 ink 7,2 ink 8,5 ink --mask %neck"}},
 	{"mask-line", "potion", []string{"line 0,2 15,2 ink --mask %neck"}},
@@ -744,7 +744,7 @@ func roundTrip(t testing.TB, data []byte) {
 	}
 }
 
-// decode round-trips ch through the history log's undo encoding (D31), as
+// decode round-trips ch through the history log's undo encoding, as
 // undo will read it.
 func decode(t testing.TB, ch Change, width int) Change {
 	t.Helper()
@@ -1409,7 +1409,7 @@ var observeCases = []struct{ name, fixture, line string }{
 // TestObserveGolden compares the JSON and human forms of show, get and
 // stats with golden files, and checks that observing leaves the document
 // unchanged. The fixture "linked" has pixels on a second layer and frame
-// that these ops must not read (they read the target cel, D55).
+// that these ops must not read (they read the target cel).
 func TestObserveGolden(t *testing.T) {
 	for _, tt := range observeCases {
 		t.Run(tt.name, func(t *testing.T) {
@@ -1461,7 +1461,7 @@ func TestGetErrors(t *testing.T) {
 }
 
 // TestLintFailure checks when lint --fail-on turns a report into the
-// lint_failed error, and that the error carries the report (D111).
+// lint_failed error, and that the error carries the report.
 func TestLintFailure(t *testing.T) {
 	d := observeFixture(t, "lintbad")
 	op, _ := Default.Lookup("lint")

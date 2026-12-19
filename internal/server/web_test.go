@@ -52,7 +52,7 @@ func (f *fixture) send(s *Server, method, route string, params ...string) (int, 
 }
 
 // The viewer's page needs no token, and everything that holds a document
-// does (D139).
+// does.
 func TestWebAssetsNeedNoTokenAndDataDoes(t *testing.T) {
 	f := newFixture(t)
 	s := f.serve(f.config())
@@ -390,7 +390,7 @@ func TestWebUndoAndRedo(t *testing.T) {
 }
 
 // TestWebRestore is "Restore to here": the document goes back to a rev as
-// author viewer, in one step that undo takes back (D154).
+// author viewer, in one step that undo takes back.
 func TestWebRestore(t *testing.T) {
 	f := newFixture(t)
 	s := f.serve(f.config())

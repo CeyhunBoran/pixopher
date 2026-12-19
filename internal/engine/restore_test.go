@@ -13,7 +13,7 @@ import (
 )
 
 // withoutView is the document in data with rev 0 and the default view
-// settings, which restore leaves alone (D150, D154).
+// settings, which restore leaves alone.
 func withoutView(t *testing.T, data []byte) string {
 	t.Helper()
 	d, err := pxofile.Parse(data)
@@ -41,7 +41,7 @@ func restore(t *testing.T, path, to string) Result {
 // TestRestoreEveryRev: restoring any rev of a history that changes pixels,
 // the palette, layers, frames and links gives that rev's document apart from
 // rev and view settings, and undoing the restore gives the document before
-// it back byte for byte apart from rev (the apply-then-undo identity, D154).
+// it back byte for byte apart from rev (the apply-then-undo identity).
 func TestRestoreEveryRev(t *testing.T) {
 	path := newFile(t)
 	snap := map[int][]byte{0: read(t, path)}
@@ -77,7 +77,7 @@ func TestRestoreEveryRev(t *testing.T) {
 }
 
 // TestRestoreNothingWritesNothing: restoring the rev the document is at
-// writes no entry (D32).
+// writes no entry.
 func TestRestoreNothingWritesNothing(t *testing.T) {
 	path := newFile(t)
 	apply(t, path, "cli", bstep(t, "", "px 0,0 o"))

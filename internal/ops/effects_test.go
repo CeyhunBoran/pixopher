@@ -58,7 +58,7 @@ func lintDoc(d *doc.Doc, rules ...string) []lint.Finding {
 }
 
 // TestShadePassesTheShadingRules: shade lights a shape from one side, so it
-// must not look like the pillow-shaded or banded art lint flags (D78), nor
+// must not look like the pillow-shaded or banded art lint flags, nor
 // put its light pixels on the far side, in any style or direction. With or
 // without a selective outline, and with highlights on top.
 func TestShadePassesTheShadingRules(t *testing.T) {
@@ -166,7 +166,7 @@ func TestShadowFallsAwayFromTheLight(t *testing.T) {
 
 // TestRegionLightIsNotStored pins what light-inconsistency says about a shape
 // lit from its own side: only the document's light is stored, so it is
-// flagged (D145 will store region lights).
+// flagged until region lights are stored.
 func TestRegionLightIsNotStored(t *testing.T) {
 	d := effectDoc(t)
 	run(t, d, "circle 16,32 8 coral", "circle 48,32 8 coral", "region set other 38,22 20,20",

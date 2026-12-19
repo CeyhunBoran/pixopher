@@ -36,7 +36,7 @@ type Config struct {
 
 	// Port is the port of the web viewer and the event stream on 127.0.0.1;
 	// 0 picks a free one. With FreeIfBusy, a port that can't be listened on
-	// is replaced by a free one, as for the default of 7777 (D148).
+	// is replaced by a free one, as for the default of 7777.
 	Port       int
 	FreeIfBusy bool
 	// ReadOnly turns off the viewer's undo and redo.
@@ -61,7 +61,7 @@ type Server struct {
 	events hub
 	http   *http.Server  // the web viewer and the event stream
 	base   string        // its address
-	token  string        // the viewer's, for the routes (D139)
+	token  string        // the viewer's, for the routes
 	done   chan struct{} // closed by Close, to end the waits of paced runs
 
 	mu      sync.Mutex
@@ -194,7 +194,7 @@ func (s *Server) add(file string) error {
 }
 
 // listen opens d's Unix socket, or where that is unavailable a TCP port on
-// the loopback address with a token (D75). Its lock is held and nothing
+// the loopback address with a token. Its lock is held and nothing
 // answers for it, so a socket or port file there is a dead server's.
 func (s *Server) listen(d *served) error {
 	var dir string
@@ -314,7 +314,7 @@ func (s *Server) publish(d *served, req request) (engine.Result, error) {
 		s.events.commit(d, c)
 	}
 	// A dry run writes nothing, so it shows nothing. Without a viewer there
-	// is nothing to show or to wait for (D137).
+	// is nothing to show or to wait for.
 	if !req.Options.DryRun && s.events.watched(d) {
 		opt.OnOp = func(e engine.OpEvent) {
 			if !s.events.watched(d) {

@@ -33,7 +33,7 @@ func Serialize(d *doc.Doc) ([]byte, error) {
 // HeaderRest returns the canonical text of d's header (see doc.Doc.Header)
 // without the [palette] section. Ramps and parts name palette entries by
 // key, so the text doesn't change when entries move to other indices. Undo
-// compares it to tell whether anything but the palette changed (D54).
+// compares it to tell whether anything but the palette changed.
 //
 // d must be valid; HeaderRest returns its error otherwise.
 func HeaderRest(d *doc.Doc) (string, error) {
@@ -364,7 +364,7 @@ func float(v float64) string {
 // quote returns s as a TOML basic string.
 func quote(s string) string {
 	// Cel rows are most of a large document and never need an escape, so
-	// they skip the rune-by-rune loop (D135).
+	// they skip the rune-by-rune loop.
 	if plain(s) {
 		return `"` + s + `"`
 	}

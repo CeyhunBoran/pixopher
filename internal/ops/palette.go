@@ -21,7 +21,7 @@ func init() {
 }
 
 // entryArg finds the palette entry that text names: a key, then a name, or
-// either one forced with a key: or name: prefix (D53). Unlike color syntax it
+// either one forced with a key: or name: prefix. Unlike color syntax it
 // takes no ramp names, ramp steps or hex colors, so it never picks an entry
 // by accident. The transparent entry is refused, because it is reserved.
 // Errors name arg.
@@ -65,7 +65,7 @@ func entryArg(d *doc.Doc, arg, text string) (doc.Index, error) {
 }
 
 // hexArg parses a #hex color for a palette entry. Entries may have any
-// alpha, 0 included (D28).
+// alpha, 0 included.
 func hexArg(arg, text string) (doc.RGBA, error) {
 	if !strings.HasPrefix(text, "#") {
 		return doc.RGBA{}, errs.New(errs.InvalidColor, "palette colors are #hex colors, got %q", text).
@@ -79,7 +79,7 @@ func hexArg(arg, text string) (doc.RGBA, error) {
 }
 
 // nameArg checks a new entry or ramp name. Names don't depend on the
-// document, so a bad one is a usage error (D27).
+// document, so a bad one is a usage error.
 func nameArg(arg, name string) error {
 	if doc.ValidName(name) {
 		return nil
@@ -124,7 +124,7 @@ func (paletteListOp) Spec() Spec {
 }
 
 // PaletteReport is the result of palette list. Its JSON form is the --json
-// output of `pxo palette list` (docs/palettes.md#palette-commands, D53).
+// output of `pxo palette list` (docs/palettes.md#palette-commands).
 type PaletteReport struct {
 	KeyWidth int                    `json:"key_width"`
 	Entries  []PaletteEntry         `json:"entries"` // in palette order, without transparent
@@ -317,8 +317,7 @@ func (paletteRmOp) Spec() Spec {
 
 // Apply removes the entry. Entries after it move down one index, so every
 // pixel on every cel and part is renumbered, whatever layer it is on and
-// whether that layer is locked: the document would not be valid otherwise
-// (D53).
+// whether that layer is locked: the document would not be valid otherwise.
 func (paletteRmOp) Apply(ctx *Ctx, args Args) error {
 	d := ctx.Doc
 	k, err := entryArg(d, "entry", args.String("entry"))

@@ -23,8 +23,7 @@ import (
 const Budget = 15 * time.Millisecond
 
 // Budget1024 fails a small edit on a 1024x1024 document. The budget is about
-// 100 ms on a current laptop (D79); the rest is room for slower CI runners
-// (D135).
+// 100 ms on a current laptop; the rest is room for slower CI runners.
 const Budget1024 = 200 * time.Millisecond
 
 // budgetHistory is how many transactions the budget document's log holds
@@ -64,7 +63,7 @@ var budgetCommands = []struct {
 func budgetColor(i int) string { return [...]string{"ink", "red"}[i%2] }
 
 // budgetCommands1024 are what the 1024x1024 benchmark gates on: edits of a
-// few pixels, whose time is the load, the save and the log (D135), and their
+// few pixels, whose time is the load, the save and the log, and their
 // undo. wholeCanvas1024 are timed too, but their time follows the number of
 // pixels they change, and they are over the budget.
 var (
@@ -130,7 +129,7 @@ func budgetRunOn(tb testing.TB, backend engine.Backend, path, line string) {
 }
 
 // TestBudget64 checks that each command of the M1 flow and each M2 shape
-// takes under Budget on a 64x64 document (D61). Timing depends on the machine, so it runs only
+// takes under Budget on a 64x64 document. Timing depends on the machine, so it runs only
 // with PIXOPHER_BUDGET=1 and without the race detector; CI runs it in a
 // step of its own on Linux.
 func TestBudget64(t *testing.T) {
@@ -194,7 +193,7 @@ func budgetLine(name string, i int) string {
 	panic("no budget command " + name)
 }
 
-// TestBudget1024 checks D79: a small edit of a full 1024x1024 document in
+// TestBudget1024 checks the 1024x1024 budget: a small edit of a full 1024x1024 document in
 // direct mode, gated like TestBudget64.
 func TestBudget1024(t *testing.T) {
 	if os.Getenv("PIXOPHER_BUDGET") != "1" || raceEnabled {

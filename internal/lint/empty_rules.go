@@ -34,8 +34,8 @@ func anyPixels(d *doc.Doc) bool {
 }
 
 // emptyLayer: a layer with no pixels in any frame. It is one finding that
-// lists the layers, like unused-color (D111). A document with nothing drawn
-// at all gets none, so a fresh document stays quiet (D114).
+// lists the layers, like unused-color. A document with nothing drawn
+// at all gets none, so a fresh document stays quiet.
 func emptyLayer(in *Input) []Finding {
 	d := in.Doc
 	if !anyPixels(d) {

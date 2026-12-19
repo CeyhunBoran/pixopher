@@ -26,7 +26,7 @@ type svgRect struct{ x, y, w, h int }
 
 // SVG writes img as scalable vector graphics: one <rect> per rectangle of
 // same-colored pixels, grouped in one <g> per color, with crisp edges and a
-// viewBox in art pixels (D110). The rectangles are found greedily, a run of
+// viewBox in art pixels. The rectangles are found greedily, a run of
 // a color in a row, grown downward while the next row has the same run,
 // which gives the fewest rects for shapes made of aligned rows and is the
 // same on every run. Colors come in the order they first appear, row by

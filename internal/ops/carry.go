@@ -9,8 +9,7 @@ import (
 )
 
 // The machinery the transforms, resize and crop share: they pick up the
-// opaque pixels of an area, clear it and put them down at their new places
-// (D124).
+// opaque pixels of an area, clear it and put them down at their new places.
 
 // carry describes where a transform puts the pixels of area.
 type carry struct {
@@ -120,7 +119,7 @@ func (c *Ctx) carryDoc(m carry) {
 	}
 	oldW, oldH := d.W, d.H
 	// Writes are on the canvas that holds both sizes, so that what is cut
-	// off is recorded and undo brings it back (D123).
+	// off is recorded and undo brings it back.
 	d.Resize(max(oldW, m.w), max(oldH, m.h))
 	for i, k := range keys {
 		c.paint(k.Layer, k.Frame, want[i], m.w, m.h)

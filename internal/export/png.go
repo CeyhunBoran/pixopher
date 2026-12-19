@@ -12,7 +12,7 @@ import (
 const (
 	// MaxScale is the largest --scale (docs/export-import.md).
 	MaxScale = 64
-	// MaxSide is the largest width or height of an exported image (D58).
+	// MaxSide is the largest width or height of an exported image.
 	MaxSide = 8192
 	// MaxIndexed is the most distinct colors an indexed PNG can hold.
 	MaxIndexed = 256
@@ -38,7 +38,7 @@ type PNGOptions struct {
 // distinct colors (after mapping every fully transparent pixel to 0,0,0,0)
 // and without opt.RGBA, it writes an indexed PNG with a PLTE chunk and,
 // when needed, tRNS; otherwise truecolor. The bytes depend only on img and
-// opt (D58).
+// opt.
 func PNG(w io.Writer, img *image.NRGBA, opt PNGOptions) error {
 	scale := max(opt.Scale, 1)
 	var out image.Image

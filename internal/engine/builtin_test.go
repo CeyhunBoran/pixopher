@@ -164,7 +164,7 @@ var builtinUndoCases = []struct {
 // engine and then running undo gives the original document back (apart
 // from rev), and redo gives the drawn document. Unlike TestBuiltinGolden
 // in package ops, this goes through the history log and the palette-aware
-// undo of package history (D49, D54), as `pxo undo` does.
+// undo of package history, as `pxo undo` does.
 func TestBuiltinUndoIdentity(t *testing.T) {
 	for _, tt := range builtinUndoCases {
 		t.Run(tt.name, func(t *testing.T) {
@@ -197,8 +197,8 @@ func TestBuiltinUndoIdentity(t *testing.T) {
 				t.Fatalf("log has %d entries after one transaction, want 1", n)
 			}
 
-			// A step that only changes view settings is not an undo target
-			// (D150): undo finds nothing and leaves the document alone.
+			// A step that only changes view settings is not an undo target:
+			// undo finds nothing and leaves the document alone.
 			if log, err := pxofile.ReadLog(pxofile.LogPath(path)); err != nil {
 				t.Fatal(err)
 			} else if rev := log[len(log)-1].Rev; history.Build(log, rev).ViewOnly(rev) {
@@ -217,7 +217,7 @@ func TestBuiltinUndoIdentity(t *testing.T) {
 
 // TestBuiltinUndoCoverage fails when a mutating op of ops.Default has no
 // case in TestBuiltinUndoIdentity. new is left out: it writes no history
-// entry, so it has no undo (D48).
+// entry, so it has no undo.
 func TestBuiltinUndoCoverage(t *testing.T) {
 	covered := map[string]bool{}
 	for _, tt := range builtinUndoCases {
@@ -241,7 +241,7 @@ func logEntries(t testing.TB, path string) int {
 
 // TestSymmetryThroughEngine: with symmetry on, the engine mirrors what a
 // draw call writes in the same step, --no-sym skips it, and the logged
-// line keeps --no-sym so the entry replays the same (D70).
+// line keeps --no-sym so the entry replays the same.
 func TestSymmetryThroughEngine(t *testing.T) {
 	path := newFile(t)
 	s := Step{}

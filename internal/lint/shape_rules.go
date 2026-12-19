@@ -48,7 +48,7 @@ var bumps = []bump{
 //   - A bump is a pixel with empty cells all around its outer side and a
 //     solid row at least five wide behind it. The end of a 1-px line, the
 //     tip of a narrow ellipse and a lone floating pixel are not bumps (a
-//     star is drawn that way, D111, so floating pixels are left alone).
+//     star is drawn that way, so floating pixels are left alone).
 //   - A hole is an empty pixel whose eight neighbors are all solid, in a
 //     body deep enough around it: at least holeSolid of the 24 pixels of
 //     the 5x5 around it are solid. The hole of a small ring is the ring's
@@ -137,7 +137,7 @@ func bumpFacing(v lineView, x, y int, b bump) bool {
 	return true
 }
 
-// Thresholds of outline-gap (D114).
+// Thresholds of outline-gap.
 const (
 	outlineShare   = 80 // percent of the exposed pixels one color must make up to count as the outline
 	outlineExposed = 70 // percent of all the outline color's pixels that must be exposed

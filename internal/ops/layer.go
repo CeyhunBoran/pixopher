@@ -10,7 +10,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/render"
 )
 
-// The layer group (docs/cli.md#layers-and-frames-m4, D104). Layers are
+// The layer group (docs/cli.md#layers-and-frames-m4). Layers are
 // stacked bottom first. Property ops (use, hide, show, lock, unlock,
 // opacity, blend, rename) change the header only. Ops that change the order
 // or the number of layers (add, rm, mv, dup) renumber the cels, which
@@ -30,7 +30,7 @@ func init() {
 	}
 }
 
-// Blend modes a layer can have (docs/cli.md, D107).
+// Blend modes a layer can have (docs/cli.md).
 var blendModes = []string{doc.DefaultBlend, "multiply", "add", "screen"}
 
 var layerArgSpec = ArgSpec{Name: "layer", Kind: KindString, Required: true, Help: "layer name or index"}
@@ -454,9 +454,9 @@ func (layerFlattenOp) Spec() Spec {
 // Apply paints the composite of each frame on the bottom layer, which keeps
 // its name, and removes the others. Hidden layers are dropped, as the
 // composite doesn't show them. A composite color that is no palette entry,
-// from a translucent or blended layer, becomes an auto entry (D107), the
+// from a translucent or blended layer, becomes an auto entry, the
 // way a raw hex color does, and the first entry with the exact color is
-// used otherwise (D57).
+// used otherwise.
 func (layerFlattenOp) Apply(ctx *Ctx, _ Args) error {
 	d := ctx.Doc
 	for _, l := range d.Layers {

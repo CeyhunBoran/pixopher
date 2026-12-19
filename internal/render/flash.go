@@ -1,7 +1,7 @@
 package render
 
 // Flash is a set of canvas pixels the viewer highlights for a moment after a
-// step changed them, so you see where the agent is drawing (D92). A nil
+// step changed them, so you see where the agent is drawing. A nil
 // *Flash is empty.
 type Flash struct {
 	w, h int

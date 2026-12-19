@@ -28,7 +28,7 @@ line 10,3 10,5 ink
 EOF
 ```
 
-Syntax (details in D62 and D64) **[done]**:
+Syntax **[done]**:
 
 - One op per line, using the same words as the CLI without the `pxo` prefix.
   Only ops that change the document can run; `show`, `new`, `undo` and
@@ -49,7 +49,7 @@ Syntax (details in D62 and D64) **[done]**:
 - Heredoc blocks for grids are allowed inside scripts. A line that ends
   in a bare `<<` starts the block, and a line that is `>>` ends it; every
   line between is a row, even one that looks like `---` or a comment.
-  The log stores the grid as one token, rows joined by commas (D64):
+  The log stores the grid as one token, rows joined by commas:
 
   ```
   grid 4,4 <<
@@ -79,7 +79,7 @@ even though the agent sent them in one call. It is purely cosmetic and only
 affects viewers. The file is written once at the end. It takes a running
 [`serve`](cli.md#serve-done) with a viewer subscribed to its
 [events](live-view.md#event-model); otherwise `--pace` is accepted and the run
-goes at full speed (D63, D137).
+goes at full speed.
 
 ## Grid paint [done]
 
@@ -105,11 +105,11 @@ EOF
   with `unknown_color` (`invalid_color` for a reserved character such as
   `+`), with `details.row` and `details.col`. Nothing is painted then.
 - The grid can also be one argument, rows joined by commas:
-  `pxo grid 0,0 .oo.,oRRo,.oo.`. This is how it is logged (D64).
+  `pxo grid 0,0 .oo.,oRRo,.oo.`. This is how it is logged.
 - The grid may reach off the canvas; it is clipped.
 - With `sym` on, grid paint is mirrored like every draw op, so an agent
   can write only the left half. `_` cells write nothing, so they are not
-  mirrored either (D70).
+  mirrored either.
 
 ## Grid read: letting text-only agents see [done]
 
@@ -128,7 +128,7 @@ EOF
 legend: . transparent  o ink #1a1c2c  r red #b13e53  w white #f4f4f4
 ```
 
-- It reads the cel that drawing commands write (D55). `--region %head`
+- It reads the cel that drawing commands write. `--region %head`
   (or a rect) crops the output to that rect, and `--layer` or `--composite` chooses the source
   [done].
 - Canvases with a side over 64 px are cropped to the content bbox
@@ -146,7 +146,7 @@ legend: . transparent  o ink #1a1c2c  r red #b13e53  w white #f4f4f4
 ## Look: letting multimodal agents see [done]
 
 `pxo look [-o .pixopher/look.png] [--zoom 8] [--frame n|tag:name] [--critique]`
-writes one **preview sheet** PNG and prints its path (D116):
+writes one **preview sheet** PNG and prints its path:
 
 ```
 ┌──────────────┬──────────────┬──────────────┬──────────┐
@@ -173,7 +173,7 @@ one frame: the active one, or `--frame`.
   without the history to rebuild it, nothing is highlighted and a warning
   says why; `look` still succeeds.
 - The **frames strip** shows every frame in reading order.
-- **Critique** (`--critique`, D117) runs [`lint`](lint.md) on the frame shown
+- **Critique** (`--critique`) runs [`lint`](lint.md) on the frame shown
   large, boxes every finding that has a position in red on the grid tile, and
   prints the findings after the path. The box goes around the pixel, so the
   pixel keeps its color. Findings about the whole document (the palette,
@@ -181,7 +181,7 @@ one frame: the active one, or `--frame`.
 - The sheet stays small, so it is cheap to put into a model's context: the
   zoom is lowered until everything but the strip fits 1024 x 1024.
 - The tiles have no text labels yet; M7 adds them, with `--no-labels` to turn
-  them off (D141). `--json` names each one and gives its rect
+  them off. `--json` names each one and gives its rect
   (see [cli.md](cli.md#observation-non-mutating)).
 - `--variants` adds one tile per variant below the sheet, in name order, with
   the frame shown large in that variant's colors on mid gray. The tiles are

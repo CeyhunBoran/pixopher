@@ -1,4 +1,4 @@
-# Release builds for pixopher (D15, D73, D101).
+# Release builds for pixopher.
 # Check locally with `goreleaser check` and `goreleaser release --snapshot --clean`.
 version: 2
 

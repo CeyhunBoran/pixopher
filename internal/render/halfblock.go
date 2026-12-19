@@ -11,7 +11,7 @@ import (
 // pixelOver is what shows at canvas pixel (x, y) of img over the background
 // color base: base for a transparent pixel, the pixel blended over base with
 // the integer math of Composite for a translucent one, and then pulled toward
-// white or black when the stroke flash has the pixel (D92).
+// white or black when the stroke flash has the pixel.
 func pixelOver(img *image.NRGBA, x, y int, base [3]uint8, fl *Flash) [3]uint8 {
 	w := img.Rect.Dx()
 	c := base
@@ -34,7 +34,7 @@ func pixelOver(img *image.NRGBA, x, y int, base [3]uint8, fl *Flash) [3]uint8 {
 // A cell whose halves have one color is a space on that background. Cells
 // with nothing of the canvas in them are left to the terminal. Rows
 // end with a reset. Pixels in fl (which may be nil) are drawn pulled toward
-// white or black, the stroke flash (D92).
+// white or black, the stroke flash.
 func Halfblock(img *image.NRGBA, v View, bg Background, fl *Flash, cols, rows int) []string {
 	w, h := img.Rect.Dx(), img.Rect.Dy()
 	uw, uh := cols, rows*2

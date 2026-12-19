@@ -16,7 +16,7 @@ import (
 
 // replay plays the history log in the terminal viewer, rebuilt from the
 // log's deltas. It works on the history log rather than through an op's
-// Apply, so it is not a registry op (D153, D156).
+// Apply, so it is not a registry op.
 var replaySpec = ops.Spec{
 	Name:    "replay",
 	Summary: "Play the document's history in the terminal, step by step",
@@ -31,7 +31,7 @@ var replaySpec = ops.Spec{
 	Examples: []string{"replay", "replay --from 12 --speed 4x", "replay hero.pxo --mode ascii"},
 }
 
-// Replay speeds (D156).
+// Replay speeds.
 const (
 	minSpeed = 0.1
 	maxSpeed = 100

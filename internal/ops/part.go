@@ -65,7 +65,7 @@ func (partSaveOp) Spec() Spec {
 
 // Apply stores the rect's pixels of the target frame as the part, at the
 // rect's size: transparent borders are kept, so the part aligns like the
-// rect it came from (D84).
+// rect it came from.
 func (partSaveOp) Apply(ctx *Ctx, args Args) error {
 	d := ctx.Doc
 	name := args.String("name")
@@ -253,7 +253,7 @@ func (partShowOp) Spec() Spec {
 }
 
 // PartReport is the result of part show. Its JSON form is the --json
-// output of `pxo part show`: rows and legend as in show (D55), with the
+// output of `pxo part show`: rows and legend as in show, with the
 // part's name and size. --legend only changes the human form.
 type PartReport struct {
 	Name   string                 `json:"name"`
@@ -343,7 +343,7 @@ func (stampOp) Apply(ctx *Ctx, args Args) error {
 }
 
 // transformPart returns p flipped ("h", "v" or "" for none), then rotated
-// clockwise by rot degrees ("90", "180", "270" or "" for none) (D84).
+// clockwise by rot degrees ("90", "180", "270" or "" for none).
 func transformPart(p doc.Part, flip, rot string) doc.Part {
 	w, h := p.W, p.H
 	out := doc.Part{W: w, H: h, Pix: make([]doc.Index, w*h)}

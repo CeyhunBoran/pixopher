@@ -20,7 +20,7 @@ func (infoOp) Spec() Spec {
 }
 
 // InfoReport is the result of info. Its JSON form is the --json output of
-// `pxo info` (docs/cli.md#document, D52).
+// `pxo info` (docs/cli.md#document).
 type InfoReport struct {
 	Rev      int               `json:"rev"`
 	Size     [2]int            `json:"size"`      // [w, h]
@@ -50,13 +50,13 @@ type InfoLayer struct {
 	Locked  bool   `json:"locked"`
 	Opacity int    `json:"opacity"`
 	Blend   string `json:"blend"`
-	Active  bool   `json:"active"` // the layer commands draw on (D104)
+	Active  bool   `json:"active"` // the layer commands draw on
 }
 
 // InfoFrame is one frame of an InfoReport.
 type InfoFrame struct {
 	DurationMS int  `json:"duration_ms"`
-	Active     bool `json:"active"` // the frame commands act on (D105)
+	Active     bool `json:"active"` // the frame commands act on
 }
 
 // Observe reports the document's structure. It never reads pixels.

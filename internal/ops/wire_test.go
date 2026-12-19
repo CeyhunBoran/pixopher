@@ -9,7 +9,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/script"
 )
 
-// A server gets each call as its canonical line (D133), so reading that line
+// A server gets each call as its canonical line, so reading that line
 // again must give the same call.
 func TestCanonicalLinesReadBack(t *testing.T) {
 	for _, line := range ops.CaseLines() {

@@ -64,8 +64,8 @@ func PartlyTransparent(e doc.Entry) bool { return e.Color.A != 0 && e.Color.A !=
 // [lint] near_duplicate_delta_e (ΔE in OKLab x 100). Like the other palette
 // rules it reads the whole document. Colors nobody uses are left to
 // unused-color. One finding per pair, in palette order. A pair that are
-// also neighbors in a ramp is reported here and by low-contrast-ramp
-// (D112): the two rules are independent, so disabling one never hides a
+// also neighbors in a ramp is reported here and by low-contrast-ramp:
+// the two rules are independent, so disabling one never hides a
 // problem.
 func nearDuplicateColor(in *Input) []Finding {
 	d := in.Doc

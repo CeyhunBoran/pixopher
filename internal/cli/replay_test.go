@@ -27,7 +27,7 @@ func replayRun(t *testing.T, isTTY bool, args ...string) (code int, shown *tui.M
 
 // TestReplay: replay hands the viewer the document at --from and a player
 // that sends each later rev up to --to, with the log up to it for the
-// caption bar (D156). The flags' errors come before the terminal check.
+// caption bar. The flags' errors come before the terminal check.
 func TestReplay(t *testing.T) {
 	t.Chdir(t.TempDir())
 	s := &session{t: t, env: map[string]string{}, ops: testConfigWith(nil).ops}

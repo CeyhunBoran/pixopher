@@ -9,7 +9,7 @@ import (
 )
 
 // Regions are named rects and anchors named points, which arguments refer
-// to as %name and @name (docs/drawing.md#regions-and-anchors, D85).
+// to as %name and @name (docs/drawing.md#regions-and-anchors).
 
 func init() {
 	for _, op := range []Op{

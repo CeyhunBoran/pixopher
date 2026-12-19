@@ -12,7 +12,7 @@ import (
 // are the transparent key. The screen has cols/KeyWidth units across, and
 // space is left where the canvas is not. No color, so the background does
 // not apply. Keys of pixels in fl (which may be nil) are drawn in reverse
-// video, the stroke flash (D92).
+// video, the stroke flash.
 func ASCII(d *doc.Doc, pix []doc.Index, v View, fl *Flash, cols, rows int) []string {
 	kw := d.KeyWidth
 	xs, ys := axis(d.W, v.Zoom, v.X, cols/kw), axis(d.H, v.Zoom, v.Y, rows)

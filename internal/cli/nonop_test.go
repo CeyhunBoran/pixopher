@@ -7,7 +7,7 @@ import (
 )
 
 // nonOpCommands is every top-level command that is not generated from the
-// op registry (D153). A new entry needs a decision that says which of the
+// op registry. A new entry needs a decision that says which of the
 // three reasons applies; anything that only reads or changes the document
 // through Apply or Observe is an op and belongs in internal/ops.
 var nonOpCommands = []string{
@@ -29,6 +29,6 @@ func TestNonOpCommandsAreListed(t *testing.T) {
 	}
 	slices.Sort(got)
 	if !slices.Equal(got, nonOpCommands) {
-		t.Fatalf("commands outside the op registry = %v, want %v (D153: add a decision before adding one)", got, nonOpCommands)
+		t.Fatalf("commands outside the op registry = %v, want %v (add a decision before adding one)", got, nonOpCommands)
 	}
 }

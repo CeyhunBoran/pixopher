@@ -40,7 +40,7 @@ type GIFOptions struct {
 }
 
 // GIF encodes frames as an animated GIF and returns what it had to change
-// to fit the format (D110):
+// to fit the format:
 //   - the palette is index 0, transparent, then every color the frames use,
 //     in the order they first appear (frame by frame, row by row);
 //   - a pixel is transparent below alpha 128 and opaque from there, as a GIF

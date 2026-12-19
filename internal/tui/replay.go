@@ -11,12 +11,12 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/pxofile"
 )
 
-// ReplayStep is how long a replay shows each step at a speed of 1x (D156).
+// ReplayStep is how long a replay shows each step at a speed of 1x.
 const ReplayStep = 500 * time.Millisecond
 
 // Player plays a document's history into the viewer: the document at each
 // rev from a start to an end, one step every interval, rebuilt from the
-// log's deltas (D151), with the log up to that rev for the caption bar.
+// log's deltas, with the log up to that rev for the caption bar.
 type Player struct {
 	w     *history.Walker
 	log   []pxofile.Entry // the effective history, oldest first

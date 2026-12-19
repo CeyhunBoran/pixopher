@@ -212,7 +212,7 @@ func keys(t *testing.T, path string) string {
 }
 
 // TestUndoOtherAuthorsColor: another author's new palette entry doesn't
-// block undoing an entry that added one before it (D54). The undo removes
+// block undoing an entry that added one before it. The undo removes
 // a's entry and renumbers b's pixel, and the redo puts the document back
 // byte for byte.
 func TestUndoOtherAuthorsColor(t *testing.T) {
@@ -237,7 +237,7 @@ func TestUndoOtherAuthorsColor(t *testing.T) {
 
 // TestUndoRenumbered: pixel-only entries keep working after another
 // author's undo renumbered their palette entry, because their indices are
-// read against the palette they were written with (D54).
+// read against the palette they were written with.
 func TestUndoRenumbered(t *testing.T) {
 	path := newFile(t)
 	orig := read(t, path)
@@ -316,7 +316,7 @@ func TestUndoPaletteRm(t *testing.T) {
 
 // TestUndoReusedKey: a's entry is undone and another author's new color
 // takes its key. Redoing a would give b's pixels a's color, so it is
-// refused even with --force (D54).
+// refused even with --force.
 func TestUndoReusedKey(t *testing.T) {
 	path := newFile(t)
 	apply(t, path, "a", step(t, "", "paint #ff0000 1,1"))

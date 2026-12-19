@@ -402,7 +402,7 @@ func BenchmarkParse64(b *testing.B) {
 
 // TestActiveLayer: [meta] active_layer round-trips, the bottom layer is
 // the default and is never written, and a document that names it parses to
-// the same model as one that doesn't (D104).
+// the same model as one that doesn't.
 func TestActiveLayer(t *testing.T) {
 	const layers = "\n[[layers]]\nname = \"body\"\n\n[[layers]]\nname = \"shine\"\n"
 	const head = "pixopher = 1\nsize = [2, 2]\nrev = 0\nkey_width = 1\n"

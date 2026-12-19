@@ -11,7 +11,7 @@ import (
 
 // TestLintTranscript drives lint end to end: findings in both forms, the
 // exit codes of --fail-on (5, with the findings on stdout, or in the error
-// envelope with --json, D111), rule selection, [lint] disable and the
+// envelope with --json), rule selection, [lint] disable and the
 // usage errors. checkContract runs on every line.
 func TestLintTranscript(t *testing.T) {
 	testdata, err := filepath.Abs("testdata")
@@ -49,7 +49,7 @@ func TestLintTranscript(t *testing.T) {
 	// Lint reads and never writes: rev stays where it was.
 	s.sh("info --json")
 
-	// The style rules (D112): two colors a shade apart, a ramp whose steps
+	// The style rules: two colors a shade apart, a ramp whose steps
 	// look the same, a line with a bump, and a doubled corner. The pixels
 	// are drawn by hand, because pixopher's own lines have none of these.
 	s.sh("new art.pxo --size 16x8 --palette none")

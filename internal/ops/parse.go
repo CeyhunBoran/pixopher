@@ -90,7 +90,7 @@ func isFlag(t string) bool {
 // also accepts the two-token form `x,y w,h`: it takes the next token
 // whenever that is a size, so specs don't put a point or size right after
 // one. The trailing repeat group
-// is parsed by whole repetitions (D40). Malformed values, missing required
+// is parsed by whole repetitions. Malformed values, missing required
 // positionals and extra positionals are usage errors naming the argument.
 // Flags in flags that specs doesn't declare are ignored.
 func Build(specs []ArgSpec, pos []string, flags map[string]string) (Args, error) {
@@ -141,7 +141,7 @@ func Build(specs []ArgSpec, pos []string, flags map[string]string) (Args, error)
 		i += n
 	}
 	if len(group) > 0 {
-		// The tail takes one token each from the end of the line (D65).
+		// The tail takes one token each from the end of the line.
 		rest := pos[i:]
 		if len(rest) < len(tail) {
 			rest = nil
@@ -168,7 +168,7 @@ func Build(specs []ArgSpec, pos []string, flags map[string]string) (Args, error)
 	return out, nil
 }
 
-// buildGroup parses the trailing repeat group (D40) from pos: whole
+// buildGroup parses the trailing repeat group from pos: whole
 // repetitions of every member in order, each member's values in a slice.
 // A partial last repetition is an error, and so is an empty required
 // group. An empty optional group gets its default, if it has one.
@@ -364,7 +364,7 @@ func parseValue(a ArgSpec, tokens []string) (any, int, error) {
 		panic("ops: no parser for kind " + a.Kind.String())
 	}
 	// KindGrid: rows joined by GridSep. The op checks the shape and the
-	// cells against the document (D64).
+	// cells against the document.
 	if t == "" {
 		return nil, 0, emptyGrid().WithArg(a.Name)
 	}

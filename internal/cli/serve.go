@@ -16,7 +16,7 @@ import (
 )
 
 // newServeCmd is `serve [files...]`, the daemon that keeps documents parsed
-// and takes the changes other commands forward to it (D132, D133).
+// and takes the changes other commands forward to it.
 func newServeCmd(info BuildInfo, st *state) *cobra.Command {
 	var (
 		port     int

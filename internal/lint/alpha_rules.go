@@ -10,7 +10,7 @@ import (
 // is on the pixels being linted. Pixel art usually has pixels that are
 // either there or not; a half-see-through one is mostly an accident, such
 // as a color pasted from an image. A glass or a shadow that is meant to be
-// see-through is allowed by putting stray-alpha in [lint] disable (D113).
+// see-through is allowed by putting stray-alpha in [lint] disable.
 //
 // One finding per such color, at its first pixel in reading order, with the
 // number of pixels, so a glass area is one line of advice and not two

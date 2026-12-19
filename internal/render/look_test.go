@@ -236,7 +236,7 @@ func TestLookTilesColors(t *testing.T) {
 
 // TestLookMarks checks the boxes of marked pixels on the grid tile: around
 // the pixel and not over it, one outline for marks that touch, cut off at
-// the edge of the tile, and nothing anywhere else (D117).
+// the edge of the tile, and nothing anywhere else.
 func TestLookMarks(t *testing.T) {
 	d := lookDoc(t, 8, 8, 1)
 	plain := Look(d, 0, nil, 8)

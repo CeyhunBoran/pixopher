@@ -7,7 +7,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/doc"
 )
 
-// The look sheet (D116): every size and color here is frozen by golden
+// The look sheet: every size and color here is frozen by golden
 // files. All pictures are of the canvas composite.
 const (
 	// LookZoom is the zoom of the large tiles when none is asked for.
@@ -186,7 +186,7 @@ func lookLayout(w, h, z, frames int) layout {
 }
 
 // changedPixels marks the pixels of cur that differ from the composite of
-// frame in base, and counts them. Colors are compared, as diff does (D115):
+// frame in base, and counts them. Colors are compared, as diff does:
 // a frame the base doesn't have and a pixel outside its canvas are
 // transparent. A nil base has no changes.
 func changedPixels(cur *image.NRGBA, base *doc.Doc, frame int) ([]bool, int) {

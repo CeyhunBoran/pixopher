@@ -18,7 +18,7 @@ import (
 func init() { Default.Register(diffOp{}) }
 
 // DiffMaxCells is the most changed pixels diff lists, in --json and in the
-// text form. --grid draws every changed pixel inside the bbox (D115).
+// text form. --grid draws every changed pixel inside the bbox.
 const DiffMaxCells = 64
 
 // Base is the other state of a document that diff compares with: an earlier
@@ -31,7 +31,7 @@ type Base struct {
 
 // Comparer is an Observer that compares the document with a Base (diff).
 // The caller works out the Base from the op's own argument, because that
-// needs the history log or another file, which ops can't read (D115).
+// needs the history log or another file, which ops can't read.
 type Comparer interface {
 	Observer
 	// BaseArg is the name of the positional that says what to compare with.
@@ -67,7 +67,7 @@ func (diffOp) Spec() Spec {
 }
 
 // DiffReport is the result of diff. Its JSON form is the --json output of
-// `pxo diff` (docs/cli.md#observation-non-mutating, D115).
+// `pxo diff` (docs/cli.md#observation-non-mutating).
 type DiffReport struct {
 	From    string     `json:"from"`            // what the document is compared with: "rev 12", or a file path
 	To      string     `json:"to"`              // the document: "rev 14"
@@ -175,7 +175,7 @@ func keyOf(d *doc.Doc, c rgba) string {
 
 // ObserveAgainst compares one view of d, the target cel unless --layer or
 // --composite say otherwise, with the same view of the base, pixel by pixel
-// by color. Layers are matched by name and frames by index (D115).
+// by color. Layers are matched by name and frames by index.
 func (diffOp) ObserveAgainst(d *doc.Doc, base Base, args Args) (Report, error) {
 	v, err := readView(d, args)
 	if err != nil {
@@ -234,7 +234,7 @@ func (r *DiffReport) drawGrid(d *doc.Doc, cur []rgba, w int, changed []int, x0, 
 	for _, i := range changed {
 		c := cur[i]
 		k := keyOf(d, c)
-		if len(k) != d.KeyWidth { // a color with no entry: the + of a blended pixel (D57)
+		if len(k) != d.KeyWidth { // a color with no entry: the + of a blended pixel
 			k = strings.Repeat("+", d.KeyWidth)
 		}
 		rows[i/w-y0][i%w-x0] = k

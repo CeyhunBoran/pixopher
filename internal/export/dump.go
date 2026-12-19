@@ -10,7 +10,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/doc"
 )
 
-// Dump writes frames as a JSON document for tooling (D110):
+// Dump writes frames as a JSON document for tooling:
 //
 //	{"w": 2, "h": 1, "durations_ms": [100], "frames": [[["#00000000", "#1a1c2c"]]]}
 //

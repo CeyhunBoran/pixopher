@@ -5,7 +5,7 @@ import (
 )
 
 // ANSI draws area of img as one frame of truecolor halfblock text, one
-// string per cell row, for `show --ansi` (D91, D93). Every canvas pixel is
+// string per cell row, for `show --ansi`. Every canvas pixel is
 // zoom x zoom screen units, and there is no window: the frame is as big as
 // the area needs, zoom columns and half a row per pixel, so an odd number
 // of unit rows leaves the last half row to the terminal. Transparent pixels

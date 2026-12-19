@@ -23,7 +23,7 @@ func (c Chain) Oldest(rev int) int {
 }
 
 // Walker steps a copy of a document forward through its history, one entry
-// at a time, from the deltas of the log (D151). It costs one At for the
+// at a time, from the deltas of the log. It costs one At for the
 // start and one entry's deltas per step, where calling At for each rev
 // would walk the chain again every time.
 type Walker struct {
@@ -88,7 +88,7 @@ func PixelCount(e pxofile.Entry) (int, error) {
 }
 
 // forward applies entry e to d, which holds the state before it: the
-// mirror of revert, in the order of ops.Reapply (D106). Every earlier entry
+// mirror of revert, in the order of ops.Reapply. Every earlier entry
 // has been applied, so the After values are written as they are.
 func forward(d *doc.Doc, e pxofile.Entry, each func(n, of int)) error {
 	pixels, err := pxofile.DecodePixels(e.Undo.Pixels)

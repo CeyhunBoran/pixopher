@@ -56,7 +56,7 @@ func TestLintFixClearsWhatItFixes(t *testing.T) {
 }
 
 // TestLintFixLeavesUnusedColorsUnlessNamed: a fresh document has a palette of
-// colors nobody has used yet, and lint fix must not throw it away (D113).
+// colors nobody has used yet, and lint fix must not throw it away.
 func TestLintFixLeavesUnusedColorsUnlessNamed(t *testing.T) {
 	d := fixture(t, "default")
 	n := d.Palette.Len()
@@ -175,7 +175,7 @@ func TestLintRejectsBadFlags(t *testing.T) {
 
 // TestOwnDrawingPassesSymmetryBreak: whatever pixopher draws with symmetry
 // on is symmetric, so symmetry-break finds nothing in it, for every mode,
-// for an odd and an even canvas, and with the axis moved off center (D113).
+// for an odd and an even canvas, and with the axis moved off center.
 func TestOwnDrawingPassesSymmetryBreak(t *testing.T) {
 	for _, tc := range []struct {
 		name string

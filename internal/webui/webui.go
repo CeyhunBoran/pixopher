@@ -1,6 +1,6 @@
 // Package webui holds the web viewer that `pxo serve` hands to a browser:
 // plain HTML, CSS and JS, embedded in the binary, with no framework and no
-// build step (D148).
+// build step.
 package webui
 
 import (

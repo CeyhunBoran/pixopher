@@ -1,39 +1,28 @@
 # Decision log
 
-Short records of decisions and why they were made. Add new entries at the
-bottom. Don't edit old entries. To change a decision, add a new entry that
-supersedes it.
+Short records of hard-to-reverse decisions and why they were made. This is
+history: the spec docs state the current rules, so nobody needs this file to
+know how pixopher works today. Code, specs and commit messages never cite an
+entry's ID (a test checks this); they state the rule itself.
 
-Format: **D<n>: title** (date), then the decision, why, and consequences.
+Add new entries at the bottom. Don't edit an old entry's text. To change a
+decision, add a new entry that says what it overtakes, and update the old
+entry's status line.
 
-## Entries that later ones overtake
-
-An old entry keeps its text, so some of it is out of date. This table is the
-one place that says which part, and where the current rule is. It is edited
-when a new entry overtakes an old one; the entries themselves are not.
-
-| Entry | What is out of date | Current rule |
-| --- | --- | --- |
-| D5 | "Everything is an op" reads wider than it is | D153 says what an op is and lists the commands that are not |
-| D14 | the token guards writes only | D139, D148 (one token per run, for reads and writes) and D152 |
-| D20 | what `--force` overrides | the table in cli.md, "Undo and redo rules" |
-| D42 | a replay uses the defaults of its binary | D151: replay does not run the logged lines |
-| D112 | "three thresholds and nothing else", and "no op sets them" | `max_colors` (D77) and `frame_jitter_px` (D113) are keys of `[lint]` too; `lint config` and `allow_alpha` (D143) are planned |
-| D133 | the TCP token is "the token" | D152: it guards the socket protocol only |
-| D101 | "nothing else publishes" | holds for releases; the GitHub Pages job of D96 is not built yet and gets its own workflow |
-| D80 | captions scale by the same `--scale` as the frame | D155: the font scale is a quarter of `--scale`, at least 1 |
-| D150 | "replay needs" the view settings | D151: they stay for D109 and for re-running a script |
-| D148 | Record and the timelapse button come with slice 4 | D156: deferred, with a roadmap line in M7 |
-| D149 | "the protocol goes from 2 to 3" | D154 took 3 for checkpoint and restore; slice 5 bumps it to 4 |
+Format: **D<n>: title** (date), then a *Status* line (`current`, or `partly
+overtaken by D<m>: <which part>`, or `overtaken by D<m>`), then the decision,
+why, and consequences.
 
 ---
 
 **D1: Go, pure Go, no CGO** (2026-11-23)
+*Status*: current.
 A single static binary that cross-compiles everywhere and works in
 containers and over SSH. This rules out native GUI toolkits and C image
 libraries, so encoders that the stdlib lacks (WebP) must be pure Go.
 
 **D2: Hybrid state, with the file as the source of truth** (2026-11-23)
+*Status*: current.
 Every command works directly on the `.pxo` file (lock, load, apply, atomic
 save, log). An optional `serve` daemon keeps documents hot, pushes live
 events, and writes through to disk.
@@ -42,59 +31,73 @@ burden for agents, while file-only mode can't stream individual strokes.
 Both modes must produce identical results.
 
 **D3: Readable text format, TOML with letter-grid cels** (2026-11-23)
+*Status*: current.
 Git diffs show pixel changes, and humans and agents can read and edit files
 directly. RLE handles large cels. History is a separate JSONL sidecar, so
 the main file stays clean.
 
 **D4: Palette-first color model, raw RGBA allowed** (2026-11-23)
+*Status*: current.
 Named entries and ramps enable shading, selective outline, recolor and
 variants, and keep grids readable. A raw hex becomes an auto entry, so grids
 only contain keys.
 
 **D5: One op registry drives the CLI, batch, MCP, schema and guide** (2026-11-23)
+*Status*: partly overtaken by D153: "everything is an op" reads wider than it is; D153 says what an op is and lists the commands that are not.
 This prevents drift between interfaces and keeps docs generated from code.
 
 **D6: Layers and frames in the model from day one** (2026-11-23)
+*Status*: current.
 They shape the file format and the compositing pipeline, so retrofitting them
 would be expensive. M1 exposes only one layer and one frame, but stores the
 full structure.
 
 **D7: Live viewing in the terminal and the browser, no native window** (2026-11-23)
+*Status*: current.
 `watch` (kitty/sixel/halfblock/ascii) works anywhere a terminal does. The web
 viewer adds a timeline, playback and recording. A native window would need
 GUI dependencies (conflicts with D1).
 
 **D8: Support JPEG, but always warn and flatten** (2026-11-23)
+*Status*: current.
 JPEG is useful for previews and sharing, but it blurs pixel art. WebP is
 lossless by default.
 
 **D9: Maximum canvas size 1024x1024** (2026-11-23)
+*Status*: current.
 This covers scenes and backgrounds. The viewer needs viewport panning, and
 grids and RLE have to scale.
 
 **D10: Names: `pixopher` binary, `pxo` alias, `.pxo` extension** (2026-11-23)
+*Status*: current.
 
 **D11: English docs, GPL-3.0 license** (2026-11-23)
+*Status*: partly overtaken by D19: the license part (pixopher is MIT-licensed).
 The repo is public. The license is the one already in the repository.
 
 **D12: Agent-first feedback features are core, not extras** (2026-11-23)
+*Status*: current.
 `look`, `lint`, regions/anchors, and narrated replay/timelapse are scheduled
 in early milestones (M2–M7). They are the main reason to choose pixopher over
 alternatives.
 
 **D13: Small MCP tool surface built on the batch language** (2026-11-23)
+*Status*: current.
 About 8 tools instead of one per op. This keeps the model's context small,
 and the script language is already the expressive layer.
 
 **D14: Server binds to localhost only, with a token for writes** (2026-11-23)
+*Status*: partly overtaken by D139, D148 and D152: the token guards reads too, one token per run.
 The web viewer can trigger undo/restore, so a random token guards those
 actions.
 
 **D15: Distribution via go install, GitHub releases, Homebrew, Docker, deb/rpm/AUR** (2026-11-23)
+*Status*: current.
 `go install` from M0 and release binaries from M3 (goreleaser). The rest
 comes in M11.
 
 **D16: Undo reverts whole transactions, and steps are entries** (2026-11-23)
+*Status*: current.
 A `run` is one transaction (`tx` id). Each `--- step` inside it is its own
 history entry with a rev and a caption, for narration. `undo` reverts the
 whole transaction, and `undo --step` reverts one entry. This keeps "undo what
@@ -102,8 +105,10 @@ I just did" intuitive for agents while still giving viewers per-step
 captions.
 
 **D17: The default layer is `main`, and every doc has at least one layer and one frame** (2026-11-23)
+*Status*: current.
 
 **D18: Commit `.pxo.log` to git by default** (2026-11-23)
+*Status*: current.
 The history log is meant to be committed next to its `.pxo`. The docs
 suggest `*.pxo.log -diff` in `.gitattributes`, so diffs and
 reviews stay readable. `log --compact` handles logs that grow too large.
@@ -116,6 +121,7 @@ with its document; a central directory goes stale on `mv`.
 This is a known limitation; merging pixel art across branches is rare.
 
 **D19: MIT license** (2026-11-23)
+*Status*: current.
 Supersedes the license part of D11. pixopher is MIT-licensed.
 *Why*: the license never covers artwork made with pixopher, and agents use it
 as a subprocess or over MCP either way. It only matters to tools that import
@@ -126,6 +132,7 @@ contributions, and hard afterwards.
 settles the GPL compatibility concern for the WebP encoder.
 
 **D20: Undo is per author, as an appended compensating entry** (2026-11-23)
+*Status*: partly overtaken: what `--force` overrides is the table in cli.md, "Undo and redo rules".
 `undo` reverts the latest non-undone transaction by the current author
 (`--as`, `PIXOPHER_AUTHOR`, default `cli`). `undo --any` reverts the latest
 transaction by anyone. Undo appends an entry and never rewrites history
@@ -141,6 +148,7 @@ drawing in a state nobody made, so conflicts are refused instead.
 multiple authors are common.
 
 **D21: Version info comes from ldflags, with a Go build info fallback** (2026-11-23)
+*Status*: current.
 `main.version`, `main.commit` and `main.date` are set with `-ldflags -X`
 (the names goreleaser uses by default). Any value left unset is filled from
 `runtime/debug.ReadBuildInfo`: the module version, `vcs.revision` and
@@ -151,6 +159,7 @@ module version, so installed binaries report something useful.
 lands in M1, `version` gets it like every other command.
 
 **D22: Target Go 1.27, built with toolchain 1.27.4** (2026-11-23)
+*Status*: current.
 `go.mod` says `go 1.27.0` and `toolchain go1.27.4`. This supersedes the
 Go 1.25 target from M0.
 *Why*: 1.27.4 is the latest release. Keeping the patch level in the
@@ -161,6 +170,7 @@ forced toolchain download.
 is). Raise the `toolchain` line for new patch releases.
 
 **D23: Parse `.pxo` with BurntSushi/toml, serialize by hand** (2026-11-23)
+*Status*: current.
 `internal/pxofile` decodes with `github.com/BurntSushi/toml` and writes the
 canonical form with its own serializer. This supersedes the
 `pelletier/go-toml/v2` pick in architecture.md and settles the TOML library
@@ -175,6 +185,7 @@ hand-written writer with either library.
 had an offset.
 
 **D24: Canonical `.pxo` layout** (2026-11-23)
+*Status*: current.
 Sections are written in this order: header, `[meta]`, `[palette]`,
 `[ramps]`, `[symmetry]`, `[[layers]]`, `[[frames]]`, `[[tags]]`,
 `[regions]`, `[anchors]`, `[variants.*]`, `[lint]`, `[parts.*]` and
@@ -201,6 +212,7 @@ field, another only its name). Omitting defaults gives smaller files and
 smaller diffs.
 
 **D25: Unknown keys in a `.pxo` file are a parse error** (2026-11-23)
+*Status*: current.
 A key this build doesn't know fails with `parse_error`, naming the key.
 *Why*: warning and then dropping the key on the next save would silently
 destroy data written by a newer minor version. Rejecting also catches typos
@@ -210,12 +222,14 @@ read by older builds. They report the unknown key, and the fix is to
 upgrade.
 
 **D26: Ramp base step in the file, default base** (2026-11-23)
+*Status*: current.
 A ramp is written as a bare key array when its base is the default. Otherwise
 it is an inline table, `skin = { steps = ["S", "s", "t"], base = "s" }`, and
 readers accept both forms. The default base of an n-step ramp is
 `(n - 1) / 2`: the middle step, or the darker of the two middle steps.
 
 **D27: Names are ASCII identifiers** (2026-11-23)
+*Status*: current.
 Palette entries, ramps, layers, tags, regions, anchors, parts and variants are
 named with `[A-Za-z_][A-Za-z0-9_]*`, at most 64 characters. The color keywords
 `transparent`, `none`, `key` and `name` are reserved. A palette entry and a
@@ -226,6 +240,7 @@ ramp may share a name (`skin`). Color syntax then picks the entry, and
 later is compatible, while tightening it would not be.
 
 **D28: Color resolution details** (2026-11-23)
+*Status*: partly overtaken by D56: the widening line.
 - **Keys first**: a string exactly `key_width` characters long is a key
   first. With key width 1 this is the documented "single character is a key
   first" rule.
@@ -247,6 +262,7 @@ later is compatible, while tightening it would not be.
   automatic yet. `AutoEntry` returns `palette_full` (see open-questions.md).
 
 **D29: `internal/errs` holds error codes, and pixels are palette indices** (2026-11-23)
+*Status*: current.
 - **`internal/errs`**: a leaf package with no internal imports. It defines
   the stable error codes from cli.md as `*errs.Error{Code, Message, Hint,
   Arg}` and maps codes to exit codes: `usage` → 1; `rev_conflict`, `locked`
@@ -259,6 +275,7 @@ later is compatible, while tightening it would not be.
   together with links to it, because a missing cel already means empty.
 
 **D30: Ops apply through a recording `Ctx`** (2026-11-24)
+*Status*: current.
 `Op.Apply(ctx *ops.Ctx, args ops.Args) error` replaces the `(Change, error)`
 signature sketched in architecture.md. Ops write pixels with `ctx.Set`,
 which records a `doc.PixelDelta` (first before, last after, dropped when
@@ -275,6 +292,7 @@ strings, ...). Text parsing and formatting of args come with cobra
 generation. Until then a `Call` carries its normalized script line.
 
 **D31: History entry undo encoding** (2026-11-24)
+*Status*: partly overtaken by D54: the "whole header is restored" consequence.
 - **Pixels**: `undo.pixels` is base64 of a packed byte string. Byte 0 is
   the version, `1`. Then, for each cel: layer, frame, canvas width and run
   count, followed by runs of consecutive row-major pixels that share the
@@ -295,6 +313,7 @@ an `undo_conflict` (D20) unless forced, because the whole header is
 restored.
 
 **D32: Direct-mode transaction details** (2026-11-24)
+*Status*: current.
 - **Rev and tx**: every step that changes something bumps `rev` and writes
   one entry. A step that changes nothing writes no entry. A transaction that
   changes nothing writes neither the file nor the log, and keeps its rev.
@@ -324,6 +343,7 @@ restored.
   lacks its newline is kept.
 
 **D33: `golang.org/x/sys` for file locks** (2026-11-24)
+*Status*: current.
 `flock` (`unix.Flock`) on Linux, macOS and the BSDs, and `LockFileEx` on
 Windows, come from `golang.org/x/sys`. The standard library has no
 `LockFileEx`. The license is BSD-3-Clause, which is compatible with D19.
@@ -331,6 +351,7 @@ Other platforms (such as wasm) get no lock; `--expect-rev` still detects
 conflicting writes.
 
 **D34: Argument text forms and canonical script lines** (2026-11-25)
+*Status*: current.
 `ops.Parse` (`Split` then `Build`) turns tokens into `Args`, and
 `ops.Format` turns `Args` back into the canonical line stored in
 `Call.Line` and the log's `ops`. The CLI uses them now, and batch scripts
@@ -359,6 +380,7 @@ call keeps logs diffable and replays identical. A rect written as one token
 works both as a positional and as a flag.
 
 **D35: `use` is a plain command, not an op** (2026-11-25)
+*Status*: current.
 `use <file>` changes no document, so it doesn't fit `Op.Apply` and is
 hand-written like `version`. It is still listed under the roadmap's M1 ops.
 It fails with `no_file` when the file is missing or is a directory. It
@@ -372,6 +394,7 @@ only-`*.pxo` rule.
 land in the wrong document.
 
 **D36: CLI output and the error envelope** (2026-11-25)
+*Status*: partly overtaken by D44: the human `error: ...` form (the `--json` part holds).
 - With `--json`, stdout gets exactly one JSON line, for success and for
   errors alike, and nothing is written to stderr. HTML characters are not
   escaped.
@@ -388,6 +411,7 @@ land in the wrong document.
 means they never have to merge two streams.
 
 **D37: Generated commands parse their own flags** (2026-11-25)
+*Status*: partly overtaken by D52: "an op with `Mutates: false` makes the generator panic".
 Generated op commands set cobra's `DisableFlagParsing` and parse every
 token with `ops.Split`. The common flags are added to the op's own. The
 pflag definitions on the command only feed `--help`, and `-h`/`--help`
@@ -401,6 +425,7 @@ will use also keeps the two interfaces from drifting apart.
 *Consequences*: shell completion doesn't complete the flags of op commands.
 
 **D38: Observation ops implement a separate read-only interface** (2026-11-25)
+*Status*: current.
 Ops that only look at a document (`info`, `show`, `get`, `stats`, later
 `lint`, `diff`, ...) implement their own interface instead of `Op.Apply`:
 they get the loaded document and their `Args` and return a report, which
@@ -414,6 +439,7 @@ trusted not to. A typed report gives a stable `--json` shape per command.
 *Consequences*: the generator, `schema` and MCP handle two kinds of op.
 
 **D39: `new` is a registry op marked as creating its document** (2026-11-25)
+*Status*: current.
 A spec flag (`Creates`) marks ops that make a document instead of applying
 to one. For them the generator skips file resolution and the
 leading-`.pxo` rule: the file is the op's own required positional. The
@@ -425,6 +451,7 @@ would hide it from them.
 *Consequences*: one special case in the generator and the engine.
 
 **D40: Trailing repeat groups** (2026-11-25)
+*Status*: partly overtaken by D65: "repeated positionals followed by fixed ones are left for M2".
 All trailing positionals marked `Repeat` form one group that repeats
 together: `px <at> <color> [<at> <color> ...]`. Each one's value is a
 slice, and all of them have the same length. A required group needs at
@@ -435,12 +462,14 @@ are left for M2. This supersedes "only the last positional may repeat".
 building M2's grammar early.
 
 **D41: The canonical form writes `--` before positionals that look like flags** (2026-11-25)
+*Status*: current.
 When a positional's text starts with `-` and a non-digit, `ops.Format`
 writes the flags first, then `--`, then the positionals, so the line parses
 back the same. Lines without such a value don't change. Implemented with
 the batch parser in M2; no op takes such a value before then.
 
 **D42: Argument defaults are public API** (2026-11-25)
+*Status*: partly overtaken by D151: a replay does not run the logged lines, so it uses no binary's defaults.
 Logged lines leave defaults out (D34), so a replay of an old log uses the
 defaults of the binary replaying it. Changing a default is therefore a
 breaking change, like renaming an error code.
@@ -452,6 +481,7 @@ defaults.
 guards the defaults of every op.
 
 **D43: Color errors are domain errors** (2026-11-25)
+*Status*: current.
 Colors stay raw text until the op resolves them, and `invalid_color` and
 `unknown_color` are domain errors (exit 2), even for a typo like `#ggg`.
 This is the one exception to D34's "malformed text is `usage`".
@@ -460,6 +490,7 @@ document's key width and palette (D28), so a color can't be judged without
 the document.
 
 **D44: Human error lines show the code** (2026-11-25)
+*Status*: current.
 Without `--json`, an error prints `error[<code>]: <message>`, then
 `hint: <hint>` when there is one. This supersedes the `error: ...` form in
 D36. With `--json`, errors still go to stdout as one line (D36 is
@@ -468,6 +499,7 @@ unchanged there).
 lines up with batch script errors, which also lead with a code.
 
 **D45: `line` is plain Bresenham, the same in both directions** (2026-11-25)
+*Status*: current.
 An 8-connected Bresenham segment advances one pixel on its major axis at
 every step, so a single `line` never has an L-corner: it is pixel-perfect by
 construction. The endpoints are put in a fixed order (smaller x, then
@@ -481,6 +513,7 @@ are on the right and bottom.
 no meaning. Order-independent lines keep logs diffable and replays stable.
 
 **D46: `new` details** (2026-11-25)
+*Status*: current.
 - **Shape**: ops with `Spec.Creates` implement `ops.Creator`. `Create(args)`
   returns the empty document, then `Apply` runs on it as the creating step
   (`new` paints `--bg` there). `engine.Backend.Create` writes the result at
@@ -503,6 +536,7 @@ no meaning. Order-independent lines keep logs diffable and replays stable.
   breaking default change under D42.
 
 **D47: The `area` argument kind** (2026-11-25)
+*Status*: current.
 `KindArea` takes a rect (`x,y,w,h` or `x,y w,h`) or a single pixel `x,y`,
 and `%region` from M2. Its canonical text is `x,y` for a 1x1 area and
 `x,y,w,h` otherwise. As a flag it takes one token. `erase` uses it; other
@@ -512,6 +546,7 @@ that is a size, so specs don't put a point or size positional right after
 one.
 
 **D48: Drawing op details for M1** (2026-11-25)
+*Status*: current.
 - **Coordinates**: every number in a point, size, rect or area is within
   ±1048576 (`ops.MaxCoord`), or the value is a `usage` error. Shapes may
   reach off the canvas, but drawing stays bounded and the math can't
@@ -541,6 +576,7 @@ one.
   tests cover creation, `file_exists` and `--force` instead.
 
 **D49: The effective history, and checking it against the document** (2026-11-25)
+*Status*: partly overtaken by D54: the header part of check 2.
 Settles the "log and document out of step" open question.
 - **Chain**: `undo`, `redo` and `log` read the log backward from its end
   and keep an entry only when its rev is below the last one kept, starting
@@ -574,6 +610,7 @@ rolled-back document usable, and the next write moves the chain on.
 a conflict, because nothing would be lost.
 
 **D50: `undo`, `redo` and `log` details** (2026-11-25)
+*Status*: partly overtaken by D51: the `[x, y]` pixel form.
 - **Not ops**: like `use` (D35), they are hand-written engine commands,
   because they work on the history log and not through `Op.Apply`. MCP
   exposes them as the separate `pixopher_history` tool. They parse their
@@ -617,6 +654,7 @@ a conflict, because nothing would be lost.
   ones, and `no history` when there is none.
 
 **D51: Conflict pixels name their cel** (2026-11-25)
+*Status*: current.
 Supersedes the `[x, y]` pixel form in D50. Each entry of `pixels` in
 `undo_conflict` details is `[layer, frame, x, y]`, with the layer and frame
 as indices (as stored in the log), sorted by layer, frame, y, then x.
@@ -625,6 +663,7 @@ would no longer say which cel changed. Changing it now, before any
 release, is free; after 0.1 it would be breaking.
 
 **D52: The observation op interface, and `info` output** (2026-11-25)
+*Status*: current.
 Settles the Go shape D38 left open, and supersedes D37's "an op with
 `Mutates: false` makes the generator panic".
 - **Interfaces**: `ops.Op` is only `Spec()`. A `Mutator` adds `Apply`, a
@@ -655,6 +694,7 @@ read grids.
 or an `Observer`.
 
 **D53: Palette commands, built-in palettes and `new --palette`** (2026-11-25)
+*Status*: current.
 - **Ops**: `palette list` is an observation op. `palette add/set/rename/rm`
   and `ramp add/rm` are mutating ops (two-word names, generated as
   subcommands) that change the header, so they undo through the meta
@@ -706,6 +746,7 @@ variants. A default palette with ramps lets agents shade from the first
 command.
 
 **D54: Palette-aware undo, and forced restores that reuse a key** (2026-11-26)
+*Status*: current.
 Supersedes D31's "the whole header is restored" consequence and the header
 part of D49's check 2. Settles the "forced header restores and reused
 palette indices" open question.
@@ -754,6 +795,7 @@ undo or `palette rm` is often reused, and redoing or undoing the step that
 had it needs that entry removed or recolored first.
 
 **D55: `show`, `get` and `stats` in M1** (2026-11-26)
+*Status*: partly overtaken by D104: the "until M4" default target.
 - **Source**: all three read the target cel, the one drawing ops write
   (`ops.Target`: the first layer and frame until the active layer and
   frame land in M4), following links. Other layers and frames are not
@@ -798,6 +840,7 @@ parse.
 decides what `show --composite` prints for blended pixels.
 
 **D56: No automatic key widening; `palette widen` instead** (2026-11-26)
+*Status*: current.
 Supersedes D28's widening line and the automatic switch planned in
 file-format.md. Settles the "two-character keys" open question.
 - **Existing documents never widen on their own.** When no free key is
@@ -826,6 +869,7 @@ also often a signal to reduce colors, not to grow.
 keys and stay valid.
 
 **D57: Blended composite pixels show as `+`** (2026-11-26)
+*Status*: current.
 Settles the `show --composite` open question that D55 left for M4.
 - **Same color as export**: `--composite` composites visible layers with
   their opacity and blend mode, exactly as `render` and `export` do. A
@@ -852,6 +896,7 @@ baked into palette colors, so `+` mostly appears mid-work, and a future
 flatten or lint step can point at exactly those pixels.
 
 **D58: `export` PNG in M1** (2026-11-26)
+*Status*: current.
 - **Not an op**: `export` changes no document and writes a file outside
   it, so it is a hand-written command like `use` and `undo` (D35, D50).
   Its arguments parse like a generated command's (D37). MCP will expose it as
@@ -901,6 +946,7 @@ pinned by the toolchain. The golden PNGs change when it does. M4 defines
 blend modes and replaces the warning.
 
 **D59: The output contract is checked on every transcript line** (2026-11-27)
+*Status*: current.
 - **Contract check**: the CLI tests check every command they run against
   cli.md. They work out from the arguments and `PIXOPHER_JSON` whether the
   output must be JSON. With `--json`: stdout is exactly one line holding an
@@ -926,6 +972,7 @@ itself show that the output follows the spec. The temp file's random name
 made the same failure print a different message on every run.
 
 **D60: A pixel whose index names another entry has changed** (2026-11-27)
+*Status*: current.
 Found by the undo identity test of every op through the engine.
 - **Rule**: a step's pixel delta is kept when the index changes, and also
   when the index stays but the step's palette change makes it name another
@@ -944,6 +991,7 @@ Found by the undo identity test of every op through the engine.
 matching an index alone no longer says that.
 
 **D61: How the 64x64 budget is checked** (2026-11-27)
+*Status*: current.
 - **What**: each command of the M1 done-when flow (`px`, `line`, `rect`,
   `fill`, `undo`, `redo`, `show --grid --rulers --legend`, `stats`, `export
   --scale 8`) on a 64x64 document with the default palette, every pixel
@@ -966,6 +1014,7 @@ never runs proves nothing. A median over runs on one OS is the steadiest
 signal that still catches a real slowdown.
 
 **D62: Batch script details** (2026-11-27)
+*Status*: partly overtaken by D104: the "until M4" default target.
 - **Lines**: scripts are split on `\n`, and a `\r` before it is dropped,
   so CRLF scripts run the same on every OS. Line numbers count every
   physical line from 1, blank and comment lines included. A line whose
@@ -1013,6 +1062,7 @@ replay never needs the script, and a top-level `line` and `cause` let an
 agent branch on the real problem without parsing the message.
 
 **D63: `--pace` without a server** (2026-11-27)
+*Status*: current.
 `run --pace <duration>` takes a Go duration from 0 to 10s (`40ms`); a bare
 number or a negative one is a `usage` error. The engine has an op-event
 hook: with `Options.OnOp` set, it sends one `op` event per applied call
@@ -1030,6 +1080,7 @@ run that later fails has shown strokes that never land. The server must
 tell viewers to reload in that case.
 
 **D64: Grid paint details** (2026-11-27)
+*Status*: current.
 - **One-token form**: a grid argument (`KindGrid`) is one token, its rows
   joined by `,` (reserved, so never part of a key): `grid 4,2
   ..oo..,.oRRo.`. This is the canonical form in logged lines, so a run
@@ -1078,6 +1129,7 @@ key means a pasted composite grid can't paint wrong colors (D57). Rows
 counted from 1 match script line numbers.
 
 **D65: A repeat group may be followed by fixed positionals** (2026-11-27)
+*Status*: current.
 The repeated positionals (D40) may sit in the middle: fixed positionals
 after the group (the tail) are taken from the end of the line, one token
 each, and the group gets the tokens in between. A tail positional must be
@@ -1094,6 +1146,7 @@ as cli.md always showed them, and one rule (the tail from the end) keeps
 parsing unambiguous without looking at what a token looks like.
 
 **D66: Coordinates name pixel edges; half points and numbers** (2026-11-27)
+*Status*: current.
 Pixel `x` spans `x..x+1`, so its center is at `x+.5`. Whole-number pixel
 addresses (`px`, `line`, `rect`, `grid`, ...) are unchanged; the rule
 decides fractional geometry. An `ellipse` or `circle` with a whole center
@@ -1119,6 +1172,7 @@ rects and exported pixels then share one rule. The cost is that a circle
 centered on pixel 8 is written `8.5,8.5`; examples and help say so.
 
 **D67: Shape details for ellipse, circle, poly and polyline** (2026-11-27)
+*Status*: partly overtaken by D69: the ring around a pixel and the midpoint circle's L's.
 - **Ellipse**: the midpoint ellipse in doubled units, so odd and even sizes
   share one rule. The curve passes through the centers of the outermost
   pixels of its `2*rx(+1)` by `2*ry(+1)` box. In the flat part of each
@@ -1153,6 +1207,7 @@ filter is there for the joints that sloped segments make, not to cut the
 corners a path asks for.
 
 **D68: Gradient and dither details** (2026-11-27)
+*Status*: current.
 - **Patterns** (`internal/fx`): `checker` (2 levels) and the Bayer
   matrices `bayer2`, `bayer4`, `bayer8`. A pixel takes the second color
   when its threshold `(t+0.5)/n` is below the level, so 0 is all first
@@ -1177,6 +1232,7 @@ corners a path asks for.
 gradient's transitions and a hand-placed dither line up.
 
 **D69: Ellipse and circle outlines are pixel-perfect** (2026-11-29)
+*Status*: current.
 After the midpoint curve of D67 is built, its outline drops every
 L-corner that can go: a pixel with a horizontal and a vertical neighbor on
 the outline, none of whose 4-neighbors is such a pixel too. Its two
@@ -1197,6 +1253,7 @@ clean them out of circles by hand. If the tool drew them, its own lint
 would warn about its own shapes and `lint --fix` would reshape them.
 
 **D70: Symmetry mirrors the pixels a draw call wrote** (2026-11-29)
+*Status*: current.
 `sym` sets the document's `[symmetry]`: a mode (`off`, `x`, `y`, `xy`)
 and both axes. It is a mutating op, so it is one undoable step. An axis is
 a `number` that must be whole or `.5` (otherwise `usage`) within
@@ -1233,6 +1290,7 @@ Letting the call's own pixels win means symmetry never undoes what was
 asked for.
 
 **D71: `mirror` details** (2026-11-29)
+*Status*: current.
 `mirror h` copies the left half onto the right, `mirror v` the top onto
 the bottom; `--from right` or `--from bottom` copies the other way. A
 `--from` that doesn't fit the direction is `usage` with `arg` `from`.
@@ -1248,6 +1306,7 @@ for a sprite that isn't centered on the canvas, without a second axis
 flag; a rect's center is the natural axis when a region is given.
 
 **D72: No `run --step-messages`** (2026-11-29)
+*Status*: current.
 The flag is dropped from cli.md. It was listed without a meaning. `run`
 keeps printing one result line for the whole run.
 *Why*: `pxo log` already lists every step with its rev, ops and bbox.
@@ -1256,6 +1315,7 @@ Adding a flag later breaks no one; removing a public one does.
 with a defined `--json` shape.
 
 **D73: A `cmd/pxo` main for `go install` users** (2026-11-29)
+*Status*: current.
 Hints and docs keep saying `pxo`. M3 adds `cmd/pxo`, a few-line main that
 runs the same root command as `cmd/pixopher`, so
 `go install github.com/CeyhunBoran/pixopher/cmd/pxo@latest` works. The
@@ -1268,6 +1328,7 @@ follow argv[0] would make output depend on how the binary was invoked.
 path; a test checks that both build.
 
 **D74: Inside tmux, `watch --mode auto` picks halfblock** (2026-11-29)
+*Status*: current.
 When `TMUX` is set, `auto` skips the kitty and sixel detection queries and
 uses halfblock. `--mode kitty` or `--mode sixel` forces graphics for users
 who set up tmux passthrough themselves. Outside tmux, detection stays as
@@ -1279,6 +1340,7 @@ Halfblock always works and still shows square pixels.
 check runs kitty outside tmux.
 
 **D75: Windows saves retry the rename; `serve` uses Unix sockets there too** (2026-11-29)
+*Status*: current.
 Supersedes the "`127.0.0.1` TCP with a token on Windows" transport in
 architecture.md.
 - **Rename**: on Windows, when the final rename fails with an
@@ -1296,6 +1358,7 @@ and it adds no dependency.
 binaries. The CI matrix already runs Windows.
 
 **D76: Built-in palettes need the author's permission or license** (2026-11-29)
+*Status*: current.
 A built-in palette ships only when its author's own terms allow
 redistribution, or the author agrees when asked. Every one is credited in
 `palettes/README.md`. `default` keeps the Sweetie 16 colors while GrafxKid
@@ -1308,6 +1371,7 @@ recorded permission. What `default` becomes if GrafxKid doesn't answer
 stays in open-questions.md.
 
 **D77: Lint thresholds are tuned on fixtures and overridable** (2026-11-29)
+*Status*: current.
 The ΔE limits of `near-duplicate-color` and `low-contrast-ramp`, and the
 step tolerance of `jaggy-line`, get defaults in M5. The defaults are tuned
 against about ten hand-drawn good and bad fixtures per rule, kept as golden
@@ -1320,6 +1384,7 @@ document can loosen a rule for its own style.
 *Consequences*: M5 names the `[lint]` keys and records the numbers.
 
 **D78: `shade` uses per-region light and occluders on top of the distance field** (2026-11-29)
+*Status*: current.
 The distance-field pseudo-normal stays as the base. `shade` also takes
 per-region light overrides and occluders (a region that casts a shadow on
 the pixels below it, like a hat brim), using the existing regions as masks.
@@ -1332,6 +1397,7 @@ produce cast shadows, which are what make a sprite read as 3D.
 `pillow-shading` check in lint can reuse the same fixtures.
 
 **D79: Direct mode for every canvas size, with a measured budget** (2026-11-29)
+*Status*: current.
 Direct mode stays the default up to the 1024x1024 limit. A benchmark
 applies one op to a full 1024x1024 document (load, apply, save, log). The
 budget is about 100 ms per command on a current laptop. If a change pushes
@@ -1344,6 +1410,7 @@ explain and test.
 modes can be compared.
 
 **D80: Timelapse captions use Spleen 5x8** (2026-11-29)
+*Status*: partly overtaken by D155: the caption font scale is a quarter of `--scale`, at least 1.
 The caption font is Spleen 5x8 by Frederic Cambus (BSD 2-Clause): 5x8
 glyphs for exactly the printable ASCII characters. Its BDF file is vendored
 with its license and credited. A generator converts the glyphs to Go
@@ -1358,6 +1425,7 @@ and its BSD license fits an MIT project.
 license file ships in the repository.
 
 **D81: No telemetry** (2026-11-29)
+*Status*: current.
 pixopher sends no usage data. Its only network use is `serve` on the local
 machine.
 *Why*: it's what users of an open-source CLI expect, and it keeps
@@ -1366,6 +1434,7 @@ GitHub are enough feedback.
 *Consequences*: vision.md lists it as a non-goal.
 
 **D82: `default` keeps Sweetie 16, with credit** (2026-11-29)
+*Status*: current.
 Settles the Sweetie 16 open question and makes an exception to D76 for
 `default`. An email asking GrafxKid for permission bounced, and the author
 looks inactive. `default` keeps the Sweetie 16 colors, credited to
@@ -1378,6 +1447,7 @@ golden files for little gain.
 *Consequences*: D76 still applies to every other built-in palette (M10).
 
 **D83: WebP export uses nativewebp and is lossless only** (2026-11-29)
+*Status*: current.
 Settles the WebP encoder open question. WebP export uses
 `github.com/HugoSmits86/nativewebp` (MIT, pure Go, no CGO; its only
 dependency is `golang.org/x/image`). It writes lossless (VP8L) WebP, so
@@ -1393,6 +1463,7 @@ JPEG does.
 WebP (`EncodeAll`), which makes that idea cheap later.
 
 **D84: Parts and `stamp`** (2026-11-30)
+*Status*: current.
 - **Symmetry**: `stamp` takes symmetry like the other draw ops (`--no-sym`
   skips it), whatever its `--flip` and `--rot`. The mirror copies the pixels
   the stamp wrote, so stamping a part on the left half also draws its mirror
@@ -1426,6 +1497,7 @@ transparent borders makes a part's size predictable from the command that
 saved it.
 
 **D85: Regions, anchors and references** (2026-11-30)
+*Status*: current.
 - **Commands**: `region set/rm/list` and `anchor set/rm/list`, in the
   `markers` group. `set` adds the marker or moves it (no `already_exists`,
   unlike parts, since a marker holds no pixels to lose). A region's rect
@@ -1474,6 +1546,7 @@ part on the region's last row, and the half-point rule keeps round shapes
 centered in a region whatever its parity.
 
 **D86: `anchor rm --frame` removes one frame's anchor position** (2026-12-01)
+*Status*: current.
 `anchor rm <name> --frame n` removes the position frame `n` gives the
 anchor, so that frame falls back to the default. The anchor and the other
 frames' positions stay. Without `--frame`, `anchor rm` still removes the
@@ -1489,6 +1562,7 @@ equals the default would be invisible and would drag the frame along when
 the default moves.
 
 **D87: Palette choice is metadata plus a written rule, not a command** (2026-12-01)
+*Status*: current.
 Each built-in palette carries metadata next to its colors: the color count,
 tags (`warm`, `cool`, `muted`, `bright`, `high-contrast`, `retro-console`,
 `4-shade`, ...), a one-line "good for", and its ramps. `palette library
@@ -1504,6 +1578,7 @@ inside public API.
 too-many-colors warning.
 
 **D88: Palette tags are a fixed list, kept in the palette files, with a lint rule for too many colors** (2026-12-01)
+*Status*: current.
 - **Tags** come from a fixed list documented in `palettes.md`. A test over
   the embedded palettes rejects an unknown tag.
 - **Metadata** (D87) lives in each embedded palette file, next to its
@@ -1519,6 +1594,7 @@ threshold and override machinery, and keeps style advice out of commands
 that agents read as facts.
 
 **D89: `--mask` is an op argument for the pixel-writing ops** (2026-12-01)
+*Status*: current.
 - **Syntax**: `--mask %head` (a whole region) or `--mask body` (a layer name
   or index). Layers have no sigil, as in `--layer`; a missing layer whose
   name is a region gets the hint `a region is written %name`. `@anchor`,
@@ -1552,6 +1628,7 @@ mirroring and a flood wall are the simplest rules that match what an
 editor's selection does.
 
 **D90: `watch` in M3 slice 1: halfblock and ascii, a one-shot read, bubbletea v2** (2026-12-01)
+*Status*: current.
 - **Libraries**: `charm.land/bubbletea/v2` for the program (the architecture
   table's pick; v2 has a different import path and API from v1), and
   `golang.org/x/term` for the "is stdout a terminal" check. `lipgloss` is
@@ -1616,6 +1693,7 @@ silently falling back, so a user who asks for graphics is told they are not
 there.
 
 **D91: `show --ansi` is an M3 item, built on the halfblock encoder** (2026-12-01)
+*Status*: current.
 Settles the open question that D90 left about `show --ansi`.
 - **When**: it stays marked `[M3]` in cli.md and gets its own roadmap item
   there, after the live-update slice. It is not moved to M5.
@@ -1632,6 +1710,7 @@ viewer, and cli.md already promises it for M3. Moving it to M5 would mean
 changing a documented promise for no saving.
 
 **D92: `watch` follows the document: fsnotify, the caption bar and the stroke flash** (2026-12-02)
+*Status*: current.
 - **Library**: `github.com/fsnotify/fsnotify` v1.9.0 (the architecture
   table's pick). Pure Go.
 - **Watch the directory, not the file.** Writers replace the document by
@@ -1685,6 +1764,7 @@ changing a documented promise for no saving.
 the two things the live view is for, seeing where and being told what.
 
 **D93: `show --ansi` flags and shape** (2026-12-02)
+*Status*: current.
 Records what D91 left open.
 - **Flags**: `--ansi`, `--bg checker|dark|light` (default checker, like
   `watch`, so transparency shows) and `--zoom 1..8` (default 1: one column per
@@ -1712,6 +1792,7 @@ batch scripts, schema and guide get it from the registry, and the bytes are
 the ones `watch` writes for the same pixels (D91).
 
 **D94: `watch` halfblock keeps pixel edges on cell edges** (2026-12-02)
+*Status*: current.
 Amends the view math of D90.
 - **Why**: at an odd zoom, or with a canvas that starts on an odd unit, a
   pixel edge falls in the middle of a terminal cell. That cell is a `▀` whose
@@ -1732,6 +1813,7 @@ Amends the view math of D90.
   height at zoom 1.
 
 **D95: `watch --mode kitty` draws one image through Unicode placeholders; `auto` probes and falls back** (2026-12-06)
+*Status*: current.
 Builds the kitty item of M3 on D74. `render.Kitty*` is pure, `tui` has the
 probe and the uploads, `cli` picks the mode.
 - **Why placeholders**: bubbletea v2 draws through a cell-diffing screen, so
@@ -1802,6 +1884,7 @@ probe and the uploads, `cli` picks the mode.
 `halfblock.go`'s pixel math moved into `pixelOver`, with the same bytes.
 
 **D96: The published reference is generated from the op registry, as `pxo docs --markdown`** (2026-12-06)
+*Status*: current.
 Settles the open question on published reference docs and `llms.txt`.
 - **What**: `pxo docs --markdown` writes one page per op, an index and an
   `llms.txt`, from the same specs as `schema` and `guide`. CI publishes it with
@@ -1815,6 +1898,7 @@ M8, so that is the only part to settle early. A site is cosmetic.
 *Consequences*: M8 gets a roadmap item for the generator and the drift test.
 
 **D97: `watch --poll <interval>` is a safety net for file systems without events** (2026-12-06)
+*Status*: current.
 Settles the open question on `watch` and file systems without change events.
 - **What**: `--poll` takes a duration (for example `2s`) and makes the viewer
   re-read the document and its log on that timer, in addition to `fsnotify`. It
@@ -1830,6 +1914,7 @@ reads that almost none need.
 reads "no polling unless asked".
 
 **D98: WezTerm and Konsole stay on halfblock under `auto`** (2026-12-06)
+*Status*: current.
 Settles the open question on a second kitty path (D95).
 - **What**: for 0.1 there is no cursor-positioned image path. `--mode auto`
   keeps these terminals on halfblock, which shows square pixels and works
@@ -1840,6 +1925,7 @@ hand on every redraw, which is the stale-image failure D74 avoids, and it would
 double what has to be checked in a real terminal.
 
 **D99: The viewer's `u` and `U` undo anyone's work, as author `viewer`, and never force** (2026-12-06)
+*Status*: current.
 Settles whose history the viewer undoes, and who it writes as.
 - **Keys**: `u` undoes one transaction and `U` (also reported as `shift+u`)
   redoes one. Both are on unless `watch --read-only` is given, and the help
@@ -1874,6 +1960,7 @@ the agent draws something wrong, and the engine already makes it safe.
 (`WithUndo`); the engine and `history` are unchanged.
 
 **D100: `watch --poll` takes 100ms to 1m, and a poll tick reads like an event** (2026-12-07)
+*Status*: current.
 Builds on D97.
 - **Range**: `--poll` is a Go duration from `100ms` to `1m`, or `0` for off
   (the same as leaving it out). Anything else, a negative value included, is
@@ -1899,6 +1986,7 @@ than the last one shown, and kitty mode uploads only a changed image.
 `TestKittyUploadsOnlyWhatChanged` the third.
 
 **D101: Release archives hold both binaries, stamped with the tag and the commit date** (2026-12-08)
+*Status*: partly overtaken: "nothing else publishes" holds for releases; the GitHub Pages job of D96 is not built yet and gets its own workflow.
 Builds on D15, D21 and D73.
 - **Builds**: `.goreleaser.yaml` builds `cmd/pixopher` and `cmd/pxo` for
   linux, darwin and windows on amd64 and arm64, with `CGO_ENABLED=0` and
@@ -1926,6 +2014,7 @@ run through `goreleaser check` when it landed; run `goreleaser check` and
 `goreleaser release --snapshot --clean` before tagging 0.1.
 
 **D102: The Windows rename retry waits 1s in eight steps, for every atomic write** (2026-12-08)
+*Status*: current.
 Fills in the rename half of D75.
 - **Errors**: only `ERROR_ACCESS_DENIED` and `ERROR_SHARING_VIOLATION`
   from the final rename are retried, and only on Windows. Every other error,
@@ -1949,6 +2038,7 @@ holding an export open are as common as scanners holding a document.
 longer. The Windows tests that hold a file open run only in CI.
 
 **D103: Doc media are recorded from real terminals by a script, checked in, and refreshed by hand** (2026-12-09)
+*Status*: current.
 Closes the last M3 item.
 - **Source**: `docs/media/record.sh` builds `pxo`, draws the M2 test
   character from `internal/cli/testdata/character` into a scratch document,
@@ -1976,6 +2066,7 @@ official installer. The other checks in "Kitty checks on a real terminal"
 stay open.
 
 **D104: The active layer, and the layer group works by restacking cels** (2026-12-09)
+*Status*: partly overtaken by D106: the linked-cel refusal.
 First slice of M4. It supersedes the "until M4" parts of D55 and D62: the
 default target is the active layer and frame 0 (the active frame comes
 with the frame group).
@@ -2050,6 +2141,7 @@ which on a 1024x1024 document with several full layers is millions of
 deltas; keep it in mind for the D79 benchmark.
 
 **D105: Frames, tags and the target flags** (2026-12-09)
+*Status*: partly overtaken by D106: the linked-cel refusal.
 Second slice of M4.
 - **Active frame**: `[meta] active_frame = <index>`, omitted at 0. `ops.Target`
   returns the active layer and frame. A value outside the frames is
@@ -2089,6 +2181,7 @@ Second slice of M4.
 later frame step by anyone holds back earlier pixel steps until it is undone.
 
 **D106: Linked cels, and undoing link changes** (2026-12-09)
+*Status*: current.
 Third slice of M4. It supersedes the linked-cel refusal in D104 and D105.
 - **Ops**: `cel link <layer> <frames> <from>` and `cel unlink <layer>
   <frames>`; `<frames>` is a frame, a range `a-b` or `all`. A link is made
@@ -2127,6 +2220,7 @@ Third slice of M4. It supersedes the linked-cel refusal in D104 and D105.
 pixels, then move it" keeps every restack on the one path.
 
 **D107: Blend modes in `render`, and `layer flatten`** (2026-12-09)
+*Status*: current.
 Fifth slice of M4 (built before the fourth, which shows composites). It
 replaces the "drawn as normal, with a warning" of D58: `render.Composite`
 returns only the image, and `export` has no blend warning.
@@ -2153,6 +2247,7 @@ for the same layers, and "composite colors become auto entries" is how raw
 colors already enter a palette.
 
 **D108: `--layer`, `--composite` and `--frame` on observation, `fill --sample`** (2026-12-09)
+*Status*: current.
 Fourth slice of M4; it finishes D55 and D57.
 - `show`, `get` and `stats` take `--layer` (a layer's own cel, hidden or not),
   `--composite` (the visible layers, as `export` draws them) and `--frame`.
@@ -2174,6 +2269,7 @@ reading the composite is what a fill needs to cover shapes made of several
 layers.
 
 **D109: Viewer settings and animation in `watch`** (2026-12-09)
+*Status*: current.
 Sixth slice of M4.
 - **Stored settings**: `[meta]` gets `solo_layer` (a layer name), `onion_before`
   and `onion_after` (0..8). Ops `layer solo <layer>`, `layer unsolo` and `onion
@@ -2201,6 +2297,7 @@ active" is, and keeping the keys viewer-only keeps `u`/`U` the only write
 from the viewer (D99).
 
 **D110: Animation export, sheets, SVG, JSON and path templates** (2026-12-09)
+*Status*: current.
 Seventh slice of M4; `export` stays a plain command (D58) and grows these.
 - **Choosing what to export**: `--frame n|tag:name`, `--tag name` or
   `--all-frames` (at most one: `usage`). With none, a single image (png,
@@ -2251,6 +2348,7 @@ that make one file per thing say so in the path, so a script never has to
 guess which file is which.
 
 **D111: Lint runner, `lint_failed`, and the first rules** (2026-12-09)
+*Status*: current.
 First slice of M5. The roadmap's M5 bullets became seven slices: lint
 runner and first rules, lint thresholds and style rules, `--fix` and
 alpha/symmetry rules, the other rules, `diff`, `look`, `look --critique`.
@@ -2284,6 +2382,7 @@ alpha/symmetry rules, the other rules, `diff`, `look`, `look --critique`.
 *Why*: see each point. Lint is advice, so the defaults avoid noise.
 
 **D112: Lint thresholds, ΔE, and the four style rules** (2026-12-09)
+*Status*: partly overtaken by D77, D113 and D143: `max_colors` and `frame_jitter_px` are `[lint]` keys too; `lint config` and `allow_alpha` are planned.
 Second slice of M5. It records the numbers D77 asked for.
 - **Config keys** in `[lint]`, one per threshold and nothing else:
   `near_duplicate_delta_e` (default 3), `low_contrast_delta_e` (default 8)
@@ -2339,6 +2438,7 @@ Second slice of M5. It records the numbers D77 asked for.
 and every number can be changed per document.
 
 **D113: `lint fix`, region and all-frames, and the alpha and symmetry rules** (2026-12-09)
+*Status*: current.
 Third slice of M5.
 - **`lint fix`, not `lint --fix`.** The roadmap said `--fix`, but an op is
   an Observer or a Mutator and never both (D38, D52), and `lint` is an
@@ -2398,6 +2498,7 @@ Third slice of M5.
 is a loop an agent can run without losing work it meant to keep.
 
 **D114: The shape, shading and animation lint rules, and two that wait** (2026-12-09)
+*Status*: current.
 Fourth slice of M5. The roadmap said "the remaining rules"; seven can be
 built now. The user chose on 2026-12-09 to defer the other two and to do all
 seven in one slice.
@@ -2473,6 +2574,7 @@ seven in one slice.
 was tuned until it said nothing about what pixopher itself draws.
 
 **D115: `diff`, and rebuilding a rev from the history log** (2026-12-09)
+*Status*: partly overtaken by D134: a server does not forward `Compare`.
 Fifth slice of M5. The docs only said "what changed since rev/file" and
 "`--grid` shows only the changed cells"; these fill in the rest.
 - **The base.** One optional positional, `since`: digits are a rev, anything
@@ -2542,6 +2644,7 @@ only record of earlier states, and rebuilding it by plain reversal is simple
 enough to check against the real documents rev by rev.
 
 **D116: The `look` preview sheet** (2026-12-10)
+*Status*: current.
 - **Not an op.** `look` changes no document, writes a file and needs the
   history log, which `ops` can't import. Like `export` (D58) it is a plain
   command that reads without the lock, and MCP gets it as its own tool.
@@ -2595,6 +2698,7 @@ gain.
 
 
 **D117: `look --critique`, and floating specks** (2026-12-10)
+*Status*: current.
 Seventh slice of M5.
 - **Where the boxes go**: on the grid tile, not a new tile and not every
   tile. Coordinates can be counted there, the layout and the tile list stay
@@ -2618,6 +2722,7 @@ Seventh slice of M5.
   light and silhouette tiles). Revisit if agents keep leaving specks behind.
 
 **D118: M6 in three slices, and where the light is kept** (2026-12-10)
+*Status*: current.
 First slice of M6.
 - **Slices**: M6 holds four separate families. Slice 1 is what reads a light
   (`outline`, `shade`, `highlight`, `light-inconsistency`), slice 2 ramp
@@ -2638,6 +2743,7 @@ First slice of M6.
   canvas edge as a border; so does `shade`.
 
 **D119: How `shade` reads form, and what it leaves alone** (2026-12-10)
+*Status*: current.
 - **Form**: each shape is inflated as a ball over its distance to the edge
   (radius: its largest distance), smoothed, and lit by its normal. A fixed
   bevel width gave rings that follow the outline, which is pillow shading;
@@ -2660,6 +2766,7 @@ First slice of M6.
   flagged `shade` and `outline --selective` output on thin ellipses.
 
 **D120: How `ramp gen` places its steps** (2026-12-10)
+*Status*: current.
 - **Base**: the given color is one step, byte for byte, and the ramp's base.
   The position is the one that allows the widest even steps inside OKLab
   lightness 0.18 to 0.95 (widened to the base when it is outside), and of
@@ -2679,6 +2786,7 @@ First slice of M6.
   as the docs say `ramp gen` makes n entries.
 
 **D121: What `variant` and `recolor` take** (2026-12-10)
+*Status*: current.
 - **Several overrides**: pairs separated by spaces in one flag value, as
   `grid --legend` does, since a flag can't repeat and ramp colors use commas.
 - **`--swap`** stores colors, because the file format holds only colors, so
@@ -2699,12 +2807,14 @@ First slice of M6.
 - **New code** `unknown_variant`, like the other `unknown_*` codes.
 
 **D122: Which variants `export` and `look` render** (2026-12-10)
+*Status*: current.
 `--variants all` is the named variants only: the plain export already makes
 the document's own palette, and `default` in the list adds it. A document
 with none is `usage` rather than silently writing the base. `look --variants`
 adds tiles below the existing ones, so a sheet without the flag is unchanged.
 
 **D123: A step may change the canvas size** (2026-12-10)
+*Status*: current.
 - **Same log format.** The entry's header pair already holds both sizes. Its
   pixel deltas are encoded for the wider canvas, and a pixel off one of the
   two canvases is transparent on that side, so what a step cuts off is
@@ -2721,6 +2831,7 @@ adds tiles below the existing ones, so a sheet without the flag is unchanged.
 second, all-or-nothing way to undo; deltas keep the one that exists.
 
 **D124: How the transforms move pixels** (2026-12-10)
+*Status*: current.
 - **Lift and place**: a transform picks up the opaque pixels of its area,
   clears it and puts them down. With `--region` they may leave the area, as
   a moved selection does; clipping them to it would lose a nudged part's
@@ -2749,6 +2860,7 @@ second, all-or-nothing way to undo; deltas keep the one that exists.
 *Why*: see each point.
 
 **D125: `resize` and `crop`** (2026-12-10)
+*Status*: current.
 They change the whole document, so regions, anchors and symmetry axes always
 move with the content: a region is cut to the new canvas, and one that would
 be left wholly outside, or such an anchor, is `out_of_bounds`. With symmetry
@@ -2760,11 +2872,13 @@ layer may move with the canvas but not lose pixels.
 *Why*: a marker names a place on the picture, not a number.
 
 **D126: `aa` slips** (2026-12-10)
+*Status*: current.
 `pxo aa` is left for later, as the roadmap allows. Which corners of a curve
 to soften, and with which color, is a matter of taste that needs examples to
 judge, and a poor pass makes small sprites blurry.
 
 **D127: Emptying a linked cel takes the links away, on the record** (2026-12-10)
+*Status*: current.
 It completes D106. The document is written without empty cels or links to
 them, so a link to an emptied cel was lost without a trace.
 - **Recorded**: at the end of a step, each link to a cel the step left empty is
@@ -2780,6 +2894,7 @@ them, so a link to an emptied cel was lost without a trace.
 empty cels.
 
 **D128: Undo and redo don't empty a cel that others link to** (2026-12-10)
+*Status*: current.
 It completes D127, which covers the steps ops take; undo and redo write
 their pixels without them.
 - **Refused**: an undo or redo entry that would leave a linked cel showing an
@@ -2796,6 +2911,7 @@ undone once the other pixels of that cel are gone, even though the undo of
 the link would follow; nothing is lost by refusing.
 
 **D129: Undo and redo don't drop what others put on a removed layer or frame** (2026-12-13)
+*Status*: current.
 It completes D123 and D127: they cover pixels a resize cuts off and links to
 an emptied cel; this covers the cels of layers and frames that the restored
 header no longer has, which were dropped without a check.
@@ -2822,6 +2938,7 @@ layer; the second undo then failed with "changed outside the history log"
 and the work could not be found.
 
 **D130: Undo and redo don't move cels out from under another author's work** (2026-12-14)
+*Status*: current.
 A step that restacks layers or frames records pixel writes only where the
 pixels differ between a slot's old and new cel, so an undo or redo left what
 was drawn there since at its index, on another frame or layer, without a word.
@@ -2849,6 +2966,7 @@ changed since, as a wider `key_width` does, make every pixel on those cels
 differ, so the undo needs `--force` though nothing was drawn.
 
 **D131: One undo or redo of several entries checks as one at a time would** (2026-12-14)
+*Status*: current.
 It completes D105: the frame check reads which later steps are in effect, and
 it read that from the log, which a run doesn't write until its end.
 - **In-run state**: each reverted entry counts as undone, and each re-applied
@@ -2863,6 +2981,7 @@ word, though the second single `redo` refuses.
 writes nothing.
 
 **D132: M7 lands in slices** (2026-12-14)
+*Status*: current.
 M7 is too large for one session. Its slices are: 1 `serve` with forwarding,
 write-through and reload, plus the direct-mode benchmark (this one); 2 the
 event stream (SSE) and `--pace`; 3 the embedded web viewer; 4 `checkpoint`,
@@ -2872,6 +2991,7 @@ The 0.3 release follows slice 5.
 until slice 2 `--pace` changes nothing with a server either (D63).
 
 **D133: How `serve` is reached** (2026-12-14)
+*Status*: partly overtaken by D152: the TCP token guards the socket protocol only.
 It fills in D75.
 - **One socket per document**, named by the first 16 hex digits of the
   SHA-256 of its absolute path with symlinks resolved, because a Unix socket
@@ -2895,6 +3015,7 @@ errors are the shortest way to it. Another build would run other op code, so
 it is refused rather than guessed at.
 
 **D134: What `serve` forwards and holds** (2026-12-14)
+*Status*: current.
 - **Only writes are forwarded** (`Apply`, `Create`, `Undo`). Reads and `diff`
   read the file and the log, which write-through keeps current, so their
   output can't differ. This supersedes D115's note that a server forwards
@@ -2915,6 +3036,7 @@ little. With the pause an agent leaves, a small edit of a 1024x1024 document
 takes about 30 ms served and 85 ms direct.
 
 **D135: What the 1024x1024 benchmark gates on** (2026-12-14)
+*Status*: current.
 It carries out D79.
 - **Timed**: `px`, `line` and `rect` on a few pixels, and their `undo` and
   `redo`, on a full 1024x1024 document. Their time is the load, the save and
@@ -2930,6 +3052,7 @@ It carries out D79.
 *Consequences*: `BenchmarkCommand1024` compares direct and served edits.
 
 **D136: Where the event stream listens** (2026-12-14)
+*Status*: current.
 - **One HTTP listener** for all served documents, on a free port of
   `127.0.0.1`, printed at start as `events` in the `serve` output. The
   per-document sockets can't carry it: they greet first, and browsers don't
@@ -2942,6 +3065,7 @@ It carries out D79.
 unlike the socket, which only its owner can open (see open-questions.md).
 
 **D137: When a served run is paced** (2026-12-14)
+*Status*: current.
 It carries out D63.
 - **Only for a viewer**: the server sends `op` events, and waits `--pace`,
   only while someone is subscribed to the document. A viewer that connects
@@ -2953,6 +3077,7 @@ It carries out D63.
 not keep Ctrl-C from stopping the server.
 
 **D138: What the events carry** (2026-12-14)
+*Status*: current.
 The shapes are in live-view.md and are public. Every event names its `file`,
 because one stream holds all served documents. An `op` event is per cel and
 carries `layer`, `frame`, `size` and the `colors` of its keys, because the
@@ -2962,6 +3087,7 @@ run whose `op` events don't end in `tx` ends in `reload`.
 
 
 **D139: Paced runs are capped, and one token guards the event stream** (2026-12-18)
+*Status*: current.
 Settles two open questions on `serve` (D136, D137).
 - **A cap on pacing**: the waits of one run add up to at most about 2
   minutes. After that the rest of the run goes at full speed, and its `op`
@@ -2979,6 +3105,7 @@ another user on the machine should not be able to follow the drawing.
 does; until then it still takes none. Docs: live-view.md and cli.md.
 
 **D140: `auto` needs kitty 0.28, and the kitty checks are done once** (2026-12-18)
+*Status*: current.
 Settles the last open question on kitty (D95, D98, D103).
 - **Version check**: under `--mode auto`, a terminal named `kitty(<version>)`
   by XTVERSION is switched to graphics only from 0.28, the first version with
@@ -2995,6 +3122,7 @@ Settles the last open question on kitty (D95, D98, D103).
 looks broken on a distro's own package is worse than halfblock.
 
 **D141: `look` labels its tiles and numbers its frames** (2026-12-18)
+*Status*: current.
 Settles the open question on text on the sheet (D80, D116).
 - **On by default**: each tile gets a short label (`zoom 4`, `silhouette`,
   `changes`, the variant name) and each cell of the frames strip its number,
@@ -3007,6 +3135,7 @@ files are refreshed in the same commit as the code.
 *Consequences*: M7, with the captions.
 
 **D142: Agent-facing tooling ideas** (2026-12-18)
+*Status*: current.
 Settles the list of candidates in the open questions.
 - **Help on demand** joins M8 next to `guide`: `pxo help <op>` prints one
   op's full reference with examples, from the registry.
@@ -3020,6 +3149,7 @@ Settles the list of candidates in the open questions.
 others each change the file format or need libraries that don't exist yet.
 
 **D143: `lint config`, and a per-color allow list for `stray-alpha`** (2026-12-18)
+*Status*: current.
 Settles two open questions on the `[lint]` table (D112, D113).
 - **`lint config`** is a mutating op that sets one key of `[lint]` (a
   threshold or `max_colors`) or disables or enables a rule. It is undoable,
@@ -3033,6 +3163,7 @@ Settles two open questions on the `[lint]` table (D112, D113).
 the file" matter.
 
 **D144: `lint fix --all-frames`, and `palette tidy` in M9** (2026-12-18)
+*Status*: current.
 Settles the open question on D113's left-out items.
 - **`lint fix --all-frames`** walks every frame of the target layer in one
   transaction, as `lint --all-frames` does. It conflicts with `--frame`.
@@ -3044,6 +3175,7 @@ Settles the open question on D113's left-out items.
 about how an agent runs the lint loop.
 
 **D145: Region lights are stored, and `light-inconsistency` reads them** (2026-12-18)
+*Status*: current.
 Settles the open question on `shade --region-light` (D114).
 - **`[meta]` stores the lights** that `shade --region-light` was given, by
   region name (the key's exact shape is settled when it is built).
@@ -3055,6 +3187,7 @@ Settles the open question on `shade --region-light` (D114).
 behavior and changes then.
 
 **D146: `completion` takes `--name`** (2026-12-18)
+*Status*: current.
 Settles the open question on completion for `pxo` (D73, D101).
 `pxo completion bash --name pxo` prints the script registered for that
 command name; without it the name is `pixopher`. The packages of M11 install
@@ -3062,6 +3195,7 @@ one file for each name, both made by the same command, so no second source
 is kept.
 
 **D147: Whole-canvas commands on large documents are left as they are** (2026-12-18)
+*Status*: current.
 Settles the open question that D135 left (D79).
 `clear` takes about 1.2 s and its undo 2 s on a full 1024x1024 layer, and
 that stays. Small edits, the case D79 budgets for, meet it, and a whole
@@ -3069,6 +3203,7 @@ canvas on a large document is rare. `TestBudget1024` keeps timing only the
 small ones, and logs the others. Revisit only if a real use shows up.
 
 **D148: How the web viewer is built and reached** (2026-12-18)
+*Status*: partly overtaken by D156: Record and the timelapse button are deferred, with a roadmap line in M7.
 It carries out D14, D132 and D139 for slice 3 of M7.
 - **One listener**: the viewer and the event stream share the HTTP listener
   of D136, on `--port` (default 7777). With the default, a port that is busy
@@ -3110,6 +3245,7 @@ token, and `--json` gains `viewer`. `internal/webui` holds the embedded files
 and `server` imports `render`, `export` and `history`.
 
 **D149: `watch` learns the server's token from the document's socket** (2026-12-18)
+*Status*: partly overtaken by D154: D154 took protocol 3 for checkpoint and restore; slice 5 bumps it to 4.
 Settles the open question on how `watch` gets the token (D139, D148).
 - **A new socket request, `events`**, answered with the address of the HTTP
   listener and the token of that run. `watch` finds the server as the
@@ -3131,6 +3267,7 @@ one request, one answer shape.
 which also bumps `protocol` in `internal/server/wire.go`.
 
 **D150: View-only transactions are not undo targets, and undo leaves view settings alone** (2026-12-18)
+*Status*: partly overtaken by D151: "replay needs" the view settings; they stay for D109 and for re-running a script.
 Amends D104, D109 and D115, and fixes what D99 meant to do.
 - **The problem.** `layer use`, `frame use`, `layer solo|unsolo` and `onion`
   write a history entry (D104, D109), so they are the "latest transaction".
@@ -3185,6 +3322,7 @@ of the active layer undoes back to the same bytes, with and without a view
 change in between. cli.md says so under "Undo and redo rules".
 
 **D151: Replay and timelapse run from deltas; logged lines are for captions** (2026-12-18)
+*Status*: current.
 Settles which of two replay models the log serves. D34, D42 and D85 describe
 replaying the logged lines; D50, D115 and D150 describe rebuilding from
 deltas. Only one of them can be the model.
@@ -3214,6 +3352,7 @@ them between viewers and because ops read the active layer when a script is
 run again.
 
 **D152: Two secrets, with different jobs** (2026-12-18)
+*Status*: current.
 D14, D133, D139, D148 and D149 each say "the token" for something else.
 - **The run token** is made once per `serve` run (D139) and guards the
   HTTP listener: the page's data routes, `/events` and the write (D148). It
@@ -3234,6 +3373,7 @@ that survives a crash.
 they mean.
 
 **D153: What an op is, and a list of the commands that are not** (2026-12-18)
+*Status*: current.
 D5 says every command comes from the registry; D35, D50, D58, D116 and the
 rest made exceptions one at a time.
 - **An op** reads or changes **one document** through `Apply` or `Observe`,
@@ -3254,6 +3394,7 @@ has no force without a test and a definition. The three reasons are the ones
 every past exception used.
 
 **D154: Checkpoints are entries of their own, and restore is a normal step** (2026-12-19)
+*Status*: current.
 Builds M7 slice 4's `checkpoint` and `restore` (D132) on the delta model of
 D151.
 - **A checkpoint takes a rev.** `checkpoint <name>` appends one entry with
@@ -3304,6 +3445,7 @@ conflict checks and events for free.
 caption it the same way, and `log --json` has `kind` and `name`.
 
 **D155: What a timelapse shows** (2026-12-19)
+*Status*: current.
 Settles `export --timelapse` (M7 slice 4) where live-view.md and cli.md
 predate D151 or disagree.
 - **A step is the finest grain.** The log has deltas per entry, not per op,
@@ -3353,6 +3495,7 @@ compares four timelapse GIFs (captions, `--per-pixel` with a short
 `render`.
 
 **D156: Replay plays in the terminal; the viewer's Record waits** (2026-12-19)
+*Status*: current.
 Settles `replay` (M7 slice 4) and what of D148's slice-4 list is left.
 - **Terminal only.** `replay` hands the model of `watch` (D92) a player that
   walks the history forward with `history.Walk` (D155) and sends the

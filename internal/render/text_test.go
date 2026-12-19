@@ -15,12 +15,12 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/golden"
 )
 
-// bdfPath is the vendored font (D80).
+// bdfPath is the vendored font.
 const bdfPath = "../../third_party/spleen/spleen-5x8.bdf"
 
 // TestSpleenTable is the font's generator: it reads the printable ASCII
 // glyphs of the vendored BDF file and writes them as Go data in spleen.go
-// with -update, so nothing parses a font at run time (D80). Without -update
+// with -update, so nothing parses a font at run time. Without -update
 // it fails when spleen.go and the font drift apart.
 func TestSpleenTable(t *testing.T) {
 	data, err := os.ReadFile(bdfPath)

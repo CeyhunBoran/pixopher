@@ -5,7 +5,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/pxofile"
 )
 
-// View-only transactions (D150). The active layer and frame, the solo layer
+// View-only transactions. The active layer and frame, the solo layer
 // and the onion skin are stored in the header and logged like any step, but
 // they are not what a person means by "undo what was just done": undo skips
 // them, and leaves those settings alone when it restores the rest of a header.
@@ -29,7 +29,7 @@ func viewOnly(e pxofile.Entry) bool {
 }
 
 // ViewOnly reports whether the normal entry at rev changes only view
-// settings (D150).
+// settings.
 func (c Chain) ViewOnly(rev int) bool { return c.view[rev] }
 
 // viewTx reports whether every entry of the transaction tx (indices into

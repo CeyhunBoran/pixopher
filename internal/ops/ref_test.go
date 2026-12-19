@@ -107,7 +107,7 @@ func TestResolve(t *testing.T) {
 			"area": doc.Rect{X: 6, Y: 5, W: 3, H: 1}, "center": HalfPoint{X2: 11, Y2: 11},
 		}},
 		// Named points are pixels inside the region; in a half point,
-		// the middle ones take the region's exact middle (D85).
+		// the middle ones take the region's exact middle.
 		{0, "%head.tl %head.tl 1,1 %head.br %head.top", Args{
 			"at": doc.Point{X: 2, Y: 1}, "box": doc.Rect{X: 2, Y: 1, W: 1, H: 1},
 			"area": doc.Rect{X: 7, Y: 4, W: 1, H: 1}, "center": HalfPoint{X2: 10, Y2: 3},

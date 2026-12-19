@@ -88,7 +88,7 @@ func TestParse(t *testing.T) {
 	}
 }
 
-// pairSpec has a two-member repeat group after a fixed positional (D40).
+// pairSpec has a two-member repeat group after a fixed positional.
 // A rect or area positional takes the next token when it is a size, so the
 // tests start the group with points that are not sizes (a 0 or a negative).
 var pairSpec = Spec{
@@ -264,7 +264,7 @@ func TestParseRepeatNeedsOne(t *testing.T) {
 }
 
 // TestParseGrid: a grid is one token, rows joined by commas; an empty
-// token is a usage error, and the shape is the op's to check (D64).
+// token is a usage error, and the shape is the op's to check.
 func TestParseGrid(t *testing.T) {
 	specs := []ArgSpec{{Name: "g", Kind: KindGrid, Required: true}}
 	a, err := Parse(specs, []string{"ab,c"})
@@ -316,7 +316,7 @@ func TestGridText(t *testing.T) {
 }
 
 func TestFormatDashPositional(t *testing.T) {
-	// A positional that looks like a flag goes after `--` (D41); a negative
+	// A positional that looks like a flag goes after `--`; a negative
 	// number does not count.
 	s := Spec{Name: "x", Group: "g", Summary: "s", Args: []ArgSpec{
 		{Name: "name", Kind: KindString, Required: true},
@@ -346,8 +346,8 @@ func TestFormatDashPositional(t *testing.T) {
 	}
 }
 
-// pathSpec has a repeat group with a minimum followed by a fixed tail
-// (D65), like polyline and poly.
+// pathSpec has a repeat group with a minimum followed by a fixed tail,
+// like polyline and poly.
 var pathSpec = Spec{
 	Name: "path", Group: "test", Summary: "test op", Mutates: true,
 	Args: []ArgSpec{
@@ -384,7 +384,7 @@ func TestParseTail(t *testing.T) {
 			line: "path 0,0 1,1 ink --level -0.0625",
 		},
 		{
-			// A color that looks like a flag goes after -- (D41).
+			// A color that looks like a flag goes after --.
 			in:   "0,0 1,1 -- -x",
 			want: Args{"point": []HalfPoint{{}, {X2: 2, Y2: 2}}, "color": "-x", "level": Number(5000)},
 			line: "path -- 0,0 1,1 -x",

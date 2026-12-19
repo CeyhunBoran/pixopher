@@ -8,7 +8,7 @@
    batch scripts, MCP tools, the `guide` command and the JSON schema are all
    generated from that registry, so they can never drift apart. Commands
    that work on the history log or outside the document are not ops; they are
-   a fixed list (D153).
+   a fixed list.
 3. **Every change is a transaction.** A command or a batch (`run`) applies
    atomically. Each step inside it bumps the revision and writes one history
    entry with its caption. All entries of one transaction share a `tx` id,
@@ -48,14 +48,14 @@ Each command:
 1. Resolves the target file (see [cli.md](cli.md#file-resolution-done)).
 2. Takes an exclusive advisory lock on `sprite.pxo.lock` (`flock` on Unix,
    `LockFileEx` on Windows) with a short timeout. The lock file stays on
-   disk (D32).
+   disk.
 3. Loads and parses the `.pxo`.
 4. Checks `--expect-rev` if given (optimistic concurrency).
 5. Applies the ops in memory and computes the change set (changed pixels,
    bounding box, inverse ops).
 6. Writes the new file to a temp file in the same directory, then renames it
    over the original (atomic on POSIX; on Windows a rename blocked by
-   another process holding the file is retried for about a second, D75, D102).
+   another process holding the file is retried for about a second).
 7. Appends a history entry to `sprite.pxo.log`.
 8. Releases the lock and prints the result.
 
@@ -74,17 +74,17 @@ mode is fine for most agent work. That matters because agents batch.
   `$XDG_RUNTIME_DIR/pixopher/<hash-of-abs-path>.sock` (fallback
   `os.TempDir()/pixopher-<uid>`) on every OS, Windows included, falling back
   to `127.0.0.1` TCP with a token in a private `.port` file where Unix
-  sockets are unavailable (D75, D133, D152),
+  sockets are unavailable,
 - **[done]** writes through to disk after every transaction, so the file
   stays the source of truth and a crash loses nothing,
 - **[done]** streams [events](live-view.md#event-model) to viewers as SSE over
   HTTP on `127.0.0.1` only,
-- **[done]** serves the web viewer on the same address, with a token (D148).
+- **[done]** serves the web viewer on the same address, with a token.
 
 The CLI auto-detects a server for the resolved file and forwards changes over
 the socket: the engine's `Apply`, `Create` and `Undo`, with each op call as
 its canonical line. The server runs them through the same engine, so output
-and files are identical in both modes. Reads are not forwarded (D134). If no
+and files are identical in both modes. Reads are not forwarded. If no
 server is running, the CLI uses direct mode. `--no-server` forces direct
 mode.
 
@@ -110,18 +110,18 @@ the next command.
 
 ```
 cmd/pixopher/          main
-cmd/pxo/               the same main under the short name, for `go install` users (D73) [done]
+cmd/pxo/               the same main under the short name, for `go install` users [done]
 internal/
   errs/       stable error codes (*errs.Error), exit codes; no internal imports
   doc/        document model: Doc, Palette, Ramp, Layer, Frame, Cel, Region, Anchor, Part
   pxofile/    .pxo parse + serialize (TOML + grid/RLE cels), history log I/O
   color/      color parsing, OKLab/OKLCH math, ramp generation, quantization, ΔE
   raster/     pure algorithms: Bresenham, ellipse, polygon fill, flood fill, transforms
-  ops/        the op registry; each op = spec (args, docs) + Apply(ctx, args), recorded into a Change (D30)
+  ops/        the op registry; each op = spec (args, docs) + Apply(ctx, args), recorded into a Change
   fx/         outline, shade, dither, gradient (used by ops)
   script/     batch script lexer/parser → []ops.Call
   engine/     transaction: lock, load, apply, save, log; Backend interface (direct | server client)
-  history/    undo/redo, checkpoints, rebuilding a rev from the log's deltas (D151)
+  history/    undo/redo, checkpoints, rebuilding a rev from the log's deltas
   render/     compositing (layers, opacity, blend), scaling, preview sheets, ANSI/kitty/sixel encoders
   lint/       lint rules + runner
   export/     png, svg, gif, sheet+json, jpeg, webp, ico
@@ -131,10 +131,10 @@ internal/
   tui/        `watch` and `replay` terminal viewers
   mcp/        MCP stdio server mapping registry ops to tools
   guide/      agent manual, generated from the registry + hand-written craft notes
-  cli/        cobra command tree generated from the registry + the fixed list of non-op commands (D153)
+  cli/        cobra command tree generated from the registry + the fixed list of non-op commands
   golden/     test helper: the -update flag and golden file comparison
 palettes/     built-in palette files (embedded)
-third_party/  vendored files with their licenses: the Spleen 5x8 font of the captions (D80)
+third_party/  vendored files with their licenses: the Spleen 5x8 font of the captions
 testdata/     golden .pxo files and expected PNG/SVG outputs
 ```
 
@@ -149,12 +149,12 @@ uses `ops` and `pxofile` (for the log entries). `render`, `export`,
 `lint` and `importer` depend on `doc` and `color` only; `lint` also reads
 `raster`, for the distance transform it shares with `fx`. `pxofile` depends on
 `doc` and `color`. `palettes` (the embedded built-ins) depends on `doc` and
-`pxofile`, and `ops` imports it (D53). `ops` also imports `render`, for
-`show --ansi` (D93); `render` needs nothing above `doc`, so there is no cycle.
-`ops` imports `lint` for the `lint` op (D111): the caller computes the pixels
+`pxofile`, and `ops` imports it. `ops` also imports `render`, for
+`show --ansi`; `render` needs nothing above `doc`, so there is no cycle.
+`ops` imports `lint` for the `lint` op: the caller computes the pixels
 (a composite needs `render`) and hands them to `lint`, which reads only `doc`.
-`tui` reads `pxofile` and `history` for the caption bar (D92). `engine`
-draws timelapse frames with `render` (D155). Every package
+`tui` reads `pxofile` and `history` for the caption bar. `engine`
+draws timelapse frames with `render`. Every package
 may import `errs`.
 
 ## The op registry
@@ -167,7 +167,7 @@ type Spec struct {
     Args     []ArgSpec       // positional + flags, typed: Point, HalfPoint, Size, Rect, Area, Color, Int, Number, Enum, String, Grid
     Examples []string
     Mutates  bool            // false for show/get/lint style ops
-    Creates  bool            // new: makes the document instead of changing one (D39, D46)
+    Creates  bool            // new: makes the document instead of changing one
 }
 
 type Op interface{ Spec() Spec }
@@ -177,7 +177,7 @@ type Mutator interface { // Mutates
     Apply(ctx *Ctx, args Args) error // Ctx has doc, target layer/frame (later: selection)
 }
 
-type Observer interface { // !Mutates: info, show, get, stats, lint (D38, D52)
+type Observer interface { // !Mutates: info, show, get, stats, lint
     Op
     Observe(d *doc.Doc, args Args) (Report, error) // no Ctx, no lock, no log
 }
@@ -185,7 +185,7 @@ type Observer interface { // !Mutates: info, show, get, stats, lint (D38, D52)
 type Report interface{ Text() string } // human form; the JSON form is the value itself
 
 // Ctx records every pixel written through ctx.Set and snapshots the header;
-// ctx.Finish() returns the step's Change (D30).
+// ctx.Finish() returns the step's Change.
 type Change struct {
     Pixels []doc.PixelDelta // layer, frame, x, y, before, after; sorted
     Meta   *doc.MetaDelta   // header snapshots before/after, nil if unchanged
@@ -194,17 +194,18 @@ type Change struct {
 ```
 
 `ops.Run` applies a call and then mirrors what it wrote by the document's
-symmetry, for ops whose spec has `Sym` (D70). The engine and the tests run
+symmetry, for ops whose spec has `Sym`. The engine and the tests run
 every call through it.
 
 `ops.Revert` and `ops.Reapply` apply a `Change` backwards or forwards, which
-is all that undo and redo need. The log encoding of a `Change` is in D31.
+is all that undo and redo need. The log encoding of a `Change` is in
+[file-format.md](file-format.md#history-log-wip).
 
-- The CLI turns each `Spec` into a cobra command (D37).
+- The CLI turns each `Spec` into a cobra command.
 - `ops.Parse` turns tokens into `Args`, and `ops.Format` turns `Args` back
-  into the canonical line that the log stores (D34). The CLI uses them, and
+  into the canonical line that the log stores. The CLI uses them, and
   the batch parser (`internal/script`) turns each script line into the same
-  `Args` with them (D62).
+  `Args` with them.
 - The MCP server exposes a small set of tools that call into the registry (see
   [agent-workflow.md](agent-workflow.md#mcp-server)).
 - `pixopher schema --json` dumps all specs for agents and tooling.
@@ -215,13 +216,13 @@ is all that undo and redo need. The log encoding of a `Change` is in D31.
 | Need | Library |
 | --- | --- |
 | CLI | `github.com/spf13/cobra` |
-| TOML | `github.com/BurntSushi/toml` (parse only; the writer is hand-written, D23) |
-| TUI | `charm.land/bubbletea/v2` (D90), `lipgloss` if the side panel needs it; `golang.org/x/term` for the TTY check |
+| TOML | `github.com/BurntSushi/toml` (parse only; the writer is hand-written) |
+| TUI | `charm.land/bubbletea/v2`, `lipgloss` if the side panel needs it; `golang.org/x/term` for the TTY check |
 | File watching | `github.com/fsnotify/fsnotify` |
-| File locks | `golang.org/x/sys` (`flock`, `LockFileEx`, D33) |
+| File locks | `golang.org/x/sys` (`flock`, `LockFileEx`) |
 | MCP | `github.com/modelcontextprotocol/go-sdk` |
 | PNG/GIF/JPEG | Go stdlib `image/*` |
-| WebP (lossless encode) | `github.com/HugoSmits86/nativewebp` (MIT, pure Go, D83) |
+| WebP (lossless encode) | `github.com/HugoSmits86/nativewebp` (MIT, pure Go) |
 | Sixel | `github.com/mattn/go-sixel` (or hand-rolled) |
 | Kitty graphics | hand-rolled (the protocol is simple) |
 
@@ -234,8 +235,8 @@ is all that undo and redo need. The log encoding of a `Change` is in D31.
   both in memory and through the engine's history log. Guard tests fail
   when a registered op has no golden case or no undo identity case.
 - **Budget**: each command of the M1 flow runs under 15 ms on a 64x64
-  document (`PIXOPHER_BUDGET=1`, Linux CI, D61), and a small edit of a full
-  1024x1024 document takes about 100 ms (D79, D135).
+  document (`PIXOPHER_BUDGET=1`, Linux CI), and a small edit of a full
+  1024x1024 document takes about 100 ms.
 - **Lint fixtures**: one small `.pxo` per rule with expected findings.
 - **CLI tests**: run the command tree in-process and assert stdout/JSON/exit
   codes.

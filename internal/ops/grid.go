@@ -12,7 +12,7 @@ import (
 func init() { Default.Register(gridOp{}) }
 
 // GridSep separates the rows of a grid written as one token
-// (`..oo..,.oRRo.`). It is reserved, so it is never part of a key (D64).
+// (`..oo..,.oRRo.`). It is reserved, so it is never part of a key.
 const GridSep = ","
 
 // GridText turns a letter grid written one row per line, as on stdin or in
@@ -49,7 +49,7 @@ func emptyGrid() *errs.Error {
 }
 
 // gridPos is the details of a grid error: the 1-based row, and the 1-based
-// column (in cells) when one cell is at fault (D64).
+// column (in cells) when one cell is at fault.
 type gridPos struct {
 	Row int `json:"row"`
 	Col int `json:"col,omitempty"`
@@ -113,7 +113,7 @@ func (gridOp) Apply(ctx *Ctx, args Args) error {
 			case c.skip || !ctx.Open(px, py):
 			case c.brush != nil:
 				// Legend brushes add their auto entry on their first pixel
-				// on the canvas, in row-major order (D48).
+				// on the canvas, in row-major order.
 				if c.brush.set(px, py); c.brush.err != nil {
 					return c.brush.err
 				}

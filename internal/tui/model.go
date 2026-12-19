@@ -22,7 +22,7 @@ type Mode int
 const (
 	Halfblock Mode = iota // a half block with truecolor fg and bg: 2 pixels per cell vertically
 	ASCII                 // palette keys as characters, like `show`
-	Kitty                 // the kitty graphics protocol: real pixels (D95)
+	Kitty                 // the kitty graphics protocol: real pixels
 )
 
 // String is the --mode name.
@@ -40,7 +40,7 @@ func (m Mode) String() string {
 // take; the canvas gets the rest.
 const ChromeRows = 3
 
-// FlashFor is how long the pixels of a new step stay highlighted (D92).
+// FlashFor is how long the pixels of a new step stay highlighted.
 const FlashFor = 600 * time.Millisecond
 
 // DocMsg tells the viewer that a revision of the document arrived. The
@@ -69,7 +69,7 @@ type (
 )
 
 // Model is the viewer. It holds the document and how it is shown. It writes
-// only through the Undoer it is given, for u and U (D99); without one it is
+// only through the Undoer it is given, for u and U; without one it is
 // read-only.
 type Model struct {
 	name          string
@@ -102,9 +102,9 @@ type Model struct {
 	redoing bool   // the one that is running is a redo
 	status  status // why the last one failed
 
-	poll time.Duration // how often Run re-reads without an event; 0: never (D97)
+	poll time.Duration // how often Run re-reads without an event; 0: never
 
-	// What is shown of the document (D109). solo and the onion counts start
+	// What is shown of the document. solo and the onion counts start
 	// as the document's settings and change with the keys, until the
 	// document's own setting changes.
 	solo           string

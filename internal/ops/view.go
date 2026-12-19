@@ -9,11 +9,11 @@ import (
 )
 
 // blendedIndex stands in a composite's pixel list for a pixel whose color
-// is no palette entry's, which prints as + (D57).
+// is no palette entry's, which prints as +.
 const blendedIndex = doc.Index(0xFFFF)
 
 // viewArgs are the flags that choose what show, get and stats read: one
-// layer's cel, or the composite, of a frame (D108).
+// layer's cel, or the composite, of a frame.
 var viewArgs = []ArgSpec{
 	{Name: "layer", Kind: KindString, Flag: true, Help: "read this layer's cel (name or index); default: the active layer"},
 	{Name: "composite", Kind: KindBool, Flag: true, Help: "read the composite of the visible layers, as export draws it; a pixel that is no palette color shows as +"},
@@ -31,7 +31,7 @@ type view struct {
 }
 
 // readView resolves --layer, --composite and --frame against d. Without
-// them it is the target cel (D55).
+// them it is the target cel.
 func readView(d *doc.Doc, args Args) (*view, error) {
 	l, f := Target(d)
 	v := &view{frame: f, layer: l}
@@ -68,7 +68,7 @@ func (v *view) at(d *doc.Doc, x, y int) doc.Index { return pixelAt(d, v.pix, x, 
 
 // compositeIndices maps a composite image to palette indices: transparent
 // for alpha 0, the first entry with exactly the pixel's color, and
-// blendedIndex for any other color (D57).
+// blendedIndex for any other color.
 func compositeIndices(d *doc.Doc, img *image.NRGBA) []doc.Index {
 	first := map[doc.RGBA]doc.Index{}
 	for i := len(d.Palette.Entries) - 1; i >= 1; i-- {

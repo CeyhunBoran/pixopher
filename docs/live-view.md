@@ -19,8 +19,8 @@ Viewers consume a stream of **events**:
 - **Direct mode**: viewers watch `sprite.pxo` and `sprite.pxo.log` with
   `fsnotify`. On change, they re-read the file and tail the log for the
   newest `tx` event.
-- **Server mode** [done]: `serve` streams the events as Server-Sent Events
-  (D136-D138). They are live, including paced runs.
+- **Server mode** [done]: `serve` streams the events as Server-Sent Events.
+They are live, including paced runs.
 
 ### The server's event stream [done]
 
@@ -39,7 +39,7 @@ holding one of these objects. `file` is the name the server was given.
 | --- | --- | --- |
 | `reload` | first, once per document; after an edit from outside; after `new --force`; after `op` events whose changes were not written | `file`, `rev` |
 | `op` | as each call of a command applies, before the file is written | `file`, `rev` of the step it belongs to, `op` (the canonical line), `size` `[w,h]`, `layer`, `frame`, `pixels`, `colors` |
-| `tx` | once the file is written, one per history entry | `file`, `rev`, `author`, `msg`, `ops`, `bbox`, `step`, `steps`; `kind` (`undo` or `redo`) and `target` for those; `kind` `checkpoint` and `name` for a checkpoint (D154) |
+| `tx` | once the file is written, one per history entry | `file`, `rev`, `author`, `msg`, `ops`, `bbox`, `step`, `steps`; `kind` (`undo` or `redo`) and `target` for those; `kind` `checkpoint` and `name` for a checkpoint |
 
 - **`op` events are a preview.** `tx` and `reload` are when to read the
   document again. A run that fails, or whose writes cancel out, ends in
@@ -56,16 +56,16 @@ holding one of these objects. `file` is the name the server was given.
 - The stream is read only. A request whose `Host` is not `127.0.0.1` or
   `localhost` is refused (403), so a web page can't reach it through a name
   of its own. It needs the same `token` as the viewer's writes, which the
-  printed address holds, and is refused without it (401) (D139, D148).
+  printed address holds, and is refused without it (401).
 
 ## `pxo watch` (terminal viewer) [wip]
 
-Done so far (D90, D92, D95, D97, D99): the `halfblock`, `kitty` and `ascii` modes, auto-fit,
+Done so far: the `halfblock`, `kitty` and `ascii` modes, auto-fit,
 `+`/`-`/`f` zoom, `hjkl` and arrow panning, the `b` background toggle,
 `u`/`U` undo and redo, `--poll` for mounts without change events, a header and key help, and `q` to quit. The view **follows the document**:
 `watch` watches the directory with `fsnotify` and updates within about 30 ms
 of another process starting a command, caption included (measured with the
-built binary in a pty; D92). The pixels the newest step
+built binary in a pty). The pixels the newest step
 changed flash for 600 ms, and a **caption bar** under the canvas shows who drew
 the step, its message (or its first op), how many pixels it changed and how
 long ago. Not built yet: `sixel`, the side panel and minimap, and the other
@@ -80,7 +80,7 @@ happens.*
 
 ![pxo watch --mode kitty in kitty: the same character as real pixels at 18x zoom](media/watch-kitty.png)
 
-*`pxo watch --mode kitty` in kitty 0.51 (D103): real pixels, so the zoom is
+*`pxo watch --mode kitty` in kitty 0.51: real pixels, so the zoom is
 sharp.*
 
 The full layout planned for `watch`, with the side panel and layer list that
@@ -103,14 +103,14 @@ are not built yet (the screenshot above is what exists today):
 
 | Mode | How | When |
 | --- | --- | --- |
-| `kitty` [done] | kitty graphics protocol with Unicode placeholders (D95): real pixels, crisp at any zoom | kitty and Ghostty (detected via query); WezTerm and Konsole take graphics but not placeholders, so `auto` leaves them on halfblock |
+| `kitty` [done] | kitty graphics protocol with Unicode placeholders: real pixels, crisp at any zoom | kitty and Ghostty (detected via query); WezTerm and Konsole take graphics but not placeholders, so `auto` leaves them on halfblock |
 | `sixel` | sixel images | xterm with sixel, foot, mlterm, some others |
 | `halfblock` [done] | `▀` with truecolor fg/bg, giving 2 pixels per cell vertically | any truecolor terminal (alacritty, gnome-terminal, ...) |
 | `ascii` [done] | palette keys as characters, like `show --grid` | no color, logging, accessibility |
 
 `auto` is ascii under `NO_COLOR` or `TERM=dumb`, halfblock inside tmux, and
 otherwise starts in halfblock, asks the terminal (its name, a 1x1 graphics
-query, its cell size) and switches to `kitty` when it answers (D95). A
+query, its cell size) and switches to `kitty` when it answers. A
 terminal that does not answer stays on halfblock. In kitty mode the zoom is a
 whole number of screen pixels per canvas pixel, so any zoom has sharp edges.
 
@@ -129,7 +129,7 @@ or checker background).
   `step 3/3` shows for a `run` with step markers: its entries are appended
   together, so the viewer always sees the last one.
 - Toggles: `g` pixel grid (kitty/sixel only, not built), `r` regions/anchors overlay,
-  `s` symmetry axis, `t` tile 3x3 preview. Animation keys **[done, D109]**:
+  `s` symmetry axis, `t` tile 3x3 preview. Animation keys **[done]**:
   `space` plays and pauses the animation with each frame's own duration (it
   loops the tag that holds the active frame, in its direction, or all the
   frames forward), `o` onion skin on and off, `L` layer solo cycling (none,
@@ -140,7 +140,7 @@ or checker background).
   in the document, so every viewer starts with them; a viewer takes up a new
   value of a setting the moment it changes in the document. Playback shows
   no onion skin. Solo shows its layer even when it is hidden.
-- `u`/`U` undo/redo from the viewer [done, D99]. This is the only write
+- `u`/`U` undo/redo from the viewer [done]. This is the only write
   action, it is disabled with `--read-only`, and it goes through the normal
   engine as author `viewer`. `u` reverts the newest transaction by anyone, so
   one press takes back a whole `run` of the agent's. `U` re-applies what the
@@ -151,9 +151,9 @@ or checker background).
   forces, so use `pxo undo --force` for that.
 - Works over SSH and in tmux. Inside tmux, `--mode auto` uses halfblock and
   sends no query; `--mode kitty` forces graphics for a tmux set up with
-  `allow-passthrough on`, and wraps what it sends (D74, D95). `--mode sixel`
+  `allow-passthrough on`, and wraps what it sends. `--mode sixel`
   is not built.
-- `--poll <interval>` [done, D97, D100] re-reads the document and its log on
+- `--poll <interval>` [done] re-reads the document and its log on
   a timer, as well as on change events. Some network and container mounts
   deliver no events, and the view then never updates; `--poll 2s` fixes
   that. It is off by default and takes `100ms` to `1m`. A re-read that finds
@@ -164,7 +164,7 @@ or checker background).
 
 `pxo serve [files...] [--port 7777] [--open] [--read-only]` serves the
 viewer on `127.0.0.1`, with the [event stream](#the-servers-event-stream-done)
-at `/events` (D148). It prints the address to open, which holds the token:
+at `/events`. It prints the address to open, which holds the token:
 
 ```
 viewer on http://127.0.0.1:7777/?token=GJ3K5Q7ZQ1M0TXH4A2EXAMPLE
@@ -187,7 +187,7 @@ was not given, a free port is used and the printed address says which.
   show the document as it was then, and the caption reads that entry.
   Scrubbing is a view only. **Live** returns to following the drawing.
   **Restore to here** runs `restore <rev>` on the rev shown, as author
-  `viewer`; undo takes it back (D154). `--read-only` turns it off.
+  `viewer`; undo takes it back. `--read-only` turns it off.
 - **[done] Animation player**: play and pause (space), a tag or all frames,
   each frame for its own duration, `,` and `.` to step frames, and an onion
   skin (the document's own, off, or 1 or 2 frames each side).
@@ -197,17 +197,17 @@ was not given, a free port is used and the printed address says which.
 - **[done] Multiple files**: tabs for each served document, with a dot on a
   tab that changed while it was in the background.
 - **[done] Undo and redo** (`u`, `U`, or the buttons): the newest change by
-  anyone is undone (view-only ones such as `layer use` don't count, D150),
-  as author `viewer`, like `u` in `watch` (D99). It never forces, and shows
+  anyone is undone (view-only ones such as `layer use` don't count),
+  as author `viewer`, like `u` in `watch`. It never forces, and shows
   the error of a conflict. `--read-only` turns it off.
 - **[planned] Record**: download the session as GIF or WebM, recorded
   client-side from the canvas, or trigger `export --timelapse` on the server.
-  Not built with the timelapse (D156).
+  Not built with the timelapse.
 - Security: bind to `127.0.0.1` only. A random token, sent as the `token`
   query parameter, is required to read the event stream, every data route
-  and for the write (D139, D148). The page and its script hold no document,
-  so they need none. The token is printed on start; it is the run token of
-  D152, never written to a file. Every response sends
+  and for the write. The page and its script hold no document,
+  so they need none. The token is printed on start; it is the token of
+  this run, never written to a file. Every response sends
   `Referrer-Policy: no-referrer`, a Content-Security-Policy that allows only
   the page's own files, and the `Host` check applies to every route.
 
@@ -226,7 +226,7 @@ document, `?file=` (the name it was served as).
 | `GET /api/log[?limit=n]` | the `--json` of `log` |
 | `GET /frame.png[?frame=n][&onion=off\|doc\|B,A]` | one frame as a PNG at one pixel per pixel, with the layer the document solos |
 | `POST /api/undo[?redo=1]` | undoes (or redoes) the newest change; `{"ok":true,"rev":n}` |
-| `POST /api/restore?rev=n` | restores rev `n` (D154); `{"ok":true,"rev":n}` |
+| `POST /api/restore?rev=n` | restores rev `n`; `{"ok":true,"rev":n}` |
 
 `info`, `palette`, `lint` and `frame.png` also take `?rev=n`, for the document
 as it was at that rev. Errors have the envelope of `--json`, with an HTTP
@@ -242,18 +242,18 @@ waits for a transaction under way.
   keys, never writes), from `--from` (default: the oldest rev the log
   reaches) to `--to` (default: the document's). It rebuilds each rev from the
   log's deltas, flashes each step's pixels and captions it from the log; it
-  does not run the lines again (D151). At `1x` each step shows for half a
-  second; `--speed` is `0.1x` to `100x` (D156). It stops at the last rev, and
+  does not run the lines again. At `1x` each step shows for half a
+  second; `--speed` is `0.1x` to `100x`. It stops at the last rev, and
   `q` quits. It needs a terminal, like `watch`.
 - **[planned]** Streaming a replay to an open web viewer, and the viewer's
-  Record button (D156).
+  Record button.
 - **[done]** `pxo export --timelapse out.gif [--fps 12] [--scale 8]
   [--captions] [--from rev] [--to rev] [--per-tx|--per-pixel]
   [--duration 20s] [--hold-last 2s] [--frame n] [--loop n]` renders the
-  history as a GIF (D155): the document at `--from` (default: the oldest rev
+  history as a GIF: the document at `--from` (default: the oldest rev
   the log reaches), then one frame per history entry (a step: one command,
   or one `--- step` of a run) up to `--to`. The log has deltas per entry,
-  not per op, so a step is the finest grain (D151).
+  not per op, so a step is the finest grain.
   - `--per-tx` shows one frame per transaction (a whole `run`).
   - `--per-pixel` draws each step in up to 32 frames, its changed pixels a
     group at a time in the log's order (layer, frame, row, column), for a
@@ -270,5 +270,5 @@ waits for a transaction under way.
     art at the top left.
   - `--captions` adds a strip under the art with the rev and what the step
     did (its message, else its logged lines), in the built-in Spleen 5x8
-    bitmap font (D80) at a quarter of `--scale` (at least 1), cut to fit
+    bitmap font at a quarter of `--scale` (at least 1), cut to fit
     with `...`.

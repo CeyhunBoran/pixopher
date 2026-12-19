@@ -168,7 +168,7 @@ func TestPaceWaitsOnlyForViewers(t *testing.T) {
 	}
 }
 
-// Calls that are shown and then not written must not stay on screen (D63).
+// Calls that are shown and then not written must not stay on screen.
 func TestFailedRunReloads(t *testing.T) {
 	f := newFixture(t)
 	s := f.serve(f.config())

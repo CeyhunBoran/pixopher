@@ -34,8 +34,10 @@ live in a terminal or browser.
 3. Read the docs that milestone links to. Do not implement features from later
    milestones "while you are there".
 4. If you hit a question the docs don't answer, add it to `open-questions.md`
-   instead of silently deciding. If you must decide to make progress, record
-   the decision in `decisions.md`.
+   instead of silently deciding. If you must decide to make progress, write
+   the rule into the spec doc it belongs to, and add a `decisions.md` entry
+   only for hard-to-reverse choices. Specs state current rules; `decisions.md`
+   is the history of why, and its IDs are not cited anywhere else.
 5. When a milestone is done, tick its checkboxes in `roadmap.md` in the same
    commit.
 

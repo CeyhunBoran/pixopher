@@ -6,7 +6,7 @@ import (
 )
 
 // resize and crop change the canvas size. Every cel moves with it, and so do
-// the regions, anchors and symmetry axes (D125).
+// the regions, anchors and symmetry axes.
 
 func init() {
 	for _, op := range []Op{resizeOp{}, cropOp{}} {

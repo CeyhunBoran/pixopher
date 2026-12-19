@@ -248,7 +248,7 @@ func TestNetPixels(t *testing.T) {
 }
 
 // TestNetPixelsPalette: a pixel that keeps its index is still a change when
-// a meta delta makes that index name another entry by the end (D60), even
+// a meta delta makes that index name another entry by the end, even
 // when the palette changed in an earlier change than the pixel's.
 func TestNetPixelsPalette(t *testing.T) {
 	ent := func(keys ...string) []doc.Entry {

@@ -10,7 +10,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/errs"
 )
 
-// Linked cels (docs/file-format.md#cels-and-grids, D106): a cel that shares
+// Linked cels (docs/file-format.md#cels-and-grids): a cel that shares
 // the pixels of the same layer's cel in another frame, for layers that
 // don't change across an animation.
 

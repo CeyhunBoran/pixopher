@@ -21,7 +21,7 @@ func calls(t *testing.T, lines ...string) Step {
 }
 
 // TestCanvasSizeHistory: undo, redo and rebuilding an earlier rev work
-// across steps that change the canvas size (D123).
+// across steps that change the canvas size.
 func TestCanvasSizeHistory(t *testing.T) {
 	path := newFile(t) // 8x8
 	var revs [][]byte

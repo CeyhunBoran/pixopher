@@ -20,7 +20,7 @@ type restack struct {
 
 // restack gives ctx's document the layer order rs, moving cels by pixel
 // writes so the step undoes like any other. The active layer and the
-// target layer follow their layers (D104).
+// target layer follow their layers.
 func (c *Ctx) restack(rs restack) error {
 	d := c.Doc
 	if err := c.moveCels(layerAxis, len(d.Layers), rs.src); err != nil {
@@ -56,8 +56,8 @@ type frameRestack struct {
 }
 
 // restackFrames gives ctx's document the frame order fr, moving cels, and
-// moves the tags, the active frame and the target frame with their frames
-// (D105). A tag covers the new positions of the frames it covered, from
+// moves the tags, the active frame and the target frame with their frames.
+// A tag covers the new positions of the frames it covered, from
 // the first to the last, so a frame inserted inside a tag joins it, and a
 // tag whose frames are all gone is removed.
 func (c *Ctx) restackFrames(fr frameRestack) error {
@@ -151,7 +151,7 @@ func (c *Ctx) moveCels(ax axis, oldN int, src []int) error {
 	// move as a link: the links of a moved layer or of moved frames are
 	// dropped. Such cels get pixels of their own first, which is
 	// recorded like any write, so the appearance stays and undo brings the
-	// links back (D106).
+	// links back.
 	for _, k := range d.CelKeys() {
 		cel := d.Cels[k]
 		if !cel.Linked {

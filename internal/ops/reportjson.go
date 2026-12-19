@@ -9,7 +9,7 @@ import (
 )
 
 // ReportJSON is the --json form of an observation report: one line ending in
-// a newline, with "ok": true before the report's own fields (D52). The
+// a newline, with "ok": true before the report's own fields. The
 // command line and the web viewer's routes both print it, so they agree to
 // the byte.
 func ReportJSON(rep Report) ([]byte, error) {

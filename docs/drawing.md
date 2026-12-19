@@ -8,21 +8,21 @@ This doc specifies the behavior of the drawing ops. The command syntax is in
 | Op | Behavior notes |
 | --- | --- |
 | `px` [done] | Sets one or more pixels, each with its own color. Out of bounds is an error (unlike shapes). |
-| `line` [done] | Bresenham, and **pixel-perfect by construction**: every step moves one pixel along the major axis, so a single line never has the "L-corner" doubles that make 1-px lines look thick. `line a b` and `line b a` give the same pixels (D45). `--width n` (1..64) stamps an n x n square brush. |
-| `polyline` [done] | Joined lines with shared endpoints drawn once. Pixel-perfect mode (default) removes the L-corners that joints can make; `--raw` keeps them. A joint between two horizontal or vertical segments keeps its square corner, so `polyline 1,1 6,1 6,6 1,6 --closed` is `rect 1,1 6,6 --outline` (D67). |
+| `line` [done] | Bresenham, and **pixel-perfect by construction**: every step moves one pixel along the major axis, so a single line never has the "L-corner" doubles that make 1-px lines look thick. `line a b` and `line b a` give the same pixels. `--width n` (1..64) stamps an n x n square brush. |
+| `polyline` [done] | Joined lines with shared endpoints drawn once. Pixel-perfect mode (default) removes the L-corners that joints can make; `--raw` keeps them. A joint between two horizontal or vertical segments keeps its square corner, so `polyline 1,1 6,1 6,6 1,6 --closed` is `rect 1,1 6,6 --outline`. |
 | `rect` [done] | Filled by default. `--outline` draws a 1-px border. |
-| `ellipse` / `circle` [done] | Midpoint algorithm, symmetric for both odd and even sizes, filled unless `--outline`. Coordinates name pixel edges (D66): a whole center (`16,12`) sits between pixels and gives an even width of `2*rx`; a `.5` center (`16.5,12`) is a pixel's center and gives an odd width of `2*rx+1`. The shape always reaches all four sides of that box. Outlines are pixel-perfect: the L-corners (doubled pixels) the midpoint curve makes are left out, unless symmetry needs them, like the 2x2 cap of a thin even-height ellipse. The fill ends at the outline, so a filled shape and its outline line up (D67, D69). |
-| `poly` [done] | Filled polygon, even-odd rule, pixel-center sampling; a center exactly on an edge is inside. Vertices are whole or `.5`: whole numbers are pixel corners, so `poly 0,0 4,0 4,4 0,4` is `rect 0,0 4,4`, and `.5` puts a vertex on a pixel's center (D66, D67). |
+| `ellipse` / `circle` [done] | Midpoint algorithm, symmetric for both odd and even sizes, filled unless `--outline`. Coordinates name pixel edges: a whole center (`16,12`) sits between pixels and gives an even width of `2*rx`; a `.5` center (`16.5,12`) is a pixel's center and gives an odd width of `2*rx+1`. The shape always reaches all four sides of that box. Outlines are pixel-perfect: the L-corners (doubled pixels) the midpoint curve makes are left out, unless symmetry needs them, like the 2x2 cap of a thin even-height ellipse. The fill ends at the outline, so a filled shape and its outline line up. |
+| `poly` [done] | Filled polygon, even-odd rule, pixel-center sampling; a center exactly on an edge is inside. Vertices are whole or `.5`: whole numbers are pixel corners, so `poly 0,0 4,0 4,4 0,4` is `rect 0,0 4,4`, and `.5` puts a vertex on a pixel's center. |
 | `fill` [done] | 4-connected flood fill by default (`--8` for 8-connected). `--contiguous=false` recolors every pixel of the seed's color instead. Filling with the seed's own color changes nothing. `--sample composite` [done] decides the boundary from all visible layers but paints on the target layer. |
 | `erase` [done] | Makes a rect or one pixel transparent, clipped to the canvas. |
 | `replace` [done] | Replaces one palette entry with another on the target cel. `--region` (a rect or `%r`) limits it to that rect, clipped to the canvas. |
-| `gradient` [done] | Fills a rect by walking a ramp from its darkest step to its lightest along `--dir` (default `down`), in bands of nearly equal width. With `--dither` (default `none`), each pixel between two band centers dithers between their steps, so the whole ramp blends (D68). |
-| `dither` [done] | Ordered dither of two colors at a level (the second color's share, 0..1, default 0.5), for textures and transitions. At 0.5 every pattern is a checkerboard. Patterns are anchored at the canvas origin, so neighboring fills tile without seams (D68). |
+| `gradient` [done] | Fills a rect by walking a ramp from its darkest step to its lightest along `--dir` (default `down`), in bands of nearly equal width. With `--dither` (default `none`), each pixel between two band centers dithers between their steps, so the whole ramp blends. |
+| `dither` [done] | Ordered dither of two colors at a level (the second color's share, 0..1, default 0.5), for textures and transitions. At 0.5 every pattern is a checkerboard. Patterns are anchored at the canvas origin, so neighboring fills tile without seams. |
 | `grid` [done] | Paints a letter grid at an offset. See [agent-workflow.md](agent-workflow.md#grid-paint). |
 
 All shapes clip to the canvas and respect `--mask`, layer lock and symmetry
 (layer lock is checked from M1; symmetry and `--mask` from M2, see
-[cli.md](cli.md#masks-done)). A raw hex color adds its auto entry only when a pixel on the canvas is painted (D48).
+[cli.md](cli.md#masks-done)). A raw hex color adds its auto entry only when a pixel on the canvas is painted.
 
 ## Symmetry [done]
 
@@ -43,7 +43,7 @@ in the document's `[symmetry]`, so it holds for every later command until
 - What the op itself drew wins: a mirrored pixel never overwrites one the
   op wrote, so a shape that crosses the axis keeps both its sides. When two
   mirrored pixels land on the same spot (only with `xy`), the first source
-  in row-major order wins (D70).
+  in row-major order wins.
 - The draw ops that take symmetry are `px`, `line`, `rect`, `fill`,
   `erase`, `grid`, `ellipse`, `circle`, `poly`, `polyline`, `gradient`,
   `dither` and `stamp`. `replace`, `fill --contiguous=false` and `clear`
@@ -52,7 +52,7 @@ in the document's `[symmetry]`, so it holds for every later command until
   seed (the two agree on symmetric art).
 - `stamp` is mirrored like the other draw ops, `--flip` and `--rot`
   included: stamping an eye on the left half also puts its mirror image on
-  the right (D84). Ops that already carry their own geometry (`mirror`,
+  the right. Ops that already carry their own geometry (`mirror`,
   transforms) are not mirrored again.
 - `--no-sym` skips mirroring for one call, which is useful for asymmetric
   details like a scar or a held item. It is part of the call's logged line.
@@ -65,7 +65,7 @@ becomes an exact mirror image. `h` takes `--from left` (default) or
 `right`, `v` takes `top` (default) or `bottom`. The axis is the document's
 symmetry axis (`axis_x` for `h`, `axis_y` for `v`, the canvas center unless
 `sym` moved it), whether symmetry is on or off. `--region x,y,w,h` limits
-it to a rect and mirrors across the rect's center instead (D71).
+it to a rect and mirrors across the rect's center instead.
 
 ## Parts (stamps) [done]
 
@@ -85,12 +85,12 @@ uses the document palette.
   reach off the canvas; those pixels are clipped. `[planned]` `stamp eye
   @eye_r` takes an anchor.
 - `--flip h|v` mirrors the part, then `--rot 90|180|270` turns it
-  clockwise (D84).
+  clockwise.
 - Alignment: `--align tl` (default) puts the part's top-left at the point.
   `c` centers it, and `bc` puts its bottom-center at the point (good for
   standing objects). Alignment uses the part's size after `--rot`. On an
   even side there is no middle pixel, so the point lands on the pixel just
-  right of or below the middle (D84).
+  right of or below the middle.
 - Parts compose: an agent builds a face from `eye`, `mouth_smile`, `brow`,
   then swaps `mouth_smile` for `mouth_o` on the next frame.
 - `[idea]` Parts with color slots: a part can reference *ramp steps* instead
@@ -104,7 +104,7 @@ can **refer to anatomy by name instead of recomputing coordinates** on every
 call.
 
 - [done] `region set head 8,2 16,14`, `anchor set eye_l 12,8`. `set` adds
-  the marker or moves it; regions and anchors lie on the canvas (D85).
+  the marker or moves it; regions and anchors lie on the canvas.
 - [done] References are `%head`, `@eye_l`, `@eye_l+1,0`, `@eye_l-1,0`,
   `%head.center`, `%head.tl`/`tr`/`bl`/`br`/`top`/`bottom`/`left`/`right`,
   and a named point takes an offset too (`%head.tl+2,3`). Every point,
@@ -116,14 +116,14 @@ call.
   even side, as `stamp --align c` uses. In a half-point argument (`circle`,
   `ellipse`, `poly`), a reference is its pixel's center, except that the
   middle ones are the region's exact middle, so `ellipse %head.center ...`
-  is centered on an even or odd region alike (D85).
+  is centered on an even or odd region alike.
 - [done] Logged lines keep references as written (`stamp eye @eye_l`); each
   call resolves them against the document as it is when the call runs.
 - [done] Anchors can be overridden per frame (`anchor set hand_r 20,18
   --frame 1`). A reference reads the target frame's position, so during
   animation `@hand_r` moves and `stamp sword @hand_r` follows it.
 - [done] Regions are also masks: `rect 0,0 32,32 skin --mask %head` paints
-  only inside the head (D89). Layers work too (`--mask body`).
+  only inside the head. Layers work too (`--mask body`).
 - [done] `lint --region %head` limits lint to the region, and `shade --mask
   %head`, `--region-light` and `--occluder` use the same regions.
 - [planned] Viewers can show regions and anchors as overlays (toggle in
@@ -142,7 +142,7 @@ a multiple of 45 are stored as the name).
 `shade`, `highlight` and `outline --selective` take `--light`. Without it they
 use the document's `[meta] light`, and `top-left` when there is none. They
 store the light they used in `[meta] light`, so later calls and the
-[`light-inconsistency`](lint.md) lint rule agree with the pixels (D118). The
+[`light-inconsistency`](lint.md) lint rule agree with the pixels. The
 change is part of the call's undo step, and `info` shows it.
 
 The style effects take no symmetry, so mirroring never turns a lit side
@@ -176,7 +176,7 @@ around. They take `--layer`, `--frame` and `--mask`.
 
 `pxo shade [--light L] [--style hard|soft|rim] [--strength 1] [--region-light %r=L,...] [--occluder %r,...] [--shadow 2]`
 
-A deterministic, explainable algorithm, not magic (D119):
+A deterministic, explainable algorithm, not magic:
 
 1. The **form** is the cel's silhouette without its outline (see below).
    Every 8-connected shape in it is inflated like a ball: the height of a
@@ -218,7 +218,7 @@ ramp, often one or two pixels.
 
 Lint catches "pillow shading" (shading that follows the outline evenly on all
 sides) and "banding"; `shade` produces neither, which its tests check over
-many shapes, styles and lights (D78).
+many shapes, styles and lights.
 
 ## Transforms [done]
 
@@ -226,7 +226,7 @@ many shapes, styles and lights (D78).
 optional `--wrap` for tiles), `shear` (lean by whole pixels per step), and
 `scale` (integer nearest-neighbor). They apply to the target cel (`--layer`,
 `--frame`), a rect of it (`--region`), or the whole document (`--all`, all
-layers and frames) (D124).
+layers and frames).
 
 ```sh
 pxo flip h --all                 # the sprite faces the other way
@@ -258,7 +258,7 @@ pxo scale 2 --all                # a 16x16 sprite becomes 32x32
 - `--all` also moves the symmetry axes with the document, except for
   `shear` and `shift --wrap`. A flip or rotation turns its light too.
 - `resize` and `crop` change the canvas of every layer and frame, and the
-  regions, anchors and symmetry axes move with the content (D125).
+  regions, anchors and symmetry axes move with the content.
 
 Arbitrary rotation is **[idea]** (RotSprite-style). It is rarely worth it at
 small sizes.

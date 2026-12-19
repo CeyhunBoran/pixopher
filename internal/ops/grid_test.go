@@ -10,7 +10,7 @@ import (
 )
 
 // TestGridErrorDetails: grid errors name the 1-based row, and the column
-// in cells when one cell is at fault (D64).
+// in cells when one cell is at fault.
 func TestGridErrorDetails(t *testing.T) {
 	for _, tt := range []struct {
 		fixture, line string

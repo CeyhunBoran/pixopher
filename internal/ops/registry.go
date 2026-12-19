@@ -72,8 +72,7 @@ func (r *Registry) All() []Op {
 }
 
 // checkKind checks that op implements the interface its spec asks for:
-// Mutator when it mutates, Creator when it creates, Observer otherwise
-// (D52).
+// Mutator when it mutates, Creator when it creates, Observer otherwise.
 func checkKind(op Op, s Spec) error {
 	_, mut := op.(Mutator)
 	_, obs := op.(Observer)
@@ -147,7 +146,7 @@ func (s *Spec) check() error {
 			repeat = true
 		case repeat:
 			// A fixed positional after the group (polyline's color) is
-			// taken from the end of the line, one token each (D65).
+			// taken from the end of the line, one token each.
 			tail = true
 			if a.Kind == KindRect || a.Kind == KindArea || !a.Required {
 				return fmt.Errorf("ops: %s: positional %q after a repeat group must be required and take one token", s.Name, a.Name)
@@ -157,7 +156,7 @@ func (s *Spec) check() error {
 	return s.checkGroup()
 }
 
-// checkGroup checks the repeat group (D40): its members are all required
+// checkGroup checks the repeat group: its members are all required
 // or all optional, only a one-member group may have a default or a
 // minimum, and a group with a minimum is required.
 func (s *Spec) checkGroup() error {
@@ -194,8 +193,8 @@ func (s *Spec) positionals() []ArgSpec {
 }
 
 // group returns the repeat group (the positionals marked Repeat, which
-// are next to each other) and the fixed positionals after it, the tail
-// (D65). Both are empty when nothing repeats.
+// are next to each other) and the fixed positionals after it, the tail.
+// Both are empty when nothing repeats.
 func (s *Spec) group() (group, tail []ArgSpec) {
 	pos := s.positionals()
 	i := slices.IndexFunc(pos, func(a ArgSpec) bool { return a.Repeat })

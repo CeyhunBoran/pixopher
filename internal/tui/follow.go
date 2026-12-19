@@ -28,8 +28,8 @@ const (
 )
 
 // Follower watches a document and its history log and turns every change
-// into a DocMsg (D92). With a poll interval it also reads on that timer,
-// for file systems that deliver no change events (D97).
+// into a DocMsg. With a poll interval it also reads on that timer,
+// for file systems that deliver no change events.
 //
 // It watches the directory, not the file: writers replace the document by
 // renaming a temp file over it, which leaves a watch on the old file
@@ -46,7 +46,7 @@ type Follower struct {
 // Follow starts watching the document at path. It returns before the
 // terminal is taken over, so a watch that can't be set up is a plain error.
 // A poll above 0 also re-reads the document on that interval, in addition
-// to the events (D97).
+// to the events.
 func Follow(path string, b engine.Backend, poll time.Duration) (*Follower, error) {
 	abs, err := filepath.Abs(path)
 	if err != nil {
@@ -150,7 +150,7 @@ func (f *Follower) read(ctx context.Context) tea.Msg {
 }
 
 // WithPoll makes Run re-read the document every d as well as on change
-// events, for file systems that deliver none (D97). 0 turns it off.
+// events, for file systems that deliver none. 0 turns it off.
 func (m Model) WithPoll(d time.Duration) Model {
 	m.poll = d
 	return m

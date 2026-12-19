@@ -2,7 +2,7 @@
 
 Status: the document format is **[done]** (M1). The history log is
 **[wip]**: entries are written and read, and `undo`, `redo` and `log`
-work on them, and so do named checkpoints (D154); the snapshot every 100
+work on them, and so do named checkpoints; the snapshot every 100
 revisions and `log --compact` are still planned.
 
 A `.pxo` file is a **TOML document** whose pixel data is stored as **letter
@@ -30,7 +30,7 @@ title = "potion"
 created = 2026-11-23T18:00:00Z
 active_layer = "shine"       # the layer commands draw on; omitted when it is the bottom layer
 active_frame = 1             # the frame they act on; omitted when it is 0
-solo_layer = "shine"         # the layer watch shows alone; omitted when none (D109)
+solo_layer = "shine"         # the layer watch shows alone; omitted when none
 onion_before = 1             # frames of onion skin before the shown one; omitted when 0
 onion_after = 2              # and after it
 light = "top-left"            # the side the art is lit from; omitted until an op lights it
@@ -125,12 +125,15 @@ grid = '''
 - Bigger palettes use `key_width = 2` (keys like `a1`, `Zz`). An existing
   document never switches on its own: `palette widen` [M9] rewrites it,
   doubling every key (`o` → `oo`). A command that creates a document with a
-  bigger palette may start at width 2 (D56). Then `..` is transparent and `__`
+  bigger palette may start at width 2. Then `..` is transparent and `__`
   erases, and keys must not contain reserved characters. This is rare for
   pixel art.
 - An entry is `key = [color, name]`, and both are required. Colors are
-  `#rrggbb` or `#rrggbbaa`. Names follow the rules in
-  [decisions.md](decisions.md) (D27).
+  `#rrggbb` or `#rrggbbaa`. Names (of palette entries, ramps, layers, tags,
+  regions, anchors, parts and variants) are ASCII identifiers,
+  `[A-Za-z_][A-Za-z0-9_]*`, at most 64 characters; `transparent`, `none`,
+  `key` and `name` are reserved. An entry and a ramp may share a name: color
+  syntax picks the entry, and `skin:0` / `skin+1` pick the ramp.
 - `.` is always `["#00000000", "transparent"]`. Writers put it first, and
   readers add it if it is missing.
 - Drawing with a raw hex color that is not in the palette adds an **auto
@@ -138,7 +141,7 @@ grid = '''
   only ever contain keys. `lint` warns about auto entries
   (`off-palette`), and `palette tidy` merges or names them.
   When no key is free, the command fails with `palette_full`. Documents are
-  never widened automatically (D56).
+  never widened automatically.
 
 ### Ramps
 
@@ -160,10 +163,9 @@ A different base is stored with an inline table:
   every row has the same width, and the first newline after `'''` is ignored.
 - `link = { frame = 0 }` instead of `grid` means "same pixels as this layer's
   cel in frame 0". This saves space for static layers across animation frames.
-  `cel link` makes them and `cel unlink` takes them away (D106). A link points at
+  `cel link` makes them and `cel unlink` takes them away. A link points at
   a cel that has pixels of its own, never at another link. A step that leaves
-  that cel empty takes the links to it away, and `undo` brings them back
-  (D127).
+  that cel empty takes the links to it away, and `undo` brings them back.
 - **RLE encoding** for large cels: `encoding = "rle"` and `rows = [...]`,
   where each row is a sequence of `<count><key>` tokens, e.g. `"12. 4o 16."`.
   Writers use RLE automatically when a cel is wider than 128 px or when RLE
@@ -193,7 +195,7 @@ glass = ["#29366f", "#3b5dc9", "#41a6f6"]   # ramp name → new colors, same len
 shine = "#94b0c2"                            # single palette entry by name
 ```
 
-An entry override wins over a ramp override that holds the same entry (D121).
+An entry override wins over a ramp override that holds the same entry.
 `export --variant night` or `--variants all` renders them. See
 [palettes.md](palettes.md#variants-done).
 
@@ -210,7 +212,7 @@ frame_jitter_px = 2            # pixels a silhouette may sit away from its two n
 ```
 
 All keys are optional. A missing key, or 0, means the default, and writers
-omit it (D112). The ΔE keys are floats between 0 and 100 (an integer such as
+omit it. The ΔE keys are floats between 0 and 100 (an integer such as
 `3` reads fine and is written back as `3.0`); `jaggy_tolerance` is an integer
 from 0 to 64 and `frame_jitter_px` one from 0 to 1024. They are additive, so
 `pixopher = 1` stays. See [lint.md](lint.md#thresholds-done).
@@ -218,29 +220,29 @@ from 0 to 64 and `frame_jitter_px` one from 0 to 1024. They are additive, so
 ### Active layer
 
 `meta.active_layer` names the layer that drawing and reading commands
-target when they aren't told otherwise (D104). It is stored by name, so it
+target when they aren't told otherwise. It is stored by name, so it
 survives reordering, and it must name a layer (`parse_error` otherwise).
 The bottom layer is the default: writers omit the key then, and a file
 that names the bottom layer reads the same as one that doesn't. It is
 additive, so `pixopher = 1` stays.
 
-`meta.active_frame` is the index of the active frame (D105), omitted when
+`meta.active_frame` is the index of the active frame, omitted when
 it is 0, and must be a frame (`parse_error` otherwise).
 
 `meta.solo_layer` (a layer name), `meta.onion_before` and `meta.onion_after`
-(0..8 each) are viewer settings (D109): only `watch` reads them, and they
+(0..8 each) are viewer settings: only `watch` reads them, and they
 are omitted at their defaults, no solo layer and 0. Changing only them is a
-logged step that undo skips (D150).
+logged step that undo skips.
 
 `meta.light` is a [light direction](drawing.md#light-done): one of the eight
 names or whole degrees `0`..`359` clockwise from the top. `shade`,
-`highlight` and `outline --selective` write the light they used (D118).
+`highlight` and `outline --selective` write the light they used.
 Writers store degrees on a multiple of 45 as the name; readers accept them.
 
 ### Unknown keys
 
 Readers reject keys they don't know with `parse_error`, so a rewrite never
-silently drops data (D25).
+silently drops data.
 
 ### Canonical serialization
 
@@ -248,9 +250,22 @@ Writers always output sections in the order above, with `[variants.*]` and
 `[lint]` after `[anchors]`, and `[[cels]]` last. They sort name-keyed tables
 (except the palette, whose order is preserved because it is meaningful), omit
 defaults and empty sections, use LF line endings, and end the file with a
-newline. `meta.created` is written in UTC and must have an offset when read.
-This keeps diffs minimal and makes golden tests stable. The exact rules are in
-D24 in [decisions.md](decisions.md).
+newline. This keeps diffs minimal and makes golden tests stable. In detail:
+
+- One blank line separates sections. Fixed fields follow the order on this
+  page; name-keyed tables (ramps, regions, anchors, variants, parts,
+  per-frame anchors) are sorted by key.
+- Some fields are written even at their default: the header (`pixopher`,
+  `size`, `rev`, `key_width`), a layer's `name`, a frame's `duration_ms`, a
+  tag's `name`, `from` and `to`, and a cel's `layer`, `frame` and `origin`.
+- The palette's `.` is always written first, whatever its position in the
+  input.
+- Colors are lowercase hex, `#rrggbb` when opaque. `meta.created` is a TOML
+  offset datetime in UTC; readers reject one without an offset, since its
+  meaning would depend on the machine.
+- `lint.disable` is sorted.
+- "Less than half the size" for RLE compares the RLE row text (tokens and
+  separating spaces) with `w * h * key_width`.
 
 ## History log [wip]
 
@@ -269,36 +284,40 @@ the file is append-only.
   non-undone `tx` by the current author (`--any` for anyone's). `undo --step`
   reverts only the latest entry. `redo` mirrors both. If another author has
   since changed the same pixels or palette entries, undo fails with
-  `undo_conflict` unless `--force` is given (see D20 and D54 in
-  [decisions.md](decisions.md)).
+  `undo_conflict` unless `--force` is given (see
+  [Undo and redo rules](cli.md#undo-and-redo-rules)).
 
 - `ops` holds the normalized script lines that were applied. They feed the
   captions in viewers and `log`. No command runs them again: replay and
-  timelapse rebuild each rev from the `undo` deltas (D151).
+  timelapse rebuild each rev from the `undo` deltas.
 - `undo` holds the deltas in both directions, enough to undo and redo
   without document snapshots **[done]**. `undo.pixels` is base64 of
   run-packed pixel deltas, `""` when no pixel changed. `undo.meta` is `[]`,
   or one `{"before", "after"}` pair with the canonical text of the document
   header (no cels, `rev = 0`) when the palette, ramps or another non-pixel
-  part changed. The exact encoding is D31 in [decisions.md](decisions.md).
+  part changed. The packed pixel bytes are: byte 0 the version (`1`), then
+  for each cel its layer, frame, canvas width and run count, then the runs.
+  A run is consecutive row-major pixels that share the same before and
+  after value: the gap from the end of the previous run, the length,
+  before and after. All numbers are unsigned varints. Both directions are
+  stored, so one entry serves undo, redo and the conflict check.
   `undo.links` is left out, or lists the cels linked or unlinked as `[layer,
   frame, before, after]`, where the frames are the link targets and `-1` means
-  "not linked" (D106). A step that changes the canvas size (`resize`,
+  "not linked". A step that changes the canvas size (`resize`,
   `crop`, ...) encodes its pixels for the wider of the two canvases, and a
-  pixel off one of them is transparent on that side (D123).
+  pixel off one of them is transparent on that side.
   `undo.shifted` is left out, or gives the layer and frame slots whose cels a
   step moved as `[layer from, layer to, frame from, frame to]`, half-open and
-  `from = to` for none (D130).
+  `from = to` for none.
 - `msg` is omitted when the step has no caption, and `bbox` when no pixel
-  changed. A normal step that changes nothing writes no entry (D32);
-  undo and redo entries are always written (D50).
+  changed. A normal step that changes nothing writes no entry;
+  undo and redo entries are always written.
 - **[planned]** Every 100 revisions a snapshot entry embeds the whole
   document, for `log --compact`, which drops the deltas before it. Until
-  then `restore`, replay and timelapse walk back from the document itself
-  (D151, D154).
+  then `restore`, replay and timelapse walk back from the document itself.
 - **[done]** Named checkpoints are created with `pixopher checkpoint "before
   arms"`: an entry with `"kind": "checkpoint"` and `"name"`, its own rev,
-  `"ops": []` and empty deltas, so it changes nothing (D154). Undo and redo
+  `"ops": []` and empty deltas, so it changes nothing. Undo and redo
   skip it:
 
   ```json
@@ -306,13 +325,13 @@ the file is append-only.
   ```
 
 - **[done]** `restore` writes a normal entry whose `ops` is `["restore 12"]`,
-  with the deltas from the document to that rev (D154).
+  with the deltas from the document to that rev.
 - `undo` and `redo` append entries too **[done]**: one per reverted or
   re-applied entry, with `"kind": "undo"` or `"redo"` after `author`,
   `"target"` (the rev of the entry acted on), `"ops": []`, and their own
   deltas in `undo`. Normal entries have no `kind`. The log is never
   rewritten, so the drawing process can always be replayed, mistakes
-  included (D50):
+  included:
 
   ```json
   {"rev":13,"tx":"t_0013","ts":"2026-11-23T18:05:00Z","author":"agent","kind":"undo","target":12,"ops":[],"bbox":[6,1,4,3],"undo":{"pixels":"<base64 packed deltas>","meta":[]}}
@@ -323,7 +342,7 @@ the file is append-only.
   when its rev is below the last one counted, starting below the
   document's rev + 1. Entries above the document's rev and entries
   abandoned after a rollback are ignored, and undo checks every entry
-  against the document before applying it (D49).
+  against the document before applying it.
 - `pixopher log --compact` rewrites the log, keeping checkpoints and the
   messages.
 

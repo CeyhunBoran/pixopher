@@ -12,7 +12,7 @@ import (
 // TestDiffTranscript drives diff end to end: the default (the state before
 // the latest transaction), a rev, another file in its one-file and two-file
 // forms, --grid and --composite, undo and a run of several steps, and the
-// errors. checkContract runs on every line (D115).
+// errors. checkContract runs on every line.
 func TestDiffTranscript(t *testing.T) {
 	testdata, err := filepath.Abs("testdata")
 	if err != nil {

@@ -29,7 +29,7 @@ func Composite(d *doc.Doc, frame int) *image.NRGBA {
 
 // CompositeWith is Composite for the layers and visibility in opt.
 //
-// Blend modes follow the usual model (D107): with the backdrop color b and
+// Blend modes follow the usual model: with the backdrop color b and
 // alpha ab, and the layer's color s, the layer is drawn with the color
 // (1-ab)*s + ab*B(b, s) at its alpha, source-over, where B is the blend
 // function per channel: normal s; multiply b*s; screen b+s-b*s; add

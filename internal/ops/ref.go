@@ -18,7 +18,7 @@ import (
 // area positionals a point reference followed by a size (`@eye 2,2`).
 // Parsing needs no document, so a Ref is what Parse puts in Args; Resolve
 // replaces it with its value just before the op runs, and Format writes it
-// back as written, so logged lines keep the names (D85).
+// back as written, so logged lines keep the names.
 type Ref struct {
 	Anchor bool      // @name; otherwise %name
 	Name   string    // anchor or region name
@@ -226,7 +226,7 @@ func resolveRef(d *doc.Doc, frame int, a ArgSpec, r Ref) (any, error) {
 	}
 	switch a.Kind {
 	case KindHalfPoint:
-		// The pixel's center; a region's middle is its exact middle (D85).
+		// The pixel's center; a region's middle is its exact middle.
 		h := HalfPoint{X2: 2*p.X + 1, Y2: 2*p.Y + 1}
 		switch r.Point {
 		case "center":
@@ -250,7 +250,7 @@ func resolveRef(d *doc.Doc, frame int, a ArgSpec, r Ref) (any, error) {
 // regionPoint returns the named point of r. Points are pixels inside r:
 // the right and bottom ones are on its last column and row, and its middle
 // is the pixel right of or below the middle on an even side, as stamp
-// --align c puts it (D84).
+// --align c puts it.
 func regionPoint(r doc.Rect, name string) doc.Point {
 	cx, cy := r.X+r.W/2, r.Y+r.H/2
 	x1, y1 := r.X+r.W-1, r.Y+r.H-1

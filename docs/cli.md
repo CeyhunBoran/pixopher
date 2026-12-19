@@ -2,7 +2,7 @@
 
 The binary is `pixopher`, and `pxo` is the same binary under a short name.
 `go install github.com/CeyhunBoran/pixopher/cmd/pxo@latest` installs `pxo`
-from source [done] (D73). Release archives ship both binaries [done] (D101).
+from source [done]. Release archives ship both binaries [done].
 Examples use `pxo`.
 
 ## Conventions
@@ -22,7 +22,7 @@ Most commands act on one document. The document is chosen in this order:
 Otherwise the command fails with `no_file`, and the message lists the
 candidates in name order. The `.pxo` suffix is matched case-sensitively
 everywhere. If the file stored by `use` no longer exists, the command fails
-with `no_file` and says so (D35).
+with `no_file` and says so.
 
 ### Coordinates and geometry
 
@@ -32,17 +32,17 @@ with `no_file` and says so (D35).
   sense (shapes may extend off-canvas and are clipped; `px` out of bounds is
   an error).
 - Size: `w,h` or `wxh`. Sizes and rect widths and heights are at least 1.
-  Every number in a point, size or rect is within ±1048576 (D48).
+  Every number in a point, size or rect is within ±1048576.
 - Rect: `x,y w,h` (two args) or `x,y,w,h` (one arg). A flag value takes the
   one-arg form.
-- Area (`erase`, `dither`): a rect, or one pixel `x,y` (D47).
+- Area (`erase`, `dither`): a rect, or one pixel `x,y`.
 - Half point (`ellipse` and `circle` centers, `poly` vertices): `x,y` where
   each number is whole or `.5`, written with a digit before the point
   (`16.5,12`, `-0.5,3`). Coordinates name pixel *edges*: pixel `x` spans
   `x..x+1` and its center is at `x+.5`. So `circle 16,16 4` is centered on
   the line between pixels 15 and 16 (8 wide), the same axis as
   `sym x --axis-x 16`, and `circle 8.5,8.5 3` is centered on pixel 8 (7
-  wide) (D66).
+  wide).
 - Number (`dither --level`): a decimal with at most 4 digits after the
   point, written with a digit before it (`0.25`).
 - Anchor reference: `@cork`, with an offset `@cork+1,-2` or `@cork-1,0`.
@@ -55,13 +55,13 @@ with `no_file` and says so (D35).
   reference and a size (`@cork 2,2`). A region where a point is needed, or
   a point where a rect is needed, is `usage`; a missing name is
   `unknown_region` or `unknown_anchor` with a "did you mean" hint. Logged
-  lines keep the references as written (D85).
+  lines keep the references as written.
 - `--layer <name|index>` and `--frame <index|tag:name>` choose the target. The
   default is the *active* layer/frame, which is stored in the document's
   `[meta]` and set by `layer use` and `frame use` [done]. The ops that write pixels of the target
   cel (every op that takes `--mask`) also take `--layer` and `--frame`, which
   choose the cel for that one call and leave the active layer and frame
-  alone [done, D105]. A frame is an index or `tag:<name>`, the first frame of
+  alone [done]. A frame is an index or `tag:<name>`, the first frame of
   a tag.
 
 ### Colors
@@ -84,18 +84,18 @@ See [palettes.md](palettes.md#color-syntax-everywhere-a-color-is-accepted-done).
 `-f`, `-m`, `--as`, `--expect-rev`, `--dry-run`, `--no-server` and `--json`
 are **[done]**. `--mask` is **[done]** too, but it is an op argument like
 `--no-sym`, not an engine flag: it works in `run` script lines and stays in
-the logged line (D89). Only the ops that write pixels of the target cel
+the logged line. Only the ops that write pixels of the target cel
 take it (`px`, `line`, `rect`, `fill`, `erase`, `replace`, `clear`,
 `gradient`, `dither`, `grid`, `stamp`, `ellipse`, `circle`, `poly`,
 `polyline`, `mirror`, `outline`, `shade`, `highlight`, `lint fix`); on the
 others it is an unknown flag, a `usage` error. `new` creates its document instead of changing one, so it
-takes only `--dry-run`, `--json` and its own `--force` (D46). The others arrive with the features they control. An op can't
+takes only `--dry-run`, `--json` and its own `--force`. The others arrive with the features they control. An op can't
 define a flag with the same name or short letter as a common flag.
 
 Observation commands (`info`, `palette list`, `show`, `get`, `stats`, ...)
 take only `-f`, `--json` and their own arguments. They never write, so the other common flags are
 `usage` errors there, and they read the document without waiting for the
-lock (D38, D52).
+lock.
 
 Flags may appear anywhere on the command line, before or after the
 positionals. A token that starts with `-` and a digit is a value, not a
@@ -115,7 +115,7 @@ With `--json`, stdout gets exactly one line of JSON:
 ```
 
 `changed` counts the distinct pixels that differ from before the command
-(their index changed, or a palette change made it name another entry, D60),
+(their index changed, or a palette change made it name another entry),
 and `bbox` is omitted when no pixel changed. A command that changes nothing writes
 nothing and keeps the rev. With `--dry-run`, `rev` is the rev the command
 would produce and the output adds `"dry_run": true`.
@@ -129,18 +129,18 @@ goes to stderr:
 
 `hint` and `arg` are omitted when empty. Some codes add a `details` object
 (`undo_conflict`, see [History](#history-m1-m7); grid paint errors give
-`{"row": n}` and, for one bad cell, `"col": n`, both from 1, D64). A `script_error` from
+`{"row": n}` and, for one bad cell, `"col": n`, both from 1). A `script_error` from
 `run` adds `line`, the script line at fault, and `cause`, the code of the
 error it wraps; its message starts with `line <n>: <cause>: ` and the hint
-and `arg` are the wrapped error's (D62):
+and `arg` are the wrapped error's:
 
 ```json
 {"ok": false, "error": {"code": "script_error", "message": "line 4: unknown_color: unknown color \"inc\"", "hint": "did you mean \"ink\"?", "arg": "color", "line": 4, "cause": "unknown_color"}}
 ```
 
 Without `--json`, stderr gets
-`error[<code>]: <message>` and, when there is one, `hint: <hint>`
-(D44). A `usage` error
+`error[<code>]: <message>` and, when there is one, `hint: <hint>`.
+A `usage` error
 without its own hint gets ``see `pixopher <command> --help` ``.
 
 A malformed argument (`1;1` for a point, an unknown enum value, a missing
@@ -154,11 +154,11 @@ Colors are the exception to the "malformed is `usage`" rule. Whether a
 color text is a key, a name or a ramp step depends on the document (its key
 width and palette), so colors are checked against the document, and both
 `invalid_color` and `unknown_color` are domain errors (exit 2), even for a
-typo (D43).
+typo.
 
 `help`, `--help` and `completion` print text even with `--json`: help is
 for people (agents get `schema` in M8), and completion prints a shell
-script (D59).
+script.
 
 `PIXOPHER_JSON` turns `--json` on globally, which is handy for agents. Any
 value Go's `strconv.ParseBool` reads as true counts (`1`, `t`, `true`,
@@ -176,7 +176,7 @@ value Go's `strconv.ParseBool` reads as true counts (`1`, `t`, `true`,
 | 5 | lint findings at or above `--fail-on` severity: `lint_failed` [done] |
 
 The exit code follows from the error code alone, so an agent can branch on
-either one (D29). Exit 5 is `lint --fail-on`: it is an error like the others, with one exception to the output rules above. The human form prints the findings on stdout and then the `error[lint_failed]` line on stderr, so they are not lost; `--json` prints only the error envelope, with the report as its `details` (D111).
+either one. Exit 5 is `lint --fail-on`: it is an error like the others, with one exception to the output rules above. The human form prints the findings on stdout and then the `error[lint_failed]` line on stderr, so they are not lost; `--json` prints only the error envelope, with the report as its `details`.
 
 ### Error codes [done]
 
@@ -186,9 +186,9 @@ either one (D29). Exit 5 is `lint --fail-on`: it is an error like the others, wi
 `unknown_variant`, `layer_locked`, `rev_conflict`, `locked`, `undo_conflict`, `no_history`, `too_large`,
 `palette_full`, `grid_mismatch`, `script_error` (wraps another error and adds
 `line` and `cause`), `io`, `unsupported_format`, `server_unavailable`, `already_exists`
-(a key or name is taken), `in_use` (removing something still used, D53;
-also the last layer or frame, D104), `lint_failed` (`lint --fail-on` found
-something that serious, D111).
+(a key or name is taken), `in_use` (removing something still used;
+also the last layer or frame), `lint_failed` (`lint --fail-on` found
+something that serious).
 
 Every code is defined and mapped to its exit code. A code for a feature
 that doesn't exist yet (`unknown_region`, `unknown_part`, ...) is first
@@ -196,7 +196,7 @@ returned when that feature lands.
 
 Codes are stable. They are part of the public API, and adding one is a minor
 change. Argument defaults are public API too: logged lines leave defaults
-out, so changing a default is a breaking change (D42).
+out, so changing a default is a breaking change.
 
 ## Command reference
 
@@ -205,7 +205,7 @@ Groups and commands. `[M#]` is the roadmap milestone that delivers the command.
 ### Document
 
 ```
-pxo new <file> [--size 32x32] [--bg <color>] [--palette default|none] [--force]   [done]  (palette files come with palette load, D53)
+pxo new <file> [--size 32x32] [--bg <color>] [--palette default|none] [--force]   [done]  (palette files come with palette load)
 pxo info                              size, rev, palette size, symmetry, light, layers, frames, regions, anchors   [done]
 pxo use <file>                        set current file for this directory   [done]
 pxo resize <w,h> [--anchor tl|t|tr|l|c|r|bl|b|br]  change canvas size, keeping pixels   [done]
@@ -214,7 +214,7 @@ pxo clear [color]                     clear target cel, or fill it with color   
 pxo migrate                           upgrade old format versions   [later]
 ```
 
-`info --json` (D52), wrapped here for reading (the output is one line):
+`info --json`, wrapped here for reading (the output is one line):
 
 ```json
 {"ok": true, "rev": 12, "size": [16, 16], "key_width": 1, "palette": 6,
@@ -230,8 +230,8 @@ out until an op has lit the document. `palette` counts the entries other than
 transparent, `symmetry` has the
 mode (`off`, `x`, `y` or `xy`) and both axes, kept while the mode is off,
 `layers` are bottom
-first, and exactly one has `"active": true`, the layer commands draw on
-(D104). `frames` have exactly one `"active": true` (D105), `tags` is `[]` when there
+first, and exactly one has `"active": true`, the layer commands draw on.
+`frames` have exactly one `"active": true`, `tags` is `[]` when there
 are none, and `regions` and `anchors` are `{}` when there are none. Without
 `--json` it prints one labelled line each:
 
@@ -255,8 +255,7 @@ more than one, and prints `tags` only when there are some.
 
 See [palettes.md](palettes.md). The `palette`, `ramp`, `variant` and
 `recolor` groups. `palette list/add/set/rename/rm` and `ramp add/rm` are
-**[done]** (D53), and `ramp gen`, `variant add/list/rm` and `recolor`
-(D120, D121):
+**[done]**, and `ramp gen`, `variant add/list/rm` and `recolor`:
 
 ```
 pxo ramp gen <name> <color> [--steps 4] [--hue-shift 10] [--keys "a b c d"]
@@ -269,19 +268,19 @@ pxo recolor <from>=<to>... [--region rect|%r] | --variant <name>
 
 ```
 pxo px <x,y> <color> [<x,y> <color> ...]        set pixels   [done]
-pxo line <x,y> <x,y> <color> [--width 1]         Bresenham line, no L-corners by construction (D45)   [done]
-pxo polyline <x,y> <x,y> ... <color> [--closed] [--raw]   joined lines, no L-corners at joints unless --raw (D67)   [done]
+pxo line <x,y> <x,y> <color> [--width 1]         Bresenham line, no L-corners by construction   [done]
+pxo polyline <x,y> <x,y> ... <color> [--closed] [--raw]   joined lines, no L-corners at joints unless --raw   [done]
 pxo rect <x,y> <w,h> <color> [--outline]        filled unless --outline   [done]
-pxo ellipse <cx,cy> <rx,ry> <color> [--outline]   midpoint ellipse without doubled pixels, filled unless --outline; center whole or .5 (D66, D67, D69)   [done]
+pxo ellipse <cx,cy> <rx,ry> <color> [--outline]   midpoint ellipse without doubled pixels, filled unless --outline; center whole or .5   [done]
 pxo circle <cx,cy> <r> <color> [--outline]       an ellipse with rx = ry = r   [done]
 pxo poly <x,y> <x,y> <x,y> ... <color>            filled polygon (even-odd, pixel centers); vertices whole or .5   [done]
 pxo fill <x,y> <color> [--contiguous=true] [--8]   [--sample layer|composite]   [done]
 pxo erase <rect|%region|x,y>                     to transparent   [done]
 pxo replace <from> <to> [--region rect|%r]       only inside the rect, clipped, with --region   [done]
 pxo grid <x,y> [grid] [--legend "a=skin b=ink"] [--opaque] <<'EOF' ... EOF   paint a letter grid (see agent-workflow.md)   [done]
-pxo stamp <part> <x,y|@anchor> [--flip h|v] [--rot 90|180|270] [--align tl|c|bc] [--opaque]   flip, then rotate clockwise; transparent part pixels leave the target alone unless --opaque (D84)   [done]
-pxo gradient <rect> <ramp> [--dir down|up|right|left] [--dither none|checker|bayer2|bayer4|bayer8]   darkest step first along --dir (D68)   [done]
-pxo dither <area|%r> <a> <b> [--pattern checker|bayer2|bayer4|bayer8] [--level 0.5]   --level is b's share; default pattern bayer4 (D68)   [done]
+pxo stamp <part> <x,y|@anchor> [--flip h|v] [--rot 90|180|270] [--align tl|c|bc] [--opaque]   flip, then rotate clockwise; transparent part pixels leave the target alone unless --opaque   [done]
+pxo gradient <rect> <ramp> [--dir down|up|right|left] [--dither none|checker|bayer2|bayer4|bayer8]   darkest step first along --dir   [done]
+pxo dither <area|%r> <a> <b> [--pattern checker|bayer2|bayer4|bayer8] [--level 0.5]   --level is b's share; default pattern bayer4   [done]
 ```
 
 ### Symmetry and transforms [done]
@@ -309,7 +308,7 @@ when a locked layer would change (`--all`) or lose pixels (`resize`,
 
 The draw ops that symmetry mirrors (see [drawing.md](drawing.md#symmetry-done))
 take `--no-sym`, which skips mirroring for that one call. It is an op
-argument, not a common flag, so it is kept in the logged line (D70).
+argument, not a common flag, so it is kept in the logged line.
 
 ### Masks [done]
 
@@ -317,7 +316,7 @@ argument, not a common flag, so it is kept in the logged line (D70).
 `--mask body` (a layer name or index) limits it to the pixels where that
 layer has a non-transparent pixel in the target frame. The mask is read
 when the call runs, and for a layer it is a snapshot, so a call that
-writes its own mask layer is not cut short by itself (D89).
+writes its own mask layer is not cut short by itself.
 
 - A mask only clips writes. Pixels outside it are never changed, a hex
   color that would only be painted outside it adds no palette entry, and
@@ -339,7 +338,7 @@ pxo part save <name> <rect|%region> [--layer L]      capture pixels as a reusabl
 pxo part add <name> <<'EOF' ... EOF                  define from a letter grid of palette keys and .   [done]
 pxo part list | show <name> [--legend] | rm <name>   [done]
 pxo region set <name> <rect> | rm <name> | list   set adds or moves; the rect must lie on the canvas   [done]
-pxo anchor set <name> <x,y> [--frame n] | rm <name> [--frame n] | list   set adds or moves, or with --frame moves it in one frame; rm drops every frame's position too   [done]  ([M4] rm --frame n drops only that frame's position, D86)
+pxo anchor set <name> <x,y> [--frame n] | rm <name> [--frame n] | list   set adds or moves, or with --frame moves it in one frame; rm drops every frame's position too   [done]  ([M4] rm --frame n drops only that frame's position)
 ```
 
 `part list` prints `eye   3x2` per part, sorted by name (`no parts` when
@@ -400,7 +399,7 @@ pxo layer use <layer>                        make it the active layer   [done]
 pxo layer hide|show|lock|unlock <layer>      [done]
 pxo layer opacity <layer> <0-255>            [done]
 pxo layer blend <layer> <normal|multiply|add|screen>   [done]
-pxo layer solo <layer> | unsolo              show only this layer in watch (viewer setting, D109)   [done]
+pxo layer solo <layer> | unsolo              show only this layer in watch (viewer setting)   [done]
 pxo layer merge <upper> [--into <lower>]     paint a layer onto the one below (or --into), then remove it   [done]
 pxo layer flatten                            bake the visible layers of every frame into one layer   [done]
 pxo cel link <layer> <frames> <from>         share one frame's pixels across frames (N, a-b or all)   [done]
@@ -410,23 +409,23 @@ pxo frame rm <n> | mv <n> <to> | use <n>     [done]
 pxo frame duration <n> <ms>                  1..60000   [done]
 pxo tag add <name> <from>-<to> [--dir forward|reverse|pingpong]   [done]
 pxo tag rm <name> | list                     [done]
-pxo onion <on|off> [--before 1 --after 1]          viewer setting stored in doc meta (D109)   [done]
+pxo onion <on|off> [--before 1 --after 1]          viewer setting stored in doc meta   [done]
 ```
 
-`layer solo`, `layer unsolo` and `onion` are **[done]** (D109) and are viewer
+`layer solo`, `layer unsolo` and `onion` are **[done]** and are viewer
 settings: they are stored in `[meta]`, are logged like any step but are not
-undo targets (D150), and only `watch` uses them (`render`, `export`, `show` and the rest ignore them). `onion on`
+undo targets, and only `watch` uses them (`render`, `export`, `show` and the rest ignore them). `onion on`
 ghosts `--before` and `--after` frames (0..8, default 1 each, not both 0);
 `onion off` clears both. Renaming the soloed layer keeps it soloed, and
 removing it clears the solo.
 
-`layer flatten` is **[done]** (D107): it paints each frame's composite, as `export`
+`layer flatten` is **[done]**: it paints each frame's composite, as `export`
 draws it, on the bottom layer and removes the others (hidden ones too). Colors
 the palette lacks, from translucent or blended layers, become auto entries
 (`palette_full` when there is no free key); any locked layer is
-`layer_locked`. Blend modes are drawn by `render` and `export` (D107).
+`layer_locked`. Blend modes are drawn by `render` and `export`.
 
-`cel link` and `layer merge` are **[done]** (D106). A linked cel shows the
+`cel link` and `layer merge` are **[done]**. A linked cel shows the
 pixels of the same layer's cel in another frame, for layers that don't change
 across an animation; drawing on any of the linked frames draws on the shared
 pixels, and `cel unlink` first gives a frame its own copy. `cel link` takes
@@ -440,9 +439,9 @@ in), and neither layer locked (`layer_locked`); the bottom layer needs
 of their own, so the picture stays the same, and undo brings the links back.
 A step that leaves the shared cel empty (`clear`, `erase`, `shift`, `crop`,
 ...) unlinks the cels that showed it, so they don't pick up what is drawn on
-it next; undo brings those links back too (D127).
+it next; undo brings those links back too.
 
-The `frame` and `tag` commands are **[done]** too (D105). `<n>` is a frame
+The `frame` and `tag` commands are **[done]** too. `<n>` is a frame
 index or `tag:<name>`. `frame add` puts the frame after `--after` (default
 the last one), and `--dup` also copies its duration and anchors. `rm`, `mv`
 and `add` renumber the frames: the tags move with them (a tag covers the new
@@ -452,10 +451,9 @@ script's target frame. `rm` of a frame that a locked layer has pixels in is
 `layer_locked`, `rm` of the last frame `in_use`, an unknown frame or tag
 `unknown_frame`, a bad duration `usage`. Tag names are unique
 (`already_exists`), a bad range is `usage`, and a range past the last frame
-`unknown_frame`. Frame steps can't be undone while a later frame step stands
-(D105).
+`unknown_frame`. Frame steps can't be undone while a later frame step stands.
 
-The `layer` commands are **[done]** (D104). `<layer>` is a name or an
+The `layer` commands are **[done]**. `<layer>` is a name or an
 index (bottom is 0), like `@set layer=`. They are ops, so they work in
 `run` scripts, where `layer use` moves the target for the lines after it.
 The commands that only set a property (`use`, `hide`, `show`, `lock`,
@@ -485,8 +483,8 @@ pxo guide [topic]                                    agent manual   [M8]
 ```
 
 `show`, `get` and `stats` read the target cel, the one drawing commands
-write: the active layer and frame (D104, D105), unless `--layer`, `--composite`
-or `--frame` choose another (D108). On the document drawn
+write: the active layer and frame, unless `--layer`, `--composite`
+or `--frame` choose another. On the document drawn
 in [agent-workflow.md](agent-workflow.md#grid-read-letting-text-only-agents-see-done),
 the `--json` forms are (each one line):
 
@@ -499,7 +497,7 @@ the `--json` forms are (each one line):
 `look` [done] writes the [preview sheet](agent-workflow.md#look-letting-multimodal-agents-see-done)
 to `.pixopher/look.png`, or to `-o`, which must end in `.png`, and prints
 that path. It changes no document, but remembers the rev it showed in
-`.pixopher/state`, so that the next look can ring what changed since (D116).
+`.pixopher/state`, so that the next look can ring what changed since.
 `--zoom` is 1 to 64 (default 8), and `--frame` is an index or `tag:<name>`
 (default: the active frame). Its `--json` form is one line:
 
@@ -516,10 +514,10 @@ finds no variant, and when this look couldn't be recorded. Without `--json` the 
 range), `unsupported_format` (`-o` not a `.png`) and `unknown_frame`.
 
 `--variants` [done] adds a tile per variant, named `variant:<name>`, below the
-others (D122).
+others.
 
 `--critique` [done] adds what `lint --frame n` reports for the frame shown
-large (D117), and boxes the findings that have a position on the grid tile.
+large, and boxes the findings that have a position on the grid tile.
 `--json` gets two more keys, `findings` and `counts`, with the shapes of
 [`lint --json`](lint.md); `findings` is `[]` when there are none, and both
 are left out without the flag. Without `--json`, the findings follow the
@@ -532,13 +530,12 @@ the canvas is `out_of_bounds`), instead of cropping to the content.
 `show --ansi` [done] prints the composite of the target frame as truecolor
 half-block text (two pixels per cell, the encoder `watch` uses), one line per
 row of cells, each ending with a reset. It works without a terminal, so an
-agent or a CI log can see color, and `NO_COLOR` does not strip it (D91).
+agent or a CI log can see color, and `NO_COLOR` does not strip it.
 `--bg` is what shows through transparent pixels (`checker`, the default,
 `dark` or `light`), `--zoom 1..8` is the columns per pixel (default 1), and
 `--region` and the crop of canvases over 64 px to their content (`--full`
 turns it off) apply as for the grid. It can't be combined with `--grid`,
-`--rulers` or `--legend`, and `--bg` and `--zoom` need `--ansi` (`usage`,
-D93). No tiling: a row is as wide as the canvas times the zoom. Its `--json`
+`--rulers` or `--legend`, and `--bg` and `--zoom` need `--ansi` (`usage`). No tiling: a row is as wide as the canvas times the zoom. Its `--json`
 form is one line, with the rows as strings that hold the escape sequences:
 
 ```json
@@ -569,13 +566,13 @@ is `usage`). With `--composite`, a pixel whose color is not exactly a palette
 color shows as `+` (as many characters as the key width), with `+ blended` in
 the legend. `get` then gives its color without a key or name, and `stats`
 counts these pixels as `blended`, part of `filled`, and leaves them out of
-`colors` (D57, D108). `show --ansi` with `--layer` draws that layer alone.
+`colors`. `show --ansi` with `--layer` draws that layer alone.
 `fill --sample composite` decides the area to fill from the composite
 instead of the target layer, so the paint covers what the eye sees as one
-area; the paint still goes on the target layer (D108).
+area; the paint still goes on the target layer.
 
 `diff` [done] compares the document with an earlier state of itself, or with
-another file, and says what changed (D115). The base is a rev (digits only: it
+another file, and says what changed. The base is a rev (digits only: it
 is rebuilt from the history log, so a document with no log can only be
 compared with a file), a `.pxo` file, or, with no argument, the state before
 the latest transaction (a whole `run` counts once, and so does an `undo`).
@@ -616,9 +613,9 @@ pxo run [<script>|-] [-m msg] [--continue-on-error] [--pace 40ms]   [done]
 `run` takes the common flags of mutating commands. With no script, or `-`,
 it reads stdin. `-m` captions the steps that have no `--- message` of their
 own. `--pace` takes `0` to `10s` and only has an effect with
-[`serve`](#serve-done) (D63, D137). The result is one line for the whole run,
+[`serve`](#serve-done). The result is one line for the whole run,
 like any mutating command; with `--continue-on-error`, each skipped line adds
-a warning (D62).
+a warning.
 Details are in [agent-workflow.md](agent-workflow.md#batch-scripts).
 
 ### History [M1, M7]
@@ -632,11 +629,11 @@ pxo replay [--from rev] [--to rev] [--speed 2x] [--mode m]   [done]
 
 `undo` and `redo` also take the common flags of mutating commands (`-f`,
 `-m`, `--as`, `--expect-rev`, `--dry-run`, `--json`). They read
-the document's effective history (D49): entries above the document's rev,
+the document's effective history: entries above the document's rev,
 or abandoned after a rollback, are ignored with a warning. Each reverted or
 re-applied entry is checked against the document first, with the entries
 before it in the same run counted as undone or redone, so `undo 3` is checked
-like three single `undo`s, and writes nothing when one is refused (D131). The
+like three single `undo`s, and writes nothing when one is refused. The
 checks, and which of them `--force` can override, are listed under
 [Undo and redo rules](#undo-and-redo-rules).
 Nothing to undo or redo is `no_history`. `redo` brings back what the same
@@ -649,8 +646,8 @@ acted on, in order:
 
 (`"redone"` for `redo`); the human line is
 `ok rev 15  +24px  bbox 6,1 4,3  undid t_0012`. An `undo_conflict` from
-later changes has `details` in its error (D50). Each pixel is
-`[layer, frame, x, y]`, with layer and frame as indices (D51):
+later changes has `details` in its error. Each pixel is
+`[layer, frame, x, y]`, with layer and frame as indices:
 
 ```json
 {"ok": false, "error": {"code": "undo_conflict", "message": "undoing rev 2 (t_0002) would overwrite later changes to 1 pixel", "hint": "they were changed by t_0003; pass --force to undo anyway", "details": {"target": 2, "count": 1, "pixels": [[0, 0, 1, 1]], "txs": ["t_0003"]}}}
@@ -665,12 +662,12 @@ With `--json`:
 ```
 
 `replay` plays the history in the terminal viewer; see
-[live-view.md](live-view.md#replay-and-timelapse-m7) (D156). A bad
+[live-view.md](live-view.md#replay-and-timelapse-m7). A bad
 `--speed` is `usage`, a `--from` or `--to` outside `0..rev` is
 `out_of_bounds`, a `--from` the log can't reach is `no_history`, and it
 needs a terminal like `watch`.
 
-`checkpoint <name>` names the document as it is (D154). It writes an entry
+`checkpoint <name>` names the document as it is. It writes an entry
 of its own, `"kind": "checkpoint"` with `"name"`, that takes a rev and changes
 nothing else; undo and redo skip it, and it doesn't clear a redo stack. A
 name is 1 to 64 printable characters with no space at either end, and not only
@@ -679,10 +676,11 @@ used before moves to the new rev, with a warning. The result adds
 `"checkpoint": "<name>"`, and the human line ends in `  checkpoint '<name>'`.
 
 `restore <name|rev>` brings the document back to a rev, or to the rev of the
-newest checkpoint with that name, rebuilt from the log's deltas (D151). It is
+newest checkpoint with that name, rebuilt from the log's deltas. It is
 one normal entry, logged as `restore 12`, so `undo` takes it back like any
 step; the view settings (active layer and frame, solo, onion) stay as they
-are, with D150's fallback when they name a layer or frame that rev lacks. A
+are, falling back as in [Undo and redo rules](#undo-and-redo-rules) when
+they name a layer or frame that rev lacks. A
 restore that changes nothing writes nothing. A rev above the document's is
 `out_of_bounds`, and an unknown name, or a rev the log can't reach, is
 `no_history`, both with `"arg": "to"`. Both take the common flags of mutating
@@ -706,12 +704,12 @@ than it does now.
 
 - `undo [n]` reverts the latest `n` transactions of the current author
   (`--as`, `PIXOPHER_AUTHOR`, default `cli`); `--any` takes anyone's; `--step`
-  counts entries, not transactions. A `run` is one transaction (D16, D20).
+  counts entries, not transactions. A `run` is one transaction.
 - Undo and redo write new entries and never rewrite the log. Undo, redo and
-  checkpoint entries are never targets themselves (D50, D154); a `restore` is
+  checkpoint entries are never targets themselves; a `restore` is
   a normal step and is.
 - `redo` re-applies what the same author undid, newest first, until that
-  author draws again. Other authors' work doesn't clear it (D50).
+  author draws again. Other authors' work doesn't clear it.
 - A view-only transaction (`layer use`, `frame use`,
   `layer solo|unsolo`, `onion`) is skipped by `undo`, `undo --any` and the
   viewer's `u`, doesn't count in `n`, and doesn't clear the redo stack. `diff`
@@ -719,35 +717,34 @@ than it does now.
   take it back. Undoing or redoing anything else leaves these settings as
   they are, unless the step itself changed one and nobody has since, and then
   gives it back; a setting that names a layer or frame that is gone falls
-  back to the bottom layer, no solo, or the last frame (D150).
+  back to the bottom layer, no solo, or the last frame.
 - The viewer's `u` is `undo --any` and `U` is `redo`, both as author `viewer`
-  and never forced (D99).
+  and never forced.
 - `undo 3` is checked as three single undos and writes nothing if one is
-  refused. Fewer than `n` available is `no_history` and also writes nothing
-  (D50, D131).
+  refused. Fewer than `n` available is `no_history` and also writes nothing.
 
 **What is refused** (`undo_conflict`, exit 3). Pixels are
-`[layer, frame, x, y]` in `details` (D51).
+`[layer, frame, x, y]` in `details`.
 
-| Refused when | `--force` | Decision |
-| --- | --- | --- |
-| a pixel the step wrote, or a header part it changed, has changed since | overrides | D20, D49 |
-| the step's deltas don't fit the canvas width, layers, frames or rows now | no | D49 |
-| the result wouldn't validate (a pixel would name a palette entry that is gone) | no | D49 |
-| a palette key or name the step brings back is taken, an entry it removes is still used, or pixels would go to a removed entry | no | D54 |
-| another author's new palette entry | never a conflict | D54 |
-| a later layer `mv`, `rm`, `add`, `dup` or `rename` is in effect | no | D104 |
-| a later frame `add`, `rm` or `mv` is in effect | no | D105, D131 |
-| cels aren't linked as the step left them | no | D106 |
-| it would leave a linked cel showing an emptied one | no | D128 |
-| it would link a frame over pixels drawn there since | overrides, removes them | D127 |
-| it would cut pixels off after a canvas resize, or needs the canvas the step left | overrides, records the loss | D123 |
-| it would drop layers or frames that hold others' pixels or links | overrides, records the loss | D129 |
-| cels a restack moved differ from what the step left, or the log can't rebuild that rev | overrides | D130 |
+| Refused when | `--force` |
+| --- | --- |
+| a pixel the step wrote, or a header part it changed, has changed since | overrides |
+| the step's deltas don't fit the canvas width, layers, frames or rows now | no |
+| the result wouldn't validate (a pixel would name a palette entry that is gone) | no |
+| a palette key or name the step brings back is taken, an entry it removes is still used, or pixels would go to a removed entry | no |
+| another author's new palette entry | never a conflict |
+| a later layer `mv`, `rm`, `add`, `dup` or `rename` is in effect | no |
+| a later frame `add`, `rm` or `mv` is in effect | no |
+| cels aren't linked as the step left them | no |
+| it would leave a linked cel showing an emptied one | no |
+| it would link a frame over pixels drawn there since | overrides, removes them |
+| it would cut pixels off after a canvas resize, or needs the canvas the step left | overrides, records the loss |
+| it would drop layers or frames that hold others' pixels or links | overrides, records the loss |
+| cels a restack moved differ from what the step left, or the log can't rebuild that rev | overrides |
 
 A hand edit that changes a pixel and changes it back is not a conflict, and
 entries above the document's rev or abandoned by a rollback are ignored with
-a warning (D49). `--force` never removes a conflict that would corrupt the
+a warning. `--force` never removes a conflict that would corrupt the
 document, which is why most structural rows say no.
 
 ### Live and integration
@@ -760,25 +757,25 @@ pxo mcp [--root dir]                                        [M8]
 
 `watch` needs a terminal on stdout (`usage` otherwise). `--mode` takes
 `auto`, `halfblock`, `kitty` and `ascii`; `sixel` is a `usage` error until it
-lands. `auto` is ascii under `NO_COLOR` or `TERM=dumb` (D90), halfblock inside
-tmux (D74), and otherwise asks the terminal and uses kitty graphics where it
-can (kitty, Ghostty) and halfblock where it can't (D95). `--mode kitty` skips
+lands. `auto` is ascii under `NO_COLOR` or `TERM=dumb`, halfblock inside
+tmux, and otherwise asks the terminal and uses kitty graphics where it
+can (kitty, Ghostty) and halfblock where it can't. `--mode kitty` skips
 the question; in tmux it needs `set -g allow-passthrough on`. It follows the document: when another process changes the
 file or its history log, the view updates, flashes the changed pixels, and
-shows the newest step in a caption bar (D92). Keys: `+`/`-` (or `=`/`_`) zoom,
+shows the newest step in a caption bar. Keys: `+`/`-` (or `=`/`_`) zoom,
 `f` or `0` fit, `hjkl` or the arrows pan, `b` background (not ascii), `q`,
 `esc` or `ctrl+c` quit. `u` undoes the newest transaction by anyone and `U`
-redoes what `u` undid, as author `viewer` (D99); `--read-only` turns both off.
+redoes what `u` undid, as author `viewer`; `--read-only` turns both off.
 Some network and container mounts deliver no change events, so the view never
-updates there; `--poll <interval>` also re-reads the document on that timer
-(D97). It is off by default and takes `100ms` to `1m`, or `0` for off; any
-other value is a `usage` error (D100).
+updates there; `--poll <interval>` also re-reads the document on that timer.
+It is off by default and takes `100ms` to `1m`, or `0` for off; any
+other value is a `usage` error.
 
 #### serve [done]
 
 `serve` keeps documents parsed in memory and applies the changes that other
-commands forward to it, until it gets an interrupt or a terminate signal
-(D132-D134). With no files it serves the document that
+commands forward to it, until it gets an interrupt or a terminate signal.
+With no files it serves the document that
 [file resolution](#file-resolution-done) picks. The files must exist. It
 prints where each one listens, then where the events and the web viewer are,
 and stays in the foreground:
@@ -798,7 +795,7 @@ With `--json`, one line for all of them:
 `network` is `unix`, or `tcp` where a Unix socket can't be used. `events` is
 the [event stream](live-view.md#the-servers-event-stream-done) viewers
 subscribe to, and `viewer` is the [web viewer](live-view.md#pxo-serve-web-viewer-wip),
-both on `127.0.0.1` with the token of this run (D139, D148).
+both on `127.0.0.1` with the token of this run.
 
 | Flag | Meaning |
 | --- | --- |
@@ -817,7 +814,7 @@ both on `127.0.0.1` with the token of this run (D139, D148).
 - **`run --pace`** waits after each call only while a viewer is subscribed to
   the document. The run holds the server's turn for that document meanwhile,
   so other changes to it wait. The waits of one run will add up to at most
-  about 2 minutes, and the rest of the run goes at full speed (D139, M7).
+  about 2 minutes, and the rest of the run goes at full speed (M7).
 - **`server_unavailable`** (exit 4) means a server answered and the command
   could not finish with it: the two are different builds of `pxo` (restart
   `serve`), or the connection broke. In the second case the change may or may
@@ -838,11 +835,11 @@ pxo export --timelapse out.gif [--fps 12] [--from rev] [--to rev] [--per-tx|--pe
 pxo import <in.png> [<new.pxo>] [--palette keep|quantize:16|doc] [--as-layer ref --locked] [--pixelate 32x32]
 ```
 
-`export` is **[done]** for PNG (D58) and, since M4 (D110), for GIF, sprite
+`export` is **[done]** for PNG and, since M4, for GIF, sprite
 sheets with `--atlas`, SVG and JSON, with `--frame`, `--tag`, `--all-frames`,
 `--layer`, `--each-layer`, `--include-hidden`, `--format`, `--loop`,
 `--css-vars`, the path placeholders and several documents with `--out`
-`--variant` and `--variants` (M6, D122)
+`--variant` and `--variants` (M6)
 (see [export-import.md](export-import.md)). Options that don't go with the
 format, such as `--loop` on a png, are `usage`. JPEG, WebP, ICO, `--bg`,
 `--crop`, `--padding` and `--size` arrive with their milestones.
@@ -861,7 +858,7 @@ format could not keep, such as GIF delays rounded to 10 ms.
 Details are in [export-import.md](export-import.md).
 
 `export --timelapse` writes the document's history as a GIF; what it shows
-is in [live-view.md](live-view.md#replay-and-timelapse-m7) (D155). It takes
+is in [live-view.md](live-view.md#replay-and-timelapse-m7). It takes
 one document and a `.gif` output. Its own flags without `--timelapse` are
 `usage`, and so are the export flags it has no use for (`--tag`,
 `--all-frames`, `--layer`, `--each-layer`, `--include-hidden`, `--variant`,
@@ -883,8 +880,8 @@ pxo version | completion <bash|zsh|fish|powershell> | help <cmd>   [M0]
 root command (there is no `-v`). With `--json`, `version` prints
 `{"ok": true, "version": "...", "commit": "...", "date": "..."}`. `use`
 prints `using <file>`, or `{"ok": true, "file": "<file>"}` with `--json`,
-where `<file>` is the stored path (D35).
+where `<file>` is the stored path.
 Release builds set the three values with
 `-ldflags "-X main.version=... -X main.commit=... -X main.date=..."`. Without
 ldflags, they come from the module version and VCS stamps that Go embeds in
-the binary, and fall back to `dev`, `none` and `unknown` (see D21).
+the binary, and fall back to `dev`, `none` and `unknown`.

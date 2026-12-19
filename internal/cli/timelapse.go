@@ -25,8 +25,8 @@ var timelapseOnly = []string{"fps", "from", "to", "per-tx", "per-pixel", "captio
 var notWithTimelapse = []string{"rgba", "tag", "all-frames", "layer", "composite", "each-layer", "include-hidden",
 	"variant", "variants", "sheet", "cols", "atlas", "atlas-format", "css-vars"}
 
-// exportTimelapse writes the history of the document at path as a GIF
-// (D155): `export --timelapse out.gif`.
+// exportTimelapse writes the history of the document at path as a GIF:
+// `export --timelapse out.gif`.
 func (st *state) exportTimelapse(cmd *cobra.Command, args ops.Args, path string) error {
 	out := args.String("out")
 	if f := args.String("format"); f != "" && f != "gif" || f == "" && strings.ToLower(filepath.Ext(out)) != ".gif" {

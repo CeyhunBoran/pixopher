@@ -10,7 +10,7 @@ import (
 )
 
 // newUseCmd is `use <file>`. It edits no document, so it is a plain
-// command rather than an op (D35).
+// command rather than an op.
 func newUseCmd(st *state) *cobra.Command {
 	return &cobra.Command{
 		Use:   "use <file>",

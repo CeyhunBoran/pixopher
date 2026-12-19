@@ -14,7 +14,7 @@ import (
 const StatusFor = 3 * time.Second
 
 // Undoer reverts (redo false) or re-applies (redo true) history of the
-// document, the one write action of the viewer (D99). It returns the time
+// document, the one write action of the viewer. It returns the time
 // it finished, which the failure message expires against. It runs off the UI
 // goroutine, and the follower shows the result like any other change, so the
 // viewer never applies it itself.

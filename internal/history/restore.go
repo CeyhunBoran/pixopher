@@ -16,7 +16,7 @@ import (
 // MaxCheckpointName is the longest checkpoint name, in characters.
 const MaxCheckpointName = 64
 
-// CheckName checks a checkpoint name (D154): 1 to MaxCheckpointName
+// CheckName checks a checkpoint name: 1 to MaxCheckpointName
 // printable characters, no space at either end, and not only digits, so
 // that `restore 12` always means a rev.
 func CheckName(name string) error {
@@ -93,11 +93,12 @@ func (c Chain) checkpointNames() []string {
 
 // Restore turns d into then, the same document at an earlier rev (At), as
 // one step, and returns the change. The view settings of d stay, as undo
-// leaves them (D150), except that one naming a layer or frame then doesn't
-// have falls back as in D150. The change goes through an ops.Ctx, so its
+// leaves them, except that one naming a layer or frame then doesn't
+// have falls back: the active layer to the bottom one, solo to none, the
+// active frame to the last frame. The change goes through an ops.Ctx, so its
 // pixels, links and header delta are recorded like any op's: links are taken
 // away first, then the pixels cleared on the old canvas, the header set, the
-// pixels of then written and its links made (D106).
+// pixels of then written and its links made.
 func Restore(d, then *doc.Doc) ops.Change {
 	layer, frame := ops.Target(d)
 	ctx := ops.NewCtx(d, layer, frame)

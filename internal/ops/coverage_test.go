@@ -9,7 +9,7 @@ import (
 )
 
 // TestNewGolden compares the documents new creates, with its creating
-// step applied, with golden files. new has no undo (D48), so this and
+// step applied, with golden files. new has no undo, so this and
 // TestNewCreate are its tests.
 func TestNewGolden(t *testing.T) {
 	for _, tt := range []struct{ name, line string }{
@@ -81,7 +81,7 @@ func isCreator(op Op) bool { _, ok := op.(Creator); return ok }
 
 // TestDrawOpsTakeSymmetry fails when a draw op neither takes symmetry (its
 // spec has Sym, so it gets --no-sym and Run mirrors it) nor is exempt
-// here with a reason (D70).
+// here with a reason.
 func TestDrawOpsTakeSymmetry(t *testing.T) {
 	exempt := map[string]string{
 		"replace": "recolors by color across the cel; there is no geometry to mirror",

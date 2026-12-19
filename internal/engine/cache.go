@@ -9,8 +9,8 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/pxofile"
 )
 
-// Cache holds documents parsed ahead of the transaction that needs them
-// (D133). A parsed document is handed out once, because a transaction
+// Cache holds documents parsed ahead of the transaction that needs them.
+// A parsed document is handed out once, because a transaction
 // changes it in place, and only while the file still has the bytes it was
 // parsed from, so an edit from outside is never lost. The zero value is
 // ready to use, and a nil *Cache holds nothing.

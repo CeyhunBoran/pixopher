@@ -190,7 +190,7 @@ func (fillOp) Spec() Spec {
 }
 
 // skipSym leaves fill --contiguous=false unmirrored: it recolors by color
-// across the whole cel, so it has no geometry to mirror (D70).
+// across the whole cel, so it has no geometry to mirror.
 func (fillOp) skipSym(args Args) bool { return !args.Bool("contiguous") }
 
 func (fillOp) Apply(ctx *Ctx, args Args) error {
@@ -215,7 +215,7 @@ func (fillOp) Apply(ctx *Ctx, args Args) error {
 		return nil
 	}
 	// A mask is a wall for the flood, as a selection is in an editor: only
-	// pixels connected inside it are filled (D89).
+	// pixels connected inside it are filled.
 	if !ctx.Open(at.X, at.Y) {
 		return nil
 	}

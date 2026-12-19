@@ -9,7 +9,7 @@ import "github.com/CeyhunBoran/pixopher/internal/doc"
 // a vertical step away, so they touch diagonally) is left out, which keeps
 // the path 1 px thick. A joint between two segments that are both
 // horizontal or vertical keeps its corner, so a square path has square
-// corners (D67). A point given twice in a row is dropped. Pixels are
+// corners. A point given twice in a row is dropped. Pixels are
 // visited in path order; a path that crosses itself may visit a pixel
 // twice.
 func Polyline(pts []doc.Point, closed, raw bool, clip doc.Rect, visit func(x, y int)) {
@@ -31,7 +31,7 @@ func Polyline(pts []doc.Point, closed, raw bool, clip doc.Rect, visit func(x, y 
 		segs = len(vs)
 	}
 	// Only pixels within 2 of clip are kept, so a path that reaches far off
-	// the canvas costs no memory there (D48). A joint that can be painted
+	// the canvas costs no memory there. A joint that can be painted
 	// is on clip, and its neighbors on the path are kept with it.
 	near := func(p doc.Point) bool {
 		return p.X >= clip.X-2 && p.X < clip.X+clip.W+2 && p.Y >= clip.Y-2 && p.Y < clip.Y+clip.H+2
@@ -106,7 +106,7 @@ func segment(a, b doc.Point, keep func(doc.Point) bool) []doc.Point {
 		}
 	})
 	if b.X < a.X || b.X == a.X && b.Y < a.Y {
-		// Line went from b to a (D45).
+		// Line went from b to a.
 		for i, j := 0, len(out)-1; i < j; i, j = i+1, j-1 {
 			out[i], out[j] = out[j], out[i]
 		}

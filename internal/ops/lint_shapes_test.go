@@ -36,9 +36,9 @@ func lineRules(t *testing.T, name string, in *lint.Input) {
 }
 
 // TestOwnShapesPassTheLineRules: shapes drawn by pixopher's rasterizer are
-// pixel-perfect by construction (D45, D67, D69), so doubled-line and
+// pixel-perfect by construction, so doubled-line and
 // jaggy-line must find nothing in them, or the rules would tell agents to
-// "fix" correct drawings (D77, D112).
+// "fix" correct drawings.
 func TestOwnShapesPassTheLineRules(t *testing.T) {
 	t.Run("lines at every slope and direction", func(t *testing.T) {
 		const n = 24
@@ -127,7 +127,7 @@ func TestRawPolylineIsFlagged(t *testing.T) {
 
 // TestBuiltInPalettesAreQuiet: a fresh document from every built-in
 // palette, with every color used, gets no near-duplicate-color or
-// low-contrast-ramp finding. The default thresholds (D77, D112) sit below
+// low-contrast-ramp finding. The default thresholds sit below
 // the closest pair and the closest ramp neighbors of the palettes pixopher
 // ships, because an agent would "fix" a palette it was handed.
 func TestBuiltInPalettesAreQuiet(t *testing.T) {
@@ -149,7 +149,7 @@ func TestBuiltInPalettesAreQuiet(t *testing.T) {
 	}
 }
 
-// shapeRules are the rules about a shape's outline and shading (D114). They
+// shapeRules are the rules about a shape's outline and shading. They
 // have to be silent on what pixopher draws, as the line rules are.
 var shapeRules = []string{"silhouette-noise", "outline-gap", "banding", "pillow-shading"}
 
@@ -236,7 +236,7 @@ func TestGradientsPassTheShadingRules(t *testing.T) {
 
 // TestOutlinedShapesPassTheOutlineRules: the sprite an agent builds, a
 // filled shape in one color with its outline drawn over it in another, has
-// no gap, bump or hole, whatever the size (D114).
+// no gap, bump or hole, whatever the size.
 func TestOutlinedShapesPassTheOutlineRules(t *testing.T) {
 	two := func(t *testing.T, w, h int, fill, edge func(put func(x, y int))) *lint.Input {
 		t.Helper()

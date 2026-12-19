@@ -16,7 +16,7 @@ func tagString(d *doc.Doc) string {
 }
 
 // TestFrameOpsMoveTargetAndTags: the target frame, the active frame and the
-// tags follow their frames through add, rm and mv (D105).
+// tags follow their frames through add, rm and mv.
 func TestFrameOpsMoveTargetAndTags(t *testing.T) {
 	tests := []struct {
 		name   string

@@ -45,16 +45,15 @@ type symSkipper interface {
 // Run applies call c to ctx. When the document's symmetry is on, the op
 // takes symmetry and the call has no --no-sym, it then mirrors every pixel
 // the call wrote across the symmetry axes, with the value the call left
-// there, in the same step (docs/drawing.md#symmetry, D70). The call's own
+// there, in the same step (docs/drawing.md#symmetry). The call's own
 // pixels win over mirrored ones; among mirrored pixels that land on the same
 // spot, the first source in row-major order wins, mirrored across x before
 // y before both.
 //
-// A call with --mask writes only inside the mask, mirrored pixels included
-// (D89).
+// A call with --mask writes only inside the mask, mirrored pixels included.
 //
 // References in c.Args (@anchor, %region) are resolved against the document
-// as it is when the call runs, reading anchors of the target frame (D85).
+// as it is when the call runs, reading anchors of the target frame.
 func Run(ctx *Ctx, c Call) error {
 	// Only ops that take the flags: other ops have their own arguments
 	// called layer or frame.

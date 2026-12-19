@@ -12,7 +12,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/render"
 )
 
-// Graphics is how the viewer uses the kitty graphics protocol (D95).
+// Graphics is how the viewer uses the kitty graphics protocol.
 type Graphics struct {
 	// Probe starts the viewer in halfblock and asks the terminal what it can
 	// do; it switches to Kitty when the answer is yes (`--mode auto`).
@@ -48,18 +48,18 @@ type probe struct {
 // placeholderTerminal reports whether the terminal named by its XTVERSION
 // reply shows Unicode placeholders. WezTerm and Konsole take the graphics
 // protocol but not the placeholders, so a graphics reply alone is not
-// enough (D95).
+// enough.
 func placeholderTerminal(version string) bool {
 	v := strings.ToLower(version)
 	return (strings.HasPrefix(v, "kitty") && !oldKitty(v)) || strings.HasPrefix(v, "ghostty")
 }
 
-// minKittyMinor is the first kitty 0.x with Unicode placeholders (D140).
+// minKittyMinor is the first kitty 0.x with Unicode placeholders.
 const minKittyMinor = 28
 
 // oldKitty reports whether an XTVERSION reply names a kitty older than 0.28,
-// which has the graphics protocol but draws the placeholders as bare lines
-// (D103, D140). A reply with no readable version is not old.
+// which has the graphics protocol but draws the placeholders as bare lines.
+// A reply with no readable version is not old.
 func oldKitty(version string) bool {
 	v := strings.ToLower(version)
 	if !strings.HasPrefix(v, "kitty(") {

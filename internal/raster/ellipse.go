@@ -7,7 +7,7 @@ import "github.com/CeyhunBoran/pixopher/internal/doc"
 const MaxRadius = 1 << 14
 
 // Ellipse is an ellipse that fills a box of whole pixels. Coordinates name
-// pixel edges: pixel x spans x..x+1 and its center is at x+.5 (D66). The
+// pixel edges: pixel x spans x..x+1 and its center is at x+.5. The
 // center is given doubled (CX2 = 2*cx) so it may be whole or .5. A whole
 // center gives an even width of 2*RX pixels, a .5 center (the center of a
 // pixel) an odd width of 2*RX+1; the same goes for the height.
@@ -99,7 +99,7 @@ func (e Ellipse) quarter() quadrant {
 }
 
 // pixelPerfect removes the L-corners of the outline that can go without
-// breaking it (D69): a pixel with a horizontal and a vertical neighbor on
+// breaking it: a pixel with a horizontal and a vertical neighbor on
 // the outline, when none of its 4-neighbors is such a pixel too. Its two
 // neighbors touch diagonally, so the outline stays 8-connected. The test
 // looks across the axes into the mirrored quarters, so a double that

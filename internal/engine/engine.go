@@ -38,8 +38,7 @@ type Options struct {
 	ContinueOnError bool
 	// OnOp, when set, gets one event per call as it applies, and Apply
 	// waits Pace after each (run --pace). Direct mode has no live viewer
-	// to send them to, so the CLI leaves it nil there and never waits
-	// (D63).
+	// to send them to, so the CLI leaves it nil there and never waits.
 	OnOp func(OpEvent)
 	Pace time.Duration
 	// OnCommit, when set, is called once the document is written, by
@@ -82,7 +81,7 @@ type Result struct {
 	Undone   []Target `json:"undone,omitempty"`   // undo: the entries reverted, in order
 	Redone   []Target `json:"redone,omitempty"`   // redo: the entries applied again, in order
 	Restored *int     `json:"restored,omitempty"` // restore: the rev the document is back at
-	// Checkpoint is the name of the checkpoint written (D154).
+	// Checkpoint is the name of the checkpoint written.
 	Checkpoint string   `json:"checkpoint,omitempty"`
 	Warnings   []string `json:"warnings"`          // never null
 	DryRun     bool     `json:"dry_run,omitempty"` // true when nothing was written
@@ -99,24 +98,24 @@ type Target struct {
 type Backend interface {
 	// Apply runs steps on the document at path as one transaction.
 	Apply(path string, steps []Step, opt Options) (Result, error)
-	// Create makes the document at path with a creating op (D39).
+	// Create makes the document at path with a creating op.
 	Create(path string, call ops.Call, opt Options) (Result, error)
 	// Undo reverts (or, with req.Redo, re-applies) history entries of the
 	// document at path as one transaction.
 	Undo(path string, req history.Request, opt Options) (Result, error)
-	// Checkpoint names the document's current state (D154).
+	// Checkpoint names the document's current state.
 	Checkpoint(path, name string, opt Options) (Result, error)
 	// Restore brings the document at path back to a rev, or to the rev of
-	// a checkpoint, as one transaction (D154).
+	// a checkpoint, as one transaction.
 	Restore(path, to string, opt Options) (Result, error)
 	// Load reads the document at path.
 	Load(path string) (*doc.Doc, error)
-	// History reads the document at path and its effective history (D49).
+	// History reads the document at path and its effective history.
 	History(path string) (*doc.Doc, history.Chain, error)
 }
 
 // Direct is the in-process backend (docs/architecture.md#direct-mode-default-no-daemon).
-// The zero value is what the CLI uses; `serve` sets both fields (D133).
+// The zero value is what the CLI uses; `serve` sets both fields.
 type Direct struct {
 	// Held says the caller already holds the lock of every document it
 	// passes in (Lock), so no transaction takes it.
@@ -169,7 +168,7 @@ func (b Direct) Apply(path string, steps []Step, opt Options) (Result, error) {
 		warnings = []string{}
 	)
 	// The target cel carries over from one step to the next, so an @set
-	// holds until the next one (D62).
+	// holds until the next one.
 	layer, frame := ops.Target(d)
 	for _, st := range steps {
 		ctx := ops.NewCtx(d, layer, frame)
@@ -261,7 +260,7 @@ func skipWarning(line int, err error) string {
 }
 
 // Undo runs an undo or redo as one transaction under the lock: it reads the
-// log, builds the document's chain (D49), and writes one entry per reverted
+// log, builds the document's chain, and writes one entry per reverted
 // or re-applied entry, each bumping the rev. Entries are written even when a
 // forced step changes nothing, because they change what can be undone next.
 // opt.Author is the author of the new entries and, unless req.Author is
@@ -323,7 +322,7 @@ func (b Direct) Undo(path string, req history.Request, opt Options) (Result, err
 }
 
 // Checkpoint writes a checkpoint entry named name, which takes a rev of its
-// own and changes nothing else (D154). A name already used moves to the new
+// own and changes nothing else. A name already used moves to the new
 // rev, with a warning.
 func (b Direct) Checkpoint(path, name string, opt Options) (Result, error) {
 	if err := history.CheckName(name); err != nil {
@@ -354,9 +353,9 @@ func (b Direct) Checkpoint(path, name string, opt Options) (Result, error) {
 }
 
 // Restore brings the document back to the rev to names (a rev, or a
-// checkpoint) as one normal entry, so undo takes it back like any step
-// (D154). The rev is rebuilt from the log's deltas (D151), and the view
-// settings stay (D150). A restore that changes nothing writes nothing.
+// checkpoint) as one normal entry, so undo takes it back like any step.
+// The rev is rebuilt from the log's deltas, and the view
+// settings stay. A restore that changes nothing writes nothing.
 func (b Direct) Restore(path, to string, opt Options) (Result, error) {
 	d, release, err := b.begin(path, &opt)
 	if err != nil {
@@ -471,10 +470,10 @@ func commit(path string, d *doc.Doc, entries []pxofile.Entry, opt Options) error
 	return err
 }
 
-// Create runs a creating op (D39) and writes its document at rev 0, with no
+// Create runs a creating op and writes its document at rev 0, with no
 // history entry. It fails with file_exists when path exists, unless
 // opt.Force is set; then the document is replaced and its history log is
-// removed, because the old entries don't apply to the new document (D46).
+// removed, because the old entries don't apply to the new document.
 // Changed counts the pixels that differ from an empty canvas (--bg).
 func (b Direct) Create(path string, call ops.Call, opt Options) (Result, error) {
 	if opt.LockTimeout == 0 {
@@ -566,7 +565,7 @@ func checkCreate(path string, force bool) error {
 }
 
 // TxID returns the transaction id for a transaction whose first entry has
-// rev: "t_" and the rev, zero-padded to four digits (D32).
+// rev: "t_" and the rev, zero-padded to four digits.
 func TxID(rev int) string { return fmt.Sprintf("t_%04d", rev) }
 
 func entry(d *doc.Doc, ch ops.Change, lines []string, msg, tx, ts, author string) (pxofile.Entry, error) {
@@ -575,7 +574,7 @@ func entry(d *doc.Doc, ch ops.Change, lines []string, msg, tx, ts, author string
 		return pxofile.Entry{}, err
 	}
 	// A step that changes the canvas size has pixels on both canvases, so
-	// they are encoded for the wider one (D123).
+	// they are encoded for the wider one.
 	width := d.W
 	if ch.Meta != nil {
 		width = max(ch.Meta.Before.W, ch.Meta.After.W)

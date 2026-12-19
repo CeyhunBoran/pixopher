@@ -59,7 +59,7 @@ func want(t *testing.T, got string, parts ...string) {
 
 // TestLookTranscript is the done-when check of look: the sheet of the
 // four-frame, three-layer idle animation before and after a change matches
-// its golden PNG, and looking leaves the document and its log alone (D116).
+// its golden PNG, and looking leaves the document and its log alone.
 func TestLookTranscript(t *testing.T) {
 	s, testdata := lookSession(t, idleScript)
 	pxo, log := readFile(t, "idle.pxo"), readFile(t, "idle.pxo.log")
@@ -117,7 +117,7 @@ func TestLookStill(t *testing.T) {
 }
 
 // TestLookState covers the record of earlier looks: one per document, and
-// every way of not getting back to it, none of which fails a look (D116).
+// every way of not getting back to it, none of which fails a look.
 func TestLookState(t *testing.T) {
 	s, _ := lookSession(t, []string{"new a.pxo --size 4x4", "new b.pxo --size 4x4", "px 0,0 #ff0000 -f a.pxo"})
 
@@ -197,7 +197,7 @@ func TestLookSizeWarnings(t *testing.T) {
 
 // TestLookCritique is look --critique: the findings of the frame shown large
 // are lint's own, the ones with a position are boxed on the sheet, and
-// without the flag the output has neither (D117).
+// without the flag the output has neither.
 func TestLookCritique(t *testing.T) {
 	s, testdata := lookSession(t, []string{
 		"new m.pxo --size 24x16",

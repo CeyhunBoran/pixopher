@@ -38,7 +38,7 @@ func paletteChoices() string {
 
 // Create returns the empty document: one layer, one frame, and the palette
 // and ramps of the built-in palette named by --palette, or only "." for
-// none (D46, D53).
+// none.
 func (newOp) Create(args Args) (*doc.Doc, error) {
 	if f := args.String("file"); !strings.HasSuffix(f, Ext) || f == Ext {
 		return nil, errs.New(errs.Usage, "document %q must end in %s", f, Ext).

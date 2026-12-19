@@ -26,7 +26,7 @@ func body(t *testing.T, path string) string {
 	return strings.ReplaceAll(s[i:], "./cmd/pxo\n", "./cmd/pixopher\n")
 }
 
-// TestMainsMatch checks that cmd/pxo and cmd/pixopher stay the same main (D73).
+// TestMainsMatch checks that cmd/pxo and cmd/pixopher stay the same main.
 func TestMainsMatch(t *testing.T) {
 	pxo := body(t, "main.go")
 	pixopher := body(t, filepath.Join("..", "pixopher", "main.go"))
@@ -36,7 +36,7 @@ func TestMainsMatch(t *testing.T) {
 }
 
 // TestBothBuild builds both binaries without cgo and checks they print the
-// same version line (D73).
+// same version line.
 func TestBothBuild(t *testing.T) {
 	if testing.Short() {
 		t.Skip("builds binaries")

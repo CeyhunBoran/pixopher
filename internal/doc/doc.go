@@ -16,9 +16,9 @@ import (
 // Format and size limits.
 const (
 	FormatVersion = 1    // the `pixopher = N` header this build reads and writes
-	MaxSize       = 1024 // maximum canvas width and height (D9)
+	MaxSize       = 1024 // maximum canvas width and height
 
-	DefaultLayerName  = "main" // D17
+	DefaultLayerName  = "main"
 	DefaultDurationMS = 100
 	DefaultOpacity    = 255
 	DefaultBlend      = "normal"
@@ -89,21 +89,21 @@ type Meta struct {
 	Created time.Time // zero when unset
 
 	// ActiveLayer is the name of the layer that commands draw on when they
-	// are not told otherwise (D104). It is empty for the bottom layer, so a
+	// are not told otherwise. It is empty for the bottom layer, so a
 	// document has one form for each state. Use ActiveLayer and
 	// SetActiveLayer instead of reading it.
 	ActiveLayer string
 
 	// ActiveFrame is the index of the frame commands act on when they are
-	// not told otherwise (D105). 0 is the default.
+	// not told otherwise. 0 is the default.
 	ActiveFrame int
 
 	// SoloLayer is the name of the layer the viewer shows alone, or "" for
-	// all of them (D109). Only watch reads it.
+	// all of them. Only watch reads it.
 	SoloLayer string
 
 	// OnionBefore and OnionAfter are how many frames before and after the
-	// shown one the viewer draws as a tinted ghost (D109). 0 and 0 is off.
+	// shown one the viewer draws as a tinted ghost. 0 and 0 is off.
 	OnionBefore, OnionAfter int
 
 	// Light is the side the document is lit from, in the canonical form of
@@ -118,7 +118,7 @@ const MaxOnion = 8
 
 // View is the part of the header that only says where drawing goes by default
 // and what a viewer shows: the active layer and frame, the solo layer and the
-// onion skin (D104, D109). Undo and redo leave it alone (D150).
+// onion skin. Undo and redo leave it alone.
 type View struct {
 	ActiveLayer             string
 	ActiveFrame             int
@@ -140,7 +140,7 @@ func (d *Doc) SetView(v View) {
 }
 
 // WithoutView returns the header of d with the default view settings, to
-// compare what is not view state (D150).
+// compare what is not view state.
 func (d *Doc) WithoutView() *Doc {
 	h := d.Header()
 	h.SetView(View{})
@@ -253,7 +253,7 @@ type LintConfig struct {
 	MaxColors int      // 0 means no limit
 	Disable   []string // rule names, sorted
 
-	// Thresholds of the rules that have one (D77, D112). Zero means the
+	// Thresholds of the rules that have one. Zero means the
 	// default, which lives in package lint, so a document that sets none of
 	// them is unchanged. The ΔE limits are in OKLab distance times 100.
 	NearDuplicateDE float64 // near-duplicate-color flags a pair closer than this
@@ -441,7 +441,7 @@ func (d *Doc) DeadLinks() []CelKey {
 // PruneEmptyCels removes cels without content, and the links to them. A
 // missing cel already means "empty", so this never changes what the document
 // looks like. It records nothing: a step records the links it takes away
-// itself (D127).
+// itself.
 func (d *Doc) PruneEmptyCels() {
 	for _, k := range d.DeadLinks() {
 		delete(d.Cels, k)

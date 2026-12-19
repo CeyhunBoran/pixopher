@@ -95,7 +95,7 @@ func offPalette(in *Input) []Finding {
 
 // unusedColor: palette entries no pixel uses, auto entries too. All of them
 // are one finding, so a fresh document, whose palette is still unused, gets
-// one line of advice and not fifteen (D111).
+// one line of advice and not fifteen.
 func unusedColor(in *Input) []Finding {
 	var names []string
 	for i, n := range usage(in.Doc) {

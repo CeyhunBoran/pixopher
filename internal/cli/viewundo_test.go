@@ -10,7 +10,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/ops"
 )
 
-// TestViewOnlyTransactions covers D150: changes of the active layer and
+// TestViewOnlyTransactions checks that changes of the active layer and
 // frame, solo and onion skin are not what undo, redo and diff mean by "the
 // latest transaction", and undo leaves those settings alone.
 func TestViewOnlyTransactions(t *testing.T) {

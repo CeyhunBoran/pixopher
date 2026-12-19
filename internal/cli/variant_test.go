@@ -48,7 +48,7 @@ func words(line string) []string {
 
 // TestVariantsTranscript is the done-when check of M6's second half: export
 // --variants all writes one file per variant, covered by golden files with
-// the rest of export's variant flags and look --variants (D122).
+// the rest of export's variant flags and look --variants.
 func TestVariantsTranscript(t *testing.T) {
 	testdata, err := filepath.Abs(filepath.Join("testdata", "variants"))
 	if err != nil {

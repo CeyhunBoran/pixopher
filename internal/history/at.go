@@ -10,13 +10,13 @@ import (
 
 // At returns a copy of d as it was at rev, by reverting the chain's entries
 // above rev, newest first, with their own deltas. Undo and redo entries
-// carry deltas too, so they revert like any other (D50). d is the document
+// carry deltas too, so they revert like any other. d is the document
 // the chain was built for, at the chain's rev, and is left unchanged.
 //
 // Every later entry has already been reverted when an entry is, so the
 // document is exactly the state the entry left, and its pixel deltas can
 // be written back as they are, with no conflict checks or palette
-// translation (D115). A rev the log can't reach is no_history.
+// translation. A rev the log can't reach is no_history.
 func At(d *doc.Doc, c Chain, rev int) (*doc.Doc, error) {
 	if rev < 0 || rev > d.Rev {
 		return nil, errs.New(errs.OutOfBounds, "rev %d is not in 0..%d", rev, d.Rev).
@@ -73,7 +73,7 @@ func revert(d *doc.Doc, e pxofile.Entry) error {
 		return err
 	}
 	links := pxofile.DecodeLinks(e.Undo.Links)
-	// Order as D106 has it for a step in reverse: links the step made go
+	// The order of a step, in reverse: links the step made go
 	// first, so no pixel is written through one by mistake, and the links
 	// it took away come back after the pixels.
 	d.ApplyLinks(links, true, true)

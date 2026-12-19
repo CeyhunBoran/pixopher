@@ -16,12 +16,12 @@ import (
 )
 
 // maxPace is the longest --pace delay. Pacing is cosmetic, so a longer one
-// is a mistake (D63).
+// is a mistake.
 const maxPace = 10 * time.Second
 
 // run applies a batch script through the engine, so like undo it is not a
 // registry op. Its arguments parse with ops.Split like a generated
-// command's (D37).
+// command's.
 var runSpec = ops.Spec{
 	Name:    "run",
 	Summary: "Apply a batch script as one transaction",
@@ -48,7 +48,7 @@ func (st *state) runScript(cmd *cobra.Command, args, c ops.Args, path string) er
 				WithHint("pace is a duration from 0 to %s, such as 40ms", maxPace).WithArg("pace")
 		}
 		// Only `serve` has viewers to pace for. In direct mode nothing sets
-		// opt.OnOp and the script runs at full speed (D63).
+		// opt.OnOp and the script runs at full speed.
 		opt.Pace = pace
 	}
 	src, err := readScript(cmd, args.String("script"))
@@ -62,7 +62,7 @@ func (st *state) runScript(cmd *cobra.Command, args, c ops.Args, path string) er
 	steps := make([]engine.Step, len(parsed))
 	for i, s := range parsed {
 		if s.Msg == "" {
-			// -m captions the steps that have no `--- message` (D62).
+			// -m captions the steps that have no `--- message`.
 			s.Msg = c.String("message")
 		}
 		steps[i] = engine.Step{Msg: s.Msg, Calls: s.Calls}

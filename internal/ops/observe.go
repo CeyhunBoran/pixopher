@@ -21,12 +21,12 @@ func init() {
 
 const (
 	// ShowCropOver is the canvas side above which show crops to the content
-	// bbox unless --full is given (D55).
+	// bbox unless --full is given.
 	ShowCropOver = 64
 	// ShowTileWidth is the most pixels per printed row of show; wider
-	// output is printed in tiles of this many columns (D55).
+	// output is printed in tiles of this many columns.
 	ShowTileWidth = 128
-	// ShowMaxZoom is the largest --zoom of show --ansi (D93).
+	// ShowMaxZoom is the largest --zoom of show --ansi.
 	ShowMaxZoom = 8
 )
 
@@ -77,7 +77,7 @@ func (showOp) Spec() Spec {
 }
 
 // ShowReport is the result of show. Its JSON form is the --json output of
-// `pxo show` (docs/cli.md#observation-non-mutating, D55). --rulers and
+// `pxo show` (docs/cli.md#observation-non-mutating). --rulers and
 // --legend only change the human form.
 type ShowReport struct {
 	Origin [2]int                 `json:"origin"` // canvas position of the first key of rows[0]
@@ -92,7 +92,7 @@ type ShowReport struct {
 // LegendEntry is the name and color of one key of a ShowReport.
 type LegendEntry struct {
 	Name  string `json:"name"`
-	Color string `json:"color,omitempty"` // #rrggbb, or #rrggbbaa when not opaque; none for blended (D57)
+	Color string `json:"color,omitempty"` // #rrggbb, or #rrggbbaa when not opaque; none for blended
 }
 
 // Observe prints the target cel. Canvases with a side over ShowCropOver
@@ -187,7 +187,7 @@ func checkShowFlags(args Args) error {
 }
 
 // ShowANSIReport is the result of show --ansi. Its JSON form is the --json
-// output of `pxo show --ansi` (D93).
+// output of `pxo show --ansi`.
 type ShowANSIReport struct {
 	Origin [2]int   `json:"origin"` // canvas position of the first pixel drawn
 	Size   [2]int   `json:"size"`   // pixels drawn, wide and high
@@ -196,7 +196,7 @@ type ShowANSIReport struct {
 }
 
 // showANSI draws area of the composite of the target frame as halfblock
-// text, with the encoder `watch` uses (D91). It always writes truecolor:
+// text, with the encoder `watch` uses. It always writes truecolor:
 // asking for --ansi is the request for color, so NO_COLOR does not apply.
 func showANSI(d *doc.Doc, v *view, area doc.Rect, args Args) *ShowANSIReport {
 	img := v.img
@@ -307,10 +307,10 @@ func (getOp) Spec() Spec {
 }
 
 // GetReport is the result of get. Its JSON form is the --json output of
-// `pxo get` (docs/cli.md#observation-non-mutating, D55).
+// `pxo get` (docs/cli.md#observation-non-mutating).
 type GetReport struct {
 	At    [2]int `json:"at"`
-	Key   string `json:"key,omitempty"`  // none for a blended composite pixel (D57)
+	Key   string `json:"key,omitempty"`  // none for a blended composite pixel
 	Name  string `json:"name,omitempty"` // none for a blended composite pixel
 	Color string `json:"color"`          // #rrggbb, or #rrggbbaa when not opaque
 }
@@ -354,11 +354,11 @@ func (statsOp) Spec() Spec {
 }
 
 // StatsReport is the result of stats. Its JSON form is the --json output
-// of `pxo stats` (docs/cli.md#observation-non-mutating, D55).
+// of `pxo stats` (docs/cli.md#observation-non-mutating).
 type StatsReport struct {
 	Size     [2]int       `json:"size"`
 	Filled   int          `json:"filled"`            // non-transparent pixels
-	Blended  int          `json:"blended,omitempty"` // composite pixels that are no palette color; part of filled (D57)
+	Blended  int          `json:"blended,omitempty"` // composite pixels that are no palette color; part of filled
 	Coverage float64      `json:"coverage"`          // filled / (w*h), rounded to 4 decimals
 	BBox     *[4]int      `json:"bbox,omitempty"`    // [x, y, w, h] of the filled pixels; omitted when none
 	Colors   []StatsColor `json:"colors"`            // used entries in palette order, without transparent

@@ -11,7 +11,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/raster"
 )
 
-// Thresholds of banding and pillow-shading (D114). They are tuned on
+// Thresholds of banding and pillow-shading. They are tuned on
 // fixtures, and the document can switch the rules off with [lint] disable.
 const (
 	shadeMinArea   = 30   // fewest pixels in a shape worth judging

@@ -23,8 +23,8 @@ import (
 )
 
 // export changes no document and writes files outside it, so it is a
-// plain command, not a registry op; MCP gets it as its own tool (D58). Its
-// arguments parse like a generated command's (D37).
+// plain command, not a registry op; MCP gets it as its own tool. Its
+// arguments parse like a generated command's.
 var exportSpec = ops.Spec{
 	Name:    "export",
 	Summary: "Write the document as an image, an animation, a sprite sheet, SVG or JSON",
@@ -203,7 +203,7 @@ type variantView struct {
 
 var placeholder = regexp.MustCompile(`\{([a-z]+)\}`)
 
-// expand fills the placeholders of a path template (D110). Only the names
+// expand fills the placeholders of a path template. Only the names
 // in vals are allowed; text in braces that isn't a lowercase word is left
 // alone.
 func expand(tpl, arg string, vals map[string]string) (string, error) {
@@ -485,7 +485,7 @@ func exportViews(d *doc.Doc, args ops.Args) ([]view, error) {
 
 // exportVariants picks the colorings: the document's palette, the one of
 // --variant, or those of --variants, where all is every variant the
-// document has, without its own palette (D122).
+// document has, without its own palette.
 func exportVariants(d *doc.Doc, name string, args ops.Args) ([]variantView, error) {
 	plain := variantView{doc.BaseVariant, d}
 	pick := func(arg, v string) (variantView, error) {

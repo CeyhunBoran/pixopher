@@ -36,7 +36,7 @@ func (s Severity) Rank() int {
 func (s Severity) AtLeast(floor Severity) bool { return s.Rank() <= floor.Rank() }
 
 // Blended is the index a caller puts in Input.Pix for a composite pixel
-// whose color is no palette entry's (D57). Rules treat it as a color they
+// whose color is no palette entry's. Rules treat it as a color they
 // can't compare, so they skip every pixel they would have to compare it to.
 const Blended = doc.Index(0xFFFF)
 
@@ -197,7 +197,7 @@ func Count(fs []Finding) map[Severity]int {
 	return c
 }
 
-// The default thresholds of the rules that have one (D77, D112). A document
+// The default thresholds of the rules that have one. A document
 // overrides each in its [lint] table (docs/lint.md#thresholds). They are
 // exported so that `ramp gen`, when built, can keep its steps apart by the same ΔE.
 const (

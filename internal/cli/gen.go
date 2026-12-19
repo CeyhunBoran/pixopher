@@ -33,7 +33,7 @@ var (
 	}
 	noServerFlag = ops.ArgSpec{Name: "no-server", Kind: ops.KindBool, Flag: true, Help: "don't forward to a running serve daemon"}
 	dryRunFlag   = ops.ArgSpec{Name: "dry-run", Kind: ops.KindBool, Flag: true, Help: "report the change without writing anything"}
-	// Creating ops (D39) take no -f: the file is their own positional.
+	// Creating ops take no -f: the file is their own positional.
 	// They write no history entry, so -m, --as and --expect-rev don't apply.
 	createFlags = []ops.ArgSpec{
 		dryRunFlag,
@@ -51,10 +51,10 @@ func addOpCommand(root *cobra.Command, op ops.Op, st *state) {
 	common := append([]ops.ArgSpec{fileFlag, jsonFlag}, mutateFlags...)
 	helpFlags := append([]ops.ArgSpec{fileFlag}, mutateFlags...)
 	// ops.Registry.Register has checked that the op implements what its
-	// spec says: Mutator, Creator or Observer (D52).
+	// spec says: Mutator, Creator or Observer.
 	switch {
 	case !spec.Mutates:
-		// Observation ops only read (D38, D52): no -m, --as, --expect-rev
+		// Observation ops only read: no -m, --as, --expect-rev
 		// or --dry-run.
 		common = []ops.ArgSpec{fileFlag, jsonFlag}
 		helpFlags = []ops.ArgSpec{fileFlag}
@@ -146,7 +146,7 @@ func (st *state) runOp(cmd *cobra.Command, op ops.Op, common []ops.ArgSpec, toke
 	docFirst := !isCmp || len(pos) > 1
 	args, path, err := st.resolveDoc(spec.Args, c, pos, flags, docFirst)
 	if g, ok := gridArg(spec); ok && ops.Missing(err, g) {
-		// A grid that is not on the command line comes from stdin (D64).
+		// A grid that is not on the command line comes from stdin.
 		var tok string
 		if tok, err = readGrid(cmd, g); err != nil {
 			return err
@@ -231,7 +231,7 @@ func (st *state) resolve(own []ops.ArgSpec, c ops.Args, pos []string, flags map[
 }
 
 // resolveDoc is resolve; with docFirst false a positional ending in .pxo is
-// never the document, so a Comparer's lone file is its base (D115).
+// never the document, so a Comparer's lone file is its base.
 func (st *state) resolveDoc(own []ops.ArgSpec, c ops.Args, pos []string, flags map[string]string, docFirst bool) (ops.Args, string, error) {
 	file := c.String("file")
 	if docFirst && len(pos) > 0 && strings.HasSuffix(pos[0], engine.Ext) {
@@ -274,7 +274,7 @@ func (st *state) options(c ops.Args) engine.Options {
 	return opt
 }
 
-// runCreate runs a creating op such as new (D39): the document is the op's
+// runCreate runs a creating op such as new: the document is the op's
 // own file positional, so there is no file resolution.
 func (st *state) runCreate(cmd *cobra.Command, op ops.Creator, c ops.Args, pos []string, flags map[string]string) error {
 	spec := op.Spec()
@@ -288,7 +288,7 @@ func (st *state) runCreate(cmd *cobra.Command, op ops.Creator, c ops.Args, pos [
 	return st.report(cmd, res, err)
 }
 
-// runObserve runs an observation op (D38): it loads the document without a
+// runObserve runs an observation op: it loads the document without a
 // lock, so it never waits for a writer, and prints the op's report.
 func (st *state) runObserve(cmd *cobra.Command, op ops.Observer, args ops.Args, path string) error {
 	d, err := st.cfg.backend.Load(path)
@@ -299,7 +299,7 @@ func (st *state) runObserve(cmd *cobra.Command, op ops.Observer, args ops.Args, 
 	return st.printReport(cmd, rep, err)
 }
 
-// runCompare runs a Comparer (diff, D115): like an observation op, with the
+// runCompare runs a Comparer (diff): like an observation op, with the
 // state of the document that its base argument names.
 func (st *state) runCompare(cmd *cobra.Command, op ops.Comparer, args ops.Args, path string) error {
 	d, base, err := engine.Compare(st.cfg.backend, path, args.String(op.BaseArg()))
@@ -317,7 +317,7 @@ func (st *state) printReport(cmd *cobra.Command, rep ops.Report, err error) erro
 	}
 	if f, ok := rep.(interface{ Failure() *errs.Error }); ok {
 		if e := f.Failure(); e != nil {
-			// A failing report (lint --fail-on, D111) is an error, so
+			// A failing report (lint --fail-on) is an error, so
 			// --json prints only the error envelope, with the report in its
 			// details. The human form prints the report first, so the
 			// findings are not lost behind the one-line error.
@@ -339,7 +339,7 @@ func (st *state) printReport(cmd *cobra.Command, rep ops.Report, err error) erro
 }
 
 // writeReport writes an observation report as one line of JSON, with
-// "ok": true before the report's own fields (D52).
+// "ok": true before the report's own fields.
 func writeReport(w io.Writer, rep ops.Report) error {
 	line, err := ops.ReportJSON(rep)
 	if err != nil {
@@ -433,8 +433,8 @@ func useLine(name string, spec ops.Spec) string {
 		}
 	}
 	if len(group) > 0 {
-		// A repeat group (D40): `<at> <color> [<at> <color> ...]`, written
-		// Min times when it has a minimum (D65).
+		// A repeat group: `<at> <color> [<at> <color> ...]`, written
+		// Min times when it has a minimum.
 		one := strings.Join(group, " ")
 		if required {
 			for range max(least, 1) {

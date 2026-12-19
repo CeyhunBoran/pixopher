@@ -13,7 +13,7 @@ import (
 
 // TestLayerStructureUndo: layer ops that renumber cels undo and redo through
 // the history log, with pixels on several layers, a following edit, and
-// the active layer moving with its layer (D104).
+// the active layer moving with its layer.
 func TestLayerStructureUndo(t *testing.T) {
 	steps := []struct{ name, lines string }{
 		{"rm a layer that is not the top", "layer rm shine"},
@@ -92,7 +92,7 @@ func TestLayerRmThenDraw(t *testing.T) {
 // TestUndoAfterOtherAuthorRestack: plain undo skips other authors' later
 // steps, so an older step's pixel deltas may index layers that another
 // author has since moved. Undoing it must be a conflict --force can't
-// override, never a write onto another layer (D49, D104).
+// override, never a write onto another layer.
 func TestUndoAfterOtherAuthorRestack(t *testing.T) {
 	for _, force := range []bool{false, true} {
 		path := potionFile(t)
@@ -130,7 +130,7 @@ func TestUndoAfterOtherAuthorLayerProperty(t *testing.T) {
 
 // TestFrameStructureUndo: frame ops that renumber cels undo and redo through
 // the log with pixels on several frames and layers, and the tags and the
-// active frame move with their frames (D105).
+// active frame move with their frames.
 func TestFrameStructureUndo(t *testing.T) {
 	steps := []struct{ name, line string }{
 		{"rm", "frame rm 1"},
@@ -190,7 +190,7 @@ func TestUndoAfterOtherAuthorFrameRestack(t *testing.T) {
 
 // TestLinkedCelsUndo: link changes undo and redo through the log, and so
 // do layer and frame steps that move linked cels, which give them pixels of
-// their own and bring the links back on undo (D106).
+// their own and bring the links back on undo.
 func TestLinkedCelsUndo(t *testing.T) {
 	steps := []struct{ name, line string }{
 		{"unlink", "cel unlink body 1-3"},
@@ -278,7 +278,7 @@ func TestEmptiedLinkUndo(t *testing.T) {
 			undo(t, path, "cli", history.Request{})
 			sameDoc(t, read(t, path), before)
 
-			// An earlier rev rebuilt from the log has the links too (D50).
+			// An earlier rev rebuilt from the log has the links too.
 			undo(t, path, "cli", history.Request{Redo: true})
 			d, chain, err := Direct{}.History(path)
 			if err != nil {
@@ -342,7 +342,7 @@ func TestUndoLinkOverNewPixels(t *testing.T) {
 
 // TestUndoEmptiesLinkedCel: an undo or redo that would empty a cel another
 // author has linked to since is refused, even forced, and goes through once
-// the link is undone (D128).
+// the link is undone.
 func TestUndoEmptiesLinkedCel(t *testing.T) {
 	for _, redo := range []bool{false, true} {
 		name := "undo"
@@ -380,7 +380,7 @@ func TestUndoEmptiesLinkedCel(t *testing.T) {
 // TestUndoDropsLaterCels: an undo or redo that restores a header with fewer
 // layers or frames is an undo_conflict while another author has drawn or
 // linked on the ones it removes, rather than losing that without a trace. A
-// forced one records it, so earlier revs can still be rebuilt (D129).
+// forced one records it, so earlier revs can still be rebuilt.
 func TestUndoDropsLaterCels(t *testing.T) {
 	tests := []struct {
 		name  string

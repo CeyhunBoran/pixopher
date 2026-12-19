@@ -1,6 +1,6 @@
 // Command pxo is pixopher under its short name, so that
 // `go install .../cmd/pxo@latest` gives the binary that hints and docs name.
-// It must stay identical to cmd/pixopher apart from comments (D73).
+// It must stay identical to cmd/pixopher apart from comments.
 package main
 
 import (

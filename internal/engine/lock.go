@@ -13,7 +13,7 @@ import (
 func LockPath(path string) string { return path + ".lock" }
 
 // Lock takes the lock of the document at path and returns what releases it.
-// `serve` holds it for as long as it serves the document (D133).
+// `serve` holds it for as long as it serves the document.
 func Lock(path string, timeout time.Duration) (release func(), err error) {
 	l, err := acquire(LockPath(path), timeout)
 	if err != nil {

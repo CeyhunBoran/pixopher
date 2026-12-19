@@ -11,7 +11,12 @@ humans watch live.
   acceptance criteria are its definition of done. Don't build features from
   later milestones early.
 - Unclear? Add it to `docs/open-questions.md`. If you must decide something
-  to make progress, record it in `docs/decisions.md`.
+  to make progress, write the rule into the spec doc it belongs to. Only
+  hard-to-reverse choices (file format, error codes, `--json` shapes, CLI
+  grammar) also get a `docs/decisions.md` entry; when one overtakes an older
+  entry, update that entry's status line.
+- Decision IDs live only in `docs/decisions.md`. Code comments, specs and
+  commit messages state the rule itself, never an ID (a test enforces this).
 - Change the docs in the same commit as the code they describe, and tick
   roadmap boxes when items land.
 

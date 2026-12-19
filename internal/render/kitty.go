@@ -13,7 +13,7 @@ import (
 )
 
 // The kitty graphics renderer draws the canvas as one image and puts it on
-// the screen with Unicode placeholders (D95): the image is uploaded once as a
+// the screen with Unicode placeholders: the image is uploaded once as a
 // virtual placement, and the text layer holds a grid of U+10EEEE cells whose
 // foreground color is the image id. The terminal draws the image where it
 // finds those cells, so the viewer's cell renderer keeps owning the screen

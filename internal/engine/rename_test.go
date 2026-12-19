@@ -77,7 +77,7 @@ func TestRetryRename(t *testing.T) {
 }
 
 // TestRenameBudget keeps the retries near one second, well under the lock
-// timeout that other writers wait on (D75, D102).
+// timeout that other writers wait on.
 func TestRenameBudget(t *testing.T) {
 	var sum time.Duration
 	for _, d := range renameDelays {

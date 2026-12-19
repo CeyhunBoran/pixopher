@@ -10,7 +10,7 @@ const (
 
 // ApplyVariant gives the palette the colors v overrides. Ramps go in name
 // order, then single entries, so an entry named on its own wins over the
-// color its ramp gives it (D121).
+// color its ramp gives it.
 func (d *Doc) ApplyVariant(v Variant) {
 	es := d.Palette.Entries
 	for _, name := range SortedKeys(v.Ramps) {

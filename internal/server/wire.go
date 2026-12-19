@@ -14,12 +14,12 @@ import (
 // way: the server greets, the client sends a request, the server answers
 // and closes. It is private to pixopher and not a public API.
 const (
-	protocol = 3 // 3: checkpoint and restore (D154)
+	protocol = 3 // 3: checkpoint and restore
 	program  = "pixopher"
 )
 
 // The operations of a request, one per writing method of engine.Backend.
-// Reads are not forwarded: the file is always current (D134).
+// Reads are not forwarded: the file is always current.
 const (
 	opApply      = "apply"
 	opCreate     = "create"

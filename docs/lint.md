@@ -4,7 +4,7 @@
 with coordinates. It gives agents an objective feedback loop: draw, lint,
 fix. Slices 1 to 4 of M5 built the runner, `lint fix` and seventeen rules (marked
 **[done]** in the table below). The two rules that wait for features of later
-milestones are marked with the milestone (D114).
+milestones are marked with the milestone.
 
 ```
 $ pxo lint
@@ -18,7 +18,7 @@ warn  orphan-pixel      12,7  single pixel of "skin_dark" surrounded by "skin"
 A finding is one line, with its hint on the line below. A clean document
 prints `no findings`.
 
-`--json` prints one object (D111, D113):
+`--json` prints one object:
 
 ```json
 {"ok":true,"frame":0,"findings":[{"rule":"orphan-pixel","severity":"warn","at":[12,7],"message":"...","hint":"..."}],"counts":{"error":1,"warn":1,"info":0}}
@@ -30,7 +30,7 @@ document. `layer` (the layer's name) is there only with `--layer`. `region`
 `--all-frames` the object has `frames` (how many were linted) and no
 `frame`, and a finding about pixels has `frame` (0 is written too). No
 rule finds a region yet (each reports one position), so there is no `rect`;
-the first rule that needs one will add it as `[x, y, w, h]` (D114).
+the first rule that needs one will add it as `[x, y, w, h]`.
 
 Flags [done]: `--rule a,b` (a comma-separated list; an unknown id is a
 `usage` error), `--layer L` (that layer's cel) or `--composite` (the visible
@@ -51,12 +51,12 @@ code 5 and the error `lint_failed`. The findings still print (see
   The rules still look at the whole canvas, so a pixel at the edge of the
   region is judged by its real neighbors and not flagged for a ring that is
   cut off. A finding about the whole document, such as `palette-overflow`,
-  is not about a place and is left out (D113).
+  is not about a place and is left out.
 
 ### Fixing [done]
 
 `lint fix` is its own command, not a flag of `lint`, because `lint` only
-reads and `lint fix` writes (D113). It is one undoable step, with the usual
+reads and `lint fix` writes. It is one undoable step, with the usual
 `-m`, `--dry-run` and `--expect-rev`. A second `lint fix` changes nothing and
 doesn't bump the rev.
 
@@ -100,7 +100,7 @@ edits the table yet, so change it in the `.pxo` file by hand (see
 
 ### Thresholds [done]
 
-The rules that need a number read it from `[lint]` (D77, D112). A key that is
+The rules that need a number read it from `[lint]`. A key that is
 missing, or 0, means the default. Loosen a rule for a document whose style
 needs it, or switch the rule off with `disable`.
 
@@ -138,7 +138,7 @@ the two pixels left still touch at their corners).
 | `unused-color` [done] | info | palette entries with no pixels | yes (remove), only when named |
 | `orphan-pixel` [done] | warn | a single pixel whose 8 neighbors are all one other color (noise) | yes (absorb) |
 | `jaggy-line` [done] | warn | 1-px line runs with inconsistent step lengths | no (hint gives a pattern) |
-| `doubled-line` [done] | warn | L-shaped corners in 1-px outlines that can be removed without breaking the outline: an L-corner pixel none of whose 4-neighbors is an L-corner too. Doubles that symmetry forces (a 2x2 block of mirror images) are not flagged, so pixopher's own shapes pass (D69) | yes (clear) |
+| `doubled-line` [done] | warn | L-shaped corners in 1-px outlines that can be removed without breaking the outline: an L-corner pixel none of whose 4-neighbors is an L-corner too. Doubles that symmetry forces (a 2x2 block of mirror images) are not flagged, so pixopher's own shapes pass | yes (clear) |
 | `outline-gap` [done] | warn | a short break (up to 3 pixels) in an outline that otherwise encloses the shape | no |
 | `banding` [done] | info | three or more ramp layers that lie along an edge, one after another, without going around the shape | no |
 | `pillow-shading` [done] | info | three or more ramp layers that each go all the way around the shape (no light direction) | no |
@@ -155,7 +155,7 @@ Each rule is a small, separately tested function in `internal/lint`, with a
 fixture that triggers it and one that doesn't. Fixtures are letter grids
 drawn from scratch in the tests.
 
-### How the finished rules read (D111)
+### How the finished rules read
 
 - The **palette rules** (`palette-overflow`, `off-palette`, `unused-color`)
   look at the whole document: every layer (hidden ones too), every frame and
@@ -173,7 +173,7 @@ drawn from scratch in the tests.
   in a face, is flagged too: that is why the hint offers to leave it, and
   why `[lint] disable` exists.
 
-### How the alpha and symmetry rules read (D113)
+### How the alpha and symmetry rules read
 
 - `stray-alpha` looks at the pixels being linted and checks the **palette
   color** of each: alpha 0 (transparent) and 255 (solid) are fine, 1 to 254
@@ -183,7 +183,7 @@ drawn from scratch in the tests.
   blending (a layer's opacity or blend mode) is skipped; that is an effect
   on purpose. Glass and shadow colors that are meant to be see-through are
   allowed by putting `stray-alpha` in `[lint] disable`. A per-color
-  `allow_alpha` list in `[lint]` is planned (D143, M8).
+  `allow_alpha` list in `[lint]` is planned (M8).
 - `symmetry-break` does nothing while the document's symmetry is off. With
   it on, it uses the same mirror maps drawing uses (`sym x`, `y`, `xy`, any
   axis), so what pixopher draws with symmetry on never triggers it (a test
@@ -194,7 +194,7 @@ drawn from scratch in the tests.
   differ from it. At most 16 pixels are listed; if there are more, a first
   finding without a position gives the total.
 
-### How the style rules read (D112)
+### How the style rules read
 
 - `near-duplicate-color` compares **used** colors only (a color nobody uses is
   `unused-color`'s business) and reads the whole document like the other
@@ -210,7 +210,7 @@ drawn from scratch in the tests.
   neighbor of its own color and no other, none of its four neighbors is an
   L-corner too, and its two arms don't both run straight on for another two
   pixels. That last condition keeps deliberate right angles, such as the
-  corner of a box outline (D67). Filled areas, T junctions, 2x2 blocks and
+  corner of a box outline. Filled areas, T junctions, 2x2 blocks and
   staircases of paired corners are never flagged. A pixel next to or two
   away from a blended composite color is skipped, because that color could
   be hiding a straight arm.
@@ -230,7 +230,7 @@ drawn from scratch in the tests.
   `ellipse` and `circle` never trigger either line rule (a test checks
   this); a hand-drawn line may.
 
-### How the shape, shading and animation rules read (D114)
+### How the shape, shading and animation rules read
 
 - `silhouette-noise` looks at coverage only (a pixel is there or it isn't),
   so a blended composite pixel counts as solid. A **bump** is a solid pixel
@@ -277,7 +277,7 @@ drawn from scratch in the tests.
   1 pixel and a tenth of the ramp's extent, and both groups have 3 pixels or
   more. One finding per shape and ramp, at the first light pixel. Only
   `[meta] light` is stored, so a separate shape that `shade --region-light`
-  lit from another side is flagged too; it is info for that reason. Storing region lights is planned (D145, M8).
+  lit from another side is flagged too; it is info for that reason. Storing region lights is planned (M8).
 - `empty-layer` and `empty-frame` follow linked cels to their source, count
   hidden layers, and say nothing for a document with nothing drawn, so a new
   document stays quiet. `empty-frame` also needs more than one frame. Each is
@@ -301,4 +301,4 @@ drawn from scratch in the tests.
   without a position comes first among its rule's), so agents can diff lint
   output between iterations.
 - `look --critique` [done] boxes the findings on the preview sheet
-  ([agent-workflow.md](agent-workflow.md#look-letting-multimodal-agents-see-done), D117).
+  ([agent-workflow.md](agent-workflow.md#look-letting-multimodal-agents-see-done)).

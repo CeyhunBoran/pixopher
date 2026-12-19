@@ -325,7 +325,7 @@ func TestBuiltinTranscript(t *testing.T) {
 	s.sh("stats s.pxo")
 	s.sh("stats s.pxo --json")
 
-	// Export (D58).
+	// Export.
 	s.sh("export hero.pxo hero.png --scale 8 --json")
 	s.sh("export s.png -f s.pxo")
 	s.sh("export s.pxo out/s@4x.PNG --scale 4 --rgba --json")
@@ -422,7 +422,7 @@ func (b loadOnly) Undo(string, history.Request, engine.Options) (engine.Result, 
 	return engine.Result{}, nil
 }
 
-// TestObserveOnlyReads: an observation op only loads its document (D38),
+// TestObserveOnlyReads: an observation op only loads its document,
 // so the document stays byte for byte the same and no lock file or log
 // appears.
 func TestObserveOnlyReads(t *testing.T) {

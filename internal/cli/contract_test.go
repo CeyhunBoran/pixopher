@@ -18,7 +18,7 @@ import (
 
 // wantJSON works out from the arguments and the environment, the way
 // docs/cli.md describes it, whether the output must be JSON. It reports
-// false for help and completion, which print text either way (D59).
+// false for help and completion, which print text either way.
 func wantJSON(args []string, env map[string]string) (on, checked bool) {
 	if len(args) == 0 || args[0] == "help" || args[0] == "completion" {
 		return false, false
@@ -64,7 +64,7 @@ func checkContract(t *testing.T, line string, args []string, env map[string]stri
 		switch {
 		case stdout != "" && !strings.HasPrefix(stderr, "error[lint_failed]"):
 			// lint_failed is the one error that prints stdout: the
-			// findings (D111).
+			// findings.
 			fail("an error wrote to stdout: %q", stdout)
 		case m == nil:
 			fail("stderr %q is not error[<code>]: ... with an optional hint line", stderr)

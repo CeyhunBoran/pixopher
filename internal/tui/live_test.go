@@ -314,7 +314,7 @@ func TestLiveFrameGolden(t *testing.T) {
 func historyRequest() history.Request { return history.Request{N: 1, Author: "agent"} }
 
 // TestAPaletteOnlyStepFlashesNothing: a step that changes no pixel has
-// nothing to highlight, but its caption shows (D92).
+// nothing to highlight, but its caption shows.
 func TestAPaletteOnlyStepFlashesNothing(t *testing.T) {
 	path := newDoc(t)
 	m := viewer(t, path, Halfblock)
@@ -332,7 +332,7 @@ func TestAPaletteOnlyStepFlashesNothing(t *testing.T) {
 }
 
 // A poll re-reads a document that has not changed. That must leave the
-// screen exactly as it was: no flash, the user's zoom and pan kept (D97).
+// screen exactly as it was: no flash, the user's zoom and pan kept.
 func TestAnUnchangedRevChangesNothing(t *testing.T) {
 	path := newDoc(t)
 	draw(t, path, "--- dot\nrect 1,1 2,2 o")

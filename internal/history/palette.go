@@ -7,7 +7,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/pxofile"
 )
 
-// Palette-aware undo (D54). Palette entries are matched by key, not index:
+// Palette-aware undo. Palette entries are matched by key, not index:
 // a step only checks and restores the entries it changed, and pixel indices
 // are carried from the palette they were written against to the document's
 // palette through keys.
@@ -146,7 +146,7 @@ func planHeader(want, to, cur *doc.Doc) (*headerPlan, error) {
 		p.whole = true
 		return p, nil
 	}
-	// The view settings are not part of the comparison (D150).
+	// The view settings are not part of the comparison.
 	w, err := pxofile.HeaderRest(want.WithoutView())
 	if err != nil {
 		return nil, err

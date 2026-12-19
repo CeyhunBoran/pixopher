@@ -12,7 +12,7 @@ import (
 
 // TestTimelapse is the second half of M7's criterion: a timelapse GIF of
 // the M2 golden scripts (testdata/character) matches its golden file. The
-// captioned one also covers the Spleen font (D80). The transcript has the
+// captioned one also covers the Spleen font. The transcript has the
 // flags' errors.
 func TestTimelapse(t *testing.T) {
 	testdata, err := filepath.Abs("testdata")

@@ -7,7 +7,7 @@ import (
 
 // renameDelays is the wait before each retry of a rename that another
 // process blocked. It sums to one second, half the default lock timeout, so
-// a writer waiting on the lock still gets its turn (D75, D102).
+// a writer waiting on the lock still gets its turn.
 var renameDelays = []time.Duration{
 	10 * time.Millisecond,
 	20 * time.Millisecond,

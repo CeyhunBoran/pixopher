@@ -6,7 +6,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/doc"
 )
 
-// Onion skin tints (D109): frames before the shown one are ghosted red,
+// Onion skin tints: frames before the shown one are ghosted red,
 // frames after it blue, the way animation editors show them.
 var (
 	onionBefore = doc.RGBA{R: 0xe0, G: 0x50, B: 0x50, A: 0xff}

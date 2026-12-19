@@ -7,7 +7,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/errs"
 )
 
-// Viewer settings (D109): which layer `watch` shows alone, and the onion
+// Viewer settings: which layer `watch` shows alone, and the onion
 // skin. They are stored in the document so everyone who opens it sees the
 // same thing, they change the header only, and they never change what
 // `render`, `export` or the observation ops produce.

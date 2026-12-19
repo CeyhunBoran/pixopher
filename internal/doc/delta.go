@@ -31,7 +31,7 @@ func (p PixelDelta) Less(q PixelDelta) bool {
 
 // LinkDelta is one changed link: the cel (Layer, Frame) linked to the same
 // layer's cel in frame Before, now After, where -1 means "not linked". Like
-// pixel deltas it holds both sides, so it reverts and re-applies (D106).
+// pixel deltas it holds both sides, so it reverts and re-applies.
 type LinkDelta struct {
 	Layer, Frame  int
 	Before, After int
@@ -57,7 +57,7 @@ func (s *Span) Cover(t Span) {
 
 // Shift is the layer and frame slots whose cels a step moved, added or
 // removed: what is at one of them afterwards is not what was there before,
-// even where the pixels are equal (D130).
+// even where the pixels are equal.
 type Shift struct{ Layers, Frames Span }
 
 // Empty reports whether no slot moved.
@@ -90,7 +90,7 @@ func (d *Doc) SetLink(layer, frame, to int) {
 // state when inverse is true, for the ones whose target state is "not
 // linked" (removal true) or a link (removal false). A step applies its
 // removals before its pixels and its new links after them, so pixels never
-// go through a link by mistake (D106).
+// go through a link by mistake.
 func (d *Doc) ApplyLinks(deltas []LinkDelta, inverse, removal bool) {
 	for _, l := range deltas {
 		to := l.After

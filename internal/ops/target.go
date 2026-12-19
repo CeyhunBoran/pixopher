@@ -23,7 +23,7 @@ var setSpec = Spec{
 
 // LayerArg and FrameArg are the flags the registry adds to every op whose
 // spec has Mask, the ops that write pixels of the target cel: they choose
-// the cel for this call only (D105). The layer is a name or an index, the
+// the cel for this call only. The layer is a name or an index, the
 // frame an index or tag:<name>.
 var (
 	LayerArg = ArgSpec{Name: "layer", Kind: KindString, Flag: true, Help: "draw on this layer (name or index) for this call; default: the active layer"}
@@ -78,7 +78,7 @@ func (setOp) Apply(ctx *Ctx, a Args) error {
 }
 
 // frameArg finds the frame that v names: an index, or tag:<name> for the
-// first frame of a tag (D105). Errors name arg.
+// first frame of a tag. Errors name arg.
 func frameArg(d *doc.Doc, arg, v string) (int, error) {
 	if validTag(v) {
 		name := strings.TrimPrefix(v, "tag:")

@@ -17,7 +17,7 @@ import (
 )
 
 // newWatchCmd is `watch [file]`, the terminal viewer. It edits no document,
-// so it is a plain command rather than an op (D35).
+// so it is a plain command rather than an op.
 func newWatchCmd(st *state) *cobra.Command {
 	var mode, file, poll string
 	var readOnly bool
@@ -88,7 +88,7 @@ func newWatchCmd(st *state) *cobra.Command {
 	return cmd
 }
 
-// minPoll and maxPoll bound --poll (D100). Below minPoll the reads cost
+// minPoll and maxPoll bound --poll. Below minPoll the reads cost
 // more than they show: an event-less mount is the only reason to poll, and
 // a second of lag there is fine. Above maxPoll the view looks stuck again.
 const (
@@ -113,7 +113,7 @@ func pollInterval(cmd *cobra.Command, flag string) (time.Duration, error) {
 	return d, nil
 }
 
-// viewerAuthor is who the viewer's undos and redos are written as (D99). It
+// viewerAuthor is who the viewer's undos and redos are written as. It
 // is fixed rather than read from PIXOPHER_AUTHOR, which a shell may set to
 // the name of the agent that is drawing.
 const viewerAuthor = "viewer"
@@ -121,7 +121,7 @@ const viewerAuthor = "viewer"
 // viewerUndo is what u and U do: undo the newest transaction by anyone, so
 // the person watching can take back what the agent drew, or redo what the
 // viewer undid. It never forces: a conflict is shown, and `pxo undo --force`
-// is the way past it (D99).
+// is the way past it.
 func (st *state) viewerUndo(path string) tui.Undoer {
 	return func(redo bool) (time.Time, error) {
 		opt := engine.Options{Author: viewerAuthor, Now: st.cfg.now}
@@ -131,7 +131,7 @@ func (st *state) viewerUndo(path string) tui.Undoer {
 }
 
 // watchMode turns --mode into the mode to draw with, and how to use kitty
-// graphics (D74, D95).
+// graphics.
 func (st *state) watchMode(flag string) (tui.Mode, tui.Graphics, error) {
 	tmux := st.cfg.getenv("TMUX") != ""
 	switch flag {
@@ -147,7 +147,7 @@ func (st *state) watchMode(flag string) (tui.Mode, tui.Graphics, error) {
 			return tui.ASCII, tui.Graphics{}, nil
 		case tmux:
 			// Capability queries through tmux are unreliable, and a failed
-			// graphics mode leaves stale or missing images (D74).
+			// graphics mode leaves stale or missing images.
 			return tui.Halfblock, tui.Graphics{}, nil
 		}
 		return tui.Halfblock, tui.Graphics{Probe: true, Hint: st.kittyHint()}, nil

@@ -38,8 +38,8 @@ type mark struct {
 type pixKey struct{ layer, frame, x, y int }
 
 // Target returns the cel that commands act on when no --layer or --frame
-// is given: drawing ops write it and show, get and stats read it (D55).
-// It is the active layer (D104) and the active frame (D105).
+// is given: drawing ops write it and show, get and stats read it.
+// It is the active layer and the active frame.
 func Target(d *doc.Doc) (layer, frame int) { return d.ActiveLayer(), d.ActiveFrame() }
 
 // NewCtx starts a step on d, targeting the cel (layer, frame).
@@ -51,7 +51,7 @@ func NewCtx(d *doc.Doc, layer, frame int) *Ctx {
 func (c *Ctx) In(x, y int) bool { return x >= 0 && y >= 0 && x < c.Doc.W && y < c.Doc.H }
 
 // Open reports whether a call may change (x, y): it is on the canvas and
-// inside the call's --mask, when it has one (D89).
+// inside the call's --mask, when it has one.
 func (c *Ctx) Open(x, y int) bool {
 	return c.In(x, y) && (c.mask == nil || c.mask[y*c.Doc.W+x])
 }
@@ -82,7 +82,7 @@ func (c *Ctx) Set(x, y int, v doc.Index) bool {
 // SetAt writes v at (x, y) of the cel (layer, frame) and records the change.
 // It is for ops that act on every cel, such as palette rm. The point must be
 // on the canvas. A linked cel shares its pixels with the cel it links to, so
-// the write and its record go to that cel (D106).
+// the write and its record go to that cel.
 func (c *Ctx) SetAt(layer, frame, x, y int, v doc.Index) {
 	if f := c.Doc.LinkOf(layer, frame); f >= 0 {
 		frame = f
@@ -164,9 +164,9 @@ func (c *Ctx) Written() []doc.PixelDelta {
 // start of the step, sorted, and a meta delta when the header changed. A
 // pixel whose index stays but names another palette entry afterwards, such
 // as one palette rm --replace moves onto the entry that slides into its
-// index, counts as changed (D60). A link to a cel the step left empty is
+// index, counts as changed. A link to a cel the step left empty is
 // taken away and recorded: the document is written without it, and undo has
-// to bring it back (D127).
+// to bring it back.
 func (c *Ctx) Finish() Change {
 	for _, k := range c.Doc.DeadLinks() {
 		c.SetLink(k.Layer, k.Frame, -1)
@@ -192,10 +192,10 @@ func (c *Ctx) Finish() Change {
 // revert it (undo) or apply it again (redo).
 type Change struct {
 	Pixels []doc.PixelDelta // sorted by layer, frame, y, x; Before != After
-	Links  []doc.LinkDelta  // cels linked or unlinked, sorted by layer and frame (D106)
+	Links  []doc.LinkDelta  // cels linked or unlinked, sorted by layer and frame
 	Meta   *doc.MetaDelta   // nil when only pixels changed
 	BBox   doc.Rect         // bounding box of Pixels; zero when there are none
-	Shift  doc.Shift        // slots whose cels moved (D130); not a change by itself
+	Shift  doc.Shift        // slots whose cels moved; not a change by itself
 }
 
 // Empty reports whether the change does nothing.
@@ -230,7 +230,7 @@ func Reapply(d *doc.Doc, ch Change) {
 // the first Before and the last After, dropping pixels that end where they
 // started. A pixel ends where it started when its index is the same and
 // names the same palette entry (by key) before its first change and after
-// its last; the changes' meta deltas give those palettes (D60). The result
+// its last; the changes' meta deltas give those palettes. The result
 // is sorted.
 func NetPixels(chs []Change) []doc.PixelDelta {
 	before, after := paletteSpan(chs)

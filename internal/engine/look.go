@@ -13,7 +13,7 @@ import (
 )
 
 // StateFile is where `look` records the rev of each document it looked at,
-// relative to the working directory (D116).
+// relative to the working directory.
 const StateFile = ".pixopher/state"
 
 // lookState is the content of StateFile.
@@ -37,7 +37,7 @@ type Looking struct {
 // Look loads the document at path and rebuilds the state it had at its last
 // recorded look. Only a document that can't be loaded is an error: with no
 // record, or no way back to it, Base is nil and a warning says why, because
-// looking must work without a history (D116).
+// looking must work without a history.
 func Look(b Backend, path string) (Looking, error) {
 	d, chain, histErr := b.History(path)
 	if histErr != nil {

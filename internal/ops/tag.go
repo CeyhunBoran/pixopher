@@ -9,7 +9,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/errs"
 )
 
-// Tags name a range of frames (docs/cli.md#layers-and-frames-m4, D105).
+// Tags name a range of frames (docs/cli.md#layers-and-frames-m4).
 
 func init() {
 	for _, op := range []Op{tagAddOp{}, tagRmOp{}, tagListOp{}} {

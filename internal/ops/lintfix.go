@@ -11,9 +11,9 @@ import (
 
 func init() { Default.Register(lintFixOp{}) }
 
-// lintFixOp applies the fixes of the fixable lint rules (D113). It is its
+// lintFixOp applies the fixes of the fixable lint rules. It is its
 // own op, and not a flag of lint, because lint is an Observer and an op is
-// never both an Observer and a Mutator (D38, D52).
+// never both an Observer and a Mutator.
 type lintFixOp struct{}
 
 func (lintFixOp) Spec() Spec {
@@ -27,7 +27,7 @@ func (lintFixOp) Spec() Spec {
 	}
 }
 
-// fixOrder is the order the rules are fixed in (D113): palette merges first,
+// fixOrder is the order the rules are fixed in: palette merges first,
 // because they renumber pixels, then the fixes of pixels, then the removal
 // of entries nobody uses, which the earlier fixes may have caused.
 var fixOrder = []string{"near-duplicate-color", "stray-alpha", "orphan-pixel", "doubled-line", "unused-color"}
@@ -170,7 +170,7 @@ func opaqueTwin(d *doc.Doc, k doc.Index) (doc.Index, bool) {
 //     here would make off-palette ask for a name.
 //   - orphan-pixel absorbs: the pixel takes the color of the ring around it.
 //   - doubled-line clears the corner pixel. The rule never flags a corner
-//     next to a filled area (a pixel of a fill is a corner too, D69), so what is
+//     next to a filled area (a pixel of a fill is a corner too), so what is
 //     behind a flagged corner is empty.
 //
 // It fails with layer_locked when the layer is locked and there is

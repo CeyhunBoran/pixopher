@@ -5,14 +5,14 @@ import (
 	"image/color"
 )
 
-// The size of a caption glyph: Spleen 5x8 (D80).
+// The size of a caption glyph: Spleen 5x8.
 const (
 	GlyphW = 5
 	GlyphH = 8
 )
 
 // glyph returns the rows of r's glyph, top first, with the leftmost pixel in
-// bit 7. A character outside printable ASCII is drawn as '?' (D80).
+// bit 7. A character outside printable ASCII is drawn as '?'.
 func glyph(r rune) [GlyphH]uint8 {
 	if r < ' ' || r > '~' {
 		r = '?'
@@ -71,7 +71,7 @@ var (
 
 // CaptionScale is the font scale of captions under art drawn at scale: a
 // quarter of it, at least 1, so a glyph edge stays on the art's pixel grid
-// and a 32-pixel sprite at scale 8 fits about 25 characters (D155).
+// and a 32-pixel sprite at scale 8 fits about 25 characters.
 func CaptionScale(scale int) int { return max(scale/4, 1) }
 
 // CaptionHeight is the height of the caption strip under art drawn at
@@ -99,7 +99,7 @@ func Upscale(img *image.NRGBA, scale int) *image.NRGBA {
 
 // Captioned puts art, drawn at scale, at the top left of a canvas of w×h
 // art pixels, transparent around it, and with captions on, a caption strip
-// under that holding text, cut to fit with "..." (D80, D155).
+// under that holding text, cut to fit with "...".
 func Captioned(art *image.NRGBA, w, h, scale int, captions bool, text string) *image.NRGBA {
 	scale = max(scale, 1)
 	height := h * scale

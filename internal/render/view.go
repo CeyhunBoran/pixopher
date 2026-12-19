@@ -29,7 +29,7 @@ func (b Background) Next() Background { return (b + 1) % bgCount }
 // CheckerSize is the side of a checker square in screen units: two columns
 // by two half-cells, which is one terminal cell high and, in a cell that is
 // about twice as tall as wide, square. The checker is fixed on the screen,
-// not on the canvas (D90). The backgrounds are all opaque.
+// not on the canvas. The backgrounds are all opaque.
 const CheckerSize = 2
 
 var (

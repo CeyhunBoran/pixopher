@@ -13,7 +13,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/pxofile"
 )
 
-// Default is the palette of a new document when none is given (D46).
+// Default is the palette of a new document when none is given.
 const Default = "default"
 
 //go:embed *.pxo

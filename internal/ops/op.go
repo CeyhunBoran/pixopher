@@ -5,7 +5,7 @@ import (
 )
 
 // Op is one registered operation. Every op is either a Mutator (its spec
-// has Mutates) or an Observer (D38, D52); Registry.Register checks this.
+// has Mutates) or an Observer; Registry.Register checks this.
 type Op interface {
 	Spec() Spec
 }
@@ -19,7 +19,7 @@ type Mutator interface {
 	Apply(ctx *Ctx, args Args) error
 }
 
-// Creator is implemented by ops whose spec has Creates (D39), such as new.
+// Creator is implemented by ops whose spec has Creates, such as new.
 // Create returns the new, empty document for args. The engine then runs
 // Apply on it as the creating step (new paints --bg there) and writes the
 // result at rev 0, without a history entry.
@@ -28,7 +28,7 @@ type Creator interface {
 	Create(args Args) (*doc.Doc, error)
 }
 
-// Observer is an op that only looks at a document (D38): info, palette
+// Observer is an op that only looks at a document: info, palette
 // list, show, get and stats, and later lint. It gets the loaded document
 // and never a Ctx, so it can't write, bump the rev or log by construction.
 // The engine takes no lock for it. Observe must not modify d.
@@ -38,7 +38,7 @@ type Observer interface {
 }
 
 // Observe runs o on d after resolving the references in args, reading
-// anchors of the target frame (D85). Callers use it instead of
+// anchors of the target frame. Callers use it instead of
 // o.Observe.
 func Observe(o Observer, d *doc.Doc, args Args) (Report, error) {
 	_, frame := Target(d)
@@ -74,7 +74,7 @@ type Size struct{ W, H int }
 // HalfPoint is a point whose coordinates are whole or .5, stored doubled
 // so that all shape math stays in integers: 16.5,12 is {X2: 33, Y2: 24}.
 // Coordinates name pixel edges: pixel x spans x..x+1, so its center is at
-// x+.5 (D66).
+// x+.5.
 type HalfPoint struct{ X2, Y2 int }
 
 // Number is a decimal number in units of 1/NumberScale: 0.5 is 5000.

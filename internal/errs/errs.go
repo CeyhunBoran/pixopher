@@ -40,9 +40,9 @@ const (
 	IO                 Code = "io"
 	UnsupportedFormat  Code = "unsupported_format"
 	ServerUnavailable  Code = "server_unavailable"
-	AlreadyExists      Code = "already_exists" // a key or name is taken (D53)
-	InUse              Code = "in_use"         // removing something still used or referenced (D53)
-	LintFailed         Code = "lint_failed"    // lint --fail-on found findings (D111)
+	AlreadyExists      Code = "already_exists" // a key or name is taken
+	InUse              Code = "in_use"         // removing something still used or referenced
+	LintFailed         Code = "lint_failed"    // lint --fail-on found findings
 )
 
 // All returns every error code, in the order docs/cli.md lists them.

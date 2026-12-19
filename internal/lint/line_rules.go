@@ -44,25 +44,25 @@ func (v lineView) near(x, y int, c doc.Index) bool {
 func (v lineView) same(x, y int, c doc.Index) bool { return v.ink(x, y) && v.at(x, y) == c }
 
 // doubledLine: a corner pixel that makes a 1-px line two pixels thick,
-// like the middle pixel of `o. / oo / .o`. It is the L-corner test D69
-// uses for ellipse outlines, run on the pixels instead of on a quadrant:
+// like the middle pixel of `o. / oo / .o`. It is the L-corner test the
+// ellipse outlines use, run on the pixels instead of on a quadrant:
 //
 //   - the pixel has a horizontal and a vertical neighbor of its own color
 //     (an L-corner), and nothing else of its color around it, so removing it
 //     can't disconnect a T-junction or cut into a filled area;
 //   - none of its four neighbors is an L-corner too, so the 2x2 doubles that
 //     symmetry forces, a staircase of paired corners and any filled area are
-//     left alone (D69);
+//     left alone;
 //   - the corner is not a deliberate right angle, where both arms run on
 //     straight for at least two more pixels, like the corner of a box
-//     outline (D67 keeps those too).
+//     outline (shapes keep those too).
 //
 // With the pixel gone, its two neighbors touch diagonally and the line is
 // still connected.
 func doubledLine(in *Input) []Finding {
 	d := in.Doc
 	v := lineView{w: d.W, h: d.H, pix: in.Pix}
-	// isL is the loose test of D69: any pixel with a horizontal and a vertical neighbor of its color.
+	// isL is the loose L-corner test: any pixel with a horizontal and a vertical neighbor of its color.
 	isL := make([]bool, d.W*d.H)
 	for y := range d.H {
 		for x := range d.W {

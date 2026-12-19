@@ -15,7 +15,7 @@ import (
 func init() { Default.Register(lintOp{}) }
 
 // lintArgs are the flags of lint. Like show it reads one frame of the
-// composite or of one layer (D108), but the composite is the default,
+// composite or of one layer, but the composite is the default,
 // because that is what the viewer sees (docs/lint.md).
 var lintArgs = []ArgSpec{
 	{Name: "rule", Kind: KindString, Flag: true, Help: "run only these rules, a comma-separated list of ids; a rule named here runs even if [lint] disable lists it"},
@@ -39,7 +39,7 @@ func (lintOp) Spec() Spec {
 }
 
 // LintReport is the result of lint. Its JSON form is the --json output of
-// `pxo lint` (docs/lint.md, D111, D113); with --fail-on it is also the
+// `pxo lint` (docs/lint.md); with --fail-on it is also the
 // details of the lint_failed error.
 type LintReport struct {
 	Frame    *int           `json:"frame,omitempty"`  // the frame linted; omitted with --all-frames
@@ -115,7 +115,7 @@ func (lintOp) Observe(d *doc.Doc, args Args) (Report, error) {
 		va = Args{}
 	}
 	if !va.Has("layer") {
-		va["composite"] = true // the default (D111)
+		va["composite"] = true // the default
 	}
 	r := &LintReport{failOn: lint.Severity(args.String("fail-on"))}
 	if hasRegion {
@@ -179,7 +179,7 @@ func (lintOp) Observe(d *doc.Doc, args Args) (Report, error) {
 
 // Failure returns the lint_failed error when --fail-on was given and a
 // finding is that serious, and nil otherwise. The CLI prints the report and
-// then exits 5 (D111).
+// then exits 5.
 func (r *LintReport) Failure() *errs.Error {
 	if r.failOn == "" {
 		return nil

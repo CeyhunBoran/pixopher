@@ -37,8 +37,8 @@ type Entry struct {
 const (
 	KindUndo = "undo" // reverts the entry whose rev is Target
 	KindRedo = "redo" // applies the entry whose rev is Target again
-	// KindCheckpoint names the document as it is, and changes nothing
-	// (D154). Undo and redo skip it.
+	// KindCheckpoint names the document as it is, and changes nothing.
+	// Undo and redo skip it.
 	KindCheckpoint = "checkpoint"
 )
 
@@ -48,10 +48,10 @@ type Undo struct {
 	Pixels string     `json:"pixels"` // EncodePixels; "" when no pixel changed
 	Meta   []MetaSnap `json:"meta"`   // empty, or one header snapshot pair
 	// Links are the cels linked or unlinked, as [layer, frame, before,
-	// after] with -1 for "not linked" (D106). Left out when there are none.
+	// after] with -1 for "not linked". Left out when there are none.
 	Links [][4]int `json:"links,omitempty"`
 	// Shifted are the slots whose cels the step moved, as [layer from,
-	// layer to, frame from, frame to], half-open (D130). Left out when the
+	// layer to, frame from, frame to], half-open. Left out when the
 	// step restacked nothing.
 	Shifted []int `json:"shifted,omitempty"`
 }
@@ -104,8 +104,8 @@ func DecodeMeta(snaps []MetaSnap) (*doc.MetaDelta, error) {
 const pixelsVersion = 1
 
 // EncodePixels packs deltas, which must be sorted by layer, frame, y and x,
-// into base64 (docs/decisions.md, D31). Each cel is a group: layer, frame,
-// canvas width and run count, then runs of consecutive pixels (in row-major
+// into base64 (docs/file-format.md#history-log-wip). Each cel is a group:
+// layer, frame, canvas width and run count, then runs of consecutive pixels (in row-major
 // order) that share the same before and after values, each as the gap from
 // the previous run, the length, before and after. All numbers are unsigned
 // varints. No deltas give "".

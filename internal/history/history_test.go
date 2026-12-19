@@ -24,7 +24,7 @@ func entries(rs ...int) []pxofile.Entry {
 }
 
 // TestBuild: the chain follows revs backward from the document's rev,
-// skipping entries above it and branches abandoned after a rollback (D49).
+// skipping entries above it and branches abandoned after a rollback.
 func TestBuild(t *testing.T) {
 	tests := []struct {
 		name     string

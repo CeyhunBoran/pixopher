@@ -25,7 +25,7 @@ const lookFile = ".pixopher/look.png"
 
 // look changes no document, but writes a file and needs the history log, so
 // like export it is a plain command, not a registry op; MCP gets it as its
-// own tool (D116).
+// own tool.
 var lookSpec = ops.Spec{
 	Name:    "look",
 	Summary: "Write a preview sheet PNG: zooms, backgrounds, silhouette, changes since the last look and frames",
@@ -172,7 +172,7 @@ func (st *state) runLook(cmd *cobra.Command, args, _ ops.Args, path string) erro
 }
 
 // critique is the report of the lint op for frame, so that look --critique
-// and lint can't disagree (D117).
+// and lint can't disagree.
 func (st *state) critique(d *doc.Doc, frame int) (*ops.LintReport, error) {
 	op, _ := st.cfg.ops.Lookup("lint")
 	r, err := op.(ops.Observer).Observe(d, ops.Args{"frame": strconv.Itoa(frame)})

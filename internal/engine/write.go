@@ -13,7 +13,7 @@ import (
 // directory, syncs it and renames it over path. Readers see either the old
 // or the new file, never a partial one. The rename is atomic on POSIX. On
 // Windows it is retried for about a second while another process holds
-// path open (D75). An existing file keeps its permissions; a new one gets
+// path open. An existing file keeps its permissions; a new one gets
 // 0644.
 func writeAtomic(path string, data []byte) (err error) {
 	mode := fs.FileMode(0o644)

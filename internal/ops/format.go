@@ -14,7 +14,7 @@ import (
 // by spec, such as "rect 6,1,4,3 ink --outline". Positionals come first in
 // spec order, then flags in spec order; when a positional looks like a flag
 // (`-` and a non-digit), the flags come first and `--` goes before the
-// positionals (D41). Arguments that are absent or equal
+// positionals. Arguments that are absent or equal
 // to their default are left out (a trailing optional positional only; one
 // in the middle keeps its place). Values use their canonical text: points
 // `x,y`, sizes `w,h`, rects `x,y,w,h`, and shell-style single quotes for
@@ -37,7 +37,7 @@ func Format(spec Spec, a Args) string {
 		}
 	}
 	if len(pos) == len(fixed) && len(group) > 0 {
-		// Repetitions are interleaved: px 1,1 ink 2,2 red (D40).
+		// Repetitions are interleaved: px 1,1 ink 2,2 red.
 		lists := make([]reflect.Value, len(group))
 		n := -1
 		for j, s := range group {
@@ -60,7 +60,7 @@ func Format(spec Spec, a Args) string {
 		if len(text) > 0 && (group[0].Required || len(group) > 1 || !isDefault(group[0], text)) {
 			keep = len(pos)
 		}
-		// The tail is required, so it always stays (D65).
+		// The tail is required, so it always stays.
 		for _, s := range tail {
 			if v, ok := a[s.Name]; ok {
 				pos = append(pos, formatValue(s.Kind, v))
@@ -88,7 +88,7 @@ func Format(spec Spec, a Args) string {
 	pos = pos[:keep]
 	if slices.ContainsFunc(pos, isFlag) {
 		// A positional that looks like a flag goes after `--`, so the line
-		// parses back the same (D41).
+		// parses back the same.
 		parts = append(append(parts, "--"), pos...)
 	} else {
 		parts = append(pos, parts...)

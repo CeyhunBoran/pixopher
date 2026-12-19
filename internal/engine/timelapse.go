@@ -14,7 +14,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/render"
 )
 
-// Timelapse limits and defaults (docs/live-view.md#replay-and-timelapse-m7, D155).
+// Timelapse limits and defaults (docs/live-view.md#replay-and-timelapse-m7).
 const (
 	DefaultFPS      = 12
 	MaxFPS          = 50
@@ -27,7 +27,7 @@ const (
 	PixelFrames = 32
 )
 
-// TimelapseOptions say what a timelapse shows (D155).
+// TimelapseOptions say what a timelapse shows.
 type TimelapseOptions struct {
 	From, To int // revs; From < 0 is the oldest the log reaches, To < 0 the document's
 	FPS      int // frames per second, 1 to MaxFPS
@@ -58,7 +58,7 @@ type state struct {
 }
 
 // Timelapse renders the history of d, the document c was built for, as
-// frames (D151, D155): the document at From, then one frame per history
+// frames: the document at From, then one frame per history
 // entry up to To (per transaction with PerTx, a step drawn in up to
 // PixelFrames parts with PerPixel), evenly thinned to fit Duration at FPS,
 // with the last frame held HoldLast longer. Frames that look the same as
@@ -215,7 +215,7 @@ func pad(art *image.NRGBA, w, h int) *image.NRGBA {
 }
 
 // describe is what an entry says it did, for a caption: its message, else
-// its logged lines (D151).
+// its logged lines.
 func describe(e pxofile.Entry) string {
 	switch {
 	case e.Kind == pxofile.KindUndo || e.Kind == pxofile.KindRedo:

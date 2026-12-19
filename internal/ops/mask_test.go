@@ -9,7 +9,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/errs"
 )
 
-// maskOps are the ops that take --mask (D89).
+// maskOps are the ops that take --mask.
 var maskOps = []string{
 	"px", "line", "rect", "fill", "erase", "replace", "clear", "gradient", "dither",
 	"grid", "stamp", "ellipse", "circle", "poly", "polyline", "mirror", "lint fix",

@@ -37,7 +37,7 @@ func TestHistoryTranscript(t *testing.T) {
 	s.sh("log --limit 2 --json")
 
 	// cli's undo skips bot's line. The line added a palette entry after the
-	// px step, but undo only checks the entries a step changed (D54), so
+	// px step, but undo only checks the entries a step changed, so
 	// the px step can be undone. Once bot recolors the px step's own entry,
 	// it conflicts.
 	s.sh("undo --json")
@@ -87,7 +87,7 @@ func TestHistoryTranscript(t *testing.T) {
 
 // TestCheckpointRestoreTranscript: checkpoint names a rev, restore brings
 // the document back to it (or to a rev) as one step that undo takes back,
-// and log, --json and the errors say so (D154).
+// and log, --json and the errors say so.
 func TestCheckpointRestoreTranscript(t *testing.T) {
 	testdata, err := filepath.Abs("testdata")
 	if err != nil {
@@ -121,7 +121,7 @@ func TestCheckpointRestoreTranscript(t *testing.T) {
 	s.sh("restore --help")
 
 	// diff skips a checkpoint, which changes nothing, as it skips view
-	// changes (D150).
+	// changes.
 	s.sh("px 5,5 #1a1c2c")
 	s.sh("checkpoint dot")
 	s.sh("diff --json")

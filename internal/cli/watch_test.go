@@ -77,7 +77,7 @@ func TestWatchModeChoice(t *testing.T) {
 		{"auto knows kitty by TERM", kitty, nil, tui.Halfblock, tui.Graphics{Probe: true, Hint: true}},
 		{"auto knows kitty by its window id", map[string]string{"KITTY_WINDOW_ID": "3"}, nil, tui.Halfblock, tui.Graphics{Probe: true, Hint: true}},
 		{"auto knows Ghostty by TERM_PROGRAM", map[string]string{"TERM_PROGRAM": "ghostty"}, nil, tui.Halfblock, tui.Graphics{Probe: true, Hint: true}},
-		{"auto in tmux is halfblock and sends no query (D74)", map[string]string{"TERM": "xterm-kitty", "TMUX": "/tmp/tmux-1/default,1,0"}, nil, tui.Halfblock, tui.Graphics{}},
+		{"auto in tmux is halfblock and sends no query", map[string]string{"TERM": "xterm-kitty", "TMUX": "/tmp/tmux-1/default,1,0"}, nil, tui.Halfblock, tui.Graphics{}},
 		{"auto beats the hint under NO_COLOR", map[string]string{"TERM": "xterm-kitty", "NO_COLOR": "1"}, nil, tui.ASCII, tui.Graphics{}},
 		{"kitty forced", nil, []string{"--mode", "kitty"}, tui.Kitty, tui.Graphics{}},
 		{"kitty forced in tmux wraps for passthrough", map[string]string{"TMUX": "x"}, []string{"--mode", "kitty"}, tui.Kitty, tui.Graphics{Tmux: true}},
@@ -143,7 +143,7 @@ func watchAfterADraw(t *testing.T, args ...string) *tui.Model {
 	return shown
 }
 
-// --poll is off unless asked, and 0 is off too (D97, D100).
+// --poll is off unless asked, and 0 is off too.
 func TestWatchPoll(t *testing.T) {
 	for _, c := range []struct {
 		args []string
@@ -171,7 +171,7 @@ func TestWatchUndoIsOnUnlessReadOnly(t *testing.T) {
 }
 
 // The viewer's u undoes what another author drew and writes as "viewer",
-// whatever PIXOPHER_AUTHOR says, then U redoes it (D99).
+// whatever PIXOPHER_AUTHOR says, then U redoes it.
 func TestWatchUndoWritesAsTheViewer(t *testing.T) {
 	shown := watchAfterADraw(t)
 	logOf := func() string {

@@ -8,7 +8,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/errs"
 )
 
-// The frame group (docs/cli.md#layers-and-frames-m4, D105): like layer
+// The frame group (docs/cli.md#layers-and-frames-m4): like layer
 // ops, `use` and `duration` change the header only, and `add`, `rm` and
 // `mv` renumber the cels through restackFrames.
 
@@ -19,7 +19,7 @@ func init() {
 }
 
 // RestacksFrames reports whether a logged line adds, removes or moves frames,
-// which renumbers the cels' frame indices (D105).
+// which renumbers the cels' frame indices.
 func RestacksFrames(line string) bool {
 	for _, p := range []string{"frame add", "frame rm", "frame mv"} {
 		if line == p || strings.HasPrefix(line, p+" ") {

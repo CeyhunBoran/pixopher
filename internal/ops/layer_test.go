@@ -138,7 +138,7 @@ func TestLayerMovesPixels(t *testing.T) {
 }
 
 // TestLayerPropertyOpsAreNoOpsWhenSet: setting a property to the value it
-// has changes nothing, so no history entry is written (D32).
+// has changes nothing, so no history entry is written.
 func TestLayerPropertyOpsAreNoOpsWhenSet(t *testing.T) {
 	d := fixture(t, "stacked")
 	ctx := NewCtx(d, 0, 0)

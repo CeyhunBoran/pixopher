@@ -68,7 +68,7 @@ func TestShowANSITranscript(t *testing.T) {
 }
 
 // TestShowANSIIgnoresNoColor: the bytes are the same with and without
-// NO_COLOR, and they carry truecolor (D91).
+// NO_COLOR, and they carry truecolor.
 func TestShowANSIIgnoresNoColor(t *testing.T) {
 	t.Chdir(t.TempDir())
 	writeDoc(t, "hero.pxo")

@@ -13,9 +13,9 @@ import (
 )
 
 // Compare loads the document at path and the state of it that since names,
-// for a Comparer op such as diff (D115): a rev, rebuilt from the history
+// for a Comparer op such as diff: a rev, rebuilt from the history
 // log; a file, which is loaded; or, when since is empty, the state before
-// the latest transaction of the log that changes more than view settings (D150).
+// the latest transaction of the log that changes more than view settings.
 func Compare(b Backend, path, since string) (*doc.Doc, ops.Base, error) {
 	d, chain, err := b.History(path)
 	if err != nil {
@@ -70,8 +70,8 @@ func beforeLatest(d *doc.Doc, c history.Chain) (int, error) {
 		return 0, errs.New(errs.NoHistory, "the document is at rev %d but there is no history log for it", d.Rev).
 			WithHint("pass a file to compare with, or a rev the log reaches").WithArg("since")
 	}
-	// The latest transaction that changes more than view settings (D150)
-	// and is not a checkpoint, which changes nothing (D154); when there is
+	// The latest transaction that changes more than view settings
+	// and is not a checkpoint, which changes nothing; when there is
 	// none, the latest one.
 	end := n - 1
 	for end >= 0 && (c.ViewOnly(c.Entries[end].Rev) || c.Entries[end].Kind == pxofile.KindCheckpoint) {

@@ -14,7 +14,7 @@ import (
 )
 
 // Chain is the effective history of a document: the log entries that led to
-// its current rev, oldest first (D49). Entries above the document's rev, and
+// its current rev, oldest first. Entries above the document's rev, and
 // entries abandoned when a rollback made revs repeat, are not part of it.
 type Chain struct {
 	Entries []pxofile.Entry
@@ -22,7 +22,7 @@ type Chain struct {
 	Warnings []string
 
 	undone map[int]bool // rev of a normal entry → currently undone
-	view   map[int]bool // rev of a normal entry → it changes only view settings (D150)
+	view   map[int]bool // rev of a normal entry → it changes only view settings
 }
 
 // Build returns the chain of a document at rev from its log entries in file
@@ -101,7 +101,7 @@ type Step struct {
 type Conflict struct {
 	Target int      `json:"target"` // rev of the entry being undone or redone
 	Count  int      `json:"count"`  // pixels that changed since
-	Pixels [][4]int `json:"pixels"` // the first MaxConflictPixels of them as [layer, frame, x, y], sorted (D51)
+	Pixels [][4]int `json:"pixels"` // the first MaxConflictPixels of them as [layer, frame, x, y], sorted
 	Meta   bool     `json:"meta,omitempty"`
 	Txs    []string `json:"txs"` // later transactions that changed them, oldest first
 }
@@ -112,7 +112,7 @@ const MaxConflictPixels = 64
 // Run picks the entries req asks for and reverts or re-applies them on d,
 // one Step per entry, in order. Before each step its deltas are checked
 // against d, with the entries of the earlier steps counted as undone or
-// redone (D49, D54, D131): a delta that doesn't fit the document (canvas,
+// redone: a delta that doesn't fit the document (canvas,
 // layer or frame), a palette entry whose key or name was taken since, an
 // entry still used elsewhere that the step removes, an entry removed since
 // that the step restores, a cel left empty while another links to it, and a
@@ -192,7 +192,7 @@ func (c Chain) redoTargets(req Request) ([]pxofile.Entry, error) {
 		switch {
 		case e.Kind == "":
 			byRev[e.Rev] = e
-			if e.Author == req.Author && !c.view[e.Rev] { // a view change keeps the redo stack (D150)
+			if e.Author == req.Author && !c.view[e.Rev] { // a view change keeps the redo stack
 				stack = nil
 			}
 		case e.Author != req.Author:
@@ -307,7 +307,7 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 			WithHint("the history log is out of step with the document; --force can't override this")
 	}
 	// canvas is the size the entry's pixels are written for: the document's,
-	// or the larger of both sides when the step changed the size (D123).
+	// or the larger of both sides when the step changed the size.
 	// Such a step is only undone on the canvas it left.
 	cw, rows := d.W, d.H
 	var resized *doc.Doc // the header with the size to end up at, or nil
@@ -335,7 +335,7 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 	}
 	// A step that adds or removes layers (layer rm, dup, add) has pixels on
 	// layers the document has only before or only after it, so the header
-	// change counts too (D104).
+	// change counts too.
 	layers, frames := len(d.Layers), len(d.Frames)
 	if meta != nil {
 		layers = max(layers, len(meta.Before.Layers), len(meta.After.Layers))
@@ -382,7 +382,7 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 		displaced = changedOn(d, then, shift)
 	}
 	// Links the step takes away go first, so the pixel checks below see the
-	// cels as the step's pixels do (D106). An error discards d anyway.
+	// cels as the step's pixels do. An error discards d anyway.
 	d.ApplyLinks(links, !req.Redo, true)
 	// stuck is a conflict --force can't override.
 	stuck := func(format string, a ...any) *errs.Error {
@@ -436,7 +436,7 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 
 	// Cels on the layers and frames the restored header no longer has go with
 	// them; the step's own pixels are cleared first, so what is left there was
-	// drawn or linked since and would be lost (D129).
+	// drawn or linked since and would be lost.
 	keepLayers, keepFrames := len(d.Layers), len(d.Frames)
 	if plan != nil && (plan.whole || plan.rest) {
 		keepLayers, keepFrames = len(plan.to.Layers), len(plan.to.Frames)
@@ -526,7 +526,7 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 	}
 	// Writes that keep the index are recorded too: with a header change
 	// the index may name another entry afterwards, and NetPixels keeps
-	// those and drops the rest (D60).
+	// those and drops the rest.
 	var rec []doc.PixelDelta
 	set := func(layer, frame, x, y int, v doc.Index) {
 		rec = append(rec, doc.PixelDelta{Layer: layer, Frame: frame, X: x, Y: y, Before: d.Pixel(layer, frame, x, y), After: v})
@@ -548,7 +548,7 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 		return ops.Change{}, err
 	}
 	if meta != nil {
-		d.SetView(restoreView(d, curView, wantView, toView)) // D150
+		d.SetView(restoreView(d, curView, wantView, toView))
 	}
 	// What --force links over is recorded too.
 	for _, p := range linkedOver(d, links, req.Redo, pixels) {
@@ -575,7 +575,7 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 			WithHint("a later transaction depends on it; undo that one first. --force can't override this")
 	}
 	// A link to an emptied cel would be lost without a trace: the document is
-	// written without it (D128). Validate allows one while the cel is there.
+	// written without it. Validate allows one while the cel is there.
 	if dead := d.DeadLinks(); len(dead) > 0 {
 		k := dead[0]
 		return ops.Change{}, stuck("would empty the cel that cel (layer %d, frame %d) links to", k.Layer, k.Frame).
@@ -607,7 +607,7 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 	return ch, nil
 }
 
-// merge applies a step key by key (D54): the palette entries it touched
+// merge applies a step key by key: the palette entries it touched
 // are merged into the document's palette, every cel, part and ramp is
 // renumbered to match, the rest of the header is restored only when the
 // step changed it, and the step's pixels are set, carried from toPal into
@@ -944,7 +944,7 @@ func plural(n int, one, many string) string {
 }
 
 // checkLayers fails when the layers of d are not the ones the entry's pixel
-// deltas index (D104): they carry layer indices, and a later layer step
+// deltas index: they carry layer indices, and a later layer step
 // (by another author, as plain undo skips those) may have renumbered them.
 // A step that changed the layers expects its own result, the layers after
 // it when undoing and before it when redoing. Any other step expects the
@@ -992,8 +992,8 @@ func layerNames(d *doc.Doc) []string {
 // checkFrames fails when a later step renumbered frames. Frames have no
 // names to compare, so unlike checkLayers this looks at the log: a later
 // normal entry in effect whose lines include frame add, rm or mv. When
-// that step has been undone it no longer counts (D105), also when this run
-// is what undid it, and one this run redid counts again (D131).
+// that step has been undone it no longer counts, also when this run
+// is what undid it, and one this run redid counts again.
 func (c Chain) checkFrames(t pxofile.Entry) error {
 	i := slices.IndexFunc(c.Entries, func(e pxofile.Entry) bool { return e.Rev == t.Rev })
 	for _, e := range c.Entries[i+1:] {

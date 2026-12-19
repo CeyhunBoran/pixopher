@@ -14,7 +14,7 @@ import (
 type playTick struct{ gen int }
 
 // playOrder is the frames playback goes through, and where frame is in
-// them (D109). Inside a tag it plays that tag in its direction (the first
+// them. Inside a tag it plays that tag in its direction (the first
 // tag that holds the frame): forward, reverse, or pingpong, which goes up
 // and back without showing the end frames twice. Outside any tag it plays
 // every frame forward.
@@ -76,7 +76,7 @@ func (m *Model) advance(msg playTick) tea.Cmd {
 
 // cycleSolo shows the layers alone, one after the other: none, the bottom
 // layer, ..., the top one, none. It changes this viewer only; `layer solo`
-// is what everyone sees (D109).
+// is what everyone sees.
 func (m *Model) cycleSolo() {
 	next := 0
 	if i := m.d.LayerIndex(m.solo); m.solo != "" && i >= 0 {

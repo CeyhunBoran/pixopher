@@ -376,7 +376,7 @@ func TestLocked(t *testing.T) {
 	}
 }
 
-// TestLoadIgnoresLock: readers such as observation ops (D38) load without
+// TestLoadIgnoresLock: readers such as observation ops load without
 // the lock, so a writer holding it never blocks them.
 func TestLoadIgnoresLock(t *testing.T) {
 	path := newFile(t)
