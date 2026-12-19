@@ -134,6 +134,7 @@ internal/
   cli/        cobra command tree generated from the registry + the fixed list of non-op commands (D153)
   golden/     test helper: the -update flag and golden file comparison
 palettes/     built-in palette files (embedded)
+third_party/  vendored files with their licenses: the Spleen 5x8 font of the captions (D80)
 testdata/     golden .pxo files and expected PNG/SVG outputs
 ```
 
@@ -152,7 +153,8 @@ uses `ops` and `pxofile` (for the log entries). `render`, `export`,
 `show --ansi` (D93); `render` needs nothing above `doc`, so there is no cycle.
 `ops` imports `lint` for the `lint` op (D111): the caller computes the pixels
 (a composite needs `render`) and hands them to `lint`, which reads only `doc`.
-`tui` reads `pxofile` and `history` for the caption bar (D92). Every package
+`tui` reads `pxofile` and `history` for the caption bar (D92). `engine`
+draws timelapse frames with `render` (D155). Every package
 may import `errs`.
 
 ## The op registry

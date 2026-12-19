@@ -827,7 +827,8 @@ pxo export [doc.pxo...] <out.(png|svg|gif|json|jpg|webp|ico)> [--scale 4] [--rgb
            [--loop n] [--css-vars]                                    [done, M4]
            [--variant v|--variants all|a,b]                           [done, M6]
            [--bg color] [--quality 95] [--sizes 16,32,48]
-pxo export --timelapse out.gif [--fps 12] [--from rev]                        [M7]
+pxo export --timelapse out.gif [--fps 12] [--from rev] [--to rev] [--per-tx|--per-pixel] [--captions]
+           [--duration 20s] [--hold-last 2s] [--frame n] [--scale n] [--loop n]   [done, M7]
 pxo import <in.png> [<new.pxo>] [--palette keep|quantize:16|doc] [--as-layer ref --locked] [--pixelate 32x32]
 ```
 
@@ -852,6 +853,18 @@ with more than 255 colors is `too_large` too. `warnings` has what the
 format could not keep, such as GIF delays rounded to 10 ms.
 
 Details are in [export-import.md](export-import.md).
+
+`export --timelapse` writes the document's history as a GIF; what it shows
+is in [live-view.md](live-view.md#replay-and-timelapse-m7) (D155). It takes
+one document and a `.gif` output. Its own flags without `--timelapse` are
+`usage`, and so are the export flags it has no use for (`--tag`,
+`--all-frames`, `--layer`, `--each-layer`, `--include-hidden`, `--variant`,
+`--variants`, `--sheet` and its flags, `--rgba`, `--css-vars`, `--out`).
+`--fps` is 1 to 50, `--duration` 1s to 10m or 0, `--hold-last` 0 to 1m,
+`--frame` an index. A `--from` or `--to` above the document's rev is
+`out_of_bounds`, and a `--from` the log can't reach is `no_history`. The
+result is the same as for any export, with a warning when the history was
+sped up.
 
 ### Misc [done]
 

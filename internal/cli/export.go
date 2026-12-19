@@ -48,6 +48,15 @@ var exportSpec = ops.Spec{
 		{Name: "atlas-format", Kind: ops.KindEnum, Flag: true, Enum: []string{export.AtlasPixopher, export.AtlasAseprite, export.AtlasAsepriteArray}, Help: "with --atlas: the JSON layout (default pixopher)"},
 		{Name: "loop", Kind: ops.KindInt, Flag: true, Help: "gif: how many times it plays, 0 forever (default 0)"},
 		{Name: "css-vars", Kind: ops.KindBool, Flag: true, Help: "svg: write palette colors as CSS custom properties"},
+		{Name: "timelapse", Kind: ops.KindBool, Flag: true, Help: "gif: the drawing as it happened, from the history log, one frame per step"},
+		{Name: "fps", Kind: ops.KindInt, Flag: true, Help: fmt.Sprintf("with --timelapse: frames per second, 1 to %d (default %d)", engine.MaxFPS, engine.DefaultFPS)},
+		{Name: "from", Kind: ops.KindInt, Flag: true, Help: "with --timelapse: the first rev (default: the oldest the log reaches)"},
+		{Name: "to", Kind: ops.KindInt, Flag: true, Help: "with --timelapse: the last rev (default: the document's)"},
+		{Name: "per-tx", Kind: ops.KindBool, Flag: true, Help: "with --timelapse: one frame per transaction (a whole run) instead of per step"},
+		{Name: "per-pixel", Kind: ops.KindBool, Flag: true, Help: fmt.Sprintf("with --timelapse: draw each step in up to %d frames, a few pixels at a time", engine.PixelFrames)},
+		{Name: "captions", Kind: ops.KindBool, Flag: true, Help: "with --timelapse: write what each step did under the art"},
+		{Name: "duration", Kind: ops.KindString, Flag: true, Help: fmt.Sprintf("with --timelapse: the longest it runs before the hold, such as 30s, sped up to fit; 0 for no limit (default %s)", engine.DefaultDuration)},
+		{Name: "hold-last", Kind: ops.KindString, Flag: true, Help: fmt.Sprintf("with --timelapse: how much longer the last frame shows (default %s)", engine.DefaultHoldLast)},
 	},
 	Examples: []string{
 		"export hero.png --scale 8",
@@ -57,6 +66,7 @@ var exportSpec = ops.Spec{
 		"export 'out/{name}-{frame}.svg' --all-frames",
 		"export 'out/potion-{variant}.png' --variants all",
 		"export a.pxo b.pxo --out 'assets/{name}.png' --scale 4",
+		"export --timelapse drawing.gif --scale 8 --captions",
 	},
 }
 
@@ -83,6 +93,9 @@ func newExportCmd(st *state) *cobra.Command {
 			args, path, err := st.resolve(exportSpec.Args, c, pos, flags)
 			if err != nil {
 				return err
+			}
+			if args.Bool("timelapse") {
+				return st.exportTimelapse(cmd, args, path)
 			}
 			return st.exportDocs(cmd, args, []string{path})
 		}
@@ -323,6 +336,15 @@ func writeOutput(path string, data []byte) error {
 // checkExportFlags rejects options that don't belong with the format, and
 // flags that can't be combined.
 func checkExportFlags(args ops.Args, format string) error {
+	if args.Bool("timelapse") {
+		// Only --out gets here with it: a timelapse is of one document.
+		return errs.New(errs.Usage, "--timelapse writes one document's history; give its output without --out").WithArg("out")
+	}
+	for _, f := range timelapseOnly {
+		if given(args, f) {
+			return errs.New(errs.Usage, "--%s needs --timelapse", f).WithArg(f)
+		}
+	}
 	for _, c := range []struct{ flag, format string }{{"rgba", "png"}, {"sheet", "png"}, {"loop", "gif"}, {"css-vars", "svg"}} {
 		if given(args, c.flag) && format != c.format {
 			return errs.New(errs.Usage, "--%s only applies to %s", c.flag, c.format).
@@ -356,7 +378,8 @@ func checkExportFlags(args ops.Args, format string) error {
 }
 
 // boolFlags are the export flags that are switches.
-var boolFlags = []string{"rgba", "all-frames", "composite", "each-layer", "include-hidden", "css-vars"}
+var boolFlags = []string{"rgba", "all-frames", "composite", "each-layer", "include-hidden", "css-vars",
+	"timelapse", "per-tx", "per-pixel", "captions"}
 
 // given reports whether a flag was given: a switch when it is true, any
 // other flag when it has a value.

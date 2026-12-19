@@ -21,6 +21,7 @@ when a new entry overtakes an old one; the entries themselves are not.
 | D112 | "three thresholds and nothing else", and "no op sets them" | `max_colors` (D77) and `frame_jitter_px` (D113) are keys of `[lint]` too; `lint config` and `allow_alpha` (D143) are planned |
 | D133 | the TCP token is "the token" | D152: it guards the socket protocol only |
 | D101 | "nothing else publishes" | holds for releases; the GitHub Pages job of D96 is not built yet and gets its own workflow |
+| D80 | captions scale by the same `--scale` as the frame | D155: the font scale is a quarter of `--scale`, at least 1 |
 | D150 | "replay needs" the view settings | D151: they stay for D109 and for re-running a script |
 | D149 | "the protocol goes from 2 to 3" | D154 took 3 for checkpoint and restore; slice 5 bumps it to 4 |
 
@@ -3300,3 +3301,52 @@ D151.
 conflict checks and events for free.
 *Consequences*: `log` prints `checkpoint 'name'`, `watch` and the viewer
 caption it the same way, and `log --json` has `kind` and `name`.
+
+**D155: What a timelapse shows** (2026-12-19)
+Settles `export --timelapse` (M7 slice 4) where live-view.md and cli.md
+predate D151 or disagree.
+- **A step is the finest grain.** The log has deltas per entry, not per op,
+  and no command runs the logged lines again (D151), so "one frame per op"
+  can't be built. The default is one frame per entry (a step); `--per-tx`
+  shows one per transaction, replacing live-view.md's `--per-step`, which
+  meant that. The first frame is the document at `--from`.
+- **`--per-pixel`** draws a step in up to 32 frames, its pixel deltas a
+  group at a time in the log's order (layer, frame, row, column). One frame
+  per pixel would make a fill of a 256x256 canvas 65,536 frames.
+- **Time**: a frame shows `1/fps`, rounded to the whole hundredths of
+  a second a GIF stores, so the default 12 fps gives no rounding warning.
+  `--fps` is 1 to 50. A frame that looks exactly like the one before
+  (caption included) is merged into it, so checkpoints and view changes
+  don't stall the animation. `--hold-last` (default 2s) is added to the last
+  frame.
+- **`--duration`** (default 20s, `0` for none) caps the frames before the
+  hold at `duration × fps`: longer histories keep that many states, evenly
+  spread with the first and last among them, and say so in a warning. The
+  states are picked before anything is drawn, so a long history costs only
+  the frames kept.
+- **What is drawn**: the composite of the visible layers of each rev's active
+  frame (D105), or `--frame n`; a frame the rev doesn't have is empty. The
+  canvas is the largest size of the revs shown, the art at the top left, as
+  `resize` keeps it.
+- **Captions** (`--captions`): a strip under the art reading the rev and the
+  entry's message, else its logged lines (`4 details`, `7 px 1,1 ink`), in
+  Spleen 5x8 at a font scale of `--scale / 4`, at least 1, with a font pixel
+  of margin, light on dark, cut with `...` to fit. D80's "the same
+  `--scale` as the frame" fits about 6 characters under a 32-pixel sprite;
+  a quarter keeps glyph edges on the art's pixel grid and fits about 25 at
+  `--scale 8`. The colors are fixed, so the bytes don't depend on the
+  document.
+- **Walking forward.** `history.Walk` rebuilds the start with `At` and then
+  applies each entry's After deltas, the mirror of `At`'s revert, so a
+  timelapse costs one pass over the log. A test checks every rev it passes
+  through against `At`.
+- **Font**: `third_party/spleen` holds the unchanged BDF and its license;
+  `TestSpleenTable` writes `internal/render/spleen.go` from it with
+  `-update` and fails when they drift. Release archives ship the license as
+  `LICENSE.spleen`, and the README credits it.
+*Why*: these are the readings that D151 leaves possible and that keep the
+output deterministic.
+*Consequences*: the M7 golden test runs the M2 character scripts and
+compares four timelapse GIFs (captions, `--per-pixel` with a short
+`--duration`, `--per-tx`, a `--from`/`--to` range). `engine` imports
+`render`.

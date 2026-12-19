@@ -94,3 +94,6 @@ reference.
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+Timelapse captions use the Spleen 5x8 font by Frederic Cambus, under the BSD
+2-Clause license in [third_party/spleen/LICENSE](third_party/spleen/LICENSE).

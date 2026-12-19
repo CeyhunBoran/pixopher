@@ -143,3 +143,51 @@ func isCode(err error, code errs.Code) bool {
 	e, ok := errors.AsType[*errs.Error](err)
 	return ok && e.Code == code
 }
+
+// TestWalkMatchesAt: stepping forward from rev 0 with history.Walk passes
+// through exactly the documents history.At rebuilds for each rev, and the
+// pixel callback counts every pixel of a step.
+func TestWalkMatchesAt(t *testing.T) {
+	path := newFile(t)
+	for _, line := range richHistory {
+		apply(t, path, "cli", bstep(t, "", line))
+	}
+	undo(t, path, "cli", history.Request{N: 2})
+	undo(t, path, "cli", history.Request{Redo: true, N: 1})
+	d, chain, err := Direct{}.History(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := chain.Oldest(d.Rev); got != 0 {
+		t.Fatalf("Oldest = %d", got)
+	}
+	w, err := history.Walk(d, chain, 0, d.Rev)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for r := 1; r <= d.Rev; r++ {
+		n, last := 0, 0
+		e, err := w.Step(func(i, of int) { n, last = i, of })
+		if err != nil || e.Rev != r {
+			t.Fatalf("step to %d: rev %d, %v", r, e.Rev, err)
+		}
+		if want, _ := history.PixelCount(e); n != want || last != want {
+			t.Fatalf("rev %d: callback reached %d of %d, want %d", r, n, last, want)
+		}
+		want, err := history.At(d, chain, r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		a, _ := pxofile.Serialize(w.Doc)
+		b, _ := pxofile.Serialize(want)
+		if !bytes.Equal(a, b) {
+			t.Fatalf("walked to rev %d:\n%s\nwant:\n%s", r, a, b)
+		}
+	}
+	if _, ok := w.Next(); ok {
+		t.Fatal("entries left after the last rev")
+	}
+	if _, err := history.Walk(d, chain, 3, 2); errs.CodeOf(err) != errs.OutOfBounds {
+		t.Errorf("to below from: %v", err)
+	}
+}

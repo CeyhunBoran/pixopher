@@ -1,0 +1,123 @@
+$ pxo new hero.pxo --size 32x32
+exit 0
+--- stdout
+ok rev 0  +0px
+
+$ pxo run 1-structure.pxs -m structure
+exit 0
+--- stdout
+ok rev 1  +0px
+
+$ pxo run 2-body.pxs -m body
+exit 0
+--- stdout
+ok rev 2  +442px  bbox 5,2 22,27
+
+$ pxo run 3-texture.pxs -m texture
+exit 0
+--- stdout
+ok rev 3  +152px  bbox 9,4 14,20
+
+$ pxo run 4-details.pxs -m details
+exit 0
+--- stdout
+ok rev 4  +174px  bbox 4,0 24,32
+
+$ pxo export --timelapse captions.gif --scale 8 --captions --json
+exit 0
+--- stdout
+{"ok":true,"written":["captions.gif"],"warnings":[]}
+
+$ pxo export --timelapse per-pixel.gif --scale 2 --per-pixel --duration 3s --hold-last 1s
+exit 0
+--- stdout
+per-pixel.gif
+--- stderr
+warning: sped up to fit 3s: 37 of 98 frames kept
+
+$ pxo checkpoint done
+exit 0
+--- stdout
+ok rev 5  +0px  checkpoint done
+
+$ pxo export --timelapse per-tx.gif --per-tx --fps 4 --loop 1 --captions --scale 4
+exit 0
+--- stdout
+per-tx.gif
+
+$ pxo export --timelapse range.gif --from 2 --to 3 --hold-last 0 --frame 0 --format gif
+exit 0
+--- stdout
+range.gif
+
+$ pxo export --timelapse out.png
+exit 2
+--- stderr
+error[unsupported_format]: a timelapse is a gif, not "out.png"
+hint: name the output .gif
+
+$ pxo export --timelapse out.gif --tag idle
+exit 1
+--- stderr
+error[usage]: --tag doesn't go with --timelapse
+hint: see `pixopher export --help`
+
+$ pxo export out.gif --fps 3
+exit 1
+--- stderr
+error[usage]: --fps needs --timelapse
+hint: see `pixopher export --help`
+
+$ pxo export --timelapse out.gif --per-tx --per-pixel
+exit 1
+--- stderr
+error[usage]: use only one of --per-tx and --per-pixel
+hint: see `pixopher export --help`
+
+$ pxo export --timelapse out.gif --fps 0
+exit 1
+--- stderr
+error[usage]: fps must be 1 to 50, not 0
+hint: see `pixopher export --help`
+
+$ pxo export --timelapse out.gif --from 4 --to 2
+exit 1
+--- stderr
+error[usage]: --from 4 is after --to 2
+hint: see `pixopher export --help`
+
+$ pxo export --timelapse out.gif --to 9
+exit 2
+--- stderr
+error[out_of_bounds]: --to 9 is after the document's rev 5
+
+$ pxo export --timelapse out.gif --duration 1h
+exit 1
+--- stderr
+error[usage]: bad --duration "1h"
+hint: a duration from 1s to 10m, such as 30s, or 0 for no limit
+
+$ pxo export --timelapse out.gif --hold-last soon
+exit 1
+--- stderr
+error[usage]: bad --hold-last "soon"
+hint: a duration from 0 to 1m, such as 2s
+
+$ pxo export --timelapse out.gif --frame tag:idle
+exit 1
+--- stderr
+error[usage]: with --timelapse, --frame is a frame index, not "tag:idle"
+hint: see `pixopher export --help`
+
+$ pxo export --timelapse out.gif --scale 300
+exit 1
+--- stderr
+error[usage]: scale must be 1 to 64, not 300
+hint: see `pixopher export --help`
+
+$ pxo export --timelapse --out out.gif hero.pxo
+exit 1
+--- stderr
+error[usage]: --timelapse writes one document's history; give its output without --out
+hint: see `pixopher export --help`
+

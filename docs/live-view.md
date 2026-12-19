@@ -241,10 +241,28 @@ waits for a transaction under way.
   history log in `watch` (or streams it to an open web viewer). It rebuilds
   each rev from the log's deltas and shows the logged lines as captions; it
   does not run the lines again (D151).
-- `pxo export --timelapse out.gif [--fps 12] [--scale 8] [--captions]
-  [--hold-last 2s]` renders one frame per op, or per tx with
-  `--per-step`. It can burn captions in with the built-in Spleen 5x8 bitmap font (D80),
-  and holds the final image at the end.
-- `--per-pixel` animates each pixel of each op for a "being drawn" feel.
-  Long sessions are sped up automatically to a target duration
-  (`--duration 20s`).
+- **[done]** `pxo export --timelapse out.gif [--fps 12] [--scale 8]
+  [--captions] [--from rev] [--to rev] [--per-tx|--per-pixel]
+  [--duration 20s] [--hold-last 2s] [--frame n] [--loop n]` renders the
+  history as a GIF (D155): the document at `--from` (default: the oldest rev
+  the log reaches), then one frame per history entry (a step: one command,
+  or one `--- step` of a run) up to `--to`. The log has deltas per entry,
+  not per op, so a step is the finest grain (D151).
+  - `--per-tx` shows one frame per transaction (a whole `run`).
+  - `--per-pixel` draws each step in up to 32 frames, its changed pixels a
+    group at a time in the log's order (layer, frame, row, column), for a
+    "being drawn" feel.
+  - Each frame shows for `1/fps` (in whole hundredths of a second, as GIF
+    has them); a frame that looks the same as the one before (a checkpoint, a
+    `layer use`) is merged into it. The last frame shows `--hold-last`
+    longer.
+  - A history longer than `--duration` at that rate is sped up: frames are
+    kept evenly spread, the first and last among them, with a warning. `0`
+    turns the limit off.
+  - Each frame is the composite of the visible layers of the rev's active
+    frame (or `--frame n`), on a canvas as big as the largest rev shown, the
+    art at the top left.
+  - `--captions` adds a strip under the art with the rev and what the step
+    did (its message, else its logged lines), in the built-in Spleen 5x8
+    bitmap font (D80) at a quarter of `--scale` (at least 1), cut to fit
+    with `...`.

@@ -43,6 +43,8 @@ archives:
     files:
       - LICENSE
       - README.md
+      - src: third_party/spleen/LICENSE
+        dst: LICENSE.spleen
 
 checksum:
   name_template: "{{ .ProjectName }}_{{ .Version }}_checksums.txt"
