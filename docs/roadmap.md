@@ -142,8 +142,7 @@ Built in slices.
 - [ ] One manual pass on real terminals (kitty flicker, tmux, alacritty) before 0.3
 - [ ] `look` labels its tiles and numbers its frames, with `--no-labels`
 - [x] `checkpoint` / `restore`, `replay`, `export --timelapse` (captions in Spleen 5x8, per-entry, per-tx, per-pixel, duration target)
-- [ ] Web viewer: the Record button, and a replay streamed to an open viewer
-- [ ] `watch` connects to the server when available
+- [x] `watch` connects to the server when available
 - [x] `undo`, `redo` and `diff` skip view-only transactions, and undo leaves view settings alone
 
 **Done when** the CLI gives the same output with and without `serve` (one
@@ -152,6 +151,7 @@ matches its golden file.
 
 ## M8: Agent integration → release 0.4
 
+- [ ] Web viewer: the Record button, and a replay streamed to an open viewer (moved from M7)
 - [ ] `schema --json` from the registry, plus the engine commands `undo`, `redo`, `log`, `export` and `look`, which are not ops
 - [ ] `guide` and topics, `guide --install`, craft notes; the guide covers `undo`, `redo` and `log` too
 - [ ] `mcp` stdio server with the tools and resources in [agent-workflow.md](agent-workflow.md#mcp-server), `--root` sandboxing

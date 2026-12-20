@@ -41,6 +41,7 @@ type Follower struct {
 	w    *fsnotify.Watcher
 	base string
 	poll time.Duration // 0: read on events only
+	kick chan struct{} // Kick's requests to read
 }
 
 // Follow starts watching the document at path. It returns before the
@@ -63,7 +64,17 @@ func Follow(path string, b engine.Backend, poll time.Duration) (*Follower, error
 		return nil, (&errs.Error{Code: errs.IO, Message: "can't watch " + filepath.Dir(abs) + " for changes: " + err.Error()}).
 			WithHint("the system may be out of file watches (on Linux, raise fs.inotify.max_user_watches)")
 	}
-	return &Follower{path: path, b: b, w: w, base: filepath.Base(abs), poll: poll}, nil
+	return &Follower{path: path, b: b, w: w, base: filepath.Base(abs), poll: poll, kick: make(chan struct{}, 1)}, nil
+}
+
+// Kick asks Run to read the document again, as a change event does. The
+// server's stream kicks on tx and reload: a run that fails writes nothing,
+// so no file event takes its strokes off the screen.
+func (f *Follower) Kick() {
+	select {
+	case f.kick <- struct{}{}:
+	default: // a read is already asked for
+	}
 }
 
 // Close stops watching. Run returns afterwards.
@@ -108,6 +119,10 @@ func (f *Follower) Run(ctx context.Context, send func(tea.Msg)) {
 				return
 			}
 			// Events may have been lost: read again to catch up.
+			if timer == nil {
+				timer = time.After(Debounce)
+			}
+		case <-f.kick:
 			if timer == nil {
 				timer = time.After(Debounce)
 			}

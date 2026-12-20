@@ -13,6 +13,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/errs"
 	"github.com/CeyhunBoran/pixopher/internal/history"
 	"github.com/CeyhunBoran/pixopher/internal/render"
+	"github.com/CeyhunBoran/pixopher/internal/server"
 	"github.com/CeyhunBoran/pixopher/internal/tui"
 )
 
@@ -20,7 +21,7 @@ import (
 // so it is a plain command rather than an op.
 func newWatchCmd(st *state) *cobra.Command {
 	var mode, file, poll string
-	var readOnly bool
+	var readOnly, noServer bool
 	cmd := &cobra.Command{
 		Use:   "watch [file]",
 		Short: "Show the document in the terminal",
@@ -39,7 +40,12 @@ func newWatchCmd(st *state) *cobra.Command {
 			"it can't. In tmux, --mode kitty needs `set -g allow-passthrough on`.\n\n" +
 			"The view follows change events from the file system. Some network and container mounts\n" +
 			"deliver none, and the view then never updates; --poll 2s also re-reads the document every\n" +
-			"2 seconds there. It is off by default.",
+			"2 seconds there. It is off by default.\n\n" +
+			"When `pxo serve` serves the document, the viewer also follows the server's events: the\n" +
+			"strokes of a command show as it draws them, one by one with `run --pace`, and the header\n" +
+			"says served. A server started later is found within a second. --no-server follows the\n" +
+			"file only, as other commands use it: paced runs then don't wait for this viewer, and u and\n" +
+			"U write directly, which a served document refuses as locked.",
 		Example: "  pxo watch hero.pxo\n  pxo watch --mode ascii\n  pxo watch --mode kitty\n  pxo watch --poll 2s",
 		Args: func(_ *cobra.Command, args []string) error {
 			if len(args) > 1 {
@@ -75,14 +81,21 @@ func newWatchCmd(st *state) *cobra.Command {
 					WithHint("run it in a terminal pane; to see the document in text use `pxo show`")
 			}
 			v := tui.New(filepath.Base(path), d, m, render.BgChecker).WithGraphics(g).WithPoll(every)
-			if !readOnly {
-				v = v.WithUndo(st.viewerUndo(path))
+			backend := st.cfg.backend
+			if noServer {
+				backend = engine.Direct{}
+			} else if c, ok := backend.(*server.Client); ok {
+				v = v.WithStream(liveStream(c, path))
 			}
-			return st.cfg.watch(v, path, st.cfg.backend)
+			if !readOnly {
+				v = v.WithUndo(st.viewerUndo(backend, path))
+			}
+			return st.cfg.watch(v, path, backend)
 		},
 	}
 	cmd.Flags().StringVar(&mode, "mode", "auto", "how to draw: auto, halfblock, kitty or ascii")
 	cmd.Flags().BoolVar(&readOnly, "read-only", false, "turn off u and U: the viewer then never writes")
+	cmd.Flags().BoolVar(&noServer, "no-server", false, "follow the file only, not a running serve daemon's events")
 	cmd.Flags().StringVar(&poll, "poll", "", "also re-read on this interval, such as 2s, for mounts without change events")
 	cmd.Flags().StringVarP(&file, "file", "f", "", "the document (default: see `pxo use`)")
 	return cmd
@@ -122,10 +135,10 @@ const viewerAuthor = "viewer"
 // the person watching can take back what the agent drew, or redo what the
 // viewer undid. It never forces: a conflict is shown, and `pxo undo --force`
 // is the way past it.
-func (st *state) viewerUndo(path string) tui.Undoer {
+func (st *state) viewerUndo(b engine.Backend, path string) tui.Undoer {
 	return func(redo bool) (time.Time, error) {
 		opt := engine.Options{Author: viewerAuthor, Now: st.cfg.now}
-		_, err := st.cfg.backend.Undo(path, history.Request{Redo: redo, N: 1, Any: !redo}, opt)
+		_, err := b.Undo(path, history.Request{Redo: redo, N: 1, Any: !redo}, opt)
 		return st.cfg.now(), err
 	}
 }

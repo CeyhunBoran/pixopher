@@ -20,7 +20,8 @@ Viewers consume a stream of **events**:
   `fsnotify`. On change, they re-read the file and tail the log for the
   newest `tx` event.
 - **Server mode** [done]: `serve` streams the events as Server-Sent Events.
-They are live, including paced runs.
+They are live, including paced runs. The web viewer reads them, and so does
+`watch` when a server serves its document.
 
 ### The server's event stream [done]
 
@@ -62,7 +63,8 @@ holding one of these objects. `file` is the name the server was given.
 
 Done so far: the `halfblock`, `kitty` and `ascii` modes, auto-fit,
 `+`/`-`/`f` zoom, `hjkl` and arrow panning, the `b` background toggle,
-`u`/`U` undo and redo, `--poll` for mounts without change events, a header and key help, and `q` to quit. The view **follows the document**:
+`u`/`U` undo and redo, `--poll` for mounts without change events, following
+a server's event stream, a header and key help, and `q` to quit. The view **follows the document**:
 `watch` watches the directory with `fsnotify` and updates within about 30 ms
 of another process starting a command, caption included (measured with the
 built binary in a pty). The pixels the newest step
@@ -159,6 +161,30 @@ or checker background).
   that. It is off by default and takes `100ms` to `1m`. A re-read that finds
   the same rev changes nothing on screen.
 - The viewer deletes its image when it quits, so none is left on the terminal.
+- **Follows the server** [done]: when `pxo serve` serves the document,
+  `watch` asks the document's socket where the event stream is and reads it,
+  as the web viewer does. It still watches the file as well, so a server
+  that stops leaves no gap. What the stream adds:
+  - **Strokes as they are drawn.** Each `op` event is painted over the
+    canvas, on a copy of the document, before the file is written, so
+    `run --pace 40ms` draws its calls one by one. The caption bar reads
+    `drawing ▸ <op line>` meanwhile. A stroke for a canvas of another size,
+    or for a layer or frame the shown document doesn't have yet, is not
+    painted; the read after the run shows it.
+  - **The strokes last until the run settles.** A `tx` or `reload` event,
+    or the end of the stream, settles them and asks for a read, and that
+    read replaces them with the file as written. A run that fails writes
+    nothing, so its strokes go. A read of the same rev before then, such as
+    a `--poll` tick, keeps them.
+  - **Paced runs wait for it.** `run --pace` waits only while a viewer is
+    subscribed, and a `watch` that follows the server is one.
+  - The header says `served` while the stream is followed, and `restart
+    serve to stream` when a server answers but can't hand it over (another
+    build of `pxo`, or a refused token). A server started after `watch` is
+    found within a second. `--no-server` follows the file only and writes
+    `u`/`U` directly, as other commands do with that flag: paced runs then
+    don't wait for this viewer, and a served document refuses its undo as
+    `locked`.
 
 ## `pxo serve` web viewer [wip]
 

@@ -104,6 +104,12 @@ type Model struct {
 
 	poll time.Duration // how often Run re-reads without an event; 0: never
 
+	stream  Stream  // the server's events, or nil
+	link    LinkMsg // whether they are followed
+	live    bool    // d is a copy with strokes painted on it, not the file as read
+	settled bool    // the strokes are over, and the next read replaces them
+	drawing string  // the op line of the newest stroke since the last read
+
 	// What is shown of the document. solo and the onion counts start
 	// as the document's settings and change with the keys, until the
 	// document's own setting changes.
@@ -241,6 +247,12 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, m.arrive(msg)
 	case ErrMsg:
 		m.err = msg.Err.Error()
+	case StrokesMsg:
+		m.paint(msg)
+	case SettleMsg:
+		m.settled = true
+	case LinkMsg:
+		m.link = msg
 	case undoneMsg:
 		m.undone(msg)
 	case ageTick:
@@ -393,6 +405,12 @@ func (m Model) header() string {
 	}
 	if m.onionB+m.onionA > 0 {
 		parts = append(parts, fmt.Sprintf("onion %d/%d", m.onionB, m.onionA))
+	}
+	switch {
+	case m.link.Served:
+		parts = append(parts, "served")
+	case m.link.Stale:
+		parts = append(parts, "restart serve to stream")
 	}
 	switch m.mode {
 	case ASCII:

@@ -14,18 +14,20 @@ import (
 // way: the server greets, the client sends a request, the server answers
 // and closes. It is private to pixopher and not a public API.
 const (
-	protocol = 3 // 3: checkpoint and restore
+	protocol = 4 // 3: checkpoint and restore; 4: events
 	program  = "pixopher"
 )
 
-// The operations of a request, one per writing method of engine.Backend.
-// Reads are not forwarded: the file is always current.
+// The operations of a request, one per writing method of engine.Backend,
+// and events, which asks where the document's event stream is. Reads are not
+// forwarded: the file is always current.
 const (
 	opApply      = "apply"
 	opCreate     = "create"
 	opUndo       = "undo"
 	opCheckpoint = "checkpoint"
 	opRestore    = "restore"
+	opEvents     = "events"
 )
 
 // greeting is what the server says first, so the client knows who answers
@@ -79,6 +81,9 @@ type call struct {
 type response struct {
 	Result engine.Result `json:"result"`
 	Error  *wireError    `json:"error,omitempty"`
+	// Events answers events: the address of the document's event stream,
+	// with the run token and the name it is served under.
+	Events string `json:"events,omitempty"`
 }
 
 // wireError is an errs.Error whose details stay raw JSON, so they print with

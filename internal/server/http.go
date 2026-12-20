@@ -58,6 +58,11 @@ func (s *Server) EventsURL() string {
 	return s.base + eventsPath + "?token=" + url.QueryEscape(s.token)
 }
 
+// eventsOf is the address of the event stream of d alone, with the token.
+func (s *Server) eventsOf(d *served) string {
+	return s.EventsURL() + "&file=" + url.QueryEscape(d.File)
+}
+
 // listenHTTP serves the web viewer and the event stream on the loopback
 // address. With Config.Port set to the default a busy port is
 // replaced by a free one; with an explicit one it is an error.

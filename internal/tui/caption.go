@@ -30,6 +30,10 @@ func (m *Model) arrive(msg DocMsg) tea.Cmd {
 		m.now = msg.At
 	}
 	m.err = ""
+	if (m.live || m.drawing != "") && !m.settled && msg.Doc.Rev == m.d.Rev {
+		return nil // a read in the middle of a run: its strokes stay
+	}
+	m.live, m.drawing, m.settled = false, "", false
 	if m.flash != nil && (m.d.W != msg.Doc.W || m.d.H != msg.Doc.H) {
 		m.flash = nil
 	}
@@ -144,6 +148,9 @@ func (m Model) captionBar() string {
 	}
 	if m.status.text != "" && m.now.Before(m.status.until) {
 		return clip("! "+m.status.text, m.width)
+	}
+	if m.drawing != "" {
+		return clip("drawing ▸ "+m.drawing, m.width)
 	}
 	c := m.caption
 	if c.rev == 0 {

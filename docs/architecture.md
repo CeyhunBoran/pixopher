@@ -61,6 +61,9 @@ Each command:
 
 Viewers in direct mode watch the file with `fsnotify` and re-render on change.
 They read the newest log entry to know what changed and to show the caption.
+With a server, `watch` keeps that and also reads the server's event stream,
+which `cli` hands it from `server`, for the strokes of a run before the file
+is written.
 
 The target cost per command is under 15 ms for a 64x64 document, so direct
 mode is fine for most agent work. That matters because agents batch.
@@ -153,7 +156,7 @@ uses `ops` and `pxofile` (for the log entries). `render`, `export`,
 `show --ansi`; `render` needs nothing above `doc`, so there is no cycle.
 `ops` imports `lint` for the `lint` op: the caller computes the pixels
 (a composite needs `render`) and hands them to `lint`, which reads only `doc`.
-`tui` reads `pxofile` and `history` for the caption bar. `engine`
+`tui` reads `pxofile` and `history` for the caption bar, and draws with `render` and `ops`. `engine`
 draws timelapse frames with `render`. Every package
 may import `errs`.
 

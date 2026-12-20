@@ -13,7 +13,8 @@ import (
 )
 
 // Run shows m on the terminal until the user quits, and keeps it up to date
-// with the document at path as other processes change it. It takes over the
+// with the document at path as other processes change it, and with the
+// strokes of the server's stream when m has one. It takes over the
 // screen and gives it back on the way out.
 //
 // Halfblock and kitty are the truecolor modes, so bubbletea is told to keep
@@ -28,7 +29,18 @@ func Run(m Model, path string, b engine.Backend) error {
 		return err
 	}
 	defer func() { _ = f.Close() }()
-	return show(m, f.Run)
+	if m.stream == nil {
+		return show(m, f.Run)
+	}
+	return show(m, func(ctx context.Context, send func(tea.Msg)) {
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			m.stream(ctx, send, f.Kick)
+		}()
+		f.Run(ctx, send)
+		<-done
+	})
 }
 
 // Replay shows m on the terminal and plays p into it, until the user quits.

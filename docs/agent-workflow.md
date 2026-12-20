@@ -77,8 +77,8 @@ Syntax **[done]**:
 separate live event with a delay, so the human sees strokes appear one by one
 even though the agent sent them in one call. It is purely cosmetic and only
 affects viewers. The file is written once at the end. It takes a running
-[`serve`](cli.md#serve-done) with a viewer subscribed to its
-[events](live-view.md#event-model); otherwise `--pace` is accepted and the run
+[`serve`](cli.md#serve-done) with a viewer (the web viewer, or `watch`)
+subscribed to its [events](live-view.md#event-model); otherwise `--pace` is accepted and the run
 goes at full speed.
 
 ## Grid paint [done]

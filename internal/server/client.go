@@ -99,6 +99,46 @@ func (c *Client) Restore(path, to string, opt engine.Options) (engine.Result, er
 	return res, err
 }
 
+// Events asks the server of path where its event stream is, and returns
+// that address with the run token. It returns "" and no error when no server
+// answers for path, and server_unavailable when one does but can't say:
+// another build of pxo, or a broken connection.
+func (c *Client) Events(path string) (string, error) {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return "", nil
+	}
+	conn, token, hello, err := dial(c.Getenv, key(abs))
+	if err != nil {
+		return "", nil
+	}
+	defer func() { _ = conn.Close() }()
+	if hello.Protocol != protocol || hello.Build != c.Build {
+		return "", otherBuild(path)
+	}
+	_ = conn.SetDeadline(time.Now().Add(greetTimeout))
+	enc := json.NewEncoder(conn)
+	enc.SetEscapeHTML(false)
+	var resp response
+	if err = enc.Encode(request{Op: opEvents, Token: token, Path: abs}); err == nil {
+		err = json.NewDecoder(conn).Decode(&resp)
+	}
+	switch {
+	case err != nil:
+		return "", errs.New(errs.ServerUnavailable, "lost the server of %s: %v", path, err).
+			WithHint("restart `pxo serve`")
+	case resp.Error != nil:
+		return "", renamer(abs, path).error(resp.Error.err())
+	}
+	return resp.Events, nil
+}
+
+// otherBuild is the error for a server that runs other op code.
+func otherBuild(path string) error {
+	return errs.New(errs.ServerUnavailable, "the server of %s is another version of pxo", path).
+		WithHint("restart `pxo serve`")
+}
+
 // forward sends req to the server of path. served is false when there is
 // none to reach, and nothing was sent. Once a server has answered, a failure
 // is final: the change may already be written, so it is never run again.
@@ -113,8 +153,7 @@ func (c *Client) forward(path string, req request, opt engine.Options) (res engi
 	}
 	defer func() { _ = conn.Close() }()
 	if hello.Protocol != protocol || hello.Build != c.Build {
-		return res, true, errs.New(errs.ServerUnavailable, "the server of %s is another version of pxo", path).
-			WithHint("restart `pxo serve`")
+		return res, true, otherBuild(path)
 	}
 	now := time.Now
 	if opt.Now != nil {

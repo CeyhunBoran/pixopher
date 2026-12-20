@@ -2981,7 +2981,7 @@ word, though the second single `redo` refuses.
 writes nothing.
 
 **D132: M7 lands in slices** (2026-12-14)
-*Status*: current.
+*Status*: partly overtaken by D157: a slice 6 comes before the 0.3 release.
 M7 is too large for one session. Its slices are: 1 `serve` with forwarding,
 write-through and reload, plus the direct-mode benchmark (this one); 2 the
 event stream (SSE) and `--pace`; 3 the embedded web viewer; 4 `checkpoint`,
@@ -3245,7 +3245,7 @@ token, and `--json` gains `viewer`. `internal/webui` holds the embedded files
 and `server` imports `render`, `export` and `history`.
 
 **D149: `watch` learns the server's token from the document's socket** (2026-12-18)
-*Status*: partly overtaken by D154: D154 took protocol 3 for checkpoint and restore; slice 5 bumps it to 4.
+*Status*: partly overtaken by D154: D154 took protocol 3 for checkpoint and restore, and slice 5 took 4 for `events` (D157).
 Settles the open question on how `watch` gets the token (D139, D148).
 - **A new socket request, `events`**, answered with the address of the HTTP
   listener and the token of that run. `watch` finds the server as the
@@ -3495,7 +3495,7 @@ compares four timelapse GIFs (captions, `--per-pixel` with a short
 `render`.
 
 **D156: Replay plays in the terminal; the viewer's Record waits** (2026-12-19)
-*Status*: current.
+*Status*: partly overtaken by D157: the roadmap line for Record moved to M8.
 Settles `replay` (M7 slice 4) and what of D148's slice-4 list is left.
 - **Terminal only.** `replay` hands the model of `watch` (D92) a player that
   walks the history forward with `history.Walk` (D155) and sends the
@@ -3523,3 +3523,40 @@ fixed step time gives a replay that reads the same whatever the log's clock
 says.
 *Consequences*: `tui.Run` and `tui.Replay` share the program setup, and
 `tui.Player` is tested without a terminal.
+
+**D157: How `watch` follows the server, `watch --no-server`, and a slice 6 for M7** (2026-12-20)
+*Status*: current.
+Carries out D149 for slice 5 of M7, and adds to D132's slices.
+- **Both sources.** `watch` keeps following the file (D92, D97) and adds the
+  event stream on top. Write-through keeps the file current, so a server that
+  stops leaves no gap, and a re-read at the same rev changes nothing.
+- **Strokes are a preview.** `op` events are painted on a copy of the
+  document read; `tx`, `reload` and the end of the stream settle them and
+  ask for a read, which replaces the copy. A read of the same rev before
+  that keeps them, so a `--poll` tick doesn't wipe a paced run. Strokes for
+  a canvas of another size, or a layer or frame the copy lacks, are left to
+  that read. Bursts of `op` events reach the model as one message, so they
+  cost one redraw.
+- **The `events` request is answered without the document's turn**, which a
+  paced run holds, and with the same port-file token and path checks as a
+  write. Its reply is the stream address of that one document, with the
+  run token and `file`. The protocol is 4. The server answers on its
+  sockets only once its HTTP listener is up.
+- **Reconnect**: while no server is followed `watch` looks again every
+  second, so a `serve` started later is found.
+- **A server it can't use** (another build, a refused token) leaves `watch`
+  on the file, with `restart serve to stream` in the header, rather than
+  failing as commands do: reading the file is safe whichever build wrote it.
+- **`watch --no-server`** follows the file only and writes `u`/`U` directly,
+  as the flag means for every other command. It is how to watch without
+  making paced runs wait.
+- **Slice 6**: the cap on the pacing of one `run` and the `look` labels,
+  then one manual pass on real terminals, and then 0.3. The web viewer's
+  Record and a replay streamed to it move to M8.
+*Why*: the live strokes are what a terminal viewer gains from the server;
+the file already updated it within about 30 ms. Following both sources costs
+an occasional extra read and needs no switch-over code. Now that `watch`
+makes `--pace` take effect, the cap on it matters before a release.
+*Consequences*: `server.Stream` reads the event stream and `server.Event`
+decodes it; `cli` turns events into `tui` messages, so `tui` imports nothing
+new. The `--no-server` undo of a served document is `locked`.

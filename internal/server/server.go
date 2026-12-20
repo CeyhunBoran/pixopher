@@ -106,6 +106,11 @@ func Listen(cfg Config) (*Server, error) {
 		_ = s.Close()
 		return nil, err
 	}
+	// Answer only now: an events request needs the HTTP address and token.
+	for _, d := range s.docs {
+		s.wg.Add(1)
+		go s.accept(d)
+	}
 	return s, nil
 }
 
@@ -193,8 +198,6 @@ func (s *Server) add(file string) error {
 	}
 	d.cache.Warm(path)
 	s.docs = append(s.docs, d)
-	s.wg.Add(1)
-	go s.accept(d)
 	return nil
 }
 
@@ -273,6 +276,20 @@ func (s *Server) handle(d *served, conn net.Conn) {
 	req, ok := s.read(conn)
 	if !ok {
 		return // a client that only looked whether someone answers
+	}
+	if req.Op == opEvents {
+		// Not behind d.mu: a paced run holds it for as long as it runs, and
+		// a viewer that starts meanwhile must not wait for the end.
+		var resp response
+		if err := s.check(d, req); err != nil {
+			resp.Error = toWire(err)
+		} else {
+			resp.Events = s.eventsOf(d)
+		}
+		_ = conn.SetDeadline(time.Now().Add(ioTimeout))
+		_ = enc.Encode(resp)
+		s.awaitClose(conn)
+		return
 	}
 	func() {
 		d.mu.Lock()
@@ -362,16 +379,25 @@ func (s *Server) publish(d *served, req request) (engine.Result, error) {
 	return res, err
 }
 
-// execute runs a request on d through the engine. opt carries the hooks.
-func (s *Server) execute(d *served, req request, opt engine.Options) (engine.Result, error) {
-	var none engine.Result
+// check refuses a request with the wrong port-file token (TCP only) or for
+// another document.
+func (s *Server) check(d *served, req request) error {
 	if subtle.ConstantTimeCompare([]byte(req.Token), []byte(d.token)) != 1 {
-		return none, errs.New(errs.ServerUnavailable, "the server refused the token").
+		return errs.New(errs.ServerUnavailable, "the server refused the token").
 			WithHint("restart `pxo serve`")
 	}
 	if key(req.Path) != d.key {
-		return none, errs.New(errs.ServerUnavailable, "the server does not serve this file").
+		return errs.New(errs.ServerUnavailable, "the server does not serve this file").
 			WithHint("restart `pxo serve`")
+	}
+	return nil
+}
+
+// execute runs a request on d through the engine. opt carries the hooks.
+func (s *Server) execute(d *served, req request, opt engine.Options) (engine.Result, error) {
+	var none engine.Result
+	if err := s.check(d, req); err != nil {
+		return none, err
 	}
 	o := req.Options
 	opt.Author, opt.ExpectRev, opt.DryRun, opt.Force = o.Author, o.ExpectRev, o.DryRun, o.Force

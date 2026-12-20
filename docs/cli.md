@@ -750,7 +750,7 @@ document, which is why most structural rows say no.
 ### Live and integration
 
 ```
-pxo watch [file] [--mode auto|halfblock|kitty|ascii] [--read-only] [--poll <interval>]  [wip]
+pxo watch [file] [--mode auto|halfblock|kitty|ascii] [--read-only] [--poll <interval>] [--no-server]  [wip]
 pxo serve [files...] [--port 7777] [--open] [--read-only]  [done]
 pxo mcp [--root dir]                                        [M8]
 ```
@@ -769,7 +769,11 @@ redoes what `u` undid, as author `viewer`; `--read-only` turns both off.
 Some network and container mounts deliver no change events, so the view never
 updates there; `--poll <interval>` also re-reads the document on that timer.
 It is off by default and takes `100ms` to `1m`, or `0` for off; any
-other value is a `usage` error.
+other value is a `usage` error. When `serve` serves the document, `watch` also
+follows its event stream: the strokes of a command show as it draws them, and
+the header says `served` ([live-view.md](live-view.md#pxo-watch-terminal-viewer-wip)).
+`--no-server` follows the file only, and `u`/`U` then write directly, so a
+served document refuses them as `locked`.
 
 #### serve [done]
 
