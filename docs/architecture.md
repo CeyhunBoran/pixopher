@@ -157,8 +157,9 @@ uses `ops` and `pxofile` (for the log entries). `render`, `export`,
 `ops` imports `lint` for the `lint` op: the caller computes the pixels
 (a composite needs `render`) and hands them to `lint`, which reads only `doc`.
 `tui` reads `pxofile` and `history` for the caption bar, and draws with `render` and `ops`. `engine`
-draws timelapse frames with `render`. Every package
-may import `errs`.
+draws timelapse frames with `render` and encodes them with `export`, so
+`export --timelapse` and the web viewer's Record give the same bytes.
+Every package may import `errs`.
 
 ## The op registry
 

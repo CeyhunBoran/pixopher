@@ -12,6 +12,7 @@ const S = {
   zoom: 0, // 0 fits the window
   grid: true, marks: true, bg: 0, onion: 'doc',
   playing: false, timer: 0, seq: [], pos: 0,
+  replay: null, // the history being replayed: { d, timer, prev }
 };
 
 // ---- server ----
@@ -45,7 +46,7 @@ function newDoc(file) {
     file, head: 0, view: null, // view: the rev being looked at, null for the live one
     frame: 0, activeFrame: -1, info: null, palette: null, lint: null, entries: [], revs: [0],
     colors: {}, bitmap: null, changed: false, flashes: [], focus: null, seq: 0, cache: new Map(),
-    caption: '',
+    caption: '', rec: null, // rec: the rev Record started at
   };
 }
 const cur = () => S.docs[S.cur];
@@ -54,10 +55,10 @@ function revParam(d) {
   return d.view == null ? {} : { rev: d.view };
 }
 
-async function fetchBitmap(d, frame, onion) {
-  const key = [d.view ?? 'head' + d.head, frame, onion].join('|');
+async function fetchBitmap(d, frame, onion, rev = d.view) {
+  const key = [rev ?? 'head' + d.head, frame, onion].join('|');
   if (d.cache.has(key)) return d.cache.get(key);
-  const r = await fetch(url('/frame.png', { file: d.file, frame, onion, ...revParam(d) }));
+  const r = await fetch(url('/frame.png', { file: d.file, frame, onion, ...(rev == null ? {} : { rev }) }));
   if (!r.ok) throw new Error('frame ' + frame + ': ' + r.status);
   const bm = await createImageBitmap(await r.blob());
   if (d.cache.size > 64) d.cache.clear();
@@ -157,6 +158,7 @@ function handle(ev) {
   d.head = ev.rev;
   if (ev.type === 'tx') {
     d.last = ev;
+    if (d.rec != null && shown) renderRecord();
     if (shown && d.view == null) setCaption(d, captionOf(ev));
   }
   if (!shown) {
@@ -467,6 +469,7 @@ function renderTimeline() {
 
 let seekTimer = 0;
 function seek(d, rev) {
+  stopReplay(false);
   stopPlay();
   d.view = rev >= d.head ? null : rev;
   d.cache.clear();
@@ -511,6 +514,7 @@ function sequence(d) {
 }
 
 async function startPlay() {
+  stopReplay(true);
   const d = cur();
   if (!d || !d.info || d.info.frames.length < 2 && !$('tag').value) return;
   S.seq = sequence(d);
@@ -573,16 +577,174 @@ async function restoreHere() {
 }
 
 function switchTo(file) {
+  stopReplay(true);
   stopPlay();
   S.cur = file;
   const d = cur();
   hover = null;
   renderTabs();
   $('caption').textContent = d.caption;
+  renderRecord();
   if (d.info && !d.changed && !d.stale) { render(); renderPanels(); return; }
   d.changed = d.stale = false;
   renderTabs();
   load(d);
+}
+
+// ---- replay ----
+
+// startReplay plays the history in this page: from the rev shown, or from
+// the first when live, one step every half a second at 1x, up to the newest
+// rev, then follows the drawing again. Each step is the server's picture of
+// that rev; the pixels that changed flash and the caption reads the entry.
+// Nothing is written, and the event stream is untouched.
+function startReplay() {
+  const d = cur();
+  if (!d || !d.info) return;
+  stopPlay();
+  let i = d.view == null ? 0 : Math.max(d.revs.indexOf(d.view), 0);
+  if (d.view == null && d.revs.length < 2) { notice('Nothing to replay yet: the history is empty.'); return; }
+  const r = { d, timer: 0, prev: d.bitmap };
+  S.replay = r;
+  $('replay').textContent = 'Stop';
+  $('replay').classList.add('on');
+  const step = async () => {
+    if (S.replay !== r) return;
+    if (i >= d.revs.length) { stopReplay(false); seek(d, d.head); return; }
+    const rev = d.revs[i++];
+    const started = performance.now();
+    let bm;
+    try {
+      bm = await replayBitmap(d, rev);
+    } catch (e) {
+      bm = null; // a rev the log no longer reaches: go on to the next
+    }
+    if (S.replay !== r) return;
+    if (bm) {
+      d.view = rev >= d.head ? null : rev;
+      flashChanges(d, r.prev, bm);
+      r.prev = d.bitmap = bm;
+      render();
+      renderTimeline();
+      const e = entryAt(d, rev);
+      setCaption(d, 'replay · ' + (e ? captionOf(e) : 'rev ' + rev + ' · the document as created'));
+      if (d.flashes.length) animate();
+    }
+    const wait = 500 / +$('replay-speed').value;
+    r.timer = setTimeout(step, Math.max(wait - (performance.now() - started), 0));
+  };
+  step();
+}
+
+// replayBitmap is the picture of rev, on the frame shown, or on that rev's
+// active frame when it has no such frame; a change of size reads the rev's
+// structure, so the canvas follows.
+async function replayBitmap(d, rev) {
+  let bm;
+  try {
+    bm = await fetchBitmap(d, d.frame, 'off', rev);
+  } catch (e) {
+    const info = await getJSON('/api/info', { file: d.file, rev });
+    d.info = info;
+    d.frame = Math.max(info.frames.findIndex((f) => f.active), 0);
+    bm = await fetchBitmap(d, d.frame, 'off', rev);
+  }
+  if (bm.width !== d.info.size[0] || bm.height !== d.info.size[1]) {
+    d.info = await getJSON('/api/info', { file: d.file, rev });
+  }
+  return bm;
+}
+
+// stopReplay ends a replay. With stay, the document is read at the rev the
+// replay reached, so the panels show it too.
+function stopReplay(stay) {
+  const r = S.replay;
+  if (!r) return;
+  S.replay = null;
+  clearTimeout(r.timer);
+  $('replay').textContent = 'Replay';
+  $('replay').classList.remove('on');
+  if (stay) { r.d.caption = ''; load(r.d, { history: false }); }
+}
+
+// flashChanges marks the pixels that differ between two pictures of the
+// same size, as a live stroke flashes.
+function flashChanges(d, a, b) {
+  if (!a || a.width !== b.width || a.height !== b.height) return;
+  const w = b.width, h = b.height;
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(a, 0, 0);
+  const pa = g.getImageData(0, 0, w, h).data;
+  g.clearRect(0, 0, w, h);
+  g.drawImage(b, 0, 0);
+  const pb = g.getImageData(0, 0, w, h).data;
+  const now = performance.now();
+  for (let i = 0; i < pa.length; i += 4) {
+    if (pa[i] !== pb[i] || pa[i + 1] !== pb[i + 1] || pa[i + 2] !== pb[i + 2] || pa[i + 3] !== pb[i + 3]) {
+      d.flashes.push([(i / 4) % w, Math.floor(i / 4 / w), now]);
+    }
+  }
+}
+
+// ---- record ----
+
+// Record notes the rev it starts at; Stop saves the timelapse from there to
+// the newest rev. Save timelapse saves it from the rev shown, or the whole
+// history when live. Both are the GIF of `export --timelapse`, made on the
+// server, so neither writes anything.
+function toggleRecord() {
+  const d = cur();
+  if (!d || !d.info) return;
+  if (d.rec == null) {
+    d.rec = d.head;
+    renderRecord();
+    return;
+  }
+  const from = d.rec;
+  d.rec = null;
+  renderRecord();
+  if (d.head <= from) { notice('Nothing was drawn while recording, so there is no GIF to save.'); return; }
+  saveTimelapse(d, from, d.head);
+}
+
+function renderRecord() {
+  const d = cur();
+  const b = $('record');
+  const on = !!d && d.rec != null;
+  b.classList.toggle('on', on);
+  b.textContent = on ? '\u25A0 Stop · ' + (d.head - d.rec) + ' revs' : '\u25CF Record';
+}
+
+// saveTimelapse downloads the GIF of revs from..to (from null: the oldest
+// the log reaches), about 512 pixels on its longest side, with captions.
+async function saveTimelapse(d, from, to) {
+  const [w, h] = d.info.size;
+  const scale = Math.min(Math.max(Math.floor(512 / Math.max(w, h)), 1), 64);
+  const p = { file: d.file, to, per: $('lapse-per').value, captions: 1, scale };
+  if (from != null) p.from = from;
+  notice('Making the timelapse…', 0);
+  try {
+    const r = await fetch(url('/api/timelapse.gif', p));
+    if (!r.ok) {
+      const body = await r.json().catch(() => null);
+      throw new Error(body && body.error ? body.error.message + (body.error.hint ? ' (' + body.error.hint + ')' : '') : r.status + ' ' + r.statusText);
+    }
+    // Through a blob, so the address with the token is not kept in the
+    // browser's list of downloads.
+    const href = URL.createObjectURL(await r.blob());
+    const a = el('a');
+    a.href = href;
+    a.download = d.file.replace(/^.*[\\/]/, '').replace(/\.pxo$/, '') + '-rev' + (from ?? 'start') + '-' + to + '.gif';
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(href), 60000);
+    notice('Saved ' + a.download + '.');
+  } catch (e) {
+    notice('Timelapse: ' + e.message);
+  }
 }
 
 // ---- wiring ----
@@ -597,6 +759,9 @@ function bind() {
   $('step-fwd').onclick = () => stepHistory(cur(), 1);
   $('to-live').onclick = () => { const d = cur(); seek(d, d.head); };
   $('restore').onclick = restoreHere;
+  $('replay').onclick = () => (S.replay ? stopReplay(true) : startReplay());
+  $('record').onclick = toggleRecord;
+  $('save-lapse').onclick = () => { const d = cur(); if (d && d.info) saveTimelapse(d, d.view, d.head); };
   $('zoom-in').onclick = () => zoomBy(1);
   $('zoom-out').onclick = () => zoomBy(-1);
   $('zoom-fit').onclick = () => { S.zoom = 0; layout(); };

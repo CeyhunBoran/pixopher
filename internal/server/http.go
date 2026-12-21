@@ -6,10 +6,12 @@ import (
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
+	"math"
 	"net"
 	"net/http"
 	"net/url"
 	"path"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -37,6 +39,7 @@ const (
 	undoPath   = "/api/undo"    // POST; ?redo=1 redoes
 	restorePth = "/api/restore" // POST ?rev=n
 	framePath  = "/frame.png"
+	lapsePath  = "/api/timelapse.gif" // the `export --timelapse` GIF, for Record
 )
 
 // viewerAuthor is who the undos and redos of the web viewer are written as,
@@ -110,6 +113,7 @@ func (s *Server) listenHTTP() error {
 	})))
 	mux.HandleFunc("GET "+logPath, guard(s.log))
 	mux.HandleFunc("GET "+framePath, guard(s.frame))
+	mux.HandleFunc("GET "+lapsePath, guard(s.timelapse))
 	mux.HandleFunc("POST "+undoPath, guard(s.undo))
 	mux.HandleFunc("POST "+restorePth, guard(s.restore))
 	// The page and its scripts hold no document, so they take no token: the
@@ -364,6 +368,100 @@ func (s *Server) frame(w http.ResponseWriter, r *http.Request, docs []*served) {
 		return
 	}
 	writeBody(w, http.StatusOK, "image/png", buf.Bytes())
+}
+
+// timelapse serves the GIF `export --timelapse` writes, for the viewer's
+// Record and Save timelapse: ?from= and ?to= (revs), ?per=step|tx|pixel,
+// ?captions=1, ?scale=, ?fps= and ?duration=, as the flags of the same
+// names. It is a read: it takes no lock and works under --read-only.
+func (s *Server) timelapse(w http.ResponseWriter, r *http.Request, docs []*served) {
+	d, err := target(r, docs)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	opt, err := timelapseQuery(r.URL.Query())
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	cur, chain, err := (engine.Direct{}).History(d.path)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	data, _, err := engine.TimelapseGIF(cur, chain, opt, 0)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	w.Header().Set("Content-Disposition", `attachment; filename="`+gifName(d.File)+`"`)
+	writeBody(w, http.StatusOK, "image/gif", data)
+}
+
+// timelapseQuery reads the parameters of /api/timelapse.gif, with the
+// defaults and limits of `export --timelapse`.
+func timelapseQuery(q url.Values) (engine.TimelapseOptions, error) {
+	opt := engine.TimelapseOptions{
+		From: -1, To: -1, FPS: engine.DefaultFPS, Duration: engine.DefaultDuration, HoldLast: engine.DefaultHoldLast,
+		Frame: -1, Scale: 1, Captions: q.Get("captions") == "1", MaxSide: export.MaxSide,
+	}
+	ints := []struct {
+		name     string
+		to       *int
+		min, max int
+	}{
+		{"from", &opt.From, 0, math.MaxInt}, {"to", &opt.To, 0, math.MaxInt},
+		{"scale", &opt.Scale, 1, export.MaxScale}, {"fps", &opt.FPS, 1, engine.MaxFPS},
+	}
+	for _, p := range ints {
+		if !q.Has(p.name) {
+			continue
+		}
+		n, err := strconv.Atoi(q.Get(p.name))
+		if err != nil || n < p.min || n > p.max {
+			if p.max == math.MaxInt {
+				return opt, errs.New(errs.Usage, "%s must be a rev, 0 or more", p.name).WithArg(p.name)
+			}
+			return opt, errs.New(errs.Usage, "%s must be %d to %d", p.name, p.min, p.max).WithArg(p.name)
+		}
+		*p.to = n
+	}
+	if opt.From >= 0 && opt.To >= 0 && opt.From > opt.To {
+		return opt, errs.New(errs.Usage, "from %d is after to %d", opt.From, opt.To).WithArg("from")
+	}
+	switch q.Get("per") {
+	case "", "step":
+	case "tx":
+		opt.PerTx = true
+	case "pixel":
+		opt.PerPixel = true
+	default:
+		return opt, errs.New(errs.Usage, "per is step, tx or pixel").WithArg("per")
+	}
+	if q.Has("duration") {
+		v, err := time.ParseDuration(q.Get("duration"))
+		if err != nil || v != 0 && (v < time.Second || v > engine.MaxDuration) {
+			return opt, errs.New(errs.Usage, "duration is 1s to %s, or 0 for no limit", engine.MaxDuration).WithArg("duration")
+		}
+		opt.Duration = v
+	}
+	return opt, nil
+}
+
+// gifName is the file name a timelapse of file is saved as: its base
+// name, with anything but letters, digits, '-' and '_' made '_'.
+func gifName(file string) string {
+	base := strings.TrimSuffix(filepath.Base(file), filepath.Ext(file))
+	b := []byte(base)
+	for i, c := range b {
+		switch {
+		case c >= 'a' && c <= 'z', c >= 'A' && c <= 'Z', c >= '0' && c <= '9', c == '-', c == '_':
+		default:
+			b[i] = '_'
+		}
+	}
+	return string(b) + "-timelapse.gif"
 }
 
 // onionOf reads ?onion=: nothing or "doc" is the document's own, "off" none,

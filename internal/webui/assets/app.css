@@ -88,3 +88,6 @@ details > div { padding: 2px 10px 8px; }
 .chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .chip { display: inline-flex; align-items: center; gap: 3px; padding: 1px 5px 1px 3px; border-radius: 3px; background: #ffffff0c; }
 .chip .key { min-width: 0; }
+
+#record.on { background: #5a1f24; border-color: var(--err); color: #ffd0d0; }
+#replay.on { border-color: var(--accent); color: var(--accent); }

@@ -145,11 +145,11 @@ Built in slices.
 - [x] `checkpoint` / `restore`, `replay`, `export --timelapse` (captions in Spleen 5x8, per-entry, per-tx, per-pixel, duration target)
 - [x] `watch` connects to the server when available
 - [x] `undo`, `redo` and `diff` skip view-only transactions, and undo leaves view settings alone
-- [ ] Web viewer: the Record button, and a replay streamed to an open viewer (does not block 0.3)
+- [x] Web viewer: the Record button, and a replay in an open viewer
 
 **Done when** the CLI gives the same output with and without `serve` (one
 test suite run in both modes), and a timelapse GIF of an M2 golden script
-matches its golden file. 0.3 ships without the Record box.
+matches its golden file.
 
 ## M8: Agent integration → release 0.4
 

@@ -37,6 +37,14 @@
       </select>
       <span class="sep"></span>
       <button id="bg" title="Background behind transparent pixels (b)">Checker</button>
+      <span class="sep"></span>
+      <button id="record" title="Record what is drawn from now on, and save it as a GIF when you stop">&#9679; Record</button>
+      <button id="save-lapse" title="Save the history as a GIF: from the rev shown, or all of it when live">Save timelapse</button>
+      <select id="lapse-per" title="How finely a GIF shows the drawing">
+        <option value="step">GIF: each step</option>
+        <option value="pixel">GIF: pixel by pixel</option>
+        <option value="tx">GIF: each run</option>
+      </select>
       <span class="grow"></span>
       <span id="cursor" class="muted"></span>
     </div>
@@ -58,6 +66,14 @@
         <button id="step-back" title="One change back (left)">&lsaquo;</button>
         <input type="range" id="scrubber" min="0" max="0" value="0" aria-label="History">
         <button id="step-fwd" title="One change forward (right)">&rsaquo;</button>
+        <button id="replay" title="Play the history from the rev shown (or from the start when live) to now">Replay</button>
+        <select id="replay-speed" title="Replay speed: at 1x each step shows for half a second">
+          <option value="0.5">0.5x</option>
+          <option value="1" selected>1x</option>
+          <option value="2">2x</option>
+          <option value="4">4x</option>
+          <option value="10">10x</option>
+        </select>
         <button id="to-live" title="Follow the drawing again">Live</button>
         <button id="restore" title="Bring the document back to this rev; undo takes it back">Restore to here</button>
         <span id="rev-label" class="muted"></span>

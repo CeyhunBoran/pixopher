@@ -204,7 +204,7 @@ or checker background).
     over it. A failed run's strokes are never painted again: its settle
     drops them.
 
-## `pxo serve` web viewer [wip]
+## `pxo serve` web viewer [done]
 
 `pxo serve [files...] [--port 7777] [--open] [--read-only]` serves the
 viewer on `127.0.0.1`, with the [event stream](#the-servers-event-stream-done)
@@ -244,9 +244,28 @@ was not given, a free port is used and the printed address says which.
   anyone is undone (view-only ones such as `layer use` don't count),
   as author `viewer`, like `u` in `watch`. It never forces, and shows
   the error of a conflict. `--read-only` turns it off.
-- **[planned] Record**: download the session as GIF or WebM, recorded
-  client-side from the canvas, or trigger `export --timelapse` on the server.
-  Not built with the timelapse.
+- **[done] Record**: **Record** notes the rev it starts at, and **Stop**
+  saves the GIF of `export --timelapse` from there to the newest rev.
+  **Save timelapse** saves it from the rev the scrubber shows, or the whole
+  history when live. The server makes the GIF (`/api/timelapse.gif`), so it
+  is the same file, byte for byte, as `export --timelapse` with the same
+  flags: lossless, with captions, scaled by the largest whole number (at
+  least 1) that keeps its longest side within 512 pixels, and sped up to
+  fit 20 seconds like the command. A select picks how finely it
+  shows the drawing: each step (the default), pixel by pixel
+  (`--per-pixel`) or each run (`--per-tx`). A step is the finest grain, so
+  the strokes of a paced run show as the steps they land in. Recording
+  writes nothing, so it works under `--read-only`. The page downloads it
+  through a blob, so the address with the token is not kept in the
+  browser's list of downloads.
+- **[done] Replay**: plays the history in the page, from the rev the
+  scrubber shows (or from the start when live) to the newest rev, then
+  follows the drawing again. At 1x each step shows for half a second, like
+  `pxo replay`; a select sets 0.5x to 10x. Each step is the server's
+  picture of that rev (`/frame.png?rev=`), the pixels that changed flash,
+  and the caption reads the entry. **Stop**, the scrubber, the arrow keys
+  and **Live** end it. It writes nothing and adds nothing to `/events`: the
+  replay is the page's own, so other viewers are not affected.
 - Security: bind to `127.0.0.1` only. A random token, sent as the `token`
   query parameter, is required to read the event stream, every data route
   and for the write. The page and its script hold no document,
@@ -271,6 +290,7 @@ document, `?file=` (the name it was served as).
 | `GET /frame.png[?frame=n][&onion=off\|doc\|B,A]` | one frame as a PNG at one pixel per pixel, with the layer the document solos |
 | `POST /api/undo[?redo=1]` | undoes (or redoes) the newest change; `{"ok":true,"rev":n}` |
 | `POST /api/restore?rev=n` | restores rev `n`; `{"ok":true,"rev":n}` |
+| `GET /api/timelapse.gif[?from=&to=&per=step\|tx\|pixel&captions=1&scale=&fps=&duration=]` | the GIF of `export --timelapse` with the flags of those names, as an attachment; a read, so `--read-only` allows it |
 
 `info`, `palette`, `lint` and `frame.png` also take `?rev=n`, for the document
 as it was at that rev. Errors have the envelope of `--json`, with an HTTP
@@ -289,8 +309,10 @@ waits for a transaction under way.
   does not run the lines again. At `1x` each step shows for half a
   second; `--speed` is `0.1x` to `100x`. It stops at the last rev, and
   `q` quits. It needs a terminal, like `watch`.
-- **[planned]** Streaming a replay to an open web viewer, and the viewer's
-  Record button.
+- **[done]** A replay in an open web viewer: its **Replay** button plays
+  the history in the page, and **Record** and **Save timelapse** download
+  the timelapse GIF (see [the web viewer](#pxo-serve-web-viewer-done)).
+  `pxo replay` stays the terminal's, and pushes nothing to a viewer.
 - **[done]** `pxo export --timelapse out.gif [--fps 12] [--scale 8]
   [--captions] [--from rev] [--to rev] [--per-tx|--per-pixel]
   [--duration 20s] [--hold-last 2s] [--frame n] [--loop n]` renders the

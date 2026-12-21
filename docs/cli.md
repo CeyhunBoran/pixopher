@@ -806,7 +806,7 @@ With `--json`, one line for all of them:
 
 `network` is `unix`, or `tcp` where a Unix socket can't be used. `events` is
 the [event stream](live-view.md#the-servers-event-stream-done) viewers
-subscribe to, and `viewer` is the [web viewer](live-view.md#pxo-serve-web-viewer-wip),
+subscribe to, and `viewer` is the [web viewer](live-view.md#pxo-serve-web-viewer-done),
 both on `127.0.0.1` with the token of this run.
 
 | Flag | Meaning |

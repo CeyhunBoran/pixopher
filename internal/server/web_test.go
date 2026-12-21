@@ -8,6 +8,8 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -20,6 +22,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/history"
 	"github.com/CeyhunBoran/pixopher/internal/ops"
 	"github.com/CeyhunBoran/pixopher/internal/render"
+	"github.com/CeyhunBoran/pixopher/internal/script"
 )
 
 // get fetches a route of s with its token and the query's parameters, and
@@ -85,7 +88,7 @@ func TestWebAssetsNeedNoTokenAndDataDoes(t *testing.T) {
 		t.Errorf("GET /nope.js: %d", resp.StatusCode)
 	}
 
-	routes := []string{eventsPath, filesPath, infoPath, palettePth, lintPath, logPath, framePath}
+	routes := []string{eventsPath, filesPath, infoPath, palettePth, lintPath, logPath, framePath, lapsePath}
 	for _, r := range routes {
 		for _, query := range []string{"", "?token=wrong", "?token="} {
 			resp, err := http.Get(s.Base() + r + query)
@@ -462,5 +465,125 @@ func TestWebPort(t *testing.T) {
 	}
 	if status, _, _ := f.get(s, filesPath); status != 200 {
 		t.Errorf("the fallback port does not serve: %d", status)
+	}
+}
+
+// The viewer's Record downloads the GIF of `export --timelapse`, byte for
+// byte: the M2 character scripts give the golden file of the CLI's
+// timelapse test. It is a read, so a read-only server gives it too and
+// nothing is written.
+func TestWebTimelapseIsTheExportGIF(t *testing.T) {
+	f := newFixture(t)
+	f.path = filepath.Join(t.TempDir(), "hero.pxo")
+	op, _ := ops.Default.Lookup("new")
+	args, err := ops.Parse(op.Spec().Args, []string{f.path, "--size", "32x32"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	call := ops.Call{Op: op.(ops.Mutator), Args: args, Line: ops.Format(op.Spec(), args)}
+	if _, err := (engine.Direct{}).Create(f.path, call, engine.Options{}); err != nil {
+		t.Fatal(err)
+	}
+	character := filepath.Join("..", "cli", "testdata", "character")
+	for _, name := range []string{"1-structure.pxs", "2-body.pxs", "3-texture.pxs", "4-details.pxs"} {
+		src, err := os.ReadFile(filepath.Join(character, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		parsed, err := script.Parse(string(src), ops.Default, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		msg := strings.TrimSuffix(strings.SplitN(name, "-", 2)[1], ".pxs") // as `run -m` gives it
+		var steps []engine.Step
+		for _, s := range parsed {
+			if s.Msg == "" {
+				s.Msg = msg
+			}
+			steps = append(steps, engine.Step{Msg: s.Msg, Calls: s.Calls})
+		}
+		if _, err := (engine.Direct{}).Apply(f.path, steps, engine.Options{}); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+	}
+	want, err := os.ReadFile(filepath.Join("..", "cli", "testdata", "timelapse", "captions.gif"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := f.config()
+	cfg.ReadOnly = true
+	s := f.serve(cfg)
+	before := f.read()
+	resp, err := http.Get(s.Base() + lapsePath + "?token=" + s.Token() + "&scale=8&captions=1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, _ := io.ReadAll(resp.Body)
+	_ = resp.Body.Close()
+	if resp.StatusCode != 200 || resp.Header.Get("Content-Type") != "image/gif" {
+		t.Fatalf("GET %s: %d %s %s", lapsePath, resp.StatusCode, resp.Header.Get("Content-Type"), got)
+	}
+	if !bytes.Equal(got, want) {
+		t.Error("the route's GIF is not the one `export --timelapse --scale 8 --captions` writes")
+	}
+	if cd := resp.Header.Get("Content-Disposition"); cd != `attachment; filename="hero-timelapse.gif"` {
+		t.Errorf("Content-Disposition %q", cd)
+	}
+	if resp.Header.Get("Referrer-Policy") != "no-referrer" || !strings.Contains(resp.Header.Get("Content-Security-Policy"), "default-src 'none'") {
+		t.Error("the GIF is sent without the viewer's headers")
+	}
+	if f.read() != before {
+		t.Error("a timelapse wrote to the document")
+	}
+	// A range of the history is its own, smaller GIF.
+	status, _, part := f.get(s, lapsePath, "from", "2", "to", "3", "per", "pixel")
+	if status != 200 || len(part) == 0 || bytes.Equal(part, got) {
+		t.Errorf("a range: %d, %d bytes", status, len(part))
+	}
+}
+
+// A bad parameter is a 400 with the error envelope, and a rev the log can't
+// reach a 404.
+func TestWebTimelapseRefusesBadParameters(t *testing.T) {
+	f := newFixture(t)
+	s := f.serve(f.config())
+	f.mustRun("px 1,1 ink\n", engine.Options{})
+	f.mustRun("px 2,2 ink\n", engine.Options{})
+	for _, c := range []struct {
+		params []string
+		status int
+		code   errs.Code
+	}{
+		{[]string{"per", "frame"}, 400, errs.Usage},
+		{[]string{"scale", "0"}, 400, errs.Usage},
+		{[]string{"scale", "65"}, 400, errs.Usage},
+		{[]string{"fps", "51"}, 400, errs.Usage},
+		{[]string{"from", "-1"}, 400, errs.Usage},
+		{[]string{"from", "2", "to", "1"}, 400, errs.Usage},
+		{[]string{"to", "9"}, 400, errs.OutOfBounds},
+		{[]string{"duration", "1h"}, 400, errs.Usage},
+		{[]string{"duration", "soon"}, 400, errs.Usage},
+	} {
+		status, typ, body := f.get(s, lapsePath, c.params...)
+		var env struct {
+			OK    bool
+			Error struct{ Code errs.Code }
+		}
+		if err := json.Unmarshal(body, &env); err != nil || status != c.status || typ != "application/json" || env.Error.Code != c.code {
+			t.Errorf("%v: %d %s %.200q, want %d %s", c.params, status, typ, body, c.status, c.code)
+		}
+	}
+	if status, _, body := f.get(s, lapsePath, "file", "other.pxo"); status != 404 {
+		t.Errorf("another file: %d %s", status, body)
+	}
+}
+
+func TestGIFName(t *testing.T) {
+	for in, want := range map[string]string{
+		"hero.pxo": "hero-timelapse.gif", "art/my hero.pxo": "my_hero-timelapse.gif", `a"b.pxo`: "a_b-timelapse.gif",
+	} {
+		if got := gifName(in); got != want {
+			t.Errorf("gifName(%q) = %q, want %q", in, got, want)
+		}
 	}
 }

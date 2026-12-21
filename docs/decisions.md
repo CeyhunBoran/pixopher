@@ -3208,7 +3208,7 @@ canvas on a large document is rare. `TestBudget1024` keeps timing only the
 small ones, and logs the others. Revisit only if a real use shows up.
 
 **D148: How the web viewer is built and reached** (2026-12-18)
-*Status*: partly overtaken by D156: Record and the timelapse button are deferred, with a roadmap line in M7.
+*Status*: partly overtaken by D156 and D159: Record waited for slice 7, and is the server's timelapse GIF.
 It carries out D14, D132 and D139 for slice 3 of M7.
 - **One listener**: the viewer and the event stream share the HTTP listener
   of D136, on `--port` (default 7777). With the default, a port that is busy
@@ -3500,7 +3500,7 @@ compares four timelapse GIFs (captions, `--per-pixel` with a short
 `render`.
 
 **D156: Replay plays in the terminal; the viewer's Record waits** (2026-12-19)
-*Status*: partly overtaken by D157: the roadmap line for Record stays at the end of M7, and 0.3 doesn't wait for it.
+*Status*: partly overtaken by D157 and D159: Record and a replay in the viewer came in slice 7 of M7, without a flag of `replay`.
 Settles `replay` (M7 slice 4) and what of D148's slice-4 list is left.
 - **Terminal only.** `replay` hands the model of `watch` (D92) a player that
   walks the history forward with `history.Walk` (D155) and sends the
@@ -3580,3 +3580,36 @@ every time. A flag named for the stream says what it turns off; reusing
 `--no-server` with another meaning would have made it mean two things.
 *Consequences*: a viewer that must never touch the server has `--read-only`
 for its writes; its reads of the file never needed the server.
+
+**D159: The viewer records with the server's timelapse, and replays in the page** (2026-12-21)
+*Status*: current.
+Settles the Record and replay left by D148 and D156, in slice 7 of M7, and
+ships them in 0.3.
+- **The server makes the recording.** A new route of the viewer's,
+  `GET /api/timelapse.gif`, answers the GIF of `export --timelapse` with
+  the flags of the same names (`from`, `to`, `per`, `captions`, `scale`,
+  `fps`, `duration`). `engine.TimelapseGIF` holds the checks and the
+  encoding, and the command and the route both call it, so the bytes are the
+  same. The route is a read: no lock, and `--read-only` allows it. Rejected:
+  WebM from the canvas with MediaRecorder (video codecs blur the hard edges
+  of pixel art, Safari makes MP4, and no Go test can check it) and a GIF
+  encoder written again in the page's script (a second encoder that can
+  drift from the first).
+- **What it covers**: **Record** notes the rev it starts at and **Stop**
+  saves from there to the newest rev; **Save timelapse** saves from the rev
+  shown, or the whole history when live. A step is the finest grain
+  (D155), so a paced run's strokes show as the steps they land in.
+- **A replay plays in the page.** The **Replay** button walks the revs of
+  the log over the existing `/frame.png?rev=`, flashing the pixels that
+  changed and captioning from the log the page holds. `/events` gets no new
+  type, the socket protocol stays at 4, and `pxo replay` stays the
+  terminal's, with no flag to push to a viewer. Rejected: a `replay` event
+  sent to every viewer (public API, and mixed with live strokes and pacing)
+  and showing the timelapse GIF in the page (no pause, no step, no flash).
+*Why*: one source of pixels, as D148 wants, and a Go test can hold the
+route to the golden GIF of the CLI. A replay the page drives needs no
+public change and fits the scrubber it already has.
+*Consequences*: `engine` imports `export`. An agent can't start a replay in
+the viewer; if one should, that is a new event type and an entry of its
+own. Each step of a replay rebuilds its rev from the newest one, so a long
+history replays more slowly.
