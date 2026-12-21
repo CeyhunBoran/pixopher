@@ -161,7 +161,6 @@ func (b Direct) Apply(path string, steps []Step, opt Options) (Result, error) {
 	}
 	defer release()
 
-	ts := opt.Now().UTC().Format(time.RFC3339)
 	var (
 		changes  []ops.Change
 		entries  []pxofile.Entry
@@ -201,12 +200,18 @@ func (b Direct) Apply(path string, steps []Step, opt Options) (Result, error) {
 		if tx == "" {
 			tx = TxID(d.Rev)
 		}
-		e, err := entry(d, ch, lines, st.Msg, tx, ts, opt.Author)
+		e, err := entry(d, ch, lines, st.Msg, tx, "", opt.Author)
 		if err != nil {
 			return Result{}, err
 		}
 		changes = append(changes, ch)
 		entries = append(entries, e)
+	}
+	// The entries are stamped when they are written, not when the run
+	// started: a paced run can take minutes.
+	ts := opt.Now().UTC().Format(time.RFC3339)
+	for i := range entries {
+		entries[i].TS = ts
 	}
 
 	net := ops.NetPixels(changes)

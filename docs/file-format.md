@@ -287,6 +287,9 @@ the file is append-only.
   `undo_conflict` unless `--force` is given (see
   [Undo and redo rules](cli.md#undo-and-redo-rules)).
 
+- `ts` is when the entry was written to the file, in UTC, to the second.
+  Every entry of a transaction has the same one. A paced `run` is stamped
+  when it ends, not when it starts.
 - `ops` holds the normalized script lines that were applied. They feed the
   captions in viewers and `log`. No command runs them again: replay and
   timelapse rebuild each rev from the `undo` deltas.

@@ -216,3 +216,35 @@ func TestOpEvents(t *testing.T) {
 		t.Fatalf("events\n%q\nwant\n%q", got, want)
 	}
 }
+
+// TestEntriesAreStampedWhenWritten: a run that takes long, as a paced one
+// does, stamps its entries with the time they are written, not the time it
+// started.
+func TestEntriesAreStampedWhenWritten(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "x.pxo")
+	if err := os.WriteFile(path, read(t, newFile(t)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	start := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	now := start
+	opt := opts()
+	opt.Now = func() time.Time { return now }
+	opt.OnOp = func(OpEvent) { now = now.Add(time.Minute) }
+	steps := []Step{
+		{Calls: []ops.Call{line(1, paint(t, "paint o 1,1"))}},
+		{Calls: []ops.Call{line(2, paint(t, "paint o 2,2"))}},
+	}
+	if _, err := (Direct{}).Apply(path, steps, opt); err != nil {
+		t.Fatal(err)
+	}
+	log, err := pxofile.ReadLog(pxofile.LogPath(path))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := start.Add(2 * time.Minute).Format(time.RFC3339)
+	for _, e := range log {
+		if e.TS != want {
+			t.Errorf("rev %d stamped %s, want %s", e.Rev, e.TS, want)
+		}
+	}
+}
