@@ -132,18 +132,22 @@ func Look(d *doc.Doc, frame int, base *doc.Doc, o LookOptions) Sheet {
 	if l.stripZoom > 0 {
 		s, nfs := l.stripZoom, l.stripScale
 		nb := lookBand(nfs)
-		sheet.label("frames", image.Pt(l.strip.X, l.strip.Y-band), l.stripCols*(w*s+lookPad)-lookPad)
+		pitch := l.stripCell + lookPad
+		sheet.label("frames", image.Pt(l.strip.X, l.strip.Y-band), l.stripCols*pitch-lookPad)
 		for f := range d.Frames {
-			p := l.strip.Add(image.Pt(f%l.stripCols*(w*s+lookPad), f/l.stripCols*(nb+h*s+lookPad)))
+			p := l.strip.Add(image.Pt(f%l.stripCols*pitch, f/l.stripCols*(nb+h*s+lookPad)))
 			if nfs > 0 {
 				// A number is never cut: it may run into the gap.
-				DrawText(img, p.X, p.Y+nfs, strconv.Itoa(f), lookLabelColor, nfs)
+				num := strconv.Itoa(f)
+				DrawText(img, p.X, p.Y+nfs, num, lookLabelColor, nfs)
+				r := image.Rect(p.X, p.Y+nfs, p.X+TextWidth(num)*nfs, p.Y+nfs+GlyphH*nfs)
+				sheet.labels = append(sheet.labels, Tile{num, r})
 			}
 			drawArt(img, p.Add(image.Pt(0, nb)), Composite(d, f), s, lookMid)
 		}
 		rows := (len(d.Frames) + l.stripCols - 1) / l.stripCols
 		first := l.strip.Add(image.Pt(0, nb))
-		size := image.Pt(l.stripCols*(w*s+lookPad)-lookPad, rows*(nb+h*s+lookPad)-lookPad-nb)
+		size := image.Pt((l.stripCols-1)*pitch+w*s, rows*(nb+h*s+lookPad)-lookPad-nb)
 		sheet.Tiles = append(sheet.Tiles, Tile{"frames", image.Rectangle{first, first.Add(size)}})
 	}
 	return sheet
@@ -213,6 +217,7 @@ type layout struct {
 	smallW                      int         // the width of the 1x and 2x column
 	stripZoom, stripCols        int         // zero without a strip
 	stripScale                  int         // font scale of the frame numbers
+	stripCell                   int         // the width of a frame and its number
 }
 
 // lookLayout places the tiles of a w x h canvas at zoom z with that many
@@ -240,15 +245,18 @@ func lookLayout(w, h, z, frames, fs int) layout {
 	width, row2 := col(3)+smallW+p, band+bh
 	if frames >= 2 {
 		avail := width - p - col(2)
-		cols := func(s int) int { return min(max((avail+p)/(w*s+p), 1), frames) }
 		// The numbers are as large as the labels when the widest fits
-		// a frame, and at the font's size otherwise.
+		// a frame, and at the font's size otherwise. A frame's cell is as
+		// wide as the widest number, so that no two numbers run together.
+		widest := TextWidth(strconv.Itoa(frames - 1))
 		nfs := func(s int) int {
-			if fs > 1 && TextWidth(strconv.Itoa(frames-1))*fs > w*s {
+			if fs > 1 && widest*fs > w*s {
 				return 1
 			}
 			return fs
 		}
+		cell := func(s int) int { return max(w*s, widest*nfs(s)) }
+		cols := func(s int) int { return min(max((avail+p)/(cell(s)+p), 1), frames) }
 		height := func(s int) int {
 			rows := (frames + cols(s) - 1) / cols(s)
 			return rows*(lookBand(nfs(s))+h*s+p) - p
@@ -263,13 +271,13 @@ func lookLayout(w, h, z, frames, fs int) layout {
 			if s == 2 {
 				limit = max(bh, LookMaxSide-y2-band-p)
 			}
-			if w*s <= avail && height(s) <= limit {
+			if cell(s) <= avail && height(s) <= limit {
 				break
 			}
 		}
-		l.stripZoom, l.stripCols, l.stripScale = s, cols(s), nfs(s)
+		l.stripZoom, l.stripCols, l.stripScale, l.stripCell = s, cols(s), nfs(s), cell(s)
 		row2 = max(row2, band+height(s))
-		width = max(width, col(2)+l.stripCols*(w*s+p))
+		width = max(width, col(2)+l.stripCols*(l.stripCell+p))
 	}
 	l.size = image.Pt(width, y2+row2+p)
 	return l

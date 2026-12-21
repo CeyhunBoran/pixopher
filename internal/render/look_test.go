@@ -53,6 +53,7 @@ func TestLookTiles(t *testing.T) {
 		{16, 16, 1, 8}, {16, 16, 4, 8}, {8, 32, 12, 8}, {64, 8, 3, 8},
 		{1, 1, 100, 8}, {1024, 1, 2, 8}, {1, 1024, 2, 8}, {64, 64, 200, 8},
 		{1, 1, 1, 64}, {2, 2, 12, 64}, {120, 120, 2, 8}, {300, 300, 3, 8},
+		{4, 4, 120, 8}, {1, 1, 1000, 8},
 	} {
 		for _, labels := range []bool{false, true} {
 			s := Look(lookDoc(t, c.w, c.h, c.frames), 0, nil, LookOptions{Zoom: c.zoom, Labels: labels})
@@ -72,15 +73,25 @@ func TestLookTiles(t *testing.T) {
 }
 
 // checkPlaced fails when a tile or label leaves the sheet, or overlaps
-// another tile or label: no label covers art.
+// another tile or label: no label covers art, and no two frame numbers
+// touch. The frames rect spans the numbers of its later rows, which sit
+// between its frames.
 func checkPlaced(t *testing.T, name string, s Sheet) {
 	t.Helper()
 	all := append(slices.Clone(s.Tiles), s.labels...)
+	number := func(tl Tile) bool { _, err := strconv.Atoi(tl.Name); return err == nil }
 	for i, a := range all {
 		if !a.Rect.In(s.Image.Rect) {
 			t.Errorf("%s: %s %v is off the sheet %v", name, a.Name, a.Rect, s.Image.Rect)
 		}
 		for _, b := range all[i+1:] {
+			if a.Name == "frames" && number(b) {
+				continue
+			}
+			if number(a) && number(b) && a.Rect.Inset(-1).Overlaps(b.Rect) {
+				t.Errorf("%s: frame numbers %s %v and %s %v touch", name, a.Name, a.Rect, b.Name, b.Rect)
+				continue
+			}
 			if a.Rect.Overlaps(b.Rect) {
 				t.Errorf("%s: %s %v overlaps %s %v", name, a.Name, a.Rect, b.Name, b.Rect)
 			}
@@ -105,8 +116,8 @@ func TestLookLabels(t *testing.T) {
 	}{
 		{16, 1, 8, 2, []string{"dark", "light", "grid 8x", "1x", "2x", "silhouette", "changes"}},
 		{12, 1, 8, 1, []string{"dark", "light", "grid 8x", "1x", "2x", "silhouette", "changes"}},
-		{4, 2, 8, 1, []string{"dark", "light", "gri...", "1x", "2x", "sil...", "cha...", "frames"}},
-		{13, 3, 8, 2, []string{"dark", "light", "grid 8x", "1x", "2x", "silhouette", "changes", "frames"}},
+		{4, 2, 8, 1, []string{"dark", "light", "gri...", "1x", "2x", "sil...", "cha...", "frames", "0", "1"}},
+		{13, 3, 8, 2, []string{"dark", "light", "grid 8x", "1x", "2x", "silhouette", "changes", "frames", "0", "1", "2"}},
 	} {
 		s := Look(lookDoc(t, c.w, c.w, c.frames), 0, nil, LookOptions{Zoom: c.zoom, Labels: true})
 		if s.scale != c.scale {

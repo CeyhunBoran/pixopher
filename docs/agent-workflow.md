@@ -190,7 +190,9 @@ one frame: the active one, or `--frame`.
   `silhouette`, and at its size (8 px) otherwise. A label wider than its
   tile is cut and ends in `...`; the 1x and 2x column is widened to fit its
   own. The frame numbers are as large as the labels when the highest fits
-  a frame of the strip, at the font's size otherwise, and never cut.
+  a frame of the strip, at the font's size otherwise, and never cut: each
+  frame of the strip is spaced as wide as the widest number, so no two run
+  together.
   `--no-labels` turns all of them off, which gives the sheet of pixels
   only. `--json` names each tile and gives the rect of its art
   (see [cli.md](cli.md#observation-non-mutating)).
