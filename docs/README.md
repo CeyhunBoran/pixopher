@@ -22,6 +22,7 @@ live in a terminal or browser.
 | [live-view.md](live-view.md) | `watch` terminal viewer, `serve` web viewer, captions, replay and timelapse |
 | [lint.md](lint.md) | Pixel art lint rules |
 | [export-import.md](export-import.md) | PNG, SVG, GIF, spritesheet, JPEG, WebP, ICO, and imports |
+| [terminal-pass.md](terminal-pass.md) | The manual pass on real terminals before a release, with its script |
 | [roadmap.md](roadmap.md) | Milestones with acceptance criteria, in build order |
 | [decisions.md](decisions.md) | Decision log (why things are the way they are) |
 | [open-questions.md](open-questions.md) | Things not decided yet |
