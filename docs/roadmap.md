@@ -137,7 +137,7 @@ Built in slices.
 - [x] Direct-mode benchmark on a 1024x1024 document, about 100 ms per command
 - [x] Event stream (SSE) and `--pace` live ops
 - [x] Embedded web viewer: live canvas, timeline scrubber, animation player, side panels, multi-file tabs, one token to read the event stream and to write
-- [ ] Cap the total pacing of one `run` at about 2 minutes
+- [x] Cap the total pacing of one `run` at about 2 minutes
 - [x] `auto` keeps kitty older than 0.28 on halfblock
 - [ ] One manual pass on real terminals (kitty flicker, tmux, alacritty) before 0.3
 - [ ] `look` labels its tiles and numbers its frames, with `--no-labels`

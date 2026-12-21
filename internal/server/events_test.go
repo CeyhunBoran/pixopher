@@ -3,6 +3,7 @@ package server
 import (
 	"bufio"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/url"
 	"os"
@@ -165,6 +166,52 @@ func TestPaceWaitsOnlyForViewers(t *testing.T) {
 	f.mustRun("px 1,1 ink\npx 2,1 ink\n", engine.Options{Pace: 10 * time.Second})
 	if took := time.Since(start); took > 5*time.Second {
 		t.Errorf("a run nobody watches took %s", took)
+	}
+}
+
+func TestPaceWait(t *testing.T) {
+	const s, limit = time.Second, 2 * time.Second
+	for _, c := range []struct{ pace, spent, want time.Duration }{
+		{40 * time.Millisecond, 0, 40 * time.Millisecond},
+		{s, s, s}, // reaches the cap exactly
+		{s, 1500 * time.Millisecond, 500 * time.Millisecond}, // the last wait is cut
+		{s, limit, 0}, // nothing left
+		{s, 3 * s, 0}, // never negative
+		{0, 0, 0},
+	} {
+		if got := paceWait(c.pace, c.spent, limit); got != c.want {
+			t.Errorf("paceWait(%s, %s, %s) = %s, want %s", c.pace, c.spent, limit, got, c.want)
+		}
+	}
+}
+
+// Once its waits reach the cap, a paced run goes at full speed and still
+// shows every call. The cap is per run: the next one waits again.
+func TestPacingIsCapped(t *testing.T) {
+	f := newFixture(t)
+	cfg := f.config()
+	cfg.paceCap = 300 * time.Millisecond
+	s := f.serve(cfg)
+	v := view(t, s, "")
+	v.expect(f.reload("0"))
+
+	var src strings.Builder
+	for x := range 8 {
+		fmt.Fprintf(&src, "px %d,0 ink\n", x)
+	}
+	for run := 1; run <= 2; run++ {
+		start := time.Now()
+		f.mustRun(src.String(), engine.Options{Pace: 10 * time.Second, Author: "agent"})
+		took := time.Since(start)
+		if took < cfg.paceCap || took > 3*time.Second {
+			t.Errorf("run %d took %s, want about the cap of %s", run, took, cfg.paceCap)
+		}
+		var want []string
+		for x := range 8 {
+			want = append(want, f.op(fmt.Sprint(run), fmt.Sprintf(`"op":"px %d,0 ink","size":[8,8],"layer":"main","frame":0,"pixels":[[%d,0,"o"]],`, x, x)+ink))
+		}
+		v.expect(want...)
+		v.next() // the tx
 	}
 }
 

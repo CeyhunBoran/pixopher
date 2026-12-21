@@ -185,7 +185,7 @@ func TestOpEvents(t *testing.T) {
 	var events []OpEvent
 	opt := opts()
 	opt.ContinueOnError = true
-	opt.Pace = 5 * time.Millisecond
+	opt.Pace = 10 * time.Second // the server's to wait, never Apply's
 	opt.OnOp = func(e OpEvent) {
 		if exists(pxofile.LogPath(path)) {
 			t.Error("the log was written before the last op")
@@ -200,8 +200,8 @@ func TestOpEvents(t *testing.T) {
 	if _, err := (Direct{}).Apply(path, steps, opt); err != nil {
 		t.Fatal(err)
 	}
-	if took := time.Since(start); took < 3*opt.Pace {
-		t.Errorf("took %s, want at least 3 paces", took)
+	if took := time.Since(start); took > 5*time.Second {
+		t.Errorf("took %s: Apply waited the pace", took)
 	}
 	var got []string
 	for _, e := range events {

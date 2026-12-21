@@ -177,7 +177,8 @@ or checker background).
     nothing, so its strokes go. A read of the same rev before then, such as
     a `--poll` tick, keeps them.
   - **Paced runs wait for it.** `run --pace` waits only while a viewer is
-    subscribed, and a `watch` that follows the server is one.
+    subscribed, and a `watch` that follows the server is one. The waits of
+    one run add up to at most 2 minutes; the rest of it is drawn at once.
   - The header says `served` while the stream is followed, and `restart
     serve to stream` when a server answers but can't hand it over (another
     build of `pxo`, or a refused token). A server started after `watch` is

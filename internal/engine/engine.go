@@ -36,10 +36,11 @@ type Options struct {
 	// wrote, and report it as a warning instead of failing (run
 	// --continue-on-error).
 	ContinueOnError bool
-	// OnOp, when set, gets one event per call as it applies, and Apply
-	// waits Pace after each (run --pace). Direct mode has no live viewer
-	// to send them to, so the CLI leaves it nil there and never waits.
+	// OnOp, when set, gets one event per call as it applies. Direct mode
+	// has no live viewer to send them to, so the CLI leaves it nil there.
 	OnOp func(OpEvent)
+	// Pace is run --pace, carried to the server, which waits it after each
+	// call while a viewer is subscribed. Apply itself never waits.
 	Pace time.Duration
 	// OnCommit, when set, is called once the document is written, by
 	// Apply, Create and Undo. A dry run or a transaction that changes
@@ -189,7 +190,6 @@ func (b Direct) Apply(path string, steps []Step, opt Options) (Result, error) {
 			lines = append(lines, c.Line)
 			if opt.OnOp != nil && !ops.IsSet(c) {
 				opt.OnOp(OpEvent{Rev: d.Rev + 1, Op: c.Line, Pixels: ctx.Written(), Doc: d})
-				time.Sleep(opt.Pace)
 			}
 		}
 		layer, frame = ctx.Layer, ctx.Frame

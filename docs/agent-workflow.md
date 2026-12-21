@@ -79,7 +79,8 @@ even though the agent sent them in one call. It is purely cosmetic and only
 affects viewers. The file is written once at the end. It takes a running
 [`serve`](cli.md#serve-done) with a viewer (the web viewer, or `watch`)
 subscribed to its [events](live-view.md#event-model); otherwise `--pace` is accepted and the run
-goes at full speed.
+goes at full speed. The waits of one run add up to at most 2 minutes, after
+which the rest of it goes at full speed and is still shown.
 
 ## Grid paint [done]
 

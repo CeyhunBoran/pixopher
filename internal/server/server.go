@@ -2,6 +2,7 @@ package server
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/json"
@@ -47,7 +48,19 @@ type Config struct {
 	// ReadOnly turns off the viewer's undo and redo.
 	ReadOnly bool
 
-	tcp bool // tests: listen as where Unix sockets are unavailable
+	tcp     bool          // tests: listen as where Unix sockets are unavailable
+	paceCap time.Duration // tests: the waits of one run add up to this; MaxPacing when zero
+}
+
+// MaxPacing is how long the waits of one paced run add up to at most. A
+// run holds its document's turn while it waits, so this also bounds how
+// long a paced run keeps other commands waiting.
+const MaxPacing = 2 * time.Minute
+
+// paceWait is how long to wait after a call, when a run waits pace after
+// each one and has waited spent so far, within limit.
+func paceWait(pace, spent, limit time.Duration) time.Duration {
+	return max(min(pace, limit-spent), 0)
 }
 
 // Address is where one served document listens.
@@ -358,16 +371,24 @@ func (s *Server) publish(d *served, req request) (engine.Result, error) {
 		s.events.commit(d, c)
 	}
 	// A dry run writes nothing, so it shows nothing. Without a viewer there
-	// is nothing to show or to wait for.
+	// is nothing to show or to wait for. Once the waits reach the cap, the
+	// rest of the run goes at full speed and its calls are still shown.
 	if !req.Options.DryRun && s.events.watched(d) {
+		limit := cmp.Or(s.cfg.paceCap, MaxPacing)
+		var spent time.Duration
 		opt.OnOp = func(e engine.OpEvent) {
 			if !s.events.watched(d) {
 				return
 			}
 			streamed = true
 			s.events.op(d, e)
+			wait := paceWait(req.Options.Pace, spent, limit)
+			if wait == 0 {
+				return
+			}
+			spent += wait
 			select {
-			case <-time.After(req.Options.Pace):
+			case <-time.After(wait):
 			case <-s.done:
 			}
 		}
