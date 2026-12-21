@@ -21,7 +21,7 @@ import (
 // so it is a plain command rather than an op.
 func newWatchCmd(st *state) *cobra.Command {
 	var mode, file, poll string
-	var readOnly, noServer bool
+	var readOnly, noStream bool
 	cmd := &cobra.Command{
 		Use:   "watch [file]",
 		Short: "Show the document in the terminal",
@@ -43,9 +43,8 @@ func newWatchCmd(st *state) *cobra.Command {
 			"2 seconds there. It is off by default.\n\n" +
 			"When `pxo serve` serves the document, the viewer also follows the server's events: the\n" +
 			"strokes of a command show as it draws them, one by one with `run --pace`, and the header\n" +
-			"says served. A server started later is found within a second. --no-server follows the\n" +
-			"file only, as other commands use it: paced runs then don't wait for this viewer, and u and\n" +
-			"U write directly, which a served document refuses as locked.",
+			"says served. A server started later is found within a second. --no-stream follows the\n" +
+			"file only, so paced runs don't wait for this viewer; u and U still go through the server.",
 		Example: "  pxo watch hero.pxo\n  pxo watch --mode ascii\n  pxo watch --mode kitty\n  pxo watch --poll 2s",
 		Args: func(_ *cobra.Command, args []string) error {
 			if len(args) > 1 {
@@ -82,9 +81,7 @@ func newWatchCmd(st *state) *cobra.Command {
 			}
 			v := tui.New(filepath.Base(path), d, m, render.BgChecker).WithGraphics(g).WithPoll(every)
 			backend := st.cfg.backend
-			if noServer {
-				backend = engine.Direct{}
-			} else if c, ok := backend.(*server.Client); ok {
+			if c, ok := backend.(*server.Client); ok && !noStream {
 				v = v.WithStream(liveStream(c, path))
 			}
 			if !readOnly {
@@ -95,7 +92,7 @@ func newWatchCmd(st *state) *cobra.Command {
 	}
 	cmd.Flags().StringVar(&mode, "mode", "auto", "how to draw: auto, halfblock, kitty or ascii")
 	cmd.Flags().BoolVar(&readOnly, "read-only", false, "turn off u and U: the viewer then never writes")
-	cmd.Flags().BoolVar(&noServer, "no-server", false, "follow the file only, not a running serve daemon's events")
+	cmd.Flags().BoolVar(&noStream, "no-stream", false, "follow the file only, not a running serve daemon's events")
 	cmd.Flags().StringVar(&poll, "poll", "", "also re-read on this interval, such as 2s, for mounts without change events")
 	cmd.Flags().StringVarP(&file, "file", "f", "", "the document (default: see `pxo use`)")
 	return cmd

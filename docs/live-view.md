@@ -181,10 +181,12 @@ or checker background).
   - The header says `served` while the stream is followed, and `restart
     serve to stream` when a server answers but can't hand it over (another
     build of `pxo`, or a refused token). A server started after `watch` is
-    found within a second. `--no-server` follows the file only and writes
-    `u`/`U` directly, as other commands do with that flag: paced runs then
-    don't wait for this viewer, and a served document refuses its undo as
-    `locked`.
+    found within a second. `--no-stream` follows the file only, so paced
+    runs don't wait for this viewer; `u`/`U` still go through the server.
+  - **Known limit**: when a run starts within the moment of the read that
+    settles the previous one, that read can take back the new run's first
+    strokes. Later strokes still paint, and the run's write brings the lost
+    ones back; nothing wrong is ever shown as written.
 
 ## `pxo serve` web viewer [wip]
 

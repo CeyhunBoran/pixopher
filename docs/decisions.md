@@ -3525,7 +3525,7 @@ says.
 `tui.Player` is tested without a terminal.
 
 **D157: How `watch` follows the server, `watch --no-server`, and a slice 6 for M7** (2026-12-20)
-*Status*: current.
+*Status*: partly overtaken by D158: the flag is `watch --no-stream`, and `u`/`U` still go through the server.
 Carries out D149 for slice 5 of M7, and adds to D132's slices.
 - **Both sources.** `watch` keeps following the file (D92, D97) and adds the
   event stream on top. Write-through keeps the file current, so a server that
@@ -3561,3 +3561,17 @@ makes `--pace` take effect, the cap on it matters before a release.
 *Consequences*: `server.Stream` reads the event stream and `server.Event`
 decodes it; `cli` turns events into `tui` messages, so `tui` imports nothing
 new. The `--no-server` undo of a served document is `locked`.
+
+**D158: `watch --no-stream` replaces `watch --no-server`** (2026-12-21)
+*Status*: current.
+Changes one bullet of D157 before 0.3 ships it.
+- **`watch --no-stream`** stops only the event stream: `watch` follows the
+  file, and paced runs don't wait for it. `u`/`U` still go through a running
+  server, as every write to a served document must. `watch` has no
+  `--no-server`.
+*Why*: the reason to turn the stream off is to keep paced runs fast, and
+D157's flag also sent undo around the server, where the lock refused it
+every time. A flag named for the stream says what it turns off; reusing
+`--no-server` with another meaning would have made it mean two things.
+*Consequences*: a viewer that must never touch the server has `--read-only`
+for its writes; its reads of the file never needed the server.

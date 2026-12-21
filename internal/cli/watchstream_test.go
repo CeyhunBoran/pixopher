@@ -128,7 +128,8 @@ func TestWatchSaysWhenTheServerIsAnotherBuild(t *testing.T) {
 	}
 }
 
-func TestWatchNoServer(t *testing.T) {
+// --no-stream stops only the event stream: undo still goes through the server.
+func TestWatchNoStream(t *testing.T) {
 	e := newServeEnv(t)
 	e.run(t, "", "new", "s.pxo", "--size", "8x8")
 	for _, c := range []struct {
@@ -136,7 +137,7 @@ func TestWatchNoServer(t *testing.T) {
 		streams bool
 	}{
 		{nil, true},
-		{[]string{"--no-server"}, false},
+		{[]string{"--no-stream"}, false},
 	} {
 		cfg := e.cfg
 		cfg.isTerminal = func(io.Writer) bool { return true }
@@ -151,8 +152,8 @@ func TestWatchNoServer(t *testing.T) {
 		if shown.Streams() != c.streams {
 			t.Errorf("watch %v: streams %v, want %v", c.args, shown.Streams(), c.streams)
 		}
-		if _, direct := backend.(engine.Direct); direct == c.streams {
-			t.Errorf("watch %v: backend %T", c.args, backend)
+		if _, served := backend.(*server.Client); !served {
+			t.Errorf("watch %v: backend %T, want the server", c.args, backend)
 		}
 	}
 }
