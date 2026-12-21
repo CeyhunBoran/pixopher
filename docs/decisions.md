@@ -3495,7 +3495,7 @@ compares four timelapse GIFs (captions, `--per-pixel` with a short
 `render`.
 
 **D156: Replay plays in the terminal; the viewer's Record waits** (2026-12-19)
-*Status*: partly overtaken by D157: the roadmap line for Record moved to M8.
+*Status*: partly overtaken by D157: the roadmap line for Record stays at the end of M7, and 0.3 doesn't wait for it.
 Settles `replay` (M7 slice 4) and what of D148's slice-4 list is left.
 - **Terminal only.** `replay` hands the model of `watch` (D92) a player that
   walks the history forward with `history.Walk` (D155) and sends the
@@ -3552,7 +3552,8 @@ Carries out D149 for slice 5 of M7, and adds to D132's slices.
   making paced runs wait.
 - **Slice 6**: the cap on the pacing of one `run` and the `look` labels,
   then one manual pass on real terminals, and then 0.3. The web viewer's
-  Record and a replay streamed to it move to M8.
+  Record and a replay streamed to it stay as the last box of M7, which 0.3
+  doesn't wait for.
 *Why*: the live strokes are what a terminal viewer gains from the server;
 the file already updated it within about 30 ms. Following both sources costs
 an occasional extra read and needs no switch-over code. Now that `watch`
