@@ -1,7 +1,7 @@
 # pixopher
 
 A pixel art CLI that AI agents can draw with, while you watch the drawing
-come together live in your terminal.
+come together live in your terminal or browser.
 
 ![An agent draws a character with pxo run in the left pane while pxo watch updates in the right pane](docs/media/watch-live.gif)
 
@@ -9,16 +9,19 @@ come together live in your terminal.
 under tmux, follows the document and shows the step's caption. Recorded from a
 real terminal by [`docs/media/record.sh`](docs/media/record.sh).*
 
-> **Status: 0.2.** You can create a document, draw with primitives, symmetry,
+> **Status: 0.3.** You can create a document, draw with primitives, symmetry,
 > regions, anchors and parts on layers and animation frames, undo and redo,
-> and watch it all live with `watch` in the terminal. Agents read the work
-> back with `show`, `get`, `stats`, `diff` and the `look` preview sheet, and
-> check it with `lint`. Export to PNG, SVG, GIF, spritesheets with an atlas,
-> or JSON. `outline`, `shade` and `highlight` light a flat-colored sprite, `ramp
-> gen` builds hue-shifted ramps and recolor variants export in one go.
-> Transforms flip, turn, shift, lean, scale, resize and
-> crop. The web viewer and the MCP server are still to come. The design lives in [`docs/`](docs/README.md), and the build
-> order is in [`docs/roadmap.md`](docs/roadmap.md).
+> and watch it all live with `watch` in the terminal or `serve` in the
+> browser. Agents read the work back with `show`, `get`, `stats`, `diff` and
+> the `look` preview sheet, and check it with `lint`. Export to PNG, SVG,
+> GIF, spritesheets with an atlas, or JSON. `outline`, `shade` and
+> `highlight` light a flat-colored sprite, `ramp gen` builds hue-shifted
+> ramps and recolor variants export in one go. Transforms flip, turn, shift,
+> lean, scale, resize and crop. `checkpoint` and `restore` mark and return
+> to a point in the history, `replay` plays it back, and `export
+> --timelapse` turns it into a GIF. The MCP server is still to come. The
+> design lives in [`docs/`](docs/README.md), and the build order is in
+> [`docs/roadmap.md`](docs/roadmap.md).
 
 ## Install
 
@@ -58,6 +61,8 @@ pxo watch hero.pxo          # in one pane: follows every change
 pxo rect 4,4 10,10 blue     # in another pane
 pxo undo
 pxo look hero.pxo --critique   # preview sheet PNG, with mistakes boxed
+pxo serve hero.pxo --open      # the web viewer, while commands keep working
+pxo export --timelapse hero.gif --scale 8 --captions
 ```
 
 `pxo --help` lists every command, and [`docs/cli.md`](docs/cli.md) is the full
@@ -73,6 +78,12 @@ reference.
   sheets for multimodal ones, and `lint` for pixel art mistakes.
 - **Live view**: `pxo watch` in the terminal (kitty graphics or half
   blocks), with captions, layer solo, onion skin and animation playback.
+- **Web viewer**: `pxo serve` opens a page with the live canvas, a timeline
+  to scrub the history, restore, undo, an animation player, palette, layers,
+  lint and history panels, a replay of the history and a Record button that
+  saves a timelapse GIF.
+- **History**: `checkpoint`, `restore`, `replay` in the terminal and
+  `export --timelapse`, with captions, per step, per run or pixel by pixel.
 - **Exports**: PNG, SVG, GIF, spritesheet + JSON atlas and JSON.
 - **Style helpers**: selective outline, light-direction shading with cast
   shadows, highlights and hue-shifted ramp generation.
@@ -88,7 +99,6 @@ reference.
 
 - An MCP server and a built-in agent guide.
 - A built-in palette library.
-- A web viewer on `pxo serve` with a timeline, replay and timelapse export.
 - JPEG, WebP and ICO export, and image import.
 
 ## License
