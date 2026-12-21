@@ -207,17 +207,33 @@ func TestLookVariants(t *testing.T) {
 
 // TestLookStrip checks the zoom of the frames strip.
 func TestLookStrip(t *testing.T) {
-	for _, c := range []struct{ w, h, frames, zoom, cols int }{
-		{32, 32, 4, 3, 3},   // fits beside the large tiles
-		{64, 64, 4, 2, 2},   // 2x, a little below them
-		{32, 32, 100, 1, 8}, // too many frames for 2x
-		{512, 16, 2, 1, 2},  // too wide for 2x
+	for _, c := range []struct {
+		w, h, frames, zoom, cols int
+		labels                   bool
+	}{
+		{32, 32, 4, 3, 3, false},   // fits beside the large tiles
+		{64, 64, 4, 2, 2, false},   // 2x, a little below them
+		{32, 32, 100, 1, 8, false}, // too many frames for 2x
+		{512, 16, 2, 1, 2, false},  // too wide for 2x
+		// The number bands don't count against the row: the art of two
+		// rows of 3x frames is as tall as the large tiles', and the bands
+		// make the row a little taller.
+		{8, 8, 4, 3, 3, true},
+		{16, 16, 4, 3, 3, true},
+		{24, 24, 6, 3, 3, true},
 	} {
-		s := Look(lookDoc(t, c.w, c.h, c.frames), 0, nil, LookOptions{Zoom: 8})
+		s := Look(lookDoc(t, c.w, c.h, c.frames), 0, nil, LookOptions{Zoom: 8, Labels: c.labels})
+		band := 0
+		if c.labels {
+			band = lookBand(s.scale)
+		}
 		rows := (c.frames + c.cols - 1) / c.cols
-		want := image.Pt(c.cols*(c.w*c.zoom+lookPad)-lookPad, rows*(c.h*c.zoom+lookPad)-lookPad)
+		want := image.Pt(c.cols*(c.w*c.zoom+lookPad)-lookPad, rows*(band+c.h*c.zoom+lookPad)-lookPad-band)
 		if got := tileOf(t, s, "frames").Size(); got != want {
 			t.Errorf("%dx%d, %d frames: strip %v, want %v", c.w, c.h, c.frames, got, want)
+		}
+		if got := s.Image.Bounds(); c.labels && got.Dx() > LookMaxSide || got.Dy() > LookMaxSide {
+			t.Errorf("%dx%d, %d frames: sheet %v is larger than %d", c.w, c.h, c.frames, got.Size(), LookMaxSide)
 		}
 	}
 }

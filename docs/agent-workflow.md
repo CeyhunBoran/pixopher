@@ -173,7 +173,12 @@ one frame: the active one, or `--frame`.
   each document's last look is stored in `.pixopher/state`. Without one, or
   without the history to rebuild it, nothing is highlighted and a warning
   says why; `look` still succeeds.
-- The **frames strip** shows every frame in reading order.
+- The **frames strip** shows every frame in reading order, at the largest
+  zoom up to the large tiles' at which it fits the width under the grid and
+  the 1x and 2x column. Its art stays within the height of the large tiles;
+  the frame numbers' bands don't count, so with labels the bottom row may
+  be a little taller than the tiles. At 2x it may grow the sheet up to
+  1024 px high, and at 1x as far as it needs.
 - **Critique** (`--critique`) runs [`lint`](lint.md) on the frame shown
   large, boxes every finding that has a position in red on the grid tile, and
   prints the findings after the path. The box goes around the pixel, so the

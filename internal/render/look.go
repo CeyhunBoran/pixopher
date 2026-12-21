@@ -262,16 +262,17 @@ func lookLayout(w, h, z, frames, fs int) layout {
 			return rows*(lookBand(nfs(s))+h*s+p) - p
 		}
 		// The largest zoom, up to the large tiles', at which the frames
-		// fit under the grid and no lower than the row. 2x says much more
-		// than 1x, so it may grow the sheet up to LookMaxSide; 1x grows
+		// fit under the grid. Above 2x, their art is no taller than the
+		// row's, so the number bands alone may make the row a little
+		// taller; 2x says much more than 1x, so it may grow the sheet as
+		// far as the art goes; neither grows it past LookMaxSide. 1x grows
 		// it as far as it needs.
+		room := max(bh, LookMaxSide-y2-band-p)
 		s := z
 		for ; s > 1; s-- {
-			limit := bh
-			if s == 2 {
-				limit = max(bh, LookMaxSide-y2-band-p)
-			}
-			if cell(s) <= avail && height(s) <= limit {
+			rows := (frames + cols(s) - 1) / cols(s)
+			art := height(s) - rows*lookBand(nfs(s))
+			if cell(s) <= avail && height(s) <= room && (s == 2 || art <= bh) {
 				break
 			}
 		}

@@ -502,7 +502,7 @@ that path. It changes no document, but remembers the rev it showed in
 (default: the active frame). Its `--json` form is one line:
 
 ```json
-{"ok":true,"path":".pixopher/look.png","rev":25,"frame":0,"size":[248,172],"zoom":8,"since":22,"changed":5,"tiles":[{"name":"dark","rect":[8,18,64,64]},{"name":"light","rect":[80,18,64,64]},{"name":"grid","rect":[152,18,64,64]},{"name":"1x","rect":[224,18,8,8]},{"name":"2x","rect":[224,44,16,16]},{"name":"silhouette","rect":[8,100,64,64]},{"name":"changes","rect":[80,100,64,64]},{"name":"frames","rect":[152,110,88,16]}],"warnings":[]}
+{"ok":true,"path":".pixopher/look.png","rev":25,"frame":0,"size":[248,184],"zoom":8,"since":22,"changed":5,"tiles":[{"name":"dark","rect":[8,18,64,64]},{"name":"light","rect":[80,18,64,64]},{"name":"grid","rect":[152,18,64,64]},{"name":"1x","rect":[224,18,8,8]},{"name":"2x","rect":[224,44,16,16]},{"name":"silhouette","rect":[8,100,64,64]},{"name":"changes","rect":[80,100,64,64]},{"name":"frames","rect":[152,110,88,66]}],"warnings":[]}
 ```
 
 `size` is the sheet's, `zoom` the one used for the large tiles, and `rect` is
