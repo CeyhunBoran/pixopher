@@ -132,7 +132,8 @@ Everything passed except four findings:
 - 4.7: `--mode kitty` in a tmux with `allow-passthrough off` showed a blank
   canvas. Fixed: it asks tmux and falls back to halfblock with a note.
 - 4.8: the header's `zoom 17x` (kitty, screen pixels) and `zoom 1x`
-  (halfblock, half cells) count different units. Open.
+  (halfblock, half cells) count different units. Fixed: the header names
+  the unit, `zoom 17 px`, `zoom 4 half-cells` or `zoom 2 keys`.
 - 5.2: a run that started right after another lost its first strokes to
   the late read of the one before. Fixed: they are painted again over it.
 - 5.6: a capped paced run was stamped with its start time, so its caption

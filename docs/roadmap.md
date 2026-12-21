@@ -139,7 +139,7 @@ Built in slices.
 - [x] Embedded web viewer: live canvas, timeline scrubber, animation player, side panels, multi-file tabs, one token to read the event stream and to write
 - [x] Cap the total pacing of one `run` at about 2 minutes
 - [x] `auto` keeps kitty older than 0.28 on halfblock
-- [ ] One manual pass on real terminals (kitty flicker, tmux, alacritty) before 0.3,
+- [x] One manual pass on real terminals (kitty flicker, tmux, alacritty) before 0.3,
   following [terminal-pass.md](terminal-pass.md)
 - [x] `look` labels its tiles and numbers its frames, with `--no-labels`
 - [x] `checkpoint` / `restore`, `replay`, `export --timelapse` (captions in Spleen 5x8, per-entry, per-tx, per-pixel, duration target)
