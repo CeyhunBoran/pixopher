@@ -9,7 +9,9 @@
 #   docs/terminal-pass.sh flicker    60 one-pixel changes, 0.15 s apart
 #   docs/terminal-pass.sh cap        a paced run that reaches the 2-minute cap
 #   docs/terminal-pass.sh look       write look sheets with and without labels
-#   docs/terminal-pass.sh env        print the lines that put pxo on PATH
+#   docs/terminal-pass.sh env        print the lines that put pxo on PATH,
+#                                    go to the work directory and define
+#                                    `pass`, so `pass draw` works from there
 #   docs/terminal-pass.sh clean      remove the work directory
 #
 # Everything happens in $PXO_PASS_DIR (default /tmp/pxo-pass), so every pane
@@ -49,6 +51,7 @@ setup)
   ;;
 env)
   echo "export PATH=\"$work/bin:\$PATH\" PIXOPHER_AUTHOR=agent; cd \"$work\""
+  echo "pass() { \"$root/docs/terminal-pass.sh\" \"\$@\"; }"
   ;;
 draw)
   need
@@ -101,7 +104,7 @@ clean)
   rm -rf "$work"
   ;;
 *)
-  sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'
   exit 2
   ;;
 esac

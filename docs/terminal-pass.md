@@ -22,7 +22,8 @@ docs/terminal-pass.sh setup
 ```
 
 Then, from the repository's root, in every pane you open below, put `pxo` on
-the PATH and go to the work folder:
+the PATH, go to the work folder and define `pass`, which runs the script's
+steps from there (`pass draw` runs `docs/terminal-pass.sh draw`):
 
 ```bash
 eval "$(docs/terminal-pass.sh env)"
@@ -38,7 +39,7 @@ How to tell the modes apart (the header doesn't name the mode):
 ## 1. alacritty, no tmux: the `auto` probe
 
 In alacritty, start `pxo watch hero.pxo` (mode `auto`). In a second alacritty
-window, run `docs/terminal-pass.sh draw`.
+window, run `pass draw`.
 
 | # | Check | Result |
 | --- | --- | --- |
@@ -51,7 +52,7 @@ window, run `docs/terminal-pass.sh draw`.
 ## 2. kitty, no tmux: graphics and flicker
 
 In kitty, start `pxo watch hero.pxo`. In a second kitty window, run
-`docs/terminal-pass.sh draw`, then `docs/terminal-pass.sh flicker`.
+`pass draw`, then `pass flicker`.
 
 | # | Check | Result |
 | --- | --- | --- |
@@ -65,7 +66,7 @@ In kitty, start `pxo watch hero.pxo`. In a second kitty window, run
 ## 3. tmux inside alacritty
 
 Start `tmux` in alacritty, split it (`Ctrl-b %`), run `pxo watch hero.pxo` in
-one pane and `docs/terminal-pass.sh draw` in the other.
+one pane and `pass draw` in the other.
 
 | # | Check | Result |
 | --- | --- | --- |
@@ -77,7 +78,7 @@ one pane and `docs/terminal-pass.sh draw` in the other.
 
 Start `tmux` in kitty and run `tmux set -g allow-passthrough on`. Split it,
 then run `pxo watch --mode kitty hero.pxo` in one pane and
-`docs/terminal-pass.sh draw` in the other.
+`pass draw` in the other.
 
 | # | Check | Result |
 | --- | --- | --- |
@@ -93,7 +94,7 @@ then run `pxo watch --mode kitty hero.pxo` in one pane and
 ## 5. Served: strokes one by one
 
 In any terminal, pane A: `pxo serve hero.pxo`. Pane B:
-`pxo watch hero.pxo`. Pane C: `docs/terminal-pass.sh paced`.
+`pxo watch hero.pxo`. Pane C: `pass paced`.
 
 | # | Check | Result |
 | --- | --- | --- |
@@ -102,11 +103,11 @@ In any terminal, pane A: `pxo serve hero.pxo`. Pane B:
 | 5.3 | `u` in the viewer undoes the last step, and `U` redoes it | |
 | 5.4 | Quit `watch` and restart it as `pxo watch --no-stream hero.pxo`: the header no longer says `served`, and `paced` finishes at once, showing only each step's end | |
 | 5.5 | Stop `serve` (`Ctrl-C`) while `watch` runs: the viewer keeps following the file. Start `serve` again: `served` comes back within a second | |
-| 5.6 | Optional, takes 2 minutes: with `watch` following (no `--no-stream`), run `docs/terminal-pass.sh cap`. It ends about 120 s after it starts, the last strokes come all at once, and pane A prints `warning: a paced run of hero.pxo reached 2 minutes of waits, ...` | |
+| 5.6 | Optional, takes 2 minutes: with `watch` following (no `--no-stream`), run `pass cap`. It ends about 120 s after it starts, the last strokes come all at once, and pane A prints `warning: a paced run of hero.pxo reached 2 minutes of waits, ...` | |
 
 ## 6. The look sheet
 
-Run `docs/terminal-pass.sh look` and open the two PNGs it prints.
+Run `pass look` and open the two PNGs it prints.
 
 | # | Check | Result |
 | --- | --- | --- |
@@ -119,4 +120,4 @@ Run `docs/terminal-pass.sh look` and open the two PNGs it prints.
   decision in `decisions.md`.
 - Record the versions you used (kitty, tmux, alacritty) in that decision or
   commit.
-- `docs/terminal-pass.sh clean` removes `/tmp/pxo-pass`.
+- `pass clean` removes `/tmp/pxo-pass`.
