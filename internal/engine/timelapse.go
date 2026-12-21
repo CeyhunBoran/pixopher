@@ -2,6 +2,7 @@ package engine
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"image"
 	"strings"
@@ -9,6 +10,7 @@ import (
 
 	"github.com/CeyhunBoran/pixopher/internal/doc"
 	"github.com/CeyhunBoran/pixopher/internal/errs"
+	"github.com/CeyhunBoran/pixopher/internal/export"
 	"github.com/CeyhunBoran/pixopher/internal/history"
 	"github.com/CeyhunBoran/pixopher/internal/pxofile"
 	"github.com/CeyhunBoran/pixopher/internal/render"
@@ -226,4 +228,42 @@ func describe(e pxofile.Entry) string {
 		return e.Msg
 	}
 	return strings.Join(e.Ops, "; ")
+}
+
+// TimelapseGIF checks opt.From and opt.To against d and the reach of its
+// log, renders the timelapse and encodes it as a GIF that plays loop times
+// (0 forever). The warnings are the log's, the timelapse's and the GIF's.
+// `export --timelapse` and the web viewer's Record share it, so they give
+// the same bytes.
+func TimelapseGIF(d *doc.Doc, c history.Chain, opt TimelapseOptions, loop int) ([]byte, []string, error) {
+	for _, f := range []struct {
+		name string
+		rev  int
+	}{{"from", opt.From}, {"to", opt.To}} {
+		if f.rev > d.Rev {
+			return nil, nil, errs.New(errs.OutOfBounds, "--%s %d is after the document's rev %d", f.name, f.rev, d.Rev).WithArg(f.name)
+		}
+	}
+	if opt.From >= 0 && opt.From < c.Oldest(d.Rev) {
+		return nil, nil, errs.New(errs.NoHistory, "the history log can't reach rev %d", opt.From).
+			WithHint("the oldest rev it reaches is %d", c.Oldest(d.Rev)).WithArg("from")
+	}
+	frames, warnings, err := Timelapse(d, c, opt)
+	if err != nil {
+		return nil, nil, err
+	}
+	gf := make([]export.GIFFrame, len(frames))
+	for i, f := range frames {
+		gf[i] = export.GIFFrame{Image: f.Image, DurationMS: f.DurationMS, Index: i}
+	}
+	var buf bytes.Buffer
+	ws, err := export.GIF(&buf, gf, export.GIFOptions{Scale: 1, Loop: loop})
+	if err != nil {
+		if tm, ok := errors.AsType[*export.TooManyColorsError](err); ok {
+			return nil, nil, errs.New(errs.TooLarge, "%s", tm.Error()).
+				WithHint("a timelapse holds every color its history used; try --from a later rev").WithArg("out")
+		}
+		return nil, nil, &errs.Error{Code: errs.IO, Message: err.Error()}
+	}
+	return buf.Bytes(), append(append(append([]string{}, c.Warnings...), warnings...), ws...), nil
 }

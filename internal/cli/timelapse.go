@@ -1,8 +1,6 @@
 package cli
 
 import (
-	"bytes"
-	"errors"
 	"fmt"
 	"path/filepath"
 	"strconv"
@@ -46,34 +44,11 @@ func (st *state) exportTimelapse(cmd *cobra.Command, args ops.Args, path string)
 	if err != nil {
 		return err
 	}
-	for _, f := range []string{"from", "to"} {
-		if args.Has(f) && args.Int(f) > d.Rev {
-			return errs.New(errs.OutOfBounds, "--%s %d is after the document's rev %d", f, args.Int(f), d.Rev).WithArg(f)
-		}
-	}
-	if args.Has("from") && args.Int("from") < chain.Oldest(d.Rev) {
-		return errs.New(errs.NoHistory, "the history log can't reach rev %d", args.Int("from")).
-			WithHint("the oldest rev it reaches is %d", chain.Oldest(d.Rev)).WithArg("from")
-	}
-	frames, warnings, err := engine.Timelapse(d, chain, opt)
+	data, warnings, err := engine.TimelapseGIF(d, chain, opt, args.Int("loop"))
 	if err != nil {
 		return err
 	}
-	gf := make([]export.GIFFrame, len(frames))
-	for i, f := range frames {
-		gf[i] = export.GIFFrame{Image: f.Image, DurationMS: f.DurationMS, Index: i}
-	}
-	var buf bytes.Buffer
-	ws, err := export.GIF(&buf, gf, export.GIFOptions{Scale: 1, Loop: args.Int("loop")})
-	if err != nil {
-		if tm, ok := errors.AsType[*export.TooManyColorsError](err); ok {
-			return errs.New(errs.TooLarge, "%s", tm.Error()).
-				WithHint("a timelapse holds every color its history used; try --from a later rev").WithArg("out")
-		}
-		return &errs.Error{Code: errs.IO, Message: err.Error()}
-	}
-	warnings = append(append(append([]string{}, chain.Warnings...), warnings...), ws...)
-	if err := writeOutput(out, buf.Bytes()); err != nil {
+	if err := writeOutput(out, data); err != nil {
 		return err
 	}
 	if *st.json {
