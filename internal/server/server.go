@@ -49,13 +49,13 @@ type Config struct {
 	ReadOnly bool
 
 	tcp     bool          // tests: listen as where Unix sockets are unavailable
-	paceCap time.Duration // tests: the waits of one run add up to this; MaxPacing when zero
+	paceCap time.Duration // tests: the waits of one run add up to this; maxPacing when zero
 }
 
-// MaxPacing is how long the waits of one paced run add up to at most. A
+// maxPacing is how long the waits of one paced run add up to at most. A
 // run holds its document's turn while it waits, so this also bounds how
 // long a paced run keeps other commands waiting.
-const MaxPacing = 2 * time.Minute
+const maxPacing = 2 * time.Minute
 
 // paceWait is how long to wait after a call, when a run waits pace after
 // each one and has waited spent so far, within limit.
@@ -374,7 +374,7 @@ func (s *Server) publish(d *served, req request) (engine.Result, error) {
 	// is nothing to show or to wait for. Once the waits reach the cap, the
 	// rest of the run goes at full speed and its calls are still shown.
 	if !req.Options.DryRun && s.events.watched(d) {
-		limit := cmp.Or(s.cfg.paceCap, MaxPacing)
+		limit := cmp.Or(s.cfg.paceCap, maxPacing)
 		var spent time.Duration
 		opt.OnOp = func(e engine.OpEvent) {
 			if !s.events.watched(d) {
