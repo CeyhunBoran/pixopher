@@ -118,6 +118,22 @@ Run `pass look` and open the two PNGs it prints.
 
 - Each problem becomes a fix (with a test where one can be written) or a
   decision in `decisions.md`.
-- Record the versions you used (kitty, tmux, alacritty) in that decision or
-  commit.
+- Record the versions you used (kitty, tmux, alacritty) and the findings
+  under "Passes so far" below.
 - `pass clean` removes `/tmp/pxo-pass`.
+
+## Passes so far
+
+**2026-12-21, before 0.3.** Linux Mint 21.3, alacritty 0.15.0-dev, kitty
+0.51.1, tmux 3.5a (section 3 most likely ran on a 3.2a server still running
+from before the upgrade). Section 5 was also watched by capturing a tmux
+pane every 15 ms, since the paced strokes are too quick to judge by eye.
+Everything passed except four findings:
+- 4.7: `--mode kitty` in a tmux with `allow-passthrough off` showed a blank
+  canvas. Fixed: it asks tmux and falls back to halfblock with a note.
+- 4.8: the header's `zoom 17x` (kitty, screen pixels) and `zoom 1x`
+  (halfblock, half cells) count different units. Open.
+- 5.2: a run that started right after another lost its first strokes to
+  the late read of the one before. Fixed: they are painted again over it.
+- 5.6: a capped paced run was stamped with its start time, so its caption
+  said `2m ago` as it landed. Fixed: entries are stamped when written.
