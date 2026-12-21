@@ -604,7 +604,9 @@ function startReplay() {
   stopPlay();
   let i = d.view == null ? 0 : Math.max(d.revs.indexOf(d.view), 0);
   if (d.view == null && d.revs.length < 2) { notice('Nothing to replay yet: the history is empty.'); return; }
-  const r = { d, timer: 0, prev: d.bitmap };
+  // From live, the first step is far from the picture on screen: compare
+  // nothing, so it doesn't flash every pixel.
+  const r = { d, timer: 0, prev: d.view == null ? null : d.bitmap };
   S.replay = r;
   $('replay').textContent = 'Stop';
   $('replay').classList.add('on');
