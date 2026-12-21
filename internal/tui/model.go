@@ -392,10 +392,29 @@ func (m Model) help() string {
 	return h + "  q quit"
 }
 
+// zoomLabel names the zoom in the unit the mode counts it in, since the
+// modes count differently: screen pixels in kitty mode, half cells (one
+// column, half a row) in halfblock, and palette keys in ascii.
+func (m Model) zoomLabel() string {
+	z := m.view.Zoom
+	switch m.mode {
+	case Kitty:
+		return fmt.Sprintf("zoom %d px", z)
+	case ASCII:
+		if z == 1 {
+			return "zoom 1 key"
+		}
+		return fmt.Sprintf("zoom %d keys", z)
+	}
+	if z == 1 {
+		return "zoom 1 half-cell"
+	}
+	return fmt.Sprintf("zoom %d half-cells", z)
+}
+
 func (m Model) header() string {
 	uw, uh := m.units()
-	parts := []string{m.name, fmt.Sprintf("%dx%d", m.d.W, m.d.H), fmt.Sprintf("rev %d", m.d.Rev),
-		fmt.Sprintf("zoom %dx", m.view.Zoom)}
+	parts := []string{m.name, fmt.Sprintf("%dx%d", m.d.W, m.d.H), fmt.Sprintf("rev %d", m.d.Rev), m.zoomLabel()}
 	if !m.view.Fits(m.d.W, m.d.H, uw, uh) {
 		parts = append(parts, fmt.Sprintf("at %d,%d", m.view.X, m.view.Y))
 	}

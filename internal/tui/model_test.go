@@ -186,11 +186,11 @@ func TestDocMsgReplacesTheDocument(t *testing.T) {
 
 func TestHeaderShowsThePositionOnlyWhenPanning(t *testing.T) {
 	m := resize(t, New("hero.pxo", sprite(t, 16, 16), Halfblock, render.BgChecker), 80, 27)
-	if got := m.header(); got != "hero.pxo  16x16  rev 0  zoom 2x  checker" {
+	if got := m.header(); got != "hero.pxo  16x16  rev 0  zoom 2 half-cells  checker" {
 		t.Errorf("fit header = %q", got)
 	}
 	m = resize(t, New("hero.pxo", sprite(t, 100, 100), ASCII, render.BgChecker), 80, 27)
-	if got := m.header(); got != "hero.pxo  100x100  rev 0  zoom 1x  at 0,0  ascii" {
+	if got := m.header(); got != "hero.pxo  100x100  rev 0  zoom 1 key  at 0,0  ascii" {
 		t.Errorf("panning header = %q", got)
 	}
 }
@@ -238,5 +238,24 @@ func TestAsciiHasNoBackground(t *testing.T) {
 	}
 	if strings.Contains(m.Frame(), "background") {
 		t.Error("the ascii help offers a background key")
+	}
+}
+
+// The header names the zoom in the unit the mode counts it in.
+func TestZoomLabel(t *testing.T) {
+	for _, c := range []struct {
+		mode Mode
+		zoom int
+		want string
+	}{
+		{Kitty, 1, "zoom 1 px"}, {Kitty, 17, "zoom 17 px"},
+		{Halfblock, 1, "zoom 1 half-cell"}, {Halfblock, 4, "zoom 4 half-cells"},
+		{ASCII, 1, "zoom 1 key"}, {ASCII, 2, "zoom 2 keys"},
+	} {
+		m := Model{mode: c.mode}
+		m.view.Zoom = c.zoom
+		if got := m.zoomLabel(); got != c.want {
+			t.Errorf("%v at %d: %q, want %q", c.mode, c.zoom, got, c.want)
+		}
 	}
 }

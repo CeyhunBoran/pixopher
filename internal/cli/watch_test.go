@@ -43,14 +43,14 @@ func TestWatchShowsTheDocument(t *testing.T) {
 		args []string
 		want string
 	}{
-		{"positional, auto is halfblock", nil, []string{"hero.pxo"}, "hero.pxo  8x8  rev 0  zoom 4x  checker"},
-		{"the only file in the directory", nil, nil, "hero.pxo  8x8  rev 0  zoom 4x  checker"},
-		{"-f", nil, []string{"-f", "hero.pxo", "--mode", "halfblock"}, "hero.pxo  8x8  rev 0  zoom 4x  checker"},
-		{"PIXOPHER_FILE", map[string]string{"PIXOPHER_FILE": "hero.pxo"}, nil, "hero.pxo  8x8  rev 0  zoom 4x  checker"},
-		{"ascii", nil, []string{"--mode", "ascii"}, "hero.pxo  8x8  rev 0  zoom 2x  ascii"},
-		{"auto under NO_COLOR", map[string]string{"NO_COLOR": "1"}, nil, "hero.pxo  8x8  rev 0  zoom 2x  ascii"},
-		{"auto on a dumb terminal", map[string]string{"TERM": "dumb"}, nil, "hero.pxo  8x8  rev 0  zoom 2x  ascii"},
-		{"an explicit mode beats NO_COLOR", map[string]string{"NO_COLOR": "1"}, []string{"--mode", "halfblock"}, "hero.pxo  8x8  rev 0  zoom 4x  checker"},
+		{"positional, auto is halfblock", nil, []string{"hero.pxo"}, "hero.pxo  8x8  rev 0  zoom 4 half-cells  checker"},
+		{"the only file in the directory", nil, nil, "hero.pxo  8x8  rev 0  zoom 4 half-cells  checker"},
+		{"-f", nil, []string{"-f", "hero.pxo", "--mode", "halfblock"}, "hero.pxo  8x8  rev 0  zoom 4 half-cells  checker"},
+		{"PIXOPHER_FILE", map[string]string{"PIXOPHER_FILE": "hero.pxo"}, nil, "hero.pxo  8x8  rev 0  zoom 4 half-cells  checker"},
+		{"ascii", nil, []string{"--mode", "ascii"}, "hero.pxo  8x8  rev 0  zoom 2 keys  ascii"},
+		{"auto under NO_COLOR", map[string]string{"NO_COLOR": "1"}, nil, "hero.pxo  8x8  rev 0  zoom 2 keys  ascii"},
+		{"auto on a dumb terminal", map[string]string{"TERM": "dumb"}, nil, "hero.pxo  8x8  rev 0  zoom 2 keys  ascii"},
+		{"an explicit mode beats NO_COLOR", map[string]string{"NO_COLOR": "1"}, []string{"--mode", "halfblock"}, "hero.pxo  8x8  rev 0  zoom 4 half-cells  checker"},
 	} {
 		code, shown, stderr := watchRun(t, c.env, true, c.args...)
 		if code != 0 || shown == nil {

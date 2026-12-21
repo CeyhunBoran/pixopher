@@ -1,5 +1,5 @@
 # halfblock, two strokes
-hero.pxo  8x8  rev 0  zoom 2x  serve
+hero.pxo  8x8  rev 0  zoom 2 half-ce
           \e[48;2;26;28;44m      \e[48;2;153;153;153m  \e[48;2;102;102;102m  \e[48;2;153;153;153m  \e[48;2;102;102;102m  \e[48;2;153;153;153m  \e[49m          \e[0m
           \e[48;2;153;153;153m  \e[48;2;102;102;102m  \e[48;2;153;153;153m  \e[48;2;102;102;102m  \e[48;2;153;153;153m  \e[48;2;102;102;102m  \e[48;2;153;153;153m  \e[48;2;102;102;102m  \e[49m          \e[0m
           \e[48;2;102;102;102m  \e[48;2;160;103;60m  \e[48;2;102;102;102m  \e[48;2;153;153;153m  \e[48;2;102;102;102m  \e[48;2;153;153;153m  \e[48;2;102;102;102m  \e[48;2;153;153;153m  \e[49m          \e[0m
@@ -13,7 +13,7 @@ drawing ▸ px 1,2 cork
 +/- zoom  f fit  hjkl or arrows pan 
 
 # ascii, two strokes
-hero.pxo  8x8  rev 0  zoom 1x  serve
+hero.pxo  8x8  rev 0  zoom 1 key  se
               ooo.....
               ........
               .c......

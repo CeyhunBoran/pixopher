@@ -1628,7 +1628,9 @@ mirroring and a flood wall are the simplest rules that match what an
 editor's selection does.
 
 **D90: `watch` in M3 slice 1: halfblock and ascii, a one-shot read, bubbletea v2** (2026-12-01)
-*Status*: current.
+*Status*: current, except the header's `zoom Zx`: since the manual pass on
+real terminals (2026-12-21) it names each mode's unit, `zoom 17 px`,
+`zoom 4 half-cells` or `zoom 2 keys` (live-view.md).
 - **Libraries**: `charm.land/bubbletea/v2` for the program (the architecture
   table's pick; v2 has a different import path and API from v1), and
   `golang.org/x/term` for the "is stdout a terminal" check. `lipgloss` is

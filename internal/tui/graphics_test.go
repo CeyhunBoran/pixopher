@@ -232,7 +232,7 @@ func TestKittyUsesTheCellSizeTheTerminalReports(t *testing.T) {
 	if m.view.Zoom != 26 || uploads(sent) != 1 || !strings.Contains(strings.Join(sent, ""), ",s=420,v=420,") {
 		t.Errorf("zoom %d, %d uploads; want zoom 26 and an image of 420x420 pixels", m.view.Zoom, uploads(sent))
 	}
-	if !strings.Contains(strings.SplitN(m.Frame(), "\n", 2)[0], "zoom 26x  kitty  checker") {
+	if !strings.Contains(strings.SplitN(m.Frame(), "\n", 2)[0], "zoom 26 px  kitty  checker") {
 		t.Errorf("header %q", strings.SplitN(m.Frame(), "\n", 2)[0])
 	}
 	// A report of nothing is ignored.

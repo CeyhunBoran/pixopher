@@ -116,6 +116,14 @@ query, its cell size) and switches to `kitty` when it answers. A
 terminal that does not answer stays on halfblock. In kitty mode the zoom is a
 whole number of screen pixels per canvas pixel, so any zoom has sharp edges.
 
+The modes count the zoom in different units, so the header names the unit
+with it. In kitty mode it is screen pixels (`zoom 17 px`: each canvas pixel
+is 17x17 screen pixels). In halfblock it is half cells, one column wide and
+half a row tall, about square (`zoom 4 half-cells`: 4 columns by 2 rows).
+In ascii it is palette keys, each one or more characters wide and a row
+tall (`zoom 2 keys`). With cells 10 screen pixels wide, `zoom 20 px` in
+kitty mode and `zoom 2 half-cells` in halfblock are about the same size.
+
 Transparent pixels are drawn on a checkerboard (toggle `b` for a dark, light
 or checker background).
 
