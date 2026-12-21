@@ -9,6 +9,7 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -191,6 +192,13 @@ func TestPacingIsCapped(t *testing.T) {
 	f := newFixture(t)
 	cfg := f.config()
 	cfg.paceCap = 300 * time.Millisecond
+	var mu sync.Mutex
+	var warned []string
+	cfg.Warn = func(msg string) {
+		mu.Lock()
+		defer mu.Unlock()
+		warned = append(warned, msg)
+	}
 	s := f.serve(cfg)
 	v := view(t, s, "")
 	v.expect(f.reload("0"))
@@ -212,6 +220,13 @@ func TestPacingIsCapped(t *testing.T) {
 		}
 		v.expect(want...)
 		v.next() // the tx
+	}
+	// One line for the person running the server per run that reached it.
+	mu.Lock()
+	defer mu.Unlock()
+	line := "a paced run of " + f.path + " reached 300ms of waits, so the rest of it goes at full speed"
+	if !slices.Equal(warned, []string{line, line}) {
+		t.Errorf("warned %q, want twice %q", warned, line)
 	}
 }
 

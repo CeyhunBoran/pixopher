@@ -7,6 +7,7 @@ import (
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -47,6 +48,10 @@ type Config struct {
 	FreeIfBusy bool
 	// ReadOnly turns off the viewer's undo and redo.
 	ReadOnly bool
+	// Warn, when set, gets a line for the person running the server, such
+	// as when a paced run reaches the cap on its waits. Calls may come from
+	// several documents at once.
+	Warn func(string)
 
 	tcp     bool          // tests: listen as where Unix sockets are unavailable
 	paceCap time.Duration // tests: the waits of one run add up to this; maxPacing when zero
@@ -56,6 +61,18 @@ type Config struct {
 // run holds its document's turn while it waits, so this also bounds how
 // long a paced run keeps other commands waiting.
 const maxPacing = 2 * time.Minute
+
+// fmtWait writes d as "2 minutes" when it is whole minutes, and as Go
+// writes it otherwise.
+func fmtWait(d time.Duration) string {
+	if d%time.Minute == 0 && d >= time.Minute {
+		if d == time.Minute {
+			return "1 minute"
+		}
+		return fmt.Sprintf("%d minutes", d/time.Minute)
+	}
+	return d.String()
+}
 
 // paceWait is how long to wait after a call, when a run waits pace after
 // each one and has waited spent so far, within limit.
@@ -387,6 +404,9 @@ func (s *Server) publish(d *served, req request) (engine.Result, error) {
 				return
 			}
 			spent += wait
+			if spent == limit && s.cfg.Warn != nil {
+				s.cfg.Warn(fmt.Sprintf("a paced run of %s reached %s of waits, so the rest of it goes at full speed", d.File, fmtWait(limit)))
+			}
 			select {
 			case <-time.After(wait):
 			case <-s.done:

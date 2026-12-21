@@ -3,9 +3,11 @@ package cli
 import (
 	"context"
 	"fmt"
+	"io"
 	"os"
 	"os/signal"
 	"strings"
+	"sync"
 	"syscall"
 
 	"github.com/spf13/cobra"
@@ -55,6 +57,7 @@ func newServeCmd(info BuildInfo, st *state) *cobra.Command {
 			srv, err := server.Listen(server.Config{
 				Files: files, Getenv: st.cfg.getenv, Build: info.String(), Registry: st.cfg.ops,
 				Port: port, FreeIfBusy: !cmd.Flags().Changed("port"), ReadOnly: readOnly,
+				Warn: warnTo(cmd.ErrOrStderr()),
 			})
 			if err != nil {
 				return err
@@ -81,6 +84,17 @@ func newServeCmd(info BuildInfo, st *state) *cobra.Command {
 	cmd.Flags().BoolVar(&open, "open", false, "open the web viewer in the default browser")
 	cmd.Flags().BoolVar(&readOnly, "read-only", false, "turn off the viewer's undo and redo")
 	return cmd
+}
+
+// warnTo writes each warning of the server to w as its own line, one at a
+// time, as they may come from several documents at once.
+func warnTo(w io.Writer) func(string) {
+	var mu sync.Mutex
+	return func(msg string) {
+		mu.Lock()
+		defer mu.Unlock()
+		_, _ = fmt.Fprintf(w, "warning: %s\n", msg)
+	}
 }
 
 // printServing says what is served and where the events and the viewer are:

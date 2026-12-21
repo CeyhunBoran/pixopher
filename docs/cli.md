@@ -825,9 +825,10 @@ both on `127.0.0.1` with the token of this run.
   the document. The run holds the server's turn for that document meanwhile,
   so other changes to it wait. The waits of one run add up to at most 2
   minutes: the wait that reaches the cap is cut short, and the rest of the
-  run goes at full speed, its calls still shown to viewers. Nothing is
-  printed when that happens, so a run's output is the same with and without
-  a server.
+  run goes at full speed, its calls still shown to viewers. The run prints
+  nothing about it, so its output is the same with and without a server;
+  `serve` prints `warning: a paced run of <file> reached 2 minutes of
+  waits, so the rest of it goes at full speed` on its stderr.
 - **`server_unavailable`** (exit 4) means a server answered and the command
   could not finish with it: the two are different builds of `pxo` (restart
   `serve`), or the connection broke. In the second case the change may or may
