@@ -95,7 +95,7 @@ func forward(events <-chan server.Event, send func(tea.Msg), kick func()) {
 // strokeOf is the stroke of an op event. A color that can't be read leaves
 // its key out, so its pixels show once the file is read.
 func strokeOf(e server.Event) tui.Stroke {
-	s := tui.Stroke{Op: e.Op, Size: e.Size, Layer: e.Layer, Colors: map[string]doc.RGBA{}}
+	s := tui.Stroke{Rev: e.Rev, Op: e.Op, Size: e.Size, Layer: e.Layer, Colors: map[string]doc.RGBA{}}
 	if e.Frame != nil {
 		s.Frame = *e.Frame
 	}

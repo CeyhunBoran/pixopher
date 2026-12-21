@@ -11,6 +11,7 @@ import (
 // Stroke is what one call of a running command wrote to one cel, before
 // the file is written: an op event of the server's stream.
 type Stroke struct {
+	Rev    int    // the rev its step becomes once the run is written
 	Op     string // the canonical line
 	Size   [2]int // the canvas the call drew on
 	Layer  string // "" when the call wrote no pixel, such as a palette change
@@ -28,11 +29,14 @@ type StrokePixel struct {
 // StrokesMsg carries the strokes that arrived since the last one, oldest
 // first. The viewer paints them over the canvas until the next DocMsg,
 // which shows the file as written: a run that fails or cancels out has its
-// strokes taken back that way.
+// strokes taken back that way. A run can start before the read of the one
+// before it lands; its strokes since the last SettleMsg that are newer than
+// that read are painted again over it.
 type StrokesMsg []Stroke
 
 // SettleMsg says the strokes shown are over: the command was written, or
-// failed and wrote nothing. The next DocMsg replaces them. Until then a read
+// failed and wrote nothing. The next DocMsg replaces them, and none of them
+// is painted again. Until then a read
 // of the same rev, such as a --poll tick during a paced run, keeps them.
 type SettleMsg struct{}
 
@@ -91,6 +95,24 @@ func (m *Model) paint(strokes StrokesMsg) {
 	if painted {
 		m.redraw()
 	}
+}
+
+// repaint paints again, over a document just read, the strokes since the
+// last settle that it does not have yet: those of a run that started
+// before the read of the one before it landed. A read that kept the
+// strokes on the canvas needs none.
+func (m *Model) repaint() {
+	if m.live {
+		return
+	}
+	var keep StrokesMsg
+	for _, s := range m.strokes {
+		if s.Rev > m.d.Rev {
+			keep = append(keep, s)
+		}
+	}
+	m.strokes = keep
+	m.paint(keep)
 }
 
 // Streams reports whether Run follows a server's event stream as well as

@@ -104,11 +104,12 @@ type Model struct {
 
 	poll time.Duration // how often Run re-reads without an event; 0: never
 
-	stream  Stream  // the server's events, or nil
-	link    LinkMsg // whether they are followed
-	live    bool    // d is a copy with strokes painted on it, not the file as read
-	settled bool    // the strokes are over, and the next read replaces them
-	drawing string  // the op line of the newest stroke since the last read
+	stream  Stream     // the server's events, or nil
+	link    LinkMsg    // whether they are followed
+	live    bool       // d is a copy with strokes painted on it, not the file as read
+	settled bool       // the strokes are over, and the next read replaces them
+	drawing string     // the op line of the newest stroke since the last read
+	strokes StrokesMsg // the strokes since the last settle, to paint again over a read they are newer than
 
 	// What is shown of the document. solo and the onion counts start
 	// as the document's settings and change with the keys, until the
@@ -244,13 +245,16 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.width, m.height = msg.Width, msg.Height
 		m.refit()
 	case DocMsg:
-		return m, m.arrive(msg)
+		cmd := m.arrive(msg)
+		m.repaint()
+		return m, cmd
 	case ErrMsg:
 		m.err = msg.Err.Error()
 	case StrokesMsg:
+		m.strokes = append(m.strokes, msg...)
 		m.paint(msg)
 	case SettleMsg:
-		m.settled = true
+		m.settled, m.strokes = true, nil
 	case LinkMsg:
 		m.link = msg
 	case undoneMsg:

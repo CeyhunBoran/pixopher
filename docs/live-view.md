@@ -184,10 +184,13 @@ or checker background).
     build of `pxo`, or a refused token). A server started after `watch` is
     found within a second. `--no-stream` follows the file only, so paced
     runs don't wait for this viewer; `u`/`U` still go through the server.
-  - **Known limit**: when a run starts within the moment of the read that
-    settles the previous one, that read can take back the new run's first
-    strokes. Later strokes still paint, and the run's write brings the lost
-    ones back; nothing wrong is ever shown as written.
+  - **A run that starts at once keeps its strokes.** When a run starts
+    before the read that settles the previous one lands, its first strokes
+    arrive before that read. The viewer keeps the strokes since the last
+    settle and, after a read, paints again those of a rev newer than it, so
+    the read shows the previous run as written with the new one's strokes
+    over it. A failed run's strokes are never painted again: its settle
+    drops them.
 
 ## `pxo serve` web viewer [wip]
 

@@ -61,7 +61,9 @@ func TestStrokesLeaveTheDocumentReadAlone(t *testing.T) {
 func TestStrokesStayUntilTheRunSettles(t *testing.T) {
 	path := newDoc(t)
 	m := viewer(t, path, ASCII)
-	m, _ = send(m, StrokesMsg{stroke("px 1,1 ink", map[string]doc.RGBA{"o": ink}, StrokePixel{1, 1, "o"})})
+	s := stroke("px 1,1 ink", map[string]doc.RGBA{"o": ink}, StrokePixel{1, 1, "o"})
+	s.Rev = 1 // newer than the read, so only the settle keeps it off
+	m, _ = send(m, StrokesMsg{s})
 	m, _ = send(m, msgAt(t, path, t0))
 	if !m.live || m.d.Pixel(0, 0, 1, 1) == doc.Transparent {
 		t.Fatal("a read in the middle of the run took the stroke away")
@@ -71,6 +73,48 @@ func TestStrokesStayUntilTheRunSettles(t *testing.T) {
 	m, _ = send(m, msgAt(t, path, t0))
 	if m.live || m.d.Pixel(0, 0, 1, 1) != doc.Transparent || bar(m) != "" {
 		t.Errorf("the strokes of a failed run stayed: live %v, caption %q", m.live, bar(m))
+	}
+}
+
+// A run that starts as soon as the one before it is written can send its
+// first strokes before the viewer reads that write. The read must not take
+// them away: they are painted again over it, until their own run settles.
+func TestTheNextRunsStrokesOutliveTheReadOfTheLast(t *testing.T) {
+	path := newDoc(t)
+	m := viewer(t, path, ASCII)
+	first := stroke("px 0,0 ink", map[string]doc.RGBA{"o": ink}, StrokePixel{0, 0, "o"})
+	first.Rev = 1
+	m, _ = send(m, StrokesMsg{first})
+	draw(t, path, "--- first\npx 0,0 o")
+	m, _ = send(m, SettleMsg{})
+	next := stroke("px 1,1 ink", map[string]doc.RGBA{"o": ink}, StrokePixel{1, 1, "o"})
+	next.Rev = 2
+	m, _ = send(m, StrokesMsg{next})
+	m, _ = send(m, msgAt(t, path, t0)) // the read of rev 1 lands late
+	if m.d.Rev != 1 || m.d.Pixel(0, 0, 0, 0) == doc.Transparent {
+		t.Fatalf("the read of rev 1 did not show: rev %d", m.d.Rev)
+	}
+	if !m.live || m.d.Pixel(0, 0, 1, 1) == doc.Transparent {
+		t.Fatal("the read took away the next run's stroke")
+	}
+	if got := bar(m); got != "drawing ▸ px 1,1 ink" {
+		t.Errorf("caption bar = %q", got)
+	}
+	// A read of the next run's own write ends its strokes.
+	draw(t, path, "--- next\npx 1,1 o")
+	m, _ = send(m, SettleMsg{})
+	m, _ = send(m, msgAt(t, path, t0))
+	if m.live || m.d.Rev != 2 || len(m.strokes) != 0 {
+		t.Errorf("live %v at rev %d with %d strokes kept", m.live, m.d.Rev, len(m.strokes))
+	}
+	// A read that lands before its run's settle drops the strokes it has.
+	late := stroke("px 2,2 ink", map[string]doc.RGBA{"o": ink}, StrokePixel{2, 2, "o"})
+	late.Rev = 3
+	m, _ = send(m, StrokesMsg{late})
+	draw(t, path, "--- late\npx 2,2 o")
+	m, _ = send(m, msgAt(t, path, t0))
+	if m.live || m.d.Rev != 3 || bar(m) == "drawing ▸ px 2,2 ink" {
+		t.Errorf("a written stroke was painted again: live %v at rev %d, caption %q", m.live, m.d.Rev, bar(m))
 	}
 }
 
