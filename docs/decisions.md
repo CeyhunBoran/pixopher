@@ -2644,7 +2644,7 @@ only record of earlier states, and rebuilding it by plain reversal is simple
 enough to check against the real documents rev by rev.
 
 **D116: The `look` preview sheet** (2026-12-10)
-*Status*: current.
+*Status*: partly overtaken by D141: the "No labels" bullet; the sheet has labels by default.
 - **Not an op.** `look` changes no document, writes a file and needs the
   history log, which `ops` can't import. Like `export` (D58) it is a plain
   command that reads without the lock, and MCP gets it as its own tool.
@@ -3122,7 +3122,7 @@ Settles the last open question on kitty (D95, D98, D103).
 looks broken on a distro's own package is worse than halfblock.
 
 **D141: `look` labels its tiles and numbers its frames** (2026-12-18)
-*Status*: current.
+*Status*: current. Built with the zoom on the grid tile's label only (`grid 8x`), not a `zoom 4` label.
 Settles the open question on text on the sheet (D80, D116).
 - **On by default**: each tile gets a short label (`zoom 4`, `silhouette`,
   `changes`, the variant name) and each cell of the frames strip its number,

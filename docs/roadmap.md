@@ -140,7 +140,7 @@ Built in slices.
 - [x] Cap the total pacing of one `run` at about 2 minutes
 - [x] `auto` keeps kitty older than 0.28 on halfblock
 - [ ] One manual pass on real terminals (kitty flicker, tmux, alacritty) before 0.3
-- [ ] `look` labels its tiles and numbers its frames, with `--no-labels`
+- [x] `look` labels its tiles and numbers its frames, with `--no-labels`
 - [x] `checkpoint` / `restore`, `replay`, `export --timelapse` (captions in Spleen 5x8, per-entry, per-tx, per-pixel, duration target)
 - [x] `watch` connects to the server when available
 - [x] `undo`, `redo` and `diff` skip view-only transactions, and undo leaves view settings alone

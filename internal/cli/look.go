@@ -35,6 +35,7 @@ var lookSpec = ops.Spec{
 		{Name: "frame", Kind: ops.KindString, Flag: true, Help: "frame to show large (index or tag:<name>); default: the active frame"},
 		{Name: "critique", Kind: ops.KindBool, Flag: true, Help: "lint the frame shown large, box the findings in red on the grid tile and print them"},
 		{Name: "variants", Kind: ops.KindBool, Flag: true, Help: "add a tile per variant, showing the frame in its colors"},
+		{Name: "no-labels", Kind: ops.KindBool, Flag: true, Help: "leave out the tile labels and frame numbers, for a sheet of pixels only"},
 	},
 	Examples: []string{
 		"look",
@@ -42,6 +43,7 @@ var lookSpec = ops.Spec{
 		"look --frame 2 --json",
 		"look --critique",
 		"look --variants",
+		"look --no-labels",
 	},
 }
 
@@ -113,7 +115,7 @@ func (st *state) runLook(cmd *cobra.Command, args, _ ops.Args, path string) erro
 			}
 		}
 	}
-	sheet := render.Look(d, frame, l.Base, zoom, marks...)
+	sheet := render.Look(d, frame, l.Base, render.LookOptions{Zoom: zoom, Labels: !args.Bool("no-labels"), Marks: marks})
 	warnings := append([]string{}, l.Warnings...)
 	if args.Bool("variants") {
 		if len(d.Variants) == 0 {

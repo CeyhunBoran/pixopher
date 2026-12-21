@@ -137,7 +137,7 @@ internal/
   cli/        cobra command tree generated from the registry + the fixed list of non-op commands
   golden/     test helper: the -update flag and golden file comparison
 palettes/     built-in palette files (embedded)
-third_party/  vendored files with their licenses: the Spleen 5x8 font of the captions
+third_party/  vendored files with their licenses: the Spleen 5x8 font of the captions and the look labels
 testdata/     golden .pxo files and expected PNG/SVG outputs
 ```
 

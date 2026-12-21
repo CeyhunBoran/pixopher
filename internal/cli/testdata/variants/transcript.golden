@@ -77,10 +77,10 @@ exit 1
 $ pxo look gem.pxo --variants --json
 exit 0
 --- stdout
-{"ok":true,"path":".pixopher/look.png","rev":11,"frame":0,"size":[300,272],"zoom":8,"tiles":[{"name":"dark","rect":[8,8,80,80]},{"name":"light","rect":[96,8,80,80]},{"name":"grid","rect":[184,8,80,80]},{"name":"1x","rect":[272,8,10,10]},{"name":"2x","rect":[272,26,20,20]},{"name":"silhouette","rect":[8,96,80,80]},{"name":"changes","rect":[96,96,80,80]},{"name":"variant:night","rect":[8,184,80,80]},{"name":"variant:ruby","rect":[96,184,80,80]}],"warnings":["there is no earlier look of this document: no changes are highlighted"]}
+{"ok":true,"path":".pixopher/look.png","rev":11,"frame":0,"size":[300,302],"zoom":8,"tiles":[{"name":"dark","rect":[8,18,80,80]},{"name":"light","rect":[96,18,80,80]},{"name":"grid","rect":[184,18,80,80]},{"name":"1x","rect":[272,18,10,10]},{"name":"2x","rect":[272,46,20,20]},{"name":"silhouette","rect":[8,116,80,80]},{"name":"changes","rect":[96,116,80,80]},{"name":"variant:night","rect":[8,214,80,80]},{"name":"variant:ruby","rect":[96,214,80,80]}],"warnings":["there is no earlier look of this document: no changes are highlighted"]}
 
 $ pxo look plain.pxo --variants --json
 exit 0
 --- stdout
-{"ok":true,"path":".pixopher/look.png","rev":0,"frame":0,"size":[92,56],"zoom":8,"tiles":[{"name":"dark","rect":[8,8,16,16]},{"name":"light","rect":[32,8,16,16]},{"name":"grid","rect":[56,8,16,16]},{"name":"1x","rect":[80,8,2,2]},{"name":"2x","rect":[80,18,4,4]},{"name":"silhouette","rect":[8,32,16,16]},{"name":"changes","rect":[32,32,16,16]}],"warnings":["there is no earlier look of this document: no changes are highlighted","the document has no variants"]}
+{"ok":true,"path":".pixopher/look.png","rev":0,"frame":0,"size":[98,84],"zoom":8,"tiles":[{"name":"dark","rect":[8,18,16,16]},{"name":"light","rect":[32,18,16,16]},{"name":"grid","rect":[56,18,16,16]},{"name":"1x","rect":[80,18,2,2]},{"name":"2x","rect":[80,38,4,4]},{"name":"silhouette","rect":[8,60,16,16]},{"name":"changes","rect":[32,60,16,16]}],"warnings":["there is no earlier look of this document: no changes are highlighted","the document has no variants"]}
 

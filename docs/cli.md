@@ -475,7 +475,7 @@ pxo get <x,y>                                        key, color and name at a pi
          [--layer L|--composite] [--frame n] [done]
 pxo stats [--layer L|--composite] [--frame n]  filled count, coverage, bbox, color counts   [done]
 pxo diff [<rev>|<file>] [--grid] [--layer L|--composite] [--frame n]   what changed since rev/file   [done]
-pxo look [-o file.png] [--zoom 8] [--frame n|tag:name] [--critique] [--variants]   preview sheet for multimodal agents   [done]
+pxo look [-o file.png] [--zoom 8] [--frame n|tag:name] [--critique] [--variants] [--no-labels]   preview sheet for multimodal agents   [done]
 pxo lint [--rule r,r] [--fail-on warn] [--layer L|--composite] [--frame n|tag:name|--all-frames] [--region rect|%r]   see lint.md   [wip]
 pxo lint fix [--rule r,r] [--layer L] [--frame n|tag:name] [--mask %r|layer]   repairs the target cel and palette   [done]
 pxo schema [--json]                                  all op specs   [M8]
@@ -502,11 +502,12 @@ that path. It changes no document, but remembers the rev it showed in
 (default: the active frame). Its `--json` form is one line:
 
 ```json
-{"ok":true,"path":".pixopher/look.png","rev":25,"frame":0,"size":[248,152],"zoom":8,"since":22,"changed":5,"tiles":[{"name":"dark","rect":[8,8,64,64]},{"name":"light","rect":[80,8,64,64]},{"name":"grid","rect":[152,8,64,64]},{"name":"1x","rect":[224,8,8,8]},{"name":"2x","rect":[224,24,16,16]},{"name":"silhouette","rect":[8,80,64,64]},{"name":"changes","rect":[80,80,64,64]},{"name":"frames","rect":[152,80,88,56]}],"warnings":[]}
+{"ok":true,"path":".pixopher/look.png","rev":25,"frame":0,"size":[248,172],"zoom":8,"since":22,"changed":5,"tiles":[{"name":"dark","rect":[8,18,64,64]},{"name":"light","rect":[80,18,64,64]},{"name":"grid","rect":[152,18,64,64]},{"name":"1x","rect":[224,18,8,8]},{"name":"2x","rect":[224,44,16,16]},{"name":"silhouette","rect":[8,100,64,64]},{"name":"changes","rect":[80,100,64,64]},{"name":"frames","rect":[152,110,88,16]}],"warnings":[]}
 ```
 
 `size` is the sheet's, `zoom` the one used for the large tiles, and `rect` is
-`[x,y,w,h]` on the sheet. `since` (the rev of the last look) and `changed`
+`[x,y,w,h]` on the sheet: the art only, without the label above it (the
+`frames` rect starts at the first row of frames, below its numbers). `since` (the rev of the last look) and `changed`
 (canvas pixels that differ from it) are left out when there is nothing to
 compare with, and `warnings` says why. It also says when an explicit
 `--zoom` had to be lowered, when the sheet is over 1024 px, when `--variants`
@@ -515,6 +516,11 @@ range), `unsupported_format` (`-o` not a `.png`) and `unknown_frame`.
 
 `--variants` [done] adds a tile per variant, named `variant:<name>`, below the
 others.
+
+`--no-labels` [done] leaves out the tile labels and frame numbers, which are
+on by default (see [agent-workflow.md](agent-workflow.md#look-letting-multimodal-agents-see-done)),
+and gives the sheet of pixels only, with the tiles where they are without
+labels.
 
 `--critique` [done] adds what `lint --frame n` reports for the frame shown
 large, and boxes the findings that have a position on the grid tile.

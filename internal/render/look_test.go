@@ -1,6 +1,7 @@
 package render
 
 import (
+	"fmt"
 	"image"
 	"image/color"
 	"slices"
@@ -51,24 +52,99 @@ func TestLookTiles(t *testing.T) {
 	for _, c := range []struct{ w, h, frames, zoom int }{
 		{16, 16, 1, 8}, {16, 16, 4, 8}, {8, 32, 12, 8}, {64, 8, 3, 8},
 		{1, 1, 100, 8}, {1024, 1, 2, 8}, {1, 1024, 2, 8}, {64, 64, 200, 8},
+		{1, 1, 1, 64}, {2, 2, 12, 64}, {120, 120, 2, 8}, {300, 300, 3, 8},
 	} {
-		s := Look(lookDoc(t, c.w, c.h, c.frames), 0, nil, c.zoom)
-		wantNames := order
-		if c.frames < 2 {
-			wantNames = order[:7]
-		}
-		if got := names(s); !slices.Equal(got, wantNames) {
-			t.Errorf("%v: tiles %v", c, got)
-		}
-		for i, a := range s.Tiles {
-			if !a.Rect.In(s.Image.Rect) {
-				t.Errorf("%v: %s %v is off the sheet %v", c, a.Name, a.Rect, s.Image.Rect)
+		for _, labels := range []bool{false, true} {
+			s := Look(lookDoc(t, c.w, c.h, c.frames), 0, nil, LookOptions{Zoom: c.zoom, Labels: labels})
+			wantNames := order
+			if c.frames < 2 {
+				wantNames = order[:7]
 			}
-			for _, b := range s.Tiles[i+1:] {
-				if a.Rect.Overlaps(b.Rect) {
-					t.Errorf("%v: %s %v overlaps %s %v", c, a.Name, a.Rect, b.Name, b.Rect)
-				}
+			if got := names(s); !slices.Equal(got, wantNames) {
+				t.Errorf("%v: tiles %v", c, got)
 			}
+			checkPlaced(t, fmt.Sprint(c, labels), s)
+			if labels && len(s.labels) == 0 || !labels && len(s.labels) != 0 {
+				t.Errorf("%v, labels %t: %d labels", c, labels, len(s.labels))
+			}
+		}
+	}
+}
+
+// checkPlaced fails when a tile or label leaves the sheet, or overlaps
+// another tile or label: no label covers art.
+func checkPlaced(t *testing.T, name string, s Sheet) {
+	t.Helper()
+	all := append(slices.Clone(s.Tiles), s.labels...)
+	for i, a := range all {
+		if !a.Rect.In(s.Image.Rect) {
+			t.Errorf("%s: %s %v is off the sheet %v", name, a.Name, a.Rect, s.Image.Rect)
+		}
+		for _, b := range all[i+1:] {
+			if a.Rect.Overlaps(b.Rect) {
+				t.Errorf("%s: %s %v overlaps %s %v", name, a.Name, a.Rect, b.Name, b.Rect)
+			}
+		}
+	}
+}
+
+// TestLookLabels: the text of each label, its size, which is doubled once
+// the large tiles are wide enough for "silhouette" at twice the size, and
+// the frame numbers, which shrink rather than be cut.
+func TestLookLabels(t *testing.T) {
+	texts := func(s Sheet) []string {
+		var out []string
+		for _, l := range s.labels {
+			out = append(out, l.Name)
+		}
+		return out
+	}
+	for _, c := range []struct {
+		w, frames, zoom, scale int
+		want                   []string
+	}{
+		{16, 1, 8, 2, []string{"dark", "light", "grid 8x", "1x", "2x", "silhouette", "changes"}},
+		{12, 1, 8, 1, []string{"dark", "light", "grid 8x", "1x", "2x", "silhouette", "changes"}},
+		{4, 2, 8, 1, []string{"dark", "light", "gri...", "1x", "2x", "sil...", "cha...", "frames"}},
+		{13, 3, 8, 2, []string{"dark", "light", "grid 8x", "1x", "2x", "silhouette", "changes", "frames"}},
+	} {
+		s := Look(lookDoc(t, c.w, c.w, c.frames), 0, nil, LookOptions{Zoom: c.zoom, Labels: true})
+		if s.scale != c.scale {
+			t.Errorf("%dx%d at %d: label scale %d, want %d", c.w, c.w, c.zoom, s.scale, c.scale)
+		}
+		if got := texts(s); !slices.Equal(got, c.want) {
+			t.Errorf("%dx%d at %d: labels %q, want %q", c.w, c.w, c.zoom, got, c.want)
+		}
+		for _, l := range s.labels {
+			if l.Rect.Dy() != GlyphH*s.scale {
+				t.Errorf("%dx%d: label %q is %d px high", c.w, c.w, l.Name, l.Rect.Dy())
+			}
+		}
+	}
+
+	// Each frame of the strip has its number in the band above it, in the
+	// label color.
+	d := lookDoc(t, 16, 16, 3)
+	s := Look(d, 0, nil, LookOptions{Zoom: 8, Labels: true})
+	strip := tileOf(t, s, "frames")
+	band := image.Rect(strip.Min.X, strip.Min.Y-lookBand(s.scale), strip.Max.X, strip.Min.Y)
+	lit := 0
+	for y := band.Min.Y; y < band.Max.Y; y++ {
+		for x := band.Min.X; x < band.Max.X; x++ {
+			if s.Image.NRGBAAt(x, y) == lookLabelColor {
+				lit++
+			}
+		}
+	}
+	if lit == 0 {
+		t.Error("the frames strip has no numbers")
+	}
+	// Without labels, nothing on the sheet is in the label color.
+	plain := Look(d, 0, nil, LookOptions{Zoom: 8})
+	for i := 0; i < len(plain.Image.Pix); i += 4 {
+		c := lookLabelColor
+		if plain.Image.Pix[i] == c.R && plain.Image.Pix[i+1] == c.G && plain.Image.Pix[i+2] == c.B {
+			t.Fatal("a sheet without labels has label pixels")
 		}
 	}
 }
@@ -87,9 +163,10 @@ func TestLookVariants(t *testing.T) {
 			list = append(list, name)
 			d.Variants[name] = doc.Variant{Entries: map[string]doc.RGBA{"ink": {R: uint8(i), G: 200, A: 255}}}
 		}
-		s := Look(d, 0, nil, c.zoom)
+		s := Look(d, 0, nil, LookOptions{Zoom: c.zoom, Labels: true})
 		before, tiles := s.Image.Rect, len(s.Tiles)
 		s.AddVariants(d, 0, list)
+		checkPlaced(t, fmt.Sprint(c), s)
 		if len(s.Tiles) != tiles+c.variants {
 			t.Fatalf("%v: tiles %v", c, names(s))
 		}
@@ -125,7 +202,7 @@ func TestLookStrip(t *testing.T) {
 		{32, 32, 100, 1, 8}, // too many frames for 2x
 		{512, 16, 2, 1, 2},  // too wide for 2x
 	} {
-		s := Look(lookDoc(t, c.w, c.h, c.frames), 0, nil, 8)
+		s := Look(lookDoc(t, c.w, c.h, c.frames), 0, nil, LookOptions{Zoom: 8})
 		rows := (c.frames + c.cols - 1) / c.cols
 		want := image.Pt(c.cols*(c.w*c.zoom+lookPad)-lookPad, rows*(c.h*c.zoom+lookPad)-lookPad)
 		if got := tileOf(t, s, "frames").Size(); got != want {
@@ -139,7 +216,7 @@ func TestLookZoom(t *testing.T) {
 		{16, 16, 8, 8}, {32, 32, 8, 8}, {64, 64, 8, 4}, {16, 16, 3, 3},
 		{16, 128, 8, 3}, {1024, 1024, 8, 1}, {16, 16, 0, 1},
 	} {
-		s := Look(lookDoc(t, c.w, c.h, 1), 0, nil, c.ask)
+		s := Look(lookDoc(t, c.w, c.h, 1), 0, nil, LookOptions{Zoom: c.ask})
 		if s.Zoom != c.want {
 			t.Errorf("%dx%d at %d: zoom %d, want %d", c.w, c.h, c.ask, s.Zoom, c.want)
 		}
@@ -157,17 +234,17 @@ func TestLookChanges(t *testing.T) {
 	base.SetPixel(0, 0, 0, 0, ink(base))
 	base.SetPixel(0, 0, 1, 0, ink(base))
 
-	if s := Look(base, 0, nil, 8); s.Changed != 0 {
+	if s := Look(base, 0, nil, LookOptions{Zoom: 8}); s.Changed != 0 {
 		t.Errorf("no base: %d changes", s.Changed)
 	}
-	if s := Look(base, 0, base.Clone(), 8); s.Changed != 0 {
+	if s := Look(base, 0, base.Clone(), LookOptions{Zoom: 8}); s.Changed != 0 {
 		t.Errorf("same: %d changes", s.Changed)
 	}
 
 	d := base.Clone()
 	d.SetPixel(0, 0, 0, 0, doc.Transparent) // erased
 	d.SetPixel(0, 0, 2, 2, ink(d))          // drawn
-	s := Look(d, 0, base, 8)
+	s := Look(d, 0, base, LookOptions{Zoom: 8})
 	if s.Changed != 2 {
 		t.Errorf("changed %d, want 2", s.Changed)
 	}
@@ -186,7 +263,7 @@ func TestLookChanges(t *testing.T) {
 		}
 	}
 	// Small zooms fill the pixel instead.
-	small := Look(d, 0, base, 2)
+	small := Look(d, 0, base, LookOptions{Zoom: 2})
 	p := tileOf(t, small, "changes").Min
 	if got := small.Image.NRGBAAt(p.X+4+1, p.Y+4+1); got != magenta {
 		t.Errorf("zoom 2: pixel 2,2 is %v", got)
@@ -195,7 +272,7 @@ func TestLookChanges(t *testing.T) {
 	two := d.Clone()
 	two.Frames = append(two.Frames, two.Frames[0])
 	two.SetPixel(0, 1, 3, 3, ink(two))
-	if s := Look(two, 1, base, 8); s.Changed != 1 {
+	if s := Look(two, 1, base, LookOptions{Zoom: 8}); s.Changed != 1 {
 		t.Errorf("new frame: changed %d, want 1", s.Changed)
 	}
 }
@@ -205,7 +282,7 @@ func TestLookChanges(t *testing.T) {
 func TestLookTilesColors(t *testing.T) {
 	d := lookDoc(t, 16, 16, 1)
 	d.SetPixel(0, 0, 0, 0, ink(d))
-	s := Look(d, 0, nil, 8)
+	s := Look(d, 0, nil, LookOptions{Zoom: 8})
 	at := func(name string, x, y int) color.NRGBA {
 		p := tileOf(t, s, name).Min
 		return s.Image.NRGBAAt(p.X+x, p.Y+y)
@@ -239,13 +316,13 @@ func TestLookTilesColors(t *testing.T) {
 // the edge of the tile, and nothing anywhere else.
 func TestLookMarks(t *testing.T) {
 	d := lookDoc(t, 8, 8, 1)
-	plain := Look(d, 0, nil, 8)
-	off := Look(d, 0, nil, 8, image.Pt(-1, 0), image.Pt(8, 7))
+	plain := Look(d, 0, nil, LookOptions{Zoom: 8})
+	off := Look(d, 0, nil, LookOptions{Zoom: 8, Marks: []image.Point{{-1, 0}, {8, 7}}})
 	if !slices.Equal(plain.Image.Pix, off.Image.Pix) {
 		t.Error("a mark off the canvas drew something")
 	}
 
-	s := Look(d, 0, nil, 8, image.Pt(3, 3), image.Pt(4, 3), image.Pt(0, 0))
+	s := Look(d, 0, nil, LookOptions{Zoom: 8, Marks: []image.Point{{3, 3}, {4, 3}, {0, 0}}})
 	grid := tileOf(t, s, "grid")
 	red := color.NRGBA{R: 255, A: 255}
 	white := color.NRGBA{R: 255, G: 255, B: 255, A: 255}

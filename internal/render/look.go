@@ -1,8 +1,10 @@
 package render
 
 import (
+	"fmt"
 	"image"
 	"image/color"
+	"strconv"
 
 	"github.com/CeyhunBoran/pixopher/internal/doc"
 )
@@ -43,125 +45,213 @@ type Sheet struct {
 	Tiles   []Tile       // in the order of docs/agent-workflow.md
 	Zoom    int          // zoom of the large tiles
 	Changed int          // canvas pixels that differ from the base
+
+	scale  int    // font scale of the labels, 0 without them
+	labels []Tile // the text of each label, and the rect it is drawn in
 }
+
+// LookOptions are the choices of a look sheet.
+type LookOptions struct {
+	// Zoom is the zoom asked for the large tiles, lowered to fit
+	// LookMaxSide.
+	Zoom int
+	// Labels names each tile above it, and numbers the frames of the
+	// strip, in Spleen 5x8.
+	Labels bool
+	// Marks are canvas pixels to box on the grid tile, where their
+	// coordinates can be counted.
+	Marks []image.Point
+}
+
+// The labels are drawn at twice the font's size when the large tiles are
+// wide enough for the longest label, "silhouette", at that size, and at its
+// size otherwise. The band a row's labels sit in has a font pixel of air
+// above and below the text.
+const lookLongestLabel = "silhouette"
+
+var lookLabelColor = CaptionText
+
+// lookLabelScale is the font scale of the labels of a w-wide canvas whose
+// large tiles are at zoom z, 0 without labels.
+func lookLabelScale(w, z int, labels bool) int {
+	switch {
+	case !labels:
+		return 0
+	case w*z >= 2*TextWidth(lookLongestLabel):
+		return 2
+	default:
+		return 1
+	}
+}
+
+// lookBand is the height of a band of labels at font scale fs: none at 0.
+func lookBand(fs int) int { return (GlyphH + 2) * fs }
 
 // Look draws the preview sheet of frame of d: the large tiles dark, light,
 // grid, silhouette and changes, the small ones 1x and 2x, and, with two or
 // more frames, a strip of them all. base is the document to find changes
-// against, nil for none. The large tiles are at zoom, or at the largest
-// lower zoom at which they fit LookMaxSide. marks are canvas pixels to box
-// on the grid tile, where their coordinates can be counted.
-func Look(d *doc.Doc, frame int, base *doc.Doc, zoom int, marks ...image.Point) Sheet {
+// against, nil for none. The large tiles are at o.Zoom, or at the largest
+// lower zoom at which they fit LookMaxSide.
+func Look(d *doc.Doc, frame int, base *doc.Doc, o LookOptions) Sheet {
 	w, h := d.W, d.H
-	z := max(zoom, 1)
+	z := max(o.Zoom, 1)
 	for z > 1 {
-		if s := lookLayout(w, h, z, 1).size; s.X <= LookMaxSide && s.Y <= LookMaxSide {
+		if s := lookLayout(w, h, z, 1, lookLabelScale(w, z, o.Labels)).size; s.X <= LookMaxSide && s.Y <= LookMaxSide {
 			break
 		}
 		z--
 	}
-	l := lookLayout(w, h, z, len(d.Frames))
+	fs := lookLabelScale(w, z, o.Labels)
+	l := lookLayout(w, h, z, len(d.Frames), fs)
 
 	img := image.NewNRGBA(image.Rect(0, 0, l.size.X, l.size.Y))
-	for i := 0; i < len(img.Pix); i += 4 {
-		copy(img.Pix[i:], []byte{lookGapColor[0], lookGapColor[1], lookGapColor[2], 255})
-	}
+	fillRect(img, img.Rect, lookGapColor)
 
 	cur := Composite(d, frame)
 	changed, n := changedPixels(cur, base, frame)
-	sheet := Sheet{Image: img, Zoom: z, Changed: n}
-	tile := func(name string, at image.Point, scale int) image.Point {
+	sheet := Sheet{Image: img, Zoom: z, Changed: n, scale: fs}
+	band := lookBand(fs)
+	// tile records a tile and its label, which is cut to room pixels.
+	tile := func(name, label string, at image.Point, scale, room int) image.Point {
 		sheet.Tiles = append(sheet.Tiles, Tile{name, image.Rectangle{at, at.Add(image.Pt(w*scale, h*scale))}})
+		sheet.label(label, image.Pt(at.X, at.Y-band), room)
 		return at
 	}
 
-	drawArt(img, tile("dark", l.dark, z), cur, z, darkBG)
-	drawArt(img, tile("light", l.light, z), cur, z, lightBG)
-	at := tile("grid", l.grid, z)
+	drawArt(img, tile("dark", "dark", l.dark, z, w*z), cur, z, darkBG)
+	drawArt(img, tile("light", "light", l.light, z, w*z), cur, z, lightBG)
+	at := tile("grid", fmt.Sprintf("grid %dx", z), l.grid, z, w*z)
 	drawArt(img, at, cur, z, lookMid)
 	drawGridLines(img, at, w, h, z)
-	drawMarks(img, at, w, h, z, marks)
-	drawArt(img, tile("1x", l.one, 1), cur, 1, lookMid)
-	drawArt(img, tile("2x", l.two, 2), cur, 2, lookMid)
-	drawSilhouette(img, tile("silhouette", l.silhouette, z), cur, z)
-	drawChanges(img, tile("changes", l.changes, z), cur, z, changed)
+	drawMarks(img, at, w, h, z, o.Marks)
+	drawArt(img, tile("1x", "1x", l.one, 1, l.smallW), cur, 1, lookMid)
+	drawArt(img, tile("2x", "2x", l.two, 2, l.smallW), cur, 2, lookMid)
+	drawSilhouette(img, tile("silhouette", "silhouette", l.silhouette, z, w*z), cur, z)
+	drawChanges(img, tile("changes", "changes", l.changes, z, w*z), cur, z, changed)
 
 	if l.stripZoom > 0 {
-		s := l.stripZoom
+		s, nfs := l.stripZoom, l.stripScale
+		nb := lookBand(nfs)
+		sheet.label("frames", image.Pt(l.strip.X, l.strip.Y-band), l.stripCols*(w*s+lookPad)-lookPad)
 		for f := range d.Frames {
-			p := l.strip.Add(image.Pt(f%l.stripCols*(w*s+lookPad), f/l.stripCols*(h*s+lookPad)))
-			drawArt(img, p, Composite(d, f), s, lookMid)
+			p := l.strip.Add(image.Pt(f%l.stripCols*(w*s+lookPad), f/l.stripCols*(nb+h*s+lookPad)))
+			if nfs > 0 {
+				// A number is never cut: it may run into the gap.
+				DrawText(img, p.X, p.Y+nfs, strconv.Itoa(f), lookLabelColor, nfs)
+			}
+			drawArt(img, p.Add(image.Pt(0, nb)), Composite(d, f), s, lookMid)
 		}
 		rows := (len(d.Frames) + l.stripCols - 1) / l.stripCols
-		size := image.Pt(l.stripCols*(w*s+lookPad)-lookPad, rows*(h*s+lookPad)-lookPad)
-		sheet.Tiles = append(sheet.Tiles, Tile{"frames", image.Rectangle{l.strip, l.strip.Add(size)}})
+		first := l.strip.Add(image.Pt(0, nb))
+		size := image.Pt(l.stripCols*(w*s+lookPad)-lookPad, rows*(nb+h*s+lookPad)-lookPad-nb)
+		sheet.Tiles = append(sheet.Tiles, Tile{"frames", image.Rectangle{first, first.Add(size)}})
 	}
 	return sheet
 }
 
+// label draws text in the label band whose top left corner is at, cut to
+// fit room pixels. It draws nothing on a sheet without labels.
+func (s *Sheet) label(text string, at image.Point, room int) {
+	fs := s.scale
+	if fs == 0 {
+		return
+	}
+	text = FitText(text, room/(GlyphW*fs))
+	if text == "" {
+		return
+	}
+	DrawText(s.Image, at.X, at.Y+fs, text, lookLabelColor, fs)
+	r := image.Rect(at.X, at.Y+fs, at.X+TextWidth(text)*fs, at.Y+fs+GlyphH*fs)
+	s.labels = append(s.labels, Tile{text, r})
+}
+
 // AddVariants grows the sheet downward by one tile per variant, in the
 // order of names: frame of d in that variant's colors, as many to a row as
-// fit the width. The tiles are named "variant:<name>". Their zoom is that of
-// the large tiles, lowered like the frames strip's so that the sheet stays
-// within LookMaxSide, down to 1, which grows it as far as it needs.
+// fit the width, each labelled with its name when the sheet has labels.
+// The tiles are named "variant:<name>". Their zoom is that of the large
+// tiles, lowered like the frames strip's so that the sheet stays within
+// LookMaxSide, down to 1, which grows it as far as it needs.
 func (s *Sheet) AddVariants(d *doc.Doc, frame int, names []string) {
 	if len(names) == 0 {
 		return
 	}
 	w, h := d.W, d.H
+	band := lookBand(s.scale)
 	size := s.Image.Rect.Size()
 	avail := size.X - 2*lookPad
 	cols := func(z int) int { return min(max((avail+lookPad)/(w*z+lookPad), 1), len(names)) }
 	rows := func(z int) int { return (len(names) + cols(z) - 1) / cols(z) }
+	pitch := func(z int) int { return band + h*z + lookPad }
 	z := s.Zoom
-	for z > 1 && (w*z > avail || size.Y+rows(z)*(h*z+lookPad) > LookMaxSide) {
+	for z > 1 && (w*z > avail || size.Y+rows(z)*pitch(z) > LookMaxSide) {
 		z--
 	}
 
 	// The sheet already ends in a gap, so each row brings its own.
-	img := image.NewNRGBA(image.Rect(0, 0, max(size.X, cols(z)*(w*z+lookPad)+lookPad), size.Y+rows(z)*(h*z+lookPad)))
+	img := image.NewNRGBA(image.Rect(0, 0, max(size.X, cols(z)*(w*z+lookPad)+lookPad), size.Y+rows(z)*pitch(z)))
 	fillRect(img, img.Rect, lookGapColor)
 	for y := range size.Y {
 		copy(img.Pix[y*img.Stride:], s.Image.Pix[y*s.Image.Stride:y*s.Image.Stride+size.X*4])
 	}
+	s.Image = img
 	for i, name := range names {
-		at := image.Pt(lookPad+i%cols(z)*(w*z+lookPad), size.Y+i/cols(z)*(h*z+lookPad))
+		top := image.Pt(lookPad+i%cols(z)*(w*z+lookPad), size.Y+i/cols(z)*pitch(z))
+		at := top.Add(image.Pt(0, band))
 		drawArt(img, at, Composite(d.WithVariant(d.Variants[name]), frame), z, lookMid)
 		s.Tiles = append(s.Tiles, Tile{"variant:" + name, image.Rectangle{at, at.Add(image.Pt(w*z, h*z))}})
+		s.label(name, top, w*z)
 	}
-	s.Image = img
 }
 
-// layout is where the tiles of a look sheet go.
+// layout is where the art of the tiles of a look sheet goes. Each label
+// band is above the point it belongs to.
 type layout struct {
 	size                        image.Point
 	dark, light, grid, one, two image.Point
-	silhouette, changes, strip  image.Point
-	stripZoom, stripCols        int // zero without a strip
+	silhouette, changes         image.Point
+	strip                       image.Point // the strip's first number band
+	smallW                      int         // the width of the 1x and 2x column
+	stripZoom, stripCols        int         // zero without a strip
+	stripScale                  int         // font scale of the frame numbers
 }
 
 // lookLayout places the tiles of a w x h canvas at zoom z with that many
-// frames. The top row is dark, light, grid and a column with 1x over 2x;
-// the bottom row is silhouette, changes and the frames strip, which has the
-// width left under the grid and the small column.
-func lookLayout(w, h, z, frames int) layout {
+// frames and labels at font scale fs (0 for none). The top row is dark,
+// light, grid and a column with 1x over 2x; the bottom row is silhouette,
+// changes and the frames strip, which has the width left under the grid
+// and the small column. A band for the labels is above each row, and above
+// 2x; in the strip, a band for the numbers is above each row of frames.
+func lookLayout(w, h, z, frames, fs int) layout {
 	const p = lookPad
 	bw, bh := w*z, h*z
+	band := lookBand(fs)
 	col := func(i int) int { return p + i*(bw+p) }
-	row1 := max(bh, 3*h+p)
+	// The small column is as wide as its labels need.
+	smallW := max(2*w, TextWidth("2x")*fs)
+	row1 := max(band+bh, band+h+p+band+2*h)
 	y2 := p + row1 + p
+	top := p + band
 	l := layout{
-		dark: image.Pt(col(0), p), light: image.Pt(col(1), p), grid: image.Pt(col(2), p),
-		one: image.Pt(col(3), p), two: image.Pt(col(3), p+h+p),
-		silhouette: image.Pt(col(0), y2), changes: image.Pt(col(1), y2), strip: image.Pt(col(2), y2),
+		dark: image.Pt(col(0), top), light: image.Pt(col(1), top), grid: image.Pt(col(2), top),
+		one: image.Pt(col(3), top), two: image.Pt(col(3), top+h+p+band),
+		silhouette: image.Pt(col(0), y2+band), changes: image.Pt(col(1), y2+band), strip: image.Pt(col(2), y2+band),
+		smallW: smallW,
 	}
-	width, row2 := col(3)+2*w+p, bh
+	width, row2 := col(3)+smallW+p, band+bh
 	if frames >= 2 {
 		avail := width - p - col(2)
 		cols := func(s int) int { return min(max((avail+p)/(w*s+p), 1), frames) }
+		// The numbers are as large as the labels when the widest fits
+		// a frame, and at the font's size otherwise.
+		nfs := func(s int) int {
+			if fs > 1 && TextWidth(strconv.Itoa(frames-1))*fs > w*s {
+				return 1
+			}
+			return fs
+		}
 		height := func(s int) int {
 			rows := (frames + cols(s) - 1) / cols(s)
-			return rows*(h*s+p) - p
+			return rows*(lookBand(nfs(s))+h*s+p) - p
 		}
 		// The largest zoom, up to the large tiles', at which the frames
 		// fit under the grid and no lower than the row. 2x says much more
@@ -171,14 +261,14 @@ func lookLayout(w, h, z, frames int) layout {
 		for ; s > 1; s-- {
 			limit := bh
 			if s == 2 {
-				limit = max(bh, LookMaxSide-y2-p)
+				limit = max(bh, LookMaxSide-y2-band-p)
 			}
 			if w*s <= avail && height(s) <= limit {
 				break
 			}
 		}
-		l.stripZoom, l.stripCols = s, cols(s)
-		row2 = max(row2, height(s))
+		l.stripZoom, l.stripCols, l.stripScale = s, cols(s), nfs(s)
+		row2 = max(row2, band+height(s))
 		width = max(width, col(2)+l.stripCols*(w*s+p))
 	}
 	l.size = image.Pt(width, y2+row2+p)

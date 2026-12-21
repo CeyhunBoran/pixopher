@@ -181,8 +181,18 @@ one frame: the active one, or `--frame`.
   empty layers) have no box, only their line.
 - The sheet stays small, so it is cheap to put into a model's context: the
   zoom is lowered until everything but the strip fits 1024 x 1024.
-- The tiles have no text labels yet; M7 adds them, with `--no-labels` to turn
-  them off. `--json` names each one and gives its rect
+- **Labels** [done]: each tile is named above it in the Spleen 5x8 font, in
+  light gray on the gaps: `dark`, `light`, `grid 8x` (with the zoom, to
+  count pixels by), `1x`, `2x`, `silhouette`, `changes`, `frames`, and a
+  variant's name. Each frame of the strip has its number, from 0 as
+  `--frame` counts, above it. The labels are twice the font's size (16 px
+  high) when the large tiles are at least 100 px wide, enough for
+  `silhouette`, and at its size (8 px) otherwise. A label wider than its
+  tile is cut and ends in `...`; the 1x and 2x column is widened to fit its
+  own. The frame numbers are as large as the labels when the highest fits
+  a frame of the strip, at the font's size otherwise, and never cut.
+  `--no-labels` turns all of them off, which gives the sheet of pixels
+  only. `--json` names each tile and gives the rect of its art
   (see [cli.md](cli.md#observation-non-mutating)).
 - `--variants` adds one tile per variant below the sheet, in name order, with
   the frame shown large in that variant's colors on mid gray. The tiles are

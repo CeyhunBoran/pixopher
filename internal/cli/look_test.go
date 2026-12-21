@@ -116,6 +116,25 @@ func TestLookStill(t *testing.T) {
 	golden.Check(t, filepath.Join(testdata, "still.png"), readFile(t, ".pixopher/look.png"))
 }
 
+// TestLookNoLabels: --no-labels draws the sheet of pixels only, which is
+// the sheet look drew before it had labels, byte for byte.
+func TestLookNoLabels(t *testing.T) {
+	s, testdata := lookSession(t, idleScript)
+	s.sh("look --no-labels")
+	golden.Check(t, filepath.Join(testdata, "nolabels-frames.png"), readFile(t, ".pixopher/look.png"))
+
+	s, _ = lookSession(t, []string{
+		"new heart.pxo --size 12x10",
+		"rect 2,2 3,3 #b13e53",
+		"rect 7,2 3,3 #b13e53",
+		"rect 3,4 6,3 #b13e53",
+		"rect 5,7 2,1 #b13e53",
+		"px 3,3 #f4f4f4",
+	})
+	s.sh("look --zoom 6 --no-labels")
+	golden.Check(t, filepath.Join(testdata, "nolabels.png"), readFile(t, ".pixopher/look.png"))
+}
+
 // TestLookState covers the record of earlier looks: one per document, and
 // every way of not getting back to it, none of which fails a look.
 func TestLookState(t *testing.T) {
