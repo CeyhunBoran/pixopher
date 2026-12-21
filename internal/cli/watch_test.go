@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"errors"
 	"io"
 	"strings"
 	"testing"
@@ -199,4 +200,54 @@ func TestWatchUndoWritesAsTheViewer(t *testing.T) {
 			t.Errorf("after %q the log is %s, want %s", c.key.String(), got, c.want)
 		}
 	}
+}
+
+// In tmux, --mode kitty sends its images through tmux's passthrough. A tmux
+// that keeps them back gets halfblock and a note that says why; one that
+// can't be asked is trusted.
+func TestWatchKittyInTmuxNeedsPassthrough(t *testing.T) {
+	t.Chdir(t.TempDir())
+	writeDoc(t, "hero.pxo")
+	for _, c := range []struct {
+		name  string
+		value string
+		err   error
+		mode  tui.Mode
+		note  string
+	}{
+		{"on", "on\n", nil, tui.Kitty, ""},
+		{"all", "all\n", nil, tui.Kitty, ""},
+		{"off", "off\n", nil, tui.Halfblock, "! tmux allow-passthrough is off: using halfblock"},
+		{"a tmux without the option", "", errNoTmuxOption, tui.Halfblock, "! this tmux has no allow-passthrough (3.3 and later have it): using halfblock"},
+		{"a tmux that can't be asked", "", errors.New("exec: tmux: not found"), tui.Kitty, ""},
+	} {
+		cfg := testConfig(map[string]string{"TMUX": "x"})
+		cfg.isTerminal = func(io.Writer) bool { return true }
+		var shown *tui.Model
+		cfg.watch = func(m tui.Model, _ string, _ engine.Backend) error { shown = &m; return nil }
+		var asked string
+		cfg.tmuxOption = func(name string) (string, error) { asked = name; return c.value, c.err }
+		var out, errOut bytes.Buffer
+		if code := execute(BuildInfo{}, cfg, []string{"watch", "--mode", "kitty"}, &out, &errOut); code != 0 || shown == nil {
+			t.Fatalf("%s: exit %d, stderr %q", c.name, code, errOut.String())
+		}
+		if asked != "allow-passthrough" {
+			t.Errorf("%s: asked tmux for %q", c.name, asked)
+		}
+		if shown.Mode() != c.mode {
+			t.Errorf("%s: mode %v, want %v", c.name, shown.Mode(), c.mode)
+		}
+		next, _ := shown.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+		lines := strings.Split(next.(tui.Model).Frame(), "\n")
+		if got := strings.TrimRight(lines[len(lines)-2], " "); got != c.note {
+			t.Errorf("%s: caption bar %q, want %q", c.name, got, c.note)
+		}
+	}
+	// Outside tmux nothing is asked.
+	cfg := testConfig(nil)
+	cfg.isTerminal = func(io.Writer) bool { return true }
+	cfg.watch = func(tui.Model, string, engine.Backend) error { return nil }
+	cfg.tmuxOption = func(string) (string, error) { t.Error("tmux was asked outside tmux"); return "", nil }
+	var out, errOut bytes.Buffer
+	execute(BuildInfo{}, cfg, []string{"watch", "--mode", "kitty"}, &out, &errOut)
 }

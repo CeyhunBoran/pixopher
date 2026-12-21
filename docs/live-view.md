@@ -153,7 +153,11 @@ or checker background).
   forces, so use `pxo undo --force` for that.
 - Works over SSH and in tmux. Inside tmux, `--mode auto` uses halfblock and
   sends no query; `--mode kitty` forces graphics for a tmux set up with
-  `allow-passthrough on`, and wraps what it sends. `--mode sixel`
+  `allow-passthrough on`, and wraps what it sends. It asks tmux first
+  (`show-options -pAv allow-passthrough`, the pane's value or what it
+  inherits): when that is `off`, or the tmux is older than 3.3 and has no
+  such option, it draws in halfblock instead, and the caption bar says why
+  for 10 seconds. A tmux that can't be asked is trusted. `--mode sixel`
   is not built.
 - `--poll <interval>` [done] re-reads the document and its log on
   a timer, as well as on change events. Some network and container mounts

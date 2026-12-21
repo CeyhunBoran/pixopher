@@ -1813,7 +1813,10 @@ Amends the view math of D90.
   height at zoom 1.
 
 **D95: `watch --mode kitty` draws one image through Unicode placeholders; `auto` probes and falls back** (2026-12-06)
-*Status*: current.
+*Status*: current, except that inside tmux `--mode kitty` no longer trusts
+the user blindly: the manual pass on real terminals (2026-12-21) found a
+blank canvas when `allow-passthrough` is off, so it now asks tmux and falls
+back to halfblock with a note (live-view.md).
 Builds the kitty item of M3 on D74. `render.Kitty*` is pure, `tui` has the
 probe and the uploads, `cli` picks the mode.
 - **Why placeholders**: bubbletea v2 draws through a cell-diffing screen, so

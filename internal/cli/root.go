@@ -42,12 +42,16 @@ type config struct {
 	isTerminal func(io.Writer) bool
 	watch      func(tui.Model, string, engine.Backend) error
 	replay     func(tui.Model, *tui.Player) error
+	// tmuxOption reads an option of the tmux pane the viewer runs in, with
+	// what it inherits; nil leaves tmux unasked.
+	tmuxOption func(name string) (string, error)
 }
 
 func defaultConfig() config {
 	return config{
 		ops: ops.Default, getenv: os.Getenv, now: time.Now,
 		isTerminal: isTerminal, watch: tui.Run, replay: tui.Replay, open: openBrowser,
+		tmuxOption: tmuxOption,
 	}
 }
 

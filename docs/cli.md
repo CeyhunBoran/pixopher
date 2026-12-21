@@ -766,7 +766,9 @@ pxo mcp [--root dir]                                        [M8]
 lands. `auto` is ascii under `NO_COLOR` or `TERM=dumb`, halfblock inside
 tmux, and otherwise asks the terminal and uses kitty graphics where it
 can (kitty, Ghostty) and halfblock where it can't. `--mode kitty` skips
-the question; in tmux it needs `set -g allow-passthrough on`. It follows the document: when another process changes the
+the question; in tmux it needs `set -g allow-passthrough on`, and without it
+the viewer draws halfblock and says why in the caption bar for 10 seconds.
+It follows the document: when another process changes the
 file or its history log, the view updates, flashes the changed pixels, and
 shows the newest step in a caption bar. Keys: `+`/`-` (or `=`/`_`) zoom,
 `f` or `0` fit, `hjkl` or the arrows pan, `b` background (not ascii), `q`,

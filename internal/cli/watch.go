@@ -1,9 +1,14 @@
 package cli
 
 import (
+	"bytes"
+	"context"
+	"errors"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -37,7 +42,8 @@ func newWatchCmd(st *state) *cobra.Command {
 			"kitty graphics protocol (kitty and Ghostty). ascii draws the palette keys like `show`, for\n" +
 			"terminals without color. auto is ascii when NO_COLOR is set or TERM is dumb, halfblock\n" +
 			"inside tmux, and otherwise asks the terminal and uses kitty where it can, halfblock where\n" +
-			"it can't. In tmux, --mode kitty needs `set -g allow-passthrough on`.\n\n" +
+			"it can't. In tmux, --mode kitty needs `set -g allow-passthrough on`; without it the viewer\n" +
+			"uses halfblock and says why.\n\n" +
 			"The view follows change events from the file system. Some network and container mounts\n" +
 			"deliver none, and the view then never updates; --poll 2s also re-reads the document every\n" +
 			"2 seconds there. It is off by default.\n\n" +
@@ -53,7 +59,7 @@ func newWatchCmd(st *state) *cobra.Command {
 			return nil
 		},
 		RunE: func(cmd *cobra.Command, args []string) error {
-			m, g, err := st.watchMode(mode)
+			m, g, note, err := st.watchMode(mode)
 			if err != nil {
 				return err
 			}
@@ -80,6 +86,9 @@ func newWatchCmd(st *state) *cobra.Command {
 					WithHint("run it in a terminal pane; to see the document in text use `pxo show`")
 			}
 			v := tui.New(filepath.Base(path), d, m, render.BgChecker).WithGraphics(g).WithPoll(every)
+			if note != "" {
+				v = v.WithNotice(note, st.cfg.now().Add(noticeFor))
+			}
 			backend := st.cfg.backend
 			if c, ok := backend.(*server.Client); ok && !noStream {
 				v = v.WithStream(liveStream(c, path))
@@ -141,32 +150,79 @@ func (st *state) viewerUndo(b engine.Backend, path string) tui.Undoer {
 }
 
 // watchMode turns --mode into the mode to draw with, and how to use kitty
-// graphics.
-func (st *state) watchMode(flag string) (tui.Mode, tui.Graphics, error) {
+// graphics. note says why the viewer draws otherwise than asked, or is "".
+func (st *state) watchMode(flag string) (mode tui.Mode, g tui.Graphics, note string, err error) {
 	tmux := st.cfg.getenv("TMUX") != ""
 	switch flag {
 	case "halfblock":
-		return tui.Halfblock, tui.Graphics{}, nil
+		return tui.Halfblock, tui.Graphics{}, "", nil
 	case "ascii":
-		return tui.ASCII, tui.Graphics{}, nil
+		return tui.ASCII, tui.Graphics{}, "", nil
 	case "kitty":
-		return tui.Kitty, tui.Graphics{Tmux: tmux}, nil
+		if tmux {
+			if why := st.noPassthrough(); why != "" {
+				return tui.Halfblock, tui.Graphics{}, why + ": using halfblock", nil
+			}
+		}
+		return tui.Kitty, tui.Graphics{Tmux: tmux}, "", nil
 	case "auto":
 		switch {
 		case st.cfg.getenv("NO_COLOR") != "" || st.cfg.getenv("TERM") == "dumb":
-			return tui.ASCII, tui.Graphics{}, nil
+			return tui.ASCII, tui.Graphics{}, "", nil
 		case tmux:
 			// Capability queries through tmux are unreliable, and a failed
 			// graphics mode leaves stale or missing images.
-			return tui.Halfblock, tui.Graphics{}, nil
+			return tui.Halfblock, tui.Graphics{}, "", nil
 		}
-		return tui.Halfblock, tui.Graphics{Probe: true, Hint: st.kittyHint()}, nil
+		return tui.Halfblock, tui.Graphics{Probe: true, Hint: st.kittyHint()}, "", nil
 	case "sixel":
-		return 0, tui.Graphics{}, errs.New(errs.Usage, "--mode sixel is not available yet").
+		return 0, tui.Graphics{}, "", errs.New(errs.Usage, "--mode sixel is not available yet").
 			WithHint("use halfblock, kitty or ascii").WithArg("mode")
 	}
-	return 0, tui.Graphics{}, errs.New(errs.Usage, "unknown --mode %q", flag).
+	return 0, tui.Graphics{}, "", errs.New(errs.Usage, "unknown --mode %q", flag).
 		WithHint("use auto, halfblock, kitty or ascii").WithArg("mode")
+}
+
+// noticeFor is how long the caption bar says why the viewer draws
+// otherwise than asked.
+const noticeFor = 10 * time.Second
+
+// errNoTmuxOption is a tmux that does not know the option asked for.
+var errNoTmuxOption = errors.New("tmux has no such option")
+
+// noPassthrough says why the tmux the viewer runs in keeps kitty graphics
+// from reaching the terminal, or is "" when it lets them through. Kitty
+// mode in tmux sends its images through tmux's passthrough; without it the
+// canvas stays blank. A tmux that can't be asked is trusted, as --mode kitty
+// trusts the terminal.
+func (st *state) noPassthrough() string {
+	if st.cfg.tmuxOption == nil {
+		return ""
+	}
+	v, err := st.cfg.tmuxOption("allow-passthrough")
+	switch {
+	case errors.Is(err, errNoTmuxOption):
+		return "this tmux has no allow-passthrough (3.3 and later have it)"
+	case err == nil && strings.TrimSpace(v) == "off":
+		return "tmux allow-passthrough is off"
+	}
+	return ""
+}
+
+// tmuxOption reads an option of the tmux pane the viewer runs in, as the
+// pane sees it: its own value, else its window's, session's or the global
+// one. A tmux that doesn't know the option is errNoTmuxOption.
+func tmuxOption(name string) (string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	var stderr bytes.Buffer
+	cmd := exec.CommandContext(ctx, "tmux", "show-options", "-pAv", name)
+	cmd.Stderr = &stderr
+	out, err := cmd.Output()
+	if err != nil && strings.Contains(stderr.String(), "invalid option") {
+		return "", errNoTmuxOption
+	}
+	return string(out), err
 }
 
 // kittyHint reports whether the environment names kitty or Ghostty, the

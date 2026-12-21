@@ -43,7 +43,7 @@ func newReplayCmd(st *state) *cobra.Command {
 		if err != nil {
 			return err
 		}
-		m, g, err := st.watchMode(args.String("mode"))
+		m, g, note, err := st.watchMode(args.String("mode"))
 		if err != nil {
 			return err
 		}
@@ -82,6 +82,9 @@ func newReplayCmd(st *state) *cobra.Command {
 			return err
 		}
 		v := tui.New(filepath.Base(path)+" (replay)", p.Start(), m, render.BgChecker).WithGraphics(g)
+		if note != "" {
+			v = v.WithNotice(note, st.cfg.now().Add(noticeFor))
+		}
 		return st.cfg.replay(v, p)
 	})
 	cmd.Use = "replay [doc.pxo]"

@@ -43,6 +43,13 @@ type status struct {
 	until time.Time
 }
 
+// WithNotice shows text in the caption bar until the viewer's clock
+// passes until, as the start-up note of why it draws otherwise than asked.
+func (m Model) WithNotice(text string, until time.Time) Model {
+	m.status = status{text: text, until: until}
+	return m
+}
+
 // undoKey starts an undo or redo, unless the viewer is read-only or one is
 // already running, which keeps a held key from queueing many.
 func (m Model) undoKey(redo bool) (Model, tea.Cmd) {
