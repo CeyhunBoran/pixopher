@@ -88,6 +88,9 @@ reference.
   can diff, with layers, frames, tags, regions and anchors.
 - **Agent-friendly**: batch scripts, grid paint and read, `--json`
   everywhere and stable error codes.
+- **Explains itself**: `pxo guide` prints a manual for agents, `pxo help
+  <command>` a full page, and `pxo schema --json` everything for programs. The
+  same pages are in [docs/reference](docs/reference/README.md).
 - **Eyes for agents**: `show --grid` for text-only agents, `look` preview
   sheets for multimodal ones, and `lint` for pixel art mistakes.
 - **Live view**: `pxo watch` in the terminal (kitty graphics or half
@@ -111,7 +114,7 @@ reference.
 
 ## Planned
 
-- An MCP server and a built-in agent guide.
+- An MCP server.
 - A built-in palette library.
 - JPEG, WebP and ICO export, and image import.
 

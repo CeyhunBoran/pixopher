@@ -27,6 +27,7 @@ import (
 // arguments parse like a generated command's.
 var exportSpec = ops.Spec{
 	Name:    "export",
+	Group:   "output",
 	Summary: "Write the document as an image, an animation, a sprite sheet, SVG or JSON",
 	Args: []ops.ArgSpec{
 		{Name: "out", Kind: ops.KindString, Required: true, Help: "output file; the format comes from its extension (.png .gif .svg .json); may hold {name} {frame} {tag} {layer} {variant} {scale}"},
@@ -77,10 +78,14 @@ var outFlag = ops.ArgSpec{
 	Help: "output path for every document given, in place of the positional path; use {name} to tell them apart",
 }
 
+// exportUsage replaces the usage line made from exportSpec, which can't
+// show that several documents go before the path.
+const exportUsage = "export [doc.pxo...] <out>"
+
 func newExportCmd(st *state) *cobra.Command {
 	common := []ops.ArgSpec{fileFlag, jsonFlag, outFlag}
 	cmd := historyCmd(st, exportSpec, common, nil)
-	cmd.Use = "export [doc.pxo...] <out>"
+	cmd.Use = exportUsage
 	cmd.RunE = func(cmd *cobra.Command, tokens []string) error {
 		if wantsHelp(tokens) {
 			return cmd.Help()

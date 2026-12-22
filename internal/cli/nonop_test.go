@@ -8,10 +8,10 @@ import (
 
 // nonOpCommands is every top-level command that is not generated from the
 // op registry. A new entry needs a decision that says which of the
-// three reasons applies; anything that only reads or changes the document
+// four reasons applies; anything that only reads or changes the document
 // through Apply or Observe is an op and belongs in internal/ops.
 var nonOpCommands = []string{
-	"checkpoint", "export", "log", "look", "redo", "replay", "restore", "run", "serve", "undo", "use", "version", "watch",
+	"checkpoint", "docs", "export", "guide", "log", "look", "redo", "replay", "restore", "run", "schema", "serve", "undo", "use", "version", "watch",
 }
 
 func TestNonOpCommandsAreListed(t *testing.T) {

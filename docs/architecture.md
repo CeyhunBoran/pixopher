@@ -7,8 +7,8 @@
    as an *op*: name, typed arguments, docs, and an apply function. The CLI,
    batch scripts, MCP tools, the `guide` command and the JSON schema are all
    generated from that registry, so they can never drift apart. Commands
-   that work on the history log or outside the document are not ops; they are
-   a fixed list.
+   that work on the history log, outside the document or on no document at
+   all (`schema`, `guide`, `docs`) are not ops; they are a fixed list.
 3. **Every change is a transaction.** A command or a batch (`run`) applies
    atomically. Each step inside it bumps the revision and writes one history
    entry with its caption. All entries of one transaction share a `tx` id,
@@ -133,7 +133,7 @@ internal/
   webui/      embedded static web viewer (embed.FS), no build step required
   tui/        `watch` and `replay` terminal viewers
   mcp/        MCP stdio server mapping registry ops to tools
-  guide/      agent manual, generated from the registry + hand-written craft notes
+  guide/      schema, reference pages and agent manual, from the specs of every command + hand-written craft notes
   cli/        cobra command tree generated from the registry + the fixed list of non-op commands
   golden/     test helper: the -update flag and golden file comparison
 palettes/     built-in palette files (embedded)
@@ -159,6 +159,8 @@ uses `ops` and `pxofile` (for the log entries). `render`, `export`,
 `tui` reads `pxofile` and `history` for the caption bar, and draws with `render` and `ops`. `engine`
 draws timelapse frames with `render` and encodes them with `export`, so
 `export --timelapse` and the web viewer's Record give the same bytes.
+`guide` imports `ops` and `color` only: `cli` hands it the catalogue of
+commands, because the specs of those outside the registry live there.
 Every package may import `errs`.
 
 ## The op registry
@@ -212,8 +214,9 @@ is all that undo and redo need. The log encoding of a `Change` is in
   `Args` with them.
 - The MCP server exposes a small set of tools that call into the registry (see
   [agent-workflow.md](agent-workflow.md#mcp-server)).
-- `pixopher schema --json` dumps all specs for agents and tooling.
-- `pixopher guide` renders specs and examples into an agent manual.
+- `pixopher schema`, `help`, `guide` and `docs` render the specs for tools,
+  for one command, into the agent manual and into
+  [reference/](reference/README.md).
 
 ## Libraries (initial picks, revisit in decisions.md if changed)
 

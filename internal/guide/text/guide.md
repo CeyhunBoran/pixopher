@@ -1,0 +1,79 @@
+# pixopher guide
+
+pixopher (`pxo`) draws pixel art from the command line. A document is one `.pxo` file with a palette, layers and frames; every change is one undoable step. This is all you need to draw; `pxo help <command>` has the details of one command.
+
+## The loop
+
+Plan the shapes, block them in with one script, look, fix, repeat, export:
+
+```sh
+pxo new potion.pxo --size 16x16
+pxo run -m "block in" <<'EOF'
+# one op per line, without pxo; --- starts a captioned step
+ramp gen glass #38b764 --steps 5
+ellipse 8,10 6,5 glass
+rect 6,2 4,4 glass
+rect 6,1 4,2 coral
+--- light it
+outline --selective --light top-left
+shade --light top-left
+px 5,8 white
+EOF
+pxo show --composite --rulers --legend
+pxo look
+pxo lint
+pxo export potion.png --scale 8
+```
+
+- **Send many ops per `run`**, not one command per pixel. A run is one transaction: if a line fails nothing is written, and one `pxo undo` takes all of it back. `pxo guide scripts` has the syntax.
+- **See your work after every batch.** `pxo look` writes a PNG preview sheet and prints its path: open it if you can view images. `pxo show --composite --rulers` prints the pixels as palette keys, with coordinates you can copy into the next command. `pxo diff --grid` shows only what the last change did.
+- **Run `pxo lint` before you call it done.** It names common mistakes with their coordinates. Read `info` findings as advice: unused palette colors are fine. Prefer fixing findings yourself: `lint fix` works on the active layer only and can clear a pixel inside a shape, so look again after it.
+- **Step back freely.** `pxo undo` takes back your last run or command, `pxo redo` brings it back, and `pxo log` lists what was done, with the rev of each step. `pxo restore 12` returns to rev 12.
+- Add `-m "caption"` to say what you are doing. The human watching sees it live.
+- `--json` on any command that prints a result gives one line of JSON; an error has a stable `code`, and often a `hint`.
+
+## Which document, layer and frame
+
+- **Document**: `-f file.pxo`, or the first argument after the command (`pxo info file.pxo`), or `$PIXOPHER_FILE`, or the one set by `pxo use file.pxo`, or the only `.pxo` here.
+- **Drawing** goes to the active layer and frame. `layer use` and `frame use` change them, `--layer` and `--frame` do it for one call, and `@set layer=NAME frame=N` for the lines after it in a script. `layer add` does not make the new layer active. A new document has one layer, `main`. `pxo info` lists layers and frames.
+- **Reading**: `look`, `lint` and `export` see all visible layers together. `show`, `get`, `stats` and `diff` read only the active layer unless you add `--composite`, so `show` is empty when you drew on another layer.
+- **Exporting**: a `.png` holds the active frame, or `--frame N`. A `.gif` holds every frame.
+
+## Values
+
+- **Point** `x,y`: no space, `0,0` is the top-left pixel. `-2,-2` is fine; shapes are clipped to the canvas.
+- **Rect** `x,y w,h`: top-left and **size**, not two corners. In a flag, write it as one token: `--region 2,2,12,8`.
+- **Centers** of `ellipse`, `circle` and `poly` name pixel edges: `8,8` is the middle of a 16x16 canvas and gives an even width, `8.5,8.5` is the middle of pixel 8,8 and gives an odd one. `ellipse` takes `rx,ry`, `circle` one whole number.
+- **Color**: a palette key `o`, a name `ink`, a ramp `green` (its base step), a step `green:0` (darkest) or `green:-1` (lightest), a neighbor `green+1` (lighter) or `green-1` (darker), or `.` for transparent. Hex works, quoted in a shell: `'#ff8800'`. A color name wins over a ramp of the same name.
+- **Names for places**: after `region set head 4,2 8,8` and `anchor set eye 6,5`, use `%head`, `%head.center` and `@eye+1,0` wherever a rect or point goes.
+- **Grid**: rows of palette keys, `.` leaves a pixel alone, `_` erases it. Best for faces, hands and other small detail:
+
+```sh
+pxo grid 6,8 <<'EOF'
+w..w
+.oo.
+EOF
+```
+
+## Commands
+
+`<required>`, `[optional]`. A line ending in `*` also takes `--mask %region|layer`, `--layer` and `--frame`. Every op that changes the document can go in a `run` script.
+
+```
+{{commands}}
+```
+
+## Pixel art rules
+
+1. **Silhouette first.** Fill the whole shape with flat color and make it readable before any detail. The silhouette tile of `look` tests it.
+2. **Use few colors, in ramps.** A ramp is one material from dark to light. 4 to 16 colors are enough for a small sprite. `ramp gen` makes a ramp whose hue shifts as it gets darker, which looks livelier than adding black.
+3. **Pick one light and keep it**, usually `top-left`. Shade by form: light on the side that faces it, dark on the other. Shading that follows the outline evenly on all sides ("pillow shading") looks flat. `shade` lights every shape like a ball, and `highlight` adds a glint where it faces the light: right for heads, bottles and fruit, wrong for boxes, walls and furniture. Shade those by plane, with `wood+1` on the top and `wood-1` on the far side.
+4. **Draw clean lines.** One pixel thick, no doubled corner pixels, and steps whose length stays the same or changes steadily: 2-2-2 or 1-2-3, not 1-3-1.
+5. **Clusters, not noise.** Every pixel belongs to a patch of its color. Lone pixels read as dirt, except an eye or a glint.
+6. **Outline with purpose.** Dark ink all around is bold; `outline --selective` uses each material's own dark steps, lighter toward the light, and is softer. It needs a ramp with two steps below the base (`ramp gen --steps 5`), or the shadow swallows it.
+7. **Judge it at 1x.** Detail that can't be seen at real size is noise. Remove it.
+8. **Mirror what is symmetric.** `sym x` mirrors every draw op, so you draw half. Turn it off (`sym off`) for the details that make it alive.
+
+## More
+
+`pxo guide scripts`, `pxo guide palettes`, `pxo guide shading`, `pxo guide animation`. `pxo help layer` lists a group. `pxo schema <command> --json` describes a command for programs; without a name it prints all of them, about 70 KB.

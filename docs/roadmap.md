@@ -153,14 +153,16 @@ matches its golden file.
 
 ## M8: Agent integration → release 0.4
 
-- [ ] `schema --json` from the registry, plus the engine commands `undo`, `redo`, `log`, `export` and `look`, which are not ops
-- [ ] `guide` and topics, `guide --install`, craft notes; the guide covers `undo`, `redo` and `log` too
-- [ ] `mcp` stdio server with the tools and resources in [agent-workflow.md](agent-workflow.md#mcp-server), `--root` sandboxing
-- [ ] MCP `look` returns inline image content
-- [ ] `pxo help <op>`: one op's full reference with examples, from the registry
-- [ ] `lint config` (set a key, disable a rule), `[lint] allow_alpha`, and `lint fix --all-frames`
-- [ ] `[meta] region_lights`, read by `light-inconsistency`
-- [ ] `pxo docs --markdown`: one page per op, an index and `llms.txt` from the registry, published with GitHub Pages, with a test that fails when the output drifts
+Built in slices.
+
+- [x] Slice 1: `schema --json` from the registry, plus the commands that are not ops but have a spec: `undo`, `redo`, `log`, `checkpoint`, `restore`, `replay`, `run`, `export` and `look`
+- [x] Slice 1: `guide` and topics, `guide --install`, craft notes; the guide covers `undo`, `redo` and `log` too
+- [ ] Slice 2: `mcp` stdio server with the tools and resources in [agent-workflow.md](agent-workflow.md#mcp-server), `--root` sandboxing
+- [ ] Slice 2: MCP `look` returns inline image content
+- [x] Slice 1: `pxo help <op>`: one op's full reference with examples, from the registry
+- [ ] Slice 3: `lint config` (set a key, disable a rule), `[lint] allow_alpha`, and `lint fix --all-frames`
+- [ ] Slice 3: `[meta] region_lights`, read by `light-inconsistency`
+- [x] Slice 1: `pxo docs --markdown <dir>`: one page per op, an index and `llms.txt` from the registry, committed in `docs/reference` and published with GitHub Pages, with a test that fails when they drift
 
 **Done when** an MCP client can create, draw, look, lint and export a sprite
 using only MCP tools, with viewers updating live.
@@ -176,9 +178,9 @@ using only MCP tools, with viewers updating live.
 
 ## M10: Libraries and helpers → release 0.6
 
-- [ ] Built-in palette library with suggested ramps and attributions
+- [ ] Built-in palette library with suggested ramps and attributions, and the rule for choosing one in `guide palettes`
 - [ ] Animation helpers: `tween`, `anim breathe/bob/blink`, `frame shift-layer`
-- [ ] Tile mode: wrap drawing, 3x3 preview, `lint seam`, `tileset autotile`
+- [ ] Tile mode: wrap drawing, 3x3 preview, `lint seam`, `tileset autotile`, and `guide tiles`
 
 ## M11: Distribution and 1.0
 

@@ -222,25 +222,32 @@ sprite done.
 - `--as <name>` labels the author, so multiple agents show as different
   colors.
 
-## Agent guide
+## Agent guide [done]
 
-`pxo guide` prints a compact manual written for agents (~2–4k tokens):
+`pxo guide` prints a compact manual written for agents, at most 16 KB (about
+4k tokens):
 
-1. The command cheat-sheet, generated from the op registry.
+1. The recommended loop (above), as a working example.
 2. Coordinate and color syntax.
-3. The recommended loop (above).
+3. The command cheat-sheet, generated from the op registry: one line per
+   command with its arguments and flags. A command with more than 12 flags
+   points at `pxo help` instead.
 4. **Pixel art craft rules** that the tool can check: pick a light direction
    first, use ramps with hue shifting, keep 1-px lines with consistent step
    patterns (1-1, 2-2, 2-1-2...), avoid orphan pixels, avoid pillow shading,
    outline the silhouette, test readability at 1x, keep colors under the
    palette limit, use clusters rather than noise.
 
-`pxo guide <topic>` (`shading`, `animation`, `tiles`, `palettes`,
-`scripts`) prints deeper sections.
+`pxo guide <topic>` (`scripts`, `palettes`, `shading`, `animation`) prints
+deeper sections. `tiles` comes with tile mode [M10], and `palettes` gets the
+rule for choosing a built-in palette with the palette library [M10].
+
+A test runs every command in the `sh` blocks of the guide and its topics.
 
 `pxo guide --install <dir>` writes the guide as a markdown file
 (`pixopher.md`) into a project, so an agent's instruction file can
-reference it.
+reference it. `pxo help <command>` and `pxo schema` give one command's full
+reference ([cli.md](cli.md#describing-itself-done)).
 
 ## MCP server
 

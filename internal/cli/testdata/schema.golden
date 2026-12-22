@@ -1,0 +1,3949 @@
+{
+  "ok": true,
+  "types": {
+    "area": "a rect (top-left and size), or x,y alone for one pixel; also %region, @anchor, or @anchor and a size",
+    "bool": "a flag without a value; --name=false turns it off",
+    "color": "a palette key (o), a palette name (ink), a ramp's base step (green), a step counted from dark (green:0) or from light (green:-1), a step next to the base (green+1 is lighter), #rgb, #rrggbb or #rrggbbaa (quote it in a shell), or . for transparent",
+    "enum": "one of the listed words",
+    "grid": "rows of palette keys, joined by commas as one token (.oo.,oRRo,.oo.), on stdin, or in a script between a line ending in << and a line >>",
+    "halfpoint": "x,y where each number is whole or .5 and names pixel edges: pixel x spans x..x+1, so 8.5,8.5 is the center of pixel 8,8 and 8,8 is the corner between four pixels; also @anchor and %region.center",
+    "int": "a whole number",
+    "mask": "%region, or a layer's name or index for the pixels that layer has",
+    "number": "a decimal number with at most 4 digits after the point, such as 0.25",
+    "point": "x,y with 0,0 at the top left and no space after the comma; also @anchor, @anchor+1,-2, %region.center, or %region.tl (tr, bl, br, top, bottom, left, right)",
+    "rect": "top-left and size (not two corners): x,y,w,h as one token or, for a positional, x,y w,h as two; also %region, or a point reference and a size (@anchor 2,2)",
+    "size": "w,h or wxh, such as 12,8 or 12x8",
+    "string": "text; quote it when it has spaces"
+  },
+  "common": {
+    "change": [
+      {
+        "name": "file",
+        "type": "string",
+        "flag": true,
+        "short": "f",
+        "help": "document to act on (default: $PIXOPHER_FILE, the file set by use, or the only *.pxo here)"
+      },
+      {
+        "name": "json",
+        "type": "bool",
+        "flag": true,
+        "help": "machine-readable output, one line of JSON"
+      },
+      {
+        "name": "message",
+        "type": "string",
+        "flag": true,
+        "short": "m",
+        "help": "caption for this transaction"
+      },
+      {
+        "name": "as",
+        "type": "string",
+        "flag": true,
+        "help": "author label (default $PIXOPHER_AUTHOR or cli)"
+      },
+      {
+        "name": "expect-rev",
+        "type": "int",
+        "flag": true,
+        "help": "fail with rev_conflict unless the document is at this rev"
+      },
+      {
+        "name": "dry-run",
+        "type": "bool",
+        "flag": true,
+        "help": "report the change without writing anything"
+      },
+      {
+        "name": "no-server",
+        "type": "bool",
+        "flag": true,
+        "help": "don't forward to a running serve daemon"
+      }
+    ],
+    "create": [
+      {
+        "name": "json",
+        "type": "bool",
+        "flag": true,
+        "help": "machine-readable output, one line of JSON"
+      },
+      {
+        "name": "dry-run",
+        "type": "bool",
+        "flag": true,
+        "help": "report the change without writing anything"
+      },
+      {
+        "name": "no-server",
+        "type": "bool",
+        "flag": true,
+        "help": "don't forward to a running serve daemon"
+      },
+      {
+        "name": "force",
+        "type": "bool",
+        "flag": true,
+        "help": "replace an existing document and remove its history"
+      }
+    ],
+    "read": [
+      {
+        "name": "file",
+        "type": "string",
+        "flag": true,
+        "short": "f",
+        "help": "document to act on (default: $PIXOPHER_FILE, the file set by use, or the only *.pxo here)"
+      },
+      {
+        "name": "json",
+        "type": "bool",
+        "flag": true,
+        "help": "machine-readable output, one line of JSON"
+      }
+    ],
+    "view": [
+      {
+        "name": "file",
+        "type": "string",
+        "flag": true,
+        "short": "f",
+        "help": "document to act on (default: $PIXOPHER_FILE, the file set by use, or the only *.pxo here)"
+      }
+    ]
+  },
+  "commands": [
+    {
+      "name": "clear",
+      "group": "document",
+      "kind": "change",
+      "script": true,
+      "summary": "Clear the target cel, or fill it with one color",
+      "usage": "pxo clear [color]",
+      "args": [
+        {
+          "name": "color",
+          "type": "color",
+          "flag": false,
+          "default": ".",
+          "help": "color to fill with"
+        },
+        {
+          "name": "mask",
+          "type": "mask",
+          "flag": true,
+          "help": "only change pixels inside this %region, or where this layer has pixels (in the target frame)"
+        },
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this layer (name or index) for this call; default: the active layer"
+        },
+        {
+          "name": "frame",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this frame (index or tag:<name>) for this call; default: the active frame"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo clear",
+        "pxo clear sky"
+      ]
+    },
+    {
+      "name": "info",
+      "group": "document",
+      "kind": "read",
+      "script": false,
+      "summary": "Show the document's size, rev, palette size, symmetry, layers, frames, regions and anchors",
+      "usage": "pxo info",
+      "args": [],
+      "common": "read",
+      "examples": [
+        "pxo info",
+        "pxo info hero.pxo --json"
+      ]
+    },
+    {
+      "name": "lint fix",
+      "group": "document",
+      "kind": "change",
+      "script": true,
+      "summary": "Fix what the fixable lint rules find: merge near-duplicate colors, absorb orphan pixels, clear doubled corners, snap stray alpha",
+      "usage": "pxo lint fix",
+      "args": [
+        {
+          "name": "rule",
+          "type": "string",
+          "flag": true,
+          "help": "fix only these rules, a comma-separated list of fixable ids; unused-color removes palette entries, so it only runs when named here"
+        },
+        {
+          "name": "mask",
+          "type": "mask",
+          "flag": true,
+          "help": "only change pixels inside this %region, or where this layer has pixels (in the target frame)"
+        },
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this layer (name or index) for this call; default: the active layer"
+        },
+        {
+          "name": "frame",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this frame (index or tag:<name>) for this call; default: the active frame"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo lint fix",
+        "pxo lint fix --rule orphan-pixel",
+        "pxo lint fix --layer body --frame 1",
+        "pxo lint fix --rule unused-color",
+        "pxo lint fix --mask %head"
+      ]
+    },
+    {
+      "name": "new",
+      "group": "document",
+      "kind": "create",
+      "script": false,
+      "summary": "Create a document",
+      "usage": "pxo new <file>",
+      "args": [
+        {
+          "name": "file",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "path of the new document, ending in .pxo"
+        },
+        {
+          "name": "size",
+          "type": "size",
+          "flag": true,
+          "default": "32x32",
+          "help": "canvas size, up to 1024x1024"
+        },
+        {
+          "name": "bg",
+          "type": "color",
+          "flag": true,
+          "help": "fill the canvas with this color (a #hex color adds an entry)"
+        },
+        {
+          "name": "palette",
+          "type": "string",
+          "flag": true,
+          "default": "default",
+          "help": "built-in palette to start with (default or none for an empty palette)"
+        }
+      ],
+      "common": "create",
+      "examples": [
+        "pxo new hero.pxo",
+        "pxo new icon.pxo --size 16x16 --bg ink",
+        "pxo new blank.pxo --palette none --bg '#1a1c2c'"
+      ]
+    },
+    {
+      "name": "circle",
+      "group": "draw",
+      "kind": "change",
+      "script": true,
+      "summary": "Draw a filled circle, or its 1-px border, clipped to the canvas",
+      "usage": "pxo circle <center> <radius> <color>",
+      "args": [
+        {
+          "name": "center",
+          "type": "halfpoint",
+          "flag": false,
+          "required": true,
+          "help": "whole numbers give an even width, .5 (a pixel's center) an odd one"
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "flag": false,
+          "required": true,
+          "help": "1..16384; the width is 2*radius, plus 1 for a .5 center"
+        },
+        {
+          "name": "color",
+          "type": "color",
+          "flag": false,
+          "required": true
+        },
+        {
+          "name": "outline",
+          "type": "bool",
+          "flag": true,
+          "help": "draw only the 1-px border"
+        },
+        {
+          "name": "no-sym",
+          "type": "bool",
+          "flag": true,
+          "help": "ignore the document's symmetry for this call"
+        },
+        {
+          "name": "mask",
+          "type": "mask",
+          "flag": true,
+          "help": "only change pixels inside this %region, or where this layer has pixels (in the target frame)"
+        },
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this layer (name or index) for this call; default: the active layer"
+        },
+        {
+          "name": "frame",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this frame (index or tag:<name>) for this call; default: the active frame"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo circle 8,8 4 glass",
+        "pxo circle 8.5,8.5 3 ink --outline"
+      ]
+    },
+    {
+      "name": "dither",
+      "group": "draw",
+      "kind": "change",
+      "script": true,
+      "summary": "Fill an area with an ordered dither of two colors",
+      "usage": "pxo dither <area> <a> <b>",
+      "args": [
+        {
+          "name": "area",
+          "type": "area",
+          "flag": false,
+          "required": true
+        },
+        {
+          "name": "a",
+          "type": "color",
+          "flag": false,
+          "required": true,
+          "help": "first color"
+        },
+        {
+          "name": "b",
+          "type": "color",
+          "flag": false,
+          "required": true,
+          "help": "second color"
+        },
+        {
+          "name": "pattern",
+          "type": "enum",
+          "flag": true,
+          "default": "bayer4",
+          "enum": [
+            "checker",
+            "bayer2",
+            "bayer4",
+            "bayer8"
+          ],
+          "help": "threshold matrix, anchored at the canvas origin"
+        },
+        {
+          "name": "level",
+          "type": "number",
+          "flag": true,
+          "default": "0.5",
+          "help": "share of the second color, 0..1"
+        },
+        {
+          "name": "no-sym",
+          "type": "bool",
+          "flag": true,
+          "help": "ignore the document's symmetry for this call"
+        },
+        {
+          "name": "mask",
+          "type": "mask",
+          "flag": true,
+          "help": "only change pixels inside this %region, or where this layer has pixels (in the target frame)"
+        },
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this layer (name or index) for this call; default: the active layer"
+        },
+        {
+          "name": "frame",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this frame (index or tag:<name>) for this call; default: the active frame"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo dither 0,0 16,4 glass glass_light",
+        "pxo dither 2,2,8,8 ink . --pattern bayer8 --level 0.25"
+      ]
+    },
+    {
+      "name": "ellipse",
+      "group": "draw",
+      "kind": "change",
+      "script": true,
+      "summary": "Draw a filled ellipse, or its 1-px border, clipped to the canvas",
+      "usage": "pxo ellipse <center> <radius> <color>",
+      "args": [
+        {
+          "name": "center",
+          "type": "halfpoint",
+          "flag": false,
+          "required": true,
+          "help": "whole numbers give an even width, .5 (a pixel's center) an odd one"
+        },
+        {
+          "name": "radius",
+          "type": "size",
+          "flag": false,
+          "required": true,
+          "help": "rx,ry: half the width and height, each 1..16384"
+        },
+        {
+          "name": "color",
+          "type": "color",
+          "flag": false,
+          "required": true
+        },
+        {
+          "name": "outline",
+          "type": "bool",
+          "flag": true,
+          "help": "draw only the 1-px border"
+        },
+        {
+          "name": "no-sym",
+          "type": "bool",
+          "flag": true,
+          "help": "ignore the document's symmetry for this call"
+        },
+        {
+          "name": "mask",
+          "type": "mask",
+          "flag": true,
+          "help": "only change pixels inside this %region, or where this layer has pixels (in the target frame)"
+        },
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this layer (name or index) for this call; default: the active layer"
+        },
+        {
+          "name": "frame",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this frame (index or tag:<name>) for this call; default: the active frame"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo ellipse 8,8 6,4 skin",
+        "pxo ellipse 8.5,6.5 5,3 ink --outline"
+      ]
+    },
+    {
+      "name": "erase",
+      "group": "draw",
+      "kind": "change",
+      "script": true,
+      "summary": "Make a rectangle or one pixel transparent, clipped to the canvas",
+      "usage": "pxo erase <area>",
+      "args": [
+        {
+          "name": "area",
+          "type": "area",
+          "flag": false,
+          "required": true
+        },
+        {
+          "name": "no-sym",
+          "type": "bool",
+          "flag": true,
+          "help": "ignore the document's symmetry for this call"
+        },
+        {
+          "name": "mask",
+          "type": "mask",
+          "flag": true,
+          "help": "only change pixels inside this %region, or where this layer has pixels (in the target frame)"
+        },
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this layer (name or index) for this call; default: the active layer"
+        },
+        {
+          "name": "frame",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this frame (index or tag:<name>) for this call; default: the active frame"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo erase 4,4",
+        "pxo erase 0,0 8,4"
+      ]
+    },
+    {
+      "name": "fill",
+      "group": "draw",
+      "kind": "change",
+      "script": true,
+      "summary": "Flood fill the area around a pixel that has its color",
+      "usage": "pxo fill <at> <color>",
+      "args": [
+        {
+          "name": "at",
+          "type": "point",
+          "flag": false,
+          "required": true,
+          "help": "seed pixel on the canvas"
+        },
+        {
+          "name": "color",
+          "type": "color",
+          "flag": false,
+          "required": true
+        },
+        {
+          "name": "contiguous",
+          "type": "bool",
+          "flag": true,
+          "default": "true",
+          "help": "only the connected area; false recolors every pixel of the seed color"
+        },
+        {
+          "name": "8",
+          "type": "bool",
+          "flag": true,
+          "help": "connect diagonal neighbors too (8-connected)"
+        },
+        {
+          "name": "sample",
+          "type": "enum",
+          "flag": true,
+          "default": "layer",
+          "enum": [
+            "layer",
+            "composite"
+          ],
+          "help": "what decides the area: the target layer's pixels, or the composite of the visible layers (colors that are no palette entry count as one more color); the paint always goes on the target layer"
+        },
+        {
+          "name": "no-sym",
+          "type": "bool",
+          "flag": true,
+          "help": "ignore the document's symmetry for this call"
+        },
+        {
+          "name": "mask",
+          "type": "mask",
+          "flag": true,
+          "help": "only change pixels inside this %region, or where this layer has pixels (in the target frame)"
+        },
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this layer (name or index) for this call; default: the active layer"
+        },
+        {
+          "name": "frame",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this frame (index or tag:<name>) for this call; default: the active frame"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo fill 8,8 liquid",
+        "pxo fill 8,8 liquid --sample composite",
+        "pxo fill 0,0 . --8",
+        "pxo fill 3,3 ink --contiguous=false"
+      ]
+    },
+    {
+      "name": "gradient",
+      "group": "draw",
+      "kind": "change",
+      "script": true,
+      "summary": "Fill a rectangle with the steps of a ramp, darkest first along a direction",
+      "usage": "pxo gradient <rect> <ramp>",
+      "args": [
+        {
+          "name": "rect",
+          "type": "rect",
+          "flag": false,
+          "required": true
+        },
+        {
+          "name": "ramp",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "ramp name"
+        },
+        {
+          "name": "dir",
+          "type": "enum",
+          "flag": true,
+          "default": "down",
+          "enum": [
+            "down",
+            "up",
+            "right",
+            "left"
+          ],
+          "help": "direction from the ramp's darkest step to its lightest"
+        },
+        {
+          "name": "dither",
+          "type": "enum",
+          "flag": true,
+          "default": "none",
+          "enum": [
+            "none",
+            "checker",
+            "bayer2",
+            "bayer4",
+            "bayer8"
+          ],
+          "help": "ordered dither between steps"
+        },
+        {
+          "name": "no-sym",
+          "type": "bool",
+          "flag": true,
+          "help": "ignore the document's symmetry for this call"
+        },
+        {
+          "name": "mask",
+          "type": "mask",
+          "flag": true,
+          "help": "only change pixels inside this %region, or where this layer has pixels (in the target frame)"
+        },
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this layer (name or index) for this call; default: the active layer"
+        },
+        {
+          "name": "frame",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this frame (index or tag:<name>) for this call; default: the active frame"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo gradient 0,0 16,8 liquid",
+        "pxo gradient 0,0,16,16 glass --dir right --dither bayer4"
+      ]
+    },
+    {
+      "name": "grid",
+      "group": "draw",
+      "kind": "change",
+      "script": true,
+      "summary": "Paint a letter grid of palette keys with its top-left at a point",
+      "usage": "pxo grid <at> <grid>",
+      "args": [
+        {
+          "name": "at",
+          "type": "point",
+          "flag": false,
+          "required": true,
+          "help": "top-left of the grid; the grid may reach off the canvas"
+        },
+        {
+          "name": "grid",
+          "type": "grid",
+          "flag": false,
+          "required": true,
+          "help": "rows joined by commas, or one row per line on stdin when not given; . leaves a pixel alone, _ erases it"
+        },
+        {
+          "name": "legend",
+          "type": "string",
+          "flag": true,
+          "help": "letters for this call only, such as \"s=skin S=skin_dark\""
+        },
+        {
+          "name": "opaque",
+          "type": "bool",
+          "flag": true,
+          "help": ". erases instead of leaving the pixel alone"
+        },
+        {
+          "name": "no-sym",
+          "type": "bool",
+          "flag": true,
+          "help": "ignore the document's symmetry for this call"
+        },
+        {
+          "name": "mask",
+          "type": "mask",
+          "flag": true,
+          "help": "only change pixels inside this %region, or where this layer has pixels (in the target frame)"
+        },
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this layer (name or index) for this call; default: the active layer"
+        },
+        {
+          "name": "frame",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this frame (index or tag:<name>) for this call; default: the active frame"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo grid 0,0 .oo.,oRRo,.oo.",
+        "pxo grid 4,2 sss,sSs --legend 's=skin S=skin_dark'",
+        "pxo grid 2,2 o_o,_o_ --opaque"
+      ]
+    },
+    {
+      "name": "line",
+      "group": "draw",
+      "kind": "change",
+      "script": true,
+      "summary": "Draw a Bresenham line, clipped to the canvas",
+      "usage": "pxo line <from> <to> <color>",
+      "args": [
+        {
+          "name": "from",
+          "type": "point",
+          "flag": false,
+          "required": true
+        },
+        {
+          "name": "to",
+          "type": "point",
+          "flag": false,
+          "required": true
+        },
+        {
+          "name": "color",
+          "type": "color",
+          "flag": false,
+          "required": true
+        },
+        {
+          "name": "width",
+          "type": "int",
+          "flag": true,
+          "default": "1",
+          "help": "side of the square brush, 1..64"
+        },
+        {
+          "name": "no-sym",
+          "type": "bool",
+          "flag": true,
+          "help": "ignore the document's symmetry for this call"
+        },
+        {
+          "name": "mask",
+          "type": "mask",
+          "flag": true,
+          "help": "only change pixels inside this %region, or where this layer has pixels (in the target frame)"
+        },
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this layer (name or index) for this call; default: the active layer"
+        },
+        {
+          "name": "frame",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this frame (index or tag:<name>) for this call; default: the active frame"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo line 0,0 15,7 ink",
+        "pxo line 2,12 13,12 shadow --width 2"
+      ]
+    },
+    {
+      "name": "poly",
+      "group": "draw",
+      "kind": "change",
+      "script": true,
+      "summary": "Fill a polygon (even-odd rule, pixel centers), clipped to the canvas",
+      "usage": "pxo poly <point> <point> <point> [<point> ...] <color>",
+      "args": [
+        {
+          "name": "point",
+          "type": "halfpoint",
+          "flag": false,
+          "required": true,
+          "repeat": true,
+          "min": 3,
+          "help": "vertex; whole numbers are pixel corners, .5 pixel centers"
+        },
+        {
+          "name": "color",
+          "type": "color",
+          "flag": false,
+          "required": true
+        },
+        {
+          "name": "no-sym",
+          "type": "bool",
+          "flag": true,
+          "help": "ignore the document's symmetry for this call"
+        },
+        {
+          "name": "mask",
+          "type": "mask",
+          "flag": true,
+          "help": "only change pixels inside this %region, or where this layer has pixels (in the target frame)"
+        },
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this layer (name or index) for this call; default: the active layer"
+        },
+        {
+          "name": "frame",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this frame (index or tag:<name>) for this call; default: the active frame"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo poly 2,14 8,2 14,14 glass",
+        "pxo poly 0.5,0.5 7.5,0.5 4,6 ink"
+      ]
+    },
+    {
+      "name": "polyline",
+      "group": "draw",
+      "kind": "change",
+      "script": true,
+      "summary": "Draw lines joining points, without L-corners at the joints, clipped to the canvas",
+      "usage": "pxo polyline <point> <point> [<point> ...] <color>",
+      "args": [
+        {
+          "name": "point",
+          "type": "point",
+          "flag": false,
+          "required": true,
+          "repeat": true,
+          "min": 2
+        },
+        {
+          "name": "color",
+          "type": "color",
+          "flag": false,
+          "required": true
+        },
+        {
+          "name": "closed",
+          "type": "bool",
+          "flag": true,
+          "help": "join the last point back to the first"
+        },
+        {
+          "name": "raw",
+          "type": "bool",
+          "flag": true,
+          "help": "keep the L-corners that joints make"
+        },
+        {
+          "name": "no-sym",
+          "type": "bool",
+          "flag": true,
+          "help": "ignore the document's symmetry for this call"
+        },
+        {
+          "name": "mask",
+          "type": "mask",
+          "flag": true,
+          "help": "only change pixels inside this %region, or where this layer has pixels (in the target frame)"
+        },
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this layer (name or index) for this call; default: the active layer"
+        },
+        {
+          "name": "frame",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this frame (index or tag:<name>) for this call; default: the active frame"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo polyline 1,14 5,8 9,10 14,2 ink",
+        "pxo polyline 2,2 13,2 13,13 2,13 ink --closed"
+      ]
+    },
+    {
+      "name": "px",
+      "group": "draw",
+      "kind": "change",
+      "script": true,
+      "summary": "Set pixels, each to its own color",
+      "usage": "pxo px <at> <color> [<at> <color> ...]",
+      "args": [
+        {
+          "name": "at",
+          "type": "point",
+          "flag": false,
+          "required": true,
+          "repeat": true,
+          "help": "pixel on the canvas"
+        },
+        {
+          "name": "color",
+          "type": "color",
+          "flag": false,
+          "required": true,
+          "repeat": true
+        },
+        {
+          "name": "no-sym",
+          "type": "bool",
+          "flag": true,
+          "help": "ignore the document's symmetry for this call"
+        },
+        {
+          "name": "mask",
+          "type": "mask",
+          "flag": true,
+          "help": "only change pixels inside this %region, or where this layer has pixels (in the target frame)"
+        },
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this layer (name or index) for this call; default: the active layer"
+        },
+        {
+          "name": "frame",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this frame (index or tag:<name>) for this call; default: the active frame"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo px 3,4 ink",
+        "pxo px 3,4 ink 4,4 skin 5,4 ."
+      ]
+    },
+    {
+      "name": "rect",
+      "group": "draw",
+      "kind": "change",
+      "script": true,
+      "summary": "Draw a filled rectangle, or its 1-px border, clipped to the canvas",
+      "usage": "pxo rect <rect> <color>",
+      "args": [
+        {
+          "name": "rect",
+          "type": "rect",
+          "flag": false,
+          "required": true
+        },
+        {
+          "name": "color",
+          "type": "color",
+          "flag": false,
+          "required": true
+        },
+        {
+          "name": "outline",
+          "type": "bool",
+          "flag": true,
+          "help": "draw only the 1-px border"
+        },
+        {
+          "name": "no-sym",
+          "type": "bool",
+          "flag": true,
+          "help": "ignore the document's symmetry for this call"
+        },
+        {
+          "name": "mask",
+          "type": "mask",
+          "flag": true,
+          "help": "only change pixels inside this %region, or where this layer has pixels (in the target frame)"
+        },
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this layer (name or index) for this call; default: the active layer"
+        },
+        {
+          "name": "frame",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this frame (index or tag:<name>) for this call; default: the active frame"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo rect 2,2 12,8 skin",
+        "pxo rect 1,1,14,14 ink --outline"
+      ]
+    },
+    {
+      "name": "replace",
+      "group": "draw",
+      "kind": "change",
+      "script": true,
+      "summary": "Replace one color with another on the target cel",
+      "usage": "pxo replace <from> <to>",
+      "args": [
+        {
+          "name": "from",
+          "type": "color",
+          "flag": false,
+          "required": true
+        },
+        {
+          "name": "to",
+          "type": "color",
+          "flag": false,
+          "required": true
+        },
+        {
+          "name": "region",
+          "type": "rect",
+          "flag": true,
+          "help": "only replace inside this rect or %region, clipped to the canvas"
+        },
+        {
+          "name": "mask",
+          "type": "mask",
+          "flag": true,
+          "help": "only change pixels inside this %region, or where this layer has pixels (in the target frame)"
+        },
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this layer (name or index) for this call; default: the active layer"
+        },
+        {
+          "name": "frame",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this frame (index or tag:<name>) for this call; default: the active frame"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo replace glass liquid",
+        "pxo replace . sky",
+        "pxo replace skin skin_dark --region %head"
+      ]
+    },
+    {
+      "name": "stamp",
+      "group": "draw",
+      "kind": "change",
+      "script": true,
+      "summary": "Paste a part at a point, optionally flipped and rotated",
+      "usage": "pxo stamp <part> <at>",
+      "args": [
+        {
+          "name": "part",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "part name"
+        },
+        {
+          "name": "at",
+          "type": "point",
+          "flag": false,
+          "required": true,
+          "help": "where the part goes, as --align says; the part may reach off the canvas"
+        },
+        {
+          "name": "flip",
+          "type": "enum",
+          "flag": true,
+          "enum": [
+            "h",
+            "v"
+          ],
+          "help": "mirror the part left-right (h) or top-bottom (v), before --rot"
+        },
+        {
+          "name": "rot",
+          "type": "enum",
+          "flag": true,
+          "enum": [
+            "90",
+            "180",
+            "270"
+          ],
+          "help": "rotate the part clockwise, after --flip"
+        },
+        {
+          "name": "align",
+          "type": "enum",
+          "flag": true,
+          "default": "tl",
+          "enum": [
+            "tl",
+            "c",
+            "bc"
+          ],
+          "help": "tl puts the part's top-left at the point, c its center, bc its bottom-center; an even side puts the point right of or below the middle"
+        },
+        {
+          "name": "opaque",
+          "type": "bool",
+          "flag": true,
+          "help": "transparent pixels of the part clear the target instead of leaving it alone"
+        },
+        {
+          "name": "no-sym",
+          "type": "bool",
+          "flag": true,
+          "help": "ignore the document's symmetry for this call"
+        },
+        {
+          "name": "mask",
+          "type": "mask",
+          "flag": true,
+          "help": "only change pixels inside this %region, or where this layer has pixels (in the target frame)"
+        },
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this layer (name or index) for this call; default: the active layer"
+        },
+        {
+          "name": "frame",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this frame (index or tag:<name>) for this call; default: the active frame"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo stamp eye 10,8",
+        "pxo stamp eye 21,8 --flip h",
+        "pxo stamp sword 12,20 --rot 90 --align c",
+        "pxo stamp tree 16,31 --align bc"
+      ]
+    },
+    {
+      "name": "mirror",
+      "group": "symmetry",
+      "kind": "change",
+      "script": true,
+      "summary": "Copy one half onto the other, mirrored, across the symmetry axis or a rect's center",
+      "usage": "pxo mirror <dir>",
+      "args": [
+        {
+          "name": "dir",
+          "type": "enum",
+          "flag": false,
+          "required": true,
+          "enum": [
+            "h",
+            "v"
+          ],
+          "help": "h copies left and right across a vertical axis, v top and bottom across a horizontal one"
+        },
+        {
+          "name": "region",
+          "type": "rect",
+          "flag": true,
+          "help": "mirror inside this rect, across its center; default: the canvas, across the symmetry axis"
+        },
+        {
+          "name": "from",
+          "type": "enum",
+          "flag": true,
+          "enum": [
+            "left",
+            "right",
+            "top",
+            "bottom"
+          ],
+          "help": "the half to copy: left or right for h (default left), top or bottom for v (default top)"
+        },
+        {
+          "name": "mask",
+          "type": "mask",
+          "flag": true,
+          "help": "only change pixels inside this %region, or where this layer has pixels (in the target frame)"
+        },
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this layer (name or index) for this call; default: the active layer"
+        },
+        {
+          "name": "frame",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this frame (index or tag:<name>) for this call; default: the active frame"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo mirror h",
+        "pxo mirror h --from right",
+        "pxo mirror v --region 4,4,8,8"
+      ]
+    },
+    {
+      "name": "sym",
+      "group": "symmetry",
+      "kind": "change",
+      "script": true,
+      "summary": "Set the document's symmetry: draw ops are mirrored across the axes",
+      "usage": "pxo sym <mode>",
+      "args": [
+        {
+          "name": "mode",
+          "type": "enum",
+          "flag": false,
+          "required": true,
+          "enum": [
+            "off",
+            "x",
+            "y",
+            "xy"
+          ],
+          "help": "x mirrors left and right, y top and bottom, xy into all four quadrants"
+        },
+        {
+          "name": "axis-x",
+          "type": "number",
+          "flag": true,
+          "help": "vertical axis: a whole number between pixels (even width) or .5 through a pixel's center (odd width); default: keep, at first the canvas center"
+        },
+        {
+          "name": "axis-y",
+          "type": "number",
+          "flag": true,
+          "help": "horizontal axis, like --axis-x"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo sym x",
+        "pxo sym x --axis-x 16",
+        "pxo sym xy --axis-x 8.5 --axis-y 8.5",
+        "pxo sym off"
+      ]
+    },
+    {
+      "name": "part add",
+      "group": "parts",
+      "kind": "change",
+      "script": true,
+      "summary": "Add a named part from a letter grid of palette keys",
+      "usage": "pxo part add <name> <grid>",
+      "args": [
+        {
+          "name": "name",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "part name"
+        },
+        {
+          "name": "grid",
+          "type": "grid",
+          "flag": false,
+          "required": true,
+          "help": "rows joined by commas, or one row per line on stdin when not given; . is transparent"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo part add bubble .w.,w.w,.w.",
+        "pxo part add eye <<'EOF'"
+      ]
+    },
+    {
+      "name": "part list",
+      "group": "parts",
+      "kind": "read",
+      "script": false,
+      "summary": "List the parts with their sizes",
+      "usage": "pxo part list",
+      "args": [],
+      "common": "read",
+      "examples": [
+        "pxo part list",
+        "pxo part list --json"
+      ]
+    },
+    {
+      "name": "part rm",
+      "group": "parts",
+      "kind": "change",
+      "script": true,
+      "summary": "Remove a part; pixels stamped with it stay",
+      "usage": "pxo part rm <name>",
+      "args": [
+        {
+          "name": "name",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "part name"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo part rm bubble"
+      ]
+    },
+    {
+      "name": "part save",
+      "group": "parts",
+      "kind": "change",
+      "script": true,
+      "summary": "Save the pixels of a rect as a named part, transparent ones included",
+      "usage": "pxo part save <name> <area>",
+      "args": [
+        {
+          "name": "name",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "part name"
+        },
+        {
+          "name": "area",
+          "type": "area",
+          "flag": false,
+          "required": true,
+          "help": "the rect to capture; it must lie on the canvas"
+        },
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": true,
+          "help": "layer name or index to read; default: the target layer"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo part save eye 4,6 3,2",
+        "pxo part save hat 0,0,8,4 --layer body"
+      ]
+    },
+    {
+      "name": "part show",
+      "group": "parts",
+      "kind": "read",
+      "script": false,
+      "summary": "Print a part as a grid of palette keys",
+      "usage": "pxo part show <name>",
+      "args": [
+        {
+          "name": "name",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "part name"
+        },
+        {
+          "name": "legend",
+          "type": "bool",
+          "flag": true,
+          "help": "end with the name and color of each key shown"
+        }
+      ],
+      "common": "read",
+      "examples": [
+        "pxo part show eye --legend",
+        "pxo part show eye --json"
+      ]
+    },
+    {
+      "name": "anchor list",
+      "group": "markers",
+      "kind": "read",
+      "script": false,
+      "summary": "List the anchors with their positions, and where frames move them",
+      "usage": "pxo anchor list",
+      "args": [],
+      "common": "read",
+      "examples": [
+        "pxo anchor list",
+        "pxo anchor list --json"
+      ]
+    },
+    {
+      "name": "anchor rm",
+      "group": "markers",
+      "kind": "change",
+      "script": true,
+      "summary": "Remove an anchor and every frame's position for it",
+      "usage": "pxo anchor rm <name>",
+      "args": [
+        {
+          "name": "name",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "anchor name"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo anchor rm eye_l"
+      ]
+    },
+    {
+      "name": "anchor set",
+      "group": "markers",
+      "kind": "change",
+      "script": true,
+      "summary": "Name a point, adding the anchor or moving it",
+      "usage": "pxo anchor set <name> <at>",
+      "args": [
+        {
+          "name": "name",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "anchor name, used as @name"
+        },
+        {
+          "name": "at",
+          "type": "point",
+          "flag": false,
+          "required": true,
+          "help": "the point; it must be on the canvas"
+        },
+        {
+          "name": "frame",
+          "type": "string",
+          "flag": true,
+          "help": "set the anchor's position in this frame only (an index, or tag:<name>); the anchor must exist"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo anchor set eye_l 12,8",
+        "pxo anchor set hand_r 20,18 --frame 1",
+        "pxo anchor set mouth %head.bottom+0,-2"
+      ]
+    },
+    {
+      "name": "region list",
+      "group": "markers",
+      "kind": "read",
+      "script": false,
+      "summary": "List the regions with their rects",
+      "usage": "pxo region list",
+      "args": [],
+      "common": "read",
+      "examples": [
+        "pxo region list",
+        "pxo region list --json"
+      ]
+    },
+    {
+      "name": "region rm",
+      "group": "markers",
+      "kind": "change",
+      "script": true,
+      "summary": "Remove a region; its pixels stay",
+      "usage": "pxo region rm <name>",
+      "args": [
+        {
+          "name": "name",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "region name"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo region rm head"
+      ]
+    },
+    {
+      "name": "region set",
+      "group": "markers",
+      "kind": "change",
+      "script": true,
+      "summary": "Name a rect, adding the region or moving it",
+      "usage": "pxo region set <name> <rect>",
+      "args": [
+        {
+          "name": "name",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "region name, used as %name"
+        },
+        {
+          "name": "rect",
+          "type": "rect",
+          "flag": false,
+          "required": true,
+          "help": "the rect; it must lie on the canvas"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo region set head 8,2 16,14",
+        "pxo region set face %head.tl+2,3 12,9"
+      ]
+    },
+    {
+      "name": "highlight",
+      "group": "effects",
+      "kind": "change",
+      "script": true,
+      "summary": "Put the lightest ramp step on the edge pixels that face the light most directly",
+      "usage": "pxo highlight",
+      "args": [
+        {
+          "name": "light",
+          "type": "string",
+          "flag": true,
+          "help": "side the light comes from: top-left, top, ..., or degrees clockwise from the top; default: the document's light, else top-left"
+        },
+        {
+          "name": "mask",
+          "type": "mask",
+          "flag": true,
+          "help": "only change pixels inside this %region, or where this layer has pixels (in the target frame)"
+        },
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this layer (name or index) for this call; default: the active layer"
+        },
+        {
+          "name": "frame",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this frame (index or tag:<name>) for this call; default: the active frame"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo highlight",
+        "pxo highlight --light top"
+      ]
+    },
+    {
+      "name": "outline",
+      "group": "effects",
+      "kind": "change",
+      "script": true,
+      "summary": "Draw a 1-px line around the content of a layer, or on its border pixels",
+      "usage": "pxo outline",
+      "args": [
+        {
+          "name": "color",
+          "type": "color",
+          "flag": true,
+          "default": "auto",
+          "help": "outline color; auto is the entry named ink, else the darkest"
+        },
+        {
+          "name": "outer",
+          "type": "bool",
+          "flag": true,
+          "help": "add the line on the transparent pixels around the content (the default)"
+        },
+        {
+          "name": "inner",
+          "type": "bool",
+          "flag": true,
+          "help": "recolor the content's border pixels instead"
+        },
+        {
+          "name": "corners",
+          "type": "bool",
+          "flag": true,
+          "help": "count diagonal neighbors too"
+        },
+        {
+          "name": "selective",
+          "type": "bool",
+          "flag": true,
+          "help": "take each outline pixel's color from the ramp it borders, one step lighter on the lit side"
+        },
+        {
+          "name": "light",
+          "type": "string",
+          "flag": true,
+          "help": "side the light comes from: top-left, top, ..., or degrees clockwise from the top; default: the document's light, else top-left"
+        },
+        {
+          "name": "to-layer",
+          "type": "string",
+          "flag": true,
+          "help": "write the outline into this layer, replacing the frame's pixels there; it is added above the source if missing"
+        },
+        {
+          "name": "each",
+          "type": "bool",
+          "flag": true,
+          "help": "outline every visible layer on its own, so overlapping parts keep a line between them"
+        },
+        {
+          "name": "mask",
+          "type": "mask",
+          "flag": true,
+          "help": "only change pixels inside this %region, or where this layer has pixels (in the target frame)"
+        },
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this layer (name or index) for this call; default: the active layer"
+        },
+        {
+          "name": "frame",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this frame (index or tag:<name>) for this call; default: the active frame"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo outline",
+        "pxo outline --selective --light top-left",
+        "pxo outline --color ink --corners --to-layer line",
+        "pxo outline --each"
+      ]
+    },
+    {
+      "name": "shade",
+      "group": "effects",
+      "kind": "change",
+      "script": true,
+      "summary": "Light the shapes of a layer, moving each pixel along its own ramp",
+      "usage": "pxo shade",
+      "args": [
+        {
+          "name": "light",
+          "type": "string",
+          "flag": true,
+          "help": "side the light comes from: top-left, top, ..., or degrees clockwise from the top; default: the document's light, else top-left"
+        },
+        {
+          "name": "style",
+          "type": "enum",
+          "flag": true,
+          "default": "hard",
+          "enum": [
+            "hard",
+            "soft",
+            "rim"
+          ],
+          "help": "hard: one shadow and one light; soft: two of each, dithered; rim: edges only"
+        },
+        {
+          "name": "strength",
+          "type": "number",
+          "flag": true,
+          "default": "1",
+          "help": "ramp steps per level of light, up to 4"
+        },
+        {
+          "name": "region-light",
+          "type": "string",
+          "flag": true,
+          "help": "another light inside regions: %face=top,%hat=left"
+        },
+        {
+          "name": "occluder",
+          "type": "string",
+          "flag": true,
+          "help": "regions that cast a shadow away from the light: %brim,%chin"
+        },
+        {
+          "name": "shadow",
+          "type": "int",
+          "flag": true,
+          "help": "length of the occluders' shadow in pixels, default 2"
+        },
+        {
+          "name": "mask",
+          "type": "mask",
+          "flag": true,
+          "help": "only change pixels inside this %region, or where this layer has pixels (in the target frame)"
+        },
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this layer (name or index) for this call; default: the active layer"
+        },
+        {
+          "name": "frame",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this frame (index or tag:<name>) for this call; default: the active frame"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo shade --light top-left",
+        "pxo shade --style soft --strength 2",
+        "pxo shade --occluder %brim --region-light %face=top"
+      ]
+    },
+    {
+      "name": "crop",
+      "group": "transforms",
+      "kind": "change",
+      "script": true,
+      "summary": "Cut the canvas down to a rect, or to what is drawn",
+      "usage": "pxo crop <area>",
+      "args": [
+        {
+          "name": "area",
+          "type": "rect",
+          "flag": false,
+          "required": true,
+          "words": [
+            "auto"
+          ],
+          "help": "rect or %region to keep, or auto: the box around every pixel of every layer and frame"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo crop auto",
+        "pxo crop 2,2 12,12",
+        "pxo crop %head"
+      ]
+    },
+    {
+      "name": "flip",
+      "group": "transforms",
+      "kind": "change",
+      "script": true,
+      "summary": "Mirror pixels left to right (h) or top to bottom (v)",
+      "usage": "pxo flip <dir>",
+      "args": [
+        {
+          "name": "dir",
+          "type": "enum",
+          "flag": false,
+          "required": true,
+          "enum": [
+            "h",
+            "v"
+          ],
+          "help": "h mirrors left and right, v top and bottom"
+        },
+        {
+          "name": "region",
+          "type": "rect",
+          "flag": true,
+          "help": "only the pixels of this rect; default: the whole cel"
+        },
+        {
+          "name": "all",
+          "type": "bool",
+          "flag": true,
+          "help": "the whole document: every layer and frame, with the light and symmetry axes"
+        },
+        {
+          "name": "move-markers",
+          "type": "bool",
+          "flag": true,
+          "help": "move the regions and anchors in the transformed area too"
+        },
+        {
+          "name": "mask",
+          "type": "mask",
+          "flag": true,
+          "help": "only change pixels inside this %region, or where this layer has pixels (in the target frame)"
+        },
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this layer (name or index) for this call; default: the active layer"
+        },
+        {
+          "name": "frame",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this frame (index or tag:<name>) for this call; default: the active frame"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo flip h",
+        "pxo flip h --all --move-markers",
+        "pxo flip v --region %head",
+        "pxo flip h --layer cape"
+      ]
+    },
+    {
+      "name": "resize",
+      "group": "transforms",
+      "kind": "change",
+      "script": true,
+      "summary": "Change the canvas size, keeping the pixels of every layer and frame",
+      "usage": "pxo resize <size>",
+      "args": [
+        {
+          "name": "size",
+          "type": "size",
+          "flag": false,
+          "required": true,
+          "help": "new canvas size"
+        },
+        {
+          "name": "anchor",
+          "type": "enum",
+          "flag": true,
+          "default": "tl",
+          "enum": [
+            "tl",
+            "t",
+            "tr",
+            "l",
+            "c",
+            "r",
+            "bl",
+            "b",
+            "br"
+          ],
+          "help": "the corner, side or center that stays put; pixels beyond the new canvas are lost"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo resize 32,32",
+        "pxo resize 32x32 --anchor c",
+        "pxo resize 16,24 --anchor b"
+      ]
+    },
+    {
+      "name": "rotate",
+      "group": "transforms",
+      "kind": "change",
+      "script": true,
+      "summary": "Turn pixels clockwise by a quarter, half or three quarters",
+      "usage": "pxo rotate <degrees>",
+      "args": [
+        {
+          "name": "degrees",
+          "type": "enum",
+          "flag": false,
+          "required": true,
+          "enum": [
+            "90",
+            "180",
+            "270"
+          ],
+          "help": "degrees clockwise"
+        },
+        {
+          "name": "region",
+          "type": "rect",
+          "flag": true,
+          "help": "only the pixels of this rect; default: the whole cel"
+        },
+        {
+          "name": "all",
+          "type": "bool",
+          "flag": true,
+          "help": "the whole document: every layer and frame, with the light and symmetry axes"
+        },
+        {
+          "name": "move-markers",
+          "type": "bool",
+          "flag": true,
+          "help": "move the regions and anchors in the transformed area too"
+        },
+        {
+          "name": "mask",
+          "type": "mask",
+          "flag": true,
+          "help": "only change pixels inside this %region, or where this layer has pixels (in the target frame)"
+        },
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this layer (name or index) for this call; default: the active layer"
+        },
+        {
+          "name": "frame",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this frame (index or tag:<name>) for this call; default: the active frame"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo rotate 90",
+        "pxo rotate 180 --region %gem",
+        "pxo rotate 270 --all"
+      ]
+    },
+    {
+      "name": "scale",
+      "group": "transforms",
+      "kind": "change",
+      "script": true,
+      "summary": "Enlarge pixels n times, around the area's center; --all enlarges the canvas",
+      "usage": "pxo scale <n>",
+      "args": [
+        {
+          "name": "n",
+          "type": "int",
+          "flag": false,
+          "required": true,
+          "help": "whole factor, 1 or more"
+        },
+        {
+          "name": "region",
+          "type": "rect",
+          "flag": true,
+          "help": "only the pixels of this rect; default: the whole cel"
+        },
+        {
+          "name": "all",
+          "type": "bool",
+          "flag": true,
+          "help": "the whole document: every layer and frame, with the light and symmetry axes"
+        },
+        {
+          "name": "move-markers",
+          "type": "bool",
+          "flag": true,
+          "help": "move the regions and anchors in the transformed area too"
+        },
+        {
+          "name": "mask",
+          "type": "mask",
+          "flag": true,
+          "help": "only change pixels inside this %region, or where this layer has pixels (in the target frame)"
+        },
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this layer (name or index) for this call; default: the active layer"
+        },
+        {
+          "name": "frame",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this frame (index or tag:<name>) for this call; default: the active frame"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo scale 2",
+        "pxo scale 2 --region %gem",
+        "pxo scale 4 --all"
+      ]
+    },
+    {
+      "name": "shear",
+      "group": "transforms",
+      "kind": "change",
+      "script": true,
+      "summary": "Lean pixels: h moves rows sideways, v moves columns up or down",
+      "usage": "pxo shear <dir> <k>",
+      "args": [
+        {
+          "name": "dir",
+          "type": "enum",
+          "flag": false,
+          "required": true,
+          "enum": [
+            "h",
+            "v"
+          ],
+          "help": "h keeps the bottom row and moves the rows above it; v keeps the left column and moves the ones right of it"
+        },
+        {
+          "name": "k",
+          "type": "int",
+          "flag": false,
+          "required": true,
+          "help": "pixels per step: positive leans right (h) or down (v)"
+        },
+        {
+          "name": "step",
+          "type": "int",
+          "flag": true,
+          "default": "1",
+          "help": "rows or columns per step"
+        },
+        {
+          "name": "region",
+          "type": "rect",
+          "flag": true,
+          "help": "only the pixels of this rect; default: the whole cel"
+        },
+        {
+          "name": "all",
+          "type": "bool",
+          "flag": true,
+          "help": "the whole document: every layer and frame, with the light and symmetry axes"
+        },
+        {
+          "name": "move-markers",
+          "type": "bool",
+          "flag": true,
+          "help": "move the regions and anchors in the transformed area too"
+        },
+        {
+          "name": "mask",
+          "type": "mask",
+          "flag": true,
+          "help": "only change pixels inside this %region, or where this layer has pixels (in the target frame)"
+        },
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this layer (name or index) for this call; default: the active layer"
+        },
+        {
+          "name": "frame",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this frame (index or tag:<name>) for this call; default: the active frame"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo shear h 1 --step 4",
+        "pxo shear h -1 --region %body --step 3",
+        "pxo shear v 1 --step 8"
+      ]
+    },
+    {
+      "name": "shift",
+      "group": "transforms",
+      "kind": "change",
+      "script": true,
+      "summary": "Move pixels by dx,dy; what leaves the canvas is lost unless --wrap",
+      "usage": "pxo shift <by>",
+      "args": [
+        {
+          "name": "by",
+          "type": "point",
+          "flag": false,
+          "required": true,
+          "help": "dx,dy in pixels; negative is left and up"
+        },
+        {
+          "name": "wrap",
+          "type": "bool",
+          "flag": true,
+          "help": "bring what leaves one side of the area back on the other, for tiles"
+        },
+        {
+          "name": "region",
+          "type": "rect",
+          "flag": true,
+          "help": "only the pixels of this rect; default: the whole cel"
+        },
+        {
+          "name": "all",
+          "type": "bool",
+          "flag": true,
+          "help": "the whole document: every layer and frame, with the light and symmetry axes"
+        },
+        {
+          "name": "move-markers",
+          "type": "bool",
+          "flag": true,
+          "help": "move the regions and anchors in the transformed area too"
+        },
+        {
+          "name": "mask",
+          "type": "mask",
+          "flag": true,
+          "help": "only change pixels inside this %region, or where this layer has pixels (in the target frame)"
+        },
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this layer (name or index) for this call; default: the active layer"
+        },
+        {
+          "name": "frame",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this frame (index or tag:<name>) for this call; default: the active frame"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo shift 0,-1",
+        "pxo shift 1,0 --region %eye --move-markers",
+        "pxo shift 8,0 --wrap",
+        "pxo shift 0,1 --all"
+      ]
+    },
+    {
+      "name": "palette add",
+      "group": "palette",
+      "kind": "change",
+      "script": true,
+      "summary": "Add a palette entry at the end",
+      "usage": "pxo palette add <key> <color> <name>",
+      "args": [
+        {
+          "name": "key",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "grid key, key_width characters long"
+        },
+        {
+          "name": "color",
+          "type": "color",
+          "flag": false,
+          "required": true,
+          "help": "a #hex color"
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "entry name"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo palette add k '#ffcc99' skin"
+      ]
+    },
+    {
+      "name": "palette list",
+      "group": "palette",
+      "kind": "read",
+      "script": false,
+      "summary": "List the palette entries (key, color, name) and the ramps",
+      "usage": "pxo palette list",
+      "args": [],
+      "common": "read",
+      "examples": [
+        "pxo palette list",
+        "pxo palette list --json"
+      ]
+    },
+    {
+      "name": "palette rename",
+      "group": "palette",
+      "kind": "change",
+      "script": true,
+      "summary": "Rename a palette entry",
+      "usage": "pxo palette rename <entry> <name>",
+      "args": [
+        {
+          "name": "entry",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "entry key or name"
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "new name"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo palette rename skin flesh"
+      ]
+    },
+    {
+      "name": "palette rm",
+      "group": "palette",
+      "kind": "change",
+      "script": true,
+      "summary": "Remove a palette entry; pixels using it need --replace",
+      "usage": "pxo palette rm <entry>",
+      "args": [
+        {
+          "name": "entry",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "entry key or name"
+        },
+        {
+          "name": "replace",
+          "type": "color",
+          "flag": true,
+          "help": "repaint pixels using the entry with this palette color"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo palette rm k",
+        "pxo palette rm auto_ff0000 --replace red"
+      ]
+    },
+    {
+      "name": "palette set",
+      "group": "palette",
+      "kind": "change",
+      "script": true,
+      "summary": "Change a palette entry's color; every pixel using it changes",
+      "usage": "pxo palette set <entry> <color>",
+      "args": [
+        {
+          "name": "entry",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "entry key or name"
+        },
+        {
+          "name": "color",
+          "type": "color",
+          "flag": false,
+          "required": true,
+          "help": "a #hex color"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo palette set skin '#ffd0a0'"
+      ]
+    },
+    {
+      "name": "ramp add",
+      "group": "palette",
+      "kind": "change",
+      "script": true,
+      "summary": "Add a ramp: palette entries ordered dark to light",
+      "usage": "pxo ramp add <name> <step> [<step> ...]",
+      "args": [
+        {
+          "name": "name",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "ramp name"
+        },
+        {
+          "name": "step",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "repeat": true,
+          "help": "entry key or name, darkest first"
+        },
+        {
+          "name": "base",
+          "type": "string",
+          "flag": true,
+          "help": "the step used by the bare ramp name and by name+1 (default: the middle step)"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo ramp add skin S s t",
+        "pxo ramp add skin S s t --base t"
+      ]
+    },
+    {
+      "name": "ramp gen",
+      "group": "palette",
+      "kind": "change",
+      "script": true,
+      "summary": "Generate a ramp from one color, with new palette entries name_0 (darkest) and up",
+      "usage": "pxo ramp gen <name> <base>",
+      "args": [
+        {
+          "name": "name",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "name of the ramp, and the prefix of its entries"
+        },
+        {
+          "name": "base",
+          "type": "color",
+          "flag": false,
+          "required": true,
+          "help": "the color the ramp is built around; it is one of the steps"
+        },
+        {
+          "name": "steps",
+          "type": "int",
+          "flag": true,
+          "help": "how many colors, 2 to 16 (default: the number of --keys, else 4)"
+        },
+        {
+          "name": "hue-shift",
+          "type": "number",
+          "flag": true,
+          "default": "10",
+          "help": "degrees the hue turns per step, toward blue-purple in the dark and yellow in the light, 0 to 60"
+        },
+        {
+          "name": "keys",
+          "type": "string",
+          "flag": true,
+          "help": "palette keys for the steps, darkest first, such as \"S s t T\" (default: free keys)"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo ramp gen skin '#e0a070'",
+        "pxo ramp gen skin '#e0a070' --steps 4 --hue-shift 12 --keys 'S s t T'",
+        "pxo ramp gen moss green"
+      ]
+    },
+    {
+      "name": "ramp rm",
+      "group": "palette",
+      "kind": "change",
+      "script": true,
+      "summary": "Remove a ramp; its palette entries stay",
+      "usage": "pxo ramp rm <name>",
+      "args": [
+        {
+          "name": "name",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "ramp name"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo ramp rm skin"
+      ]
+    },
+    {
+      "name": "recolor",
+      "group": "palette",
+      "kind": "change",
+      "script": true,
+      "summary": "Repaint colors or ramps on every cel at once, or make a variant the palette",
+      "usage": "pxo recolor [<pair> ...]",
+      "args": [
+        {
+          "name": "pair",
+          "type": "string",
+          "flag": false,
+          "repeat": true,
+          "help": "from=to, each a color or both ramps (mapped step by step); all apply at once"
+        },
+        {
+          "name": "region",
+          "type": "rect",
+          "flag": true,
+          "help": "only repaint inside this rect or %region, clipped to the canvas; parts are left alone"
+        },
+        {
+          "name": "variant",
+          "type": "string",
+          "flag": true,
+          "help": "give the palette this variant's colors; takes no pairs"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo recolor glass=liquid",
+        "pxo recolor R=o --region %flask",
+        "pxo recolor ink=navy navy=ink",
+        "pxo recolor --variant night"
+      ]
+    },
+    {
+      "name": "variant add",
+      "group": "palette",
+      "kind": "change",
+      "script": true,
+      "summary": "Add a recolor variant: palette overrides, without copying any pixels",
+      "usage": "pxo variant add <name>",
+      "args": [
+        {
+          "name": "name",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "variant name"
+        },
+        {
+          "name": "ramp",
+          "type": "string",
+          "flag": true,
+          "help": "new colors per ramp, one per step: \"glass=#29366f,#3b5dc9 liquid=#000,#fff\""
+        },
+        {
+          "name": "set",
+          "type": "string",
+          "flag": true,
+          "help": "new colors per palette entry: \"shine=#94b0c2 ink=#000\""
+        },
+        {
+          "name": "swap",
+          "type": "string",
+          "flag": true,
+          "help": "give a ramp the colors another of its length has now: \"leaves=snow\""
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo variant add night --ramp 'glass=#29366f,#3b5dc9,#41a6f6' --set 'shine=#94b0c2'",
+        "pxo variant add winter --swap leaves=snow"
+      ]
+    },
+    {
+      "name": "variant list",
+      "group": "palette",
+      "kind": "read",
+      "script": false,
+      "summary": "List the recolor variants and what each overrides",
+      "usage": "pxo variant list",
+      "args": [],
+      "common": "read",
+      "examples": [
+        "pxo variant list",
+        "pxo variant list --json"
+      ]
+    },
+    {
+      "name": "variant rm",
+      "group": "palette",
+      "kind": "change",
+      "script": true,
+      "summary": "Remove a recolor variant",
+      "usage": "pxo variant rm <name>",
+      "args": [
+        {
+          "name": "name",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "variant name"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo variant rm night"
+      ]
+    },
+    {
+      "name": "layer add",
+      "group": "layers",
+      "kind": "change",
+      "script": true,
+      "summary": "Add an empty layer on top, or next to another one",
+      "usage": "pxo layer add <name>",
+      "args": [
+        {
+          "name": "name",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "new layer name"
+        },
+        {
+          "name": "below",
+          "type": "string",
+          "flag": true,
+          "help": "put the layer just below this layer"
+        },
+        {
+          "name": "above",
+          "type": "string",
+          "flag": true,
+          "help": "put the layer just above this layer"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo layer add shine",
+        "pxo layer add shadow --below body"
+      ]
+    },
+    {
+      "name": "layer blend",
+      "group": "layers",
+      "kind": "change",
+      "script": true,
+      "summary": "Set how a layer is combined with the ones below",
+      "usage": "pxo layer blend <layer> <mode>",
+      "args": [
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "layer name or index"
+        },
+        {
+          "name": "mode",
+          "type": "enum",
+          "flag": false,
+          "required": true,
+          "enum": [
+            "normal",
+            "multiply",
+            "add",
+            "screen"
+          ],
+          "help": "normal, multiply, add or screen"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo layer blend shadow multiply"
+      ]
+    },
+    {
+      "name": "layer dup",
+      "group": "layers",
+      "kind": "change",
+      "script": true,
+      "summary": "Copy a layer, with its pixels and settings, just above it",
+      "usage": "pxo layer dup <layer> [name]",
+      "args": [
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "layer name or index"
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "flag": false,
+          "help": "name of the copy (default: <layer>_copy)"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo layer dup body",
+        "pxo layer dup body body_alt"
+      ]
+    },
+    {
+      "name": "layer flatten",
+      "group": "layers",
+      "kind": "change",
+      "script": true,
+      "summary": "Bake the visible layers of every frame into one layer, as the composite shows them",
+      "usage": "pxo layer flatten",
+      "args": [],
+      "common": "change",
+      "examples": [
+        "pxo layer flatten"
+      ]
+    },
+    {
+      "name": "layer hide",
+      "group": "layers",
+      "kind": "change",
+      "script": true,
+      "summary": "Hide a layer from the composite; its pixels stay",
+      "usage": "pxo layer hide <layer>",
+      "args": [
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "layer name or index"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo layer hide shine"
+      ]
+    },
+    {
+      "name": "layer lock",
+      "group": "layers",
+      "kind": "change",
+      "script": true,
+      "summary": "Lock a layer: drawing on it fails with layer_locked",
+      "usage": "pxo layer lock <layer>",
+      "args": [
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "layer name or index"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo layer lock shine"
+      ]
+    },
+    {
+      "name": "layer merge",
+      "group": "layers",
+      "kind": "change",
+      "script": true,
+      "summary": "Paint a layer onto the one below it, or --into another, and remove it",
+      "usage": "pxo layer merge <layer>",
+      "args": [
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "layer name or index"
+        },
+        {
+          "name": "into",
+          "type": "string",
+          "flag": true,
+          "help": "the layer to merge into (default: the one just below)"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo layer merge shine",
+        "pxo layer merge shine --into body"
+      ]
+    },
+    {
+      "name": "layer mv",
+      "group": "layers",
+      "kind": "change",
+      "script": true,
+      "summary": "Move a layer to a stacking index (0 is the bottom)",
+      "usage": "pxo layer mv <layer> <index>",
+      "args": [
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "layer name or index"
+        },
+        {
+          "name": "index",
+          "type": "int",
+          "flag": false,
+          "required": true,
+          "help": "the new index, 0 for the bottom"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo layer mv shine 2"
+      ]
+    },
+    {
+      "name": "layer opacity",
+      "group": "layers",
+      "kind": "change",
+      "script": true,
+      "summary": "Set a layer's opacity, 0 (invisible) to 255 (opaque)",
+      "usage": "pxo layer opacity <layer> <value>",
+      "args": [
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "layer name or index"
+        },
+        {
+          "name": "value",
+          "type": "int",
+          "flag": false,
+          "required": true,
+          "help": "0..255"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo layer opacity shine 128"
+      ]
+    },
+    {
+      "name": "layer rename",
+      "group": "layers",
+      "kind": "change",
+      "script": true,
+      "summary": "Rename a layer",
+      "usage": "pxo layer rename <layer> <to>",
+      "args": [
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "layer name or index"
+        },
+        {
+          "name": "to",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "the new name"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo layer rename main body"
+      ]
+    },
+    {
+      "name": "layer rm",
+      "group": "layers",
+      "kind": "change",
+      "script": true,
+      "summary": "Remove a layer with its pixels",
+      "usage": "pxo layer rm <layer>",
+      "args": [
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "layer name or index"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo layer rm shine"
+      ]
+    },
+    {
+      "name": "layer show",
+      "group": "layers",
+      "kind": "change",
+      "script": true,
+      "summary": "Show a hidden layer again",
+      "usage": "pxo layer show <layer>",
+      "args": [
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "layer name or index"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo layer show shine"
+      ]
+    },
+    {
+      "name": "layer solo",
+      "group": "layers",
+      "kind": "change",
+      "script": true,
+      "summary": "Show only this layer in watch; export and render are not affected",
+      "usage": "pxo layer solo <layer>",
+      "args": [
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "layer name or index"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo layer solo shine"
+      ]
+    },
+    {
+      "name": "layer unlock",
+      "group": "layers",
+      "kind": "change",
+      "script": true,
+      "summary": "Unlock a layer",
+      "usage": "pxo layer unlock <layer>",
+      "args": [
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "layer name or index"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo layer unlock shine"
+      ]
+    },
+    {
+      "name": "layer unsolo",
+      "group": "layers",
+      "kind": "change",
+      "script": true,
+      "summary": "Show all the visible layers in watch again",
+      "usage": "pxo layer unsolo",
+      "args": [],
+      "common": "change",
+      "examples": [
+        "pxo layer unsolo"
+      ]
+    },
+    {
+      "name": "layer use",
+      "group": "layers",
+      "kind": "change",
+      "script": true,
+      "summary": "Make a layer the one that commands draw on and read",
+      "usage": "pxo layer use <layer>",
+      "args": [
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "layer name or index"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo layer use shine"
+      ]
+    },
+    {
+      "name": "frame add",
+      "group": "frames",
+      "kind": "change",
+      "script": true,
+      "summary": "Add an empty frame at the end, or after another frame",
+      "usage": "pxo frame add",
+      "args": [
+        {
+          "name": "after",
+          "type": "string",
+          "flag": true,
+          "help": "put the frame after this frame (default: the last one)"
+        },
+        {
+          "name": "dup",
+          "type": "bool",
+          "flag": true,
+          "help": "start from a copy of the frame it follows: its pixels, duration and anchors"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo frame add",
+        "pxo frame add --after 1 --dup"
+      ]
+    },
+    {
+      "name": "frame duration",
+      "group": "frames",
+      "kind": "change",
+      "script": true,
+      "summary": "Set how long a frame shows, in milliseconds",
+      "usage": "pxo frame duration <frame> <ms>",
+      "args": [
+        {
+          "name": "frame",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "frame index, or tag:<name> for the first frame of a tag"
+        },
+        {
+          "name": "ms",
+          "type": "int",
+          "flag": false,
+          "required": true,
+          "help": "1..60000"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo frame duration 0 120"
+      ]
+    },
+    {
+      "name": "frame mv",
+      "group": "frames",
+      "kind": "change",
+      "script": true,
+      "summary": "Move a frame to another position",
+      "usage": "pxo frame mv <frame> <to>",
+      "args": [
+        {
+          "name": "frame",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "frame index, or tag:<name> for the first frame of a tag"
+        },
+        {
+          "name": "to",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "the new index"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo frame mv 3 0"
+      ]
+    },
+    {
+      "name": "frame rm",
+      "group": "frames",
+      "kind": "change",
+      "script": true,
+      "summary": "Remove a frame with its pixels",
+      "usage": "pxo frame rm <frame>",
+      "args": [
+        {
+          "name": "frame",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "frame index, or tag:<name> for the first frame of a tag"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo frame rm 2"
+      ]
+    },
+    {
+      "name": "frame use",
+      "group": "frames",
+      "kind": "change",
+      "script": true,
+      "summary": "Make a frame the one that commands draw on and read",
+      "usage": "pxo frame use <frame>",
+      "args": [
+        {
+          "name": "frame",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "frame index, or tag:<name> for the first frame of a tag"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo frame use 1"
+      ]
+    },
+    {
+      "name": "onion",
+      "group": "frames",
+      "kind": "change",
+      "script": true,
+      "summary": "Turn the onion skin of watch on or off: neighbor frames drawn as a faint tinted ghost",
+      "usage": "pxo onion <state>",
+      "args": [
+        {
+          "name": "state",
+          "type": "enum",
+          "flag": false,
+          "required": true,
+          "enum": [
+            "on",
+            "off"
+          ],
+          "help": "on or off"
+        },
+        {
+          "name": "before",
+          "type": "int",
+          "flag": true,
+          "help": "frames before the shown one to ghost, 0..8 (default 1)"
+        },
+        {
+          "name": "after",
+          "type": "int",
+          "flag": true,
+          "help": "frames after the shown one to ghost, 0..8 (default 1)"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo onion on",
+        "pxo onion on --before 2 --after 0",
+        "pxo onion off"
+      ]
+    },
+    {
+      "name": "cel link",
+      "group": "cels",
+      "kind": "change",
+      "script": true,
+      "summary": "Make a layer's cels in some frames share the pixels of one frame",
+      "usage": "pxo cel link <layer> <frames> <from>",
+      "args": [
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "layer name or index"
+        },
+        {
+          "name": "frames",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "a frame, a range <from>-<to>, or all"
+        },
+        {
+          "name": "from",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "the frame whose pixels they share"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo cel link bg 1-3 0",
+        "pxo cel link bg all 0"
+      ]
+    },
+    {
+      "name": "cel unlink",
+      "group": "cels",
+      "kind": "change",
+      "script": true,
+      "summary": "Give linked cels pixels of their own, so drawing on one leaves the others alone",
+      "usage": "pxo cel unlink <layer> <frames>",
+      "args": [
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "layer name or index"
+        },
+        {
+          "name": "frames",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "a frame, a range <from>-<to>, or all"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo cel unlink bg 2",
+        "pxo cel unlink bg all"
+      ]
+    },
+    {
+      "name": "tag add",
+      "group": "tags",
+      "kind": "change",
+      "script": true,
+      "summary": "Name a range of frames, for animations and exports",
+      "usage": "pxo tag add <name> <range>",
+      "args": [
+        {
+          "name": "name",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "tag name"
+        },
+        {
+          "name": "range",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "<from>-<to>, or one frame number"
+        },
+        {
+          "name": "dir",
+          "type": "enum",
+          "flag": true,
+          "default": "forward",
+          "enum": [
+            "forward",
+            "reverse",
+            "pingpong"
+          ],
+          "help": "playback direction"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo tag add idle 0-3",
+        "pxo tag add walk 4-9 --dir pingpong"
+      ]
+    },
+    {
+      "name": "tag list",
+      "group": "tags",
+      "kind": "read",
+      "script": false,
+      "summary": "List the tags with their frame ranges",
+      "usage": "pxo tag list",
+      "args": [],
+      "common": "read",
+      "examples": [
+        "pxo tag list",
+        "pxo tag list --json"
+      ]
+    },
+    {
+      "name": "tag rm",
+      "group": "tags",
+      "kind": "change",
+      "script": true,
+      "summary": "Remove a tag; its frames stay",
+      "usage": "pxo tag rm <name>",
+      "args": [
+        {
+          "name": "name",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "tag name"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo tag rm idle"
+      ]
+    },
+    {
+      "name": "diff",
+      "group": "observe",
+      "kind": "read",
+      "script": false,
+      "summary": "Show what changed since a rev or another file, as changed pixels and header changes",
+      "usage": "pxo diff [since]",
+      "args": [
+        {
+          "name": "since",
+          "type": "string",
+          "flag": false,
+          "help": "a rev number, or a .pxo file to compare with; default: the state before the latest transaction"
+        },
+        {
+          "name": "grid",
+          "type": "bool",
+          "flag": true,
+          "help": "draw the changed pixels as a grid of palette keys, with spaces for the rest"
+        },
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": true,
+          "help": "read this layer's cel (name or index); default: the active layer"
+        },
+        {
+          "name": "composite",
+          "type": "bool",
+          "flag": true,
+          "help": "read the composite of the visible layers, as export draws it; a pixel that is no palette color shows as +"
+        },
+        {
+          "name": "frame",
+          "type": "string",
+          "flag": true,
+          "help": "read this frame (index or tag:<name>); default: the active frame"
+        }
+      ],
+      "common": "read",
+      "examples": [
+        "pxo diff",
+        "pxo diff 12",
+        "pxo diff old.pxo",
+        "pxo diff --grid",
+        "pxo diff 12 --composite --frame 2"
+      ]
+    },
+    {
+      "name": "get",
+      "group": "observe",
+      "kind": "read",
+      "script": false,
+      "summary": "Print the key, color and name at one pixel",
+      "usage": "pxo get <at>",
+      "args": [
+        {
+          "name": "at",
+          "type": "point",
+          "flag": false,
+          "required": true,
+          "help": "the pixel"
+        },
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": true,
+          "help": "read this layer's cel (name or index); default: the active layer"
+        },
+        {
+          "name": "composite",
+          "type": "bool",
+          "flag": true,
+          "help": "read the composite of the visible layers, as export draws it; a pixel that is no palette color shows as +"
+        },
+        {
+          "name": "frame",
+          "type": "string",
+          "flag": true,
+          "help": "read this frame (index or tag:<name>); default: the active frame"
+        }
+      ],
+      "common": "read",
+      "examples": [
+        "pxo get 5,3",
+        "pxo get 5,3 --json",
+        "pxo get 5,3 --composite"
+      ]
+    },
+    {
+      "name": "lint",
+      "group": "observe",
+      "kind": "read",
+      "script": false,
+      "summary": "Check the document for common pixel art mistakes and print findings with coordinates",
+      "usage": "pxo lint",
+      "args": [
+        {
+          "name": "rule",
+          "type": "string",
+          "flag": true,
+          "help": "run only these rules, a comma-separated list of ids; a rule named here runs even if [lint] disable lists it"
+        },
+        {
+          "name": "fail-on",
+          "type": "enum",
+          "flag": true,
+          "enum": [
+            "error",
+            "warn",
+            "info"
+          ],
+          "help": "exit 5 (lint_failed) if there is a finding at this severity or a more serious one; without it lint exits 0 whatever it finds"
+        },
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": true,
+          "help": "lint this layer's cel instead of the composite (name or index)"
+        },
+        {
+          "name": "composite",
+          "type": "bool",
+          "flag": true,
+          "help": "lint the composite of the visible layers (the default); can't be combined with --layer"
+        },
+        {
+          "name": "frame",
+          "type": "string",
+          "flag": true,
+          "help": "lint this frame (index or tag:<name>); default: the active frame"
+        },
+        {
+          "name": "all-frames",
+          "type": "bool",
+          "flag": true,
+          "help": "lint every frame; the rules about the whole palette run once, and each finding about pixels names its frame; can't be combined with --frame"
+        },
+        {
+          "name": "region",
+          "type": "rect",
+          "flag": true,
+          "help": "only report findings about pixels inside this rect or %region (clipped to the canvas); findings about the whole document are left out"
+        }
+      ],
+      "common": "read",
+      "examples": [
+        "pxo lint",
+        "pxo lint --json",
+        "pxo lint --fail-on warn",
+        "pxo lint --rule orphan-pixel",
+        "pxo lint --layer body --frame 1",
+        "pxo lint --all-frames --fail-on warn",
+        "pxo lint --region %head"
+      ]
+    },
+    {
+      "name": "show",
+      "group": "observe",
+      "kind": "read",
+      "script": false,
+      "summary": "Print the canvas as a grid of palette keys, or with --ansi as color",
+      "usage": "pxo show",
+      "args": [
+        {
+          "name": "grid",
+          "type": "bool",
+          "flag": true,
+          "help": "print palette keys, one per pixel (the default)"
+        },
+        {
+          "name": "rulers",
+          "type": "bool",
+          "flag": true,
+          "help": "number the columns and rows"
+        },
+        {
+          "name": "legend",
+          "type": "bool",
+          "flag": true,
+          "help": "end with the name and color of each key shown"
+        },
+        {
+          "name": "full",
+          "type": "bool",
+          "flag": true,
+          "help": "don't crop canvases over 64 px to their content"
+        },
+        {
+          "name": "region",
+          "type": "rect",
+          "flag": true,
+          "help": "show only this rect or %region, clipped to the canvas"
+        },
+        {
+          "name": "ansi",
+          "type": "bool",
+          "flag": true,
+          "help": "print the composite as truecolor half-block text instead of keys, for logs and agents that read color"
+        },
+        {
+          "name": "bg",
+          "type": "enum",
+          "flag": true,
+          "enum": [
+            "checker",
+            "dark",
+            "light"
+          ],
+          "help": "with --ansi: what shows through transparent pixels (default checker)"
+        },
+        {
+          "name": "zoom",
+          "type": "int",
+          "flag": true,
+          "help": "with --ansi: screen columns per pixel, 1..8 (default 1)"
+        },
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": true,
+          "help": "read this layer's cel (name or index); default: the active layer"
+        },
+        {
+          "name": "composite",
+          "type": "bool",
+          "flag": true,
+          "help": "read the composite of the visible layers, as export draws it; a pixel that is no palette color shows as +"
+        },
+        {
+          "name": "frame",
+          "type": "string",
+          "flag": true,
+          "help": "read this frame (index or tag:<name>); default: the active frame"
+        }
+      ],
+      "common": "read",
+      "examples": [
+        "pxo show --rulers --legend",
+        "pxo show --composite --legend",
+        "pxo show --layer shine --frame 2",
+        "pxo show --json",
+        "pxo show --region %head --rulers",
+        "pxo show --ansi --bg dark"
+      ]
+    },
+    {
+      "name": "stats",
+      "group": "observe",
+      "kind": "read",
+      "script": false,
+      "summary": "Print the filled pixel count, coverage, content bbox and the count of each color",
+      "usage": "pxo stats",
+      "args": [
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": true,
+          "help": "read this layer's cel (name or index); default: the active layer"
+        },
+        {
+          "name": "composite",
+          "type": "bool",
+          "flag": true,
+          "help": "read the composite of the visible layers, as export draws it; a pixel that is no palette color shows as +"
+        },
+        {
+          "name": "frame",
+          "type": "string",
+          "flag": true,
+          "help": "read this frame (index or tag:<name>); default: the active frame"
+        }
+      ],
+      "common": "read",
+      "examples": [
+        "pxo stats",
+        "pxo stats --json",
+        "pxo stats --composite"
+      ]
+    },
+    {
+      "name": "run",
+      "group": "batch",
+      "kind": "command",
+      "script": false,
+      "summary": "Apply a batch script as one transaction",
+      "usage": "pxo run [script]",
+      "args": [
+        {
+          "name": "script",
+          "type": "string",
+          "flag": false,
+          "help": "script file, or - for stdin (default: stdin)"
+        },
+        {
+          "name": "pace",
+          "type": "string",
+          "flag": true,
+          "help": "delay between ops for viewers of a served document, such as 40ms"
+        },
+        {
+          "name": "continue-on-error",
+          "type": "bool",
+          "flag": true,
+          "help": "skip lines that fail and report them as warnings"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo run draw.pxs -m 'block in'",
+        "pxo run - < draw.pxs",
+        "pxo run draw.pxs --continue-on-error --json"
+      ]
+    },
+    {
+      "name": "checkpoint",
+      "group": "history",
+      "kind": "command",
+      "script": false,
+      "summary": "Name the document as it is now, to restore it later",
+      "usage": "pxo checkpoint <name>",
+      "args": [
+        {
+          "name": "name",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "1 to 64 printable characters, not only digits; a name used before moves here"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo checkpoint \"before arms\"",
+        "pxo checkpoint base --json"
+      ]
+    },
+    {
+      "name": "log",
+      "group": "history",
+      "kind": "command",
+      "script": false,
+      "summary": "Show the document's history, newest first",
+      "usage": "pxo log",
+      "args": [
+        {
+          "name": "limit",
+          "type": "int",
+          "flag": true,
+          "default": "20",
+          "help": "how many entries to show; 0 shows all"
+        }
+      ],
+      "common": "read",
+      "examples": [
+        "pxo log",
+        "pxo log --limit 5 --json"
+      ]
+    },
+    {
+      "name": "redo",
+      "group": "history",
+      "kind": "command",
+      "script": false,
+      "summary": "Redo what you last undid",
+      "usage": "pxo redo [n]",
+      "args": [
+        {
+          "name": "n",
+          "type": "int",
+          "flag": false,
+          "default": "1",
+          "help": "how many transactions (entries with --step)"
+        },
+        {
+          "name": "step",
+          "type": "bool",
+          "flag": true,
+          "help": "count history entries (steps of a run) instead of transactions"
+        },
+        {
+          "name": "force",
+          "type": "bool",
+          "flag": true,
+          "help": "redo even when later changes touched the same pixels or header"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo redo",
+        "pxo redo 2",
+        "pxo redo --step"
+      ]
+    },
+    {
+      "name": "replay",
+      "group": "history",
+      "kind": "command",
+      "script": false,
+      "summary": "Play the document's history in the terminal, step by step",
+      "usage": "pxo replay",
+      "args": [
+        {
+          "name": "from",
+          "type": "int",
+          "flag": true,
+          "help": "the first rev (default: the oldest the log reaches)"
+        },
+        {
+          "name": "to",
+          "type": "int",
+          "flag": true,
+          "help": "the last rev (default: the document's)"
+        },
+        {
+          "name": "speed",
+          "type": "string",
+          "flag": true,
+          "default": "1x",
+          "help": "how fast: 1x shows each step for half a second, 2x for a quarter; 0.1x to 100x"
+        },
+        {
+          "name": "mode",
+          "type": "enum",
+          "flag": true,
+          "default": "auto",
+          "enum": [
+            "auto",
+            "halfblock",
+            "kitty",
+            "ascii"
+          ],
+          "help": "how to draw, as for watch"
+        }
+      ],
+      "common": "view",
+      "examples": [
+        "pxo replay",
+        "pxo replay --from 12 --speed 4x",
+        "pxo replay hero.pxo --mode ascii"
+      ]
+    },
+    {
+      "name": "restore",
+      "group": "history",
+      "kind": "command",
+      "script": false,
+      "summary": "Bring the document back to a rev or a checkpoint, as one change that undo takes back",
+      "usage": "pxo restore <to>",
+      "args": [
+        {
+          "name": "to",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "a rev from `pxo log`, or a checkpoint's name"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo restore \"before arms\"",
+        "pxo restore 12",
+        "pxo restore 0 --dry-run --json"
+      ]
+    },
+    {
+      "name": "undo",
+      "group": "history",
+      "kind": "command",
+      "script": false,
+      "summary": "Undo your last transactions",
+      "usage": "pxo undo [n]",
+      "args": [
+        {
+          "name": "n",
+          "type": "int",
+          "flag": false,
+          "default": "1",
+          "help": "how many transactions (entries with --step)"
+        },
+        {
+          "name": "step",
+          "type": "bool",
+          "flag": true,
+          "help": "count history entries (steps of a run) instead of transactions"
+        },
+        {
+          "name": "any",
+          "type": "bool",
+          "flag": true,
+          "help": "undo the latest transactions by anyone, not only yours"
+        },
+        {
+          "name": "force",
+          "type": "bool",
+          "flag": true,
+          "help": "undo even when later changes touched the same pixels or header"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo undo",
+        "pxo undo 3",
+        "pxo undo --step",
+        "pxo undo --any --as reviewer"
+      ]
+    },
+    {
+      "name": "export",
+      "group": "output",
+      "kind": "command",
+      "script": false,
+      "summary": "Write the document as an image, an animation, a sprite sheet, SVG or JSON",
+      "usage": "pxo export [doc.pxo...] <out>",
+      "args": [
+        {
+          "name": "out",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "output file; the format comes from its extension (.png .gif .svg .json); may hold {name} {frame} {tag} {layer} {variant} {scale}"
+        },
+        {
+          "name": "format",
+          "type": "enum",
+          "flag": true,
+          "enum": [
+            "png",
+            "gif",
+            "svg",
+            "json"
+          ],
+          "help": "the format, when the extension doesn't say"
+        },
+        {
+          "name": "scale",
+          "type": "int",
+          "flag": true,
+          "default": "1",
+          "help": "integer nearest-neighbor upscale, 1 to 64"
+        },
+        {
+          "name": "rgba",
+          "type": "bool",
+          "flag": true,
+          "help": "png: write truecolor even with 256 colors or fewer"
+        },
+        {
+          "name": "frame",
+          "type": "string",
+          "flag": true,
+          "help": "export this frame (index or tag:<name>)"
+        },
+        {
+          "name": "tag",
+          "type": "string",
+          "flag": true,
+          "help": "export the frames of this tag"
+        },
+        {
+          "name": "all-frames",
+          "type": "bool",
+          "flag": true,
+          "help": "export every frame"
+        },
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": true,
+          "help": "export only this layer (name or index), even when hidden"
+        },
+        {
+          "name": "composite",
+          "type": "bool",
+          "flag": true,
+          "help": "export the composite of the visible layers (the default)"
+        },
+        {
+          "name": "each-layer",
+          "type": "bool",
+          "flag": true,
+          "help": "export every layer on its own; needs {layer} in the path"
+        },
+        {
+          "name": "include-hidden",
+          "type": "bool",
+          "flag": true,
+          "help": "draw hidden layers too"
+        },
+        {
+          "name": "variant",
+          "type": "string",
+          "flag": true,
+          "help": "export in the colors of this variant (default: the document's palette)"
+        },
+        {
+          "name": "variants",
+          "type": "string",
+          "flag": true,
+          "help": "export all variants, or the ones listed such as default,night; several need {variant} in the path"
+        },
+        {
+          "name": "sheet",
+          "type": "enum",
+          "flag": true,
+          "enum": [
+            "grid",
+            "row",
+            "col"
+          ],
+          "help": "png: put the frames on one sprite sheet"
+        },
+        {
+          "name": "cols",
+          "type": "int",
+          "flag": true,
+          "help": "with --sheet grid: columns (default: the frames, at most 8)"
+        },
+        {
+          "name": "atlas",
+          "type": "string",
+          "flag": true,
+          "help": "with --sheet: also write the frame rects, durations, tags and anchors to this JSON file"
+        },
+        {
+          "name": "atlas-format",
+          "type": "enum",
+          "flag": true,
+          "enum": [
+            "pixopher",
+            "aseprite",
+            "aseprite-array"
+          ],
+          "help": "with --atlas: the JSON layout (default pixopher)"
+        },
+        {
+          "name": "loop",
+          "type": "int",
+          "flag": true,
+          "help": "gif: how many times it plays, 0 forever (default 0)"
+        },
+        {
+          "name": "css-vars",
+          "type": "bool",
+          "flag": true,
+          "help": "svg: write palette colors as CSS custom properties"
+        },
+        {
+          "name": "timelapse",
+          "type": "bool",
+          "flag": true,
+          "help": "gif: the drawing as it happened, from the history log, one frame per step"
+        },
+        {
+          "name": "fps",
+          "type": "int",
+          "flag": true,
+          "help": "with --timelapse: frames per second, 1 to 50 (default 12)"
+        },
+        {
+          "name": "from",
+          "type": "int",
+          "flag": true,
+          "help": "with --timelapse: the first rev (default: the oldest the log reaches)"
+        },
+        {
+          "name": "to",
+          "type": "int",
+          "flag": true,
+          "help": "with --timelapse: the last rev (default: the document's)"
+        },
+        {
+          "name": "per-tx",
+          "type": "bool",
+          "flag": true,
+          "help": "with --timelapse: one frame per transaction (a whole run) instead of per step"
+        },
+        {
+          "name": "per-pixel",
+          "type": "bool",
+          "flag": true,
+          "help": "with --timelapse: draw each step in up to 32 frames, a few pixels at a time"
+        },
+        {
+          "name": "captions",
+          "type": "bool",
+          "flag": true,
+          "help": "with --timelapse: write what each step did under the art"
+        },
+        {
+          "name": "duration",
+          "type": "string",
+          "flag": true,
+          "help": "with --timelapse: the longest it runs before the hold, such as 30s, sped up to fit; 0 for no limit (default 20s)"
+        },
+        {
+          "name": "hold-last",
+          "type": "string",
+          "flag": true,
+          "help": "with --timelapse: how much longer the last frame shows (default 2s)"
+        },
+        {
+          "name": "out",
+          "type": "string",
+          "flag": true,
+          "help": "output path for every document given, in place of the positional path; use {name} to tell them apart"
+        }
+      ],
+      "common": "read",
+      "examples": [
+        "pxo export hero.png --scale 8",
+        "pxo export hero.pxo out/hero@4x.png --scale 4 --json",
+        "pxo export idle.gif --tag idle --scale 4",
+        "pxo export sheet.png --sheet row --atlas sheet.json",
+        "pxo export 'out/{name}-{frame}.svg' --all-frames",
+        "pxo export 'out/potion-{variant}.png' --variants all",
+        "pxo export a.pxo b.pxo --out 'assets/{name}.png' --scale 4",
+        "pxo export --timelapse drawing.gif --scale 8 --captions"
+      ]
+    },
+    {
+      "name": "look",
+      "group": "output",
+      "kind": "command",
+      "script": false,
+      "summary": "Write a preview sheet PNG: zooms, backgrounds, silhouette, changes since the last look and frames",
+      "usage": "pxo look",
+      "args": [
+        {
+          "name": "out",
+          "type": "string",
+          "flag": true,
+          "short": "o",
+          "help": "output PNG (default .pixopher/look.png)"
+        },
+        {
+          "name": "zoom",
+          "type": "int",
+          "flag": true,
+          "help": "zoom of the large tiles, 1 to 64 (default 8), lowered to fit 1024 px"
+        },
+        {
+          "name": "frame",
+          "type": "string",
+          "flag": true,
+          "help": "frame to show large (index or tag:<name>); default: the active frame"
+        },
+        {
+          "name": "critique",
+          "type": "bool",
+          "flag": true,
+          "help": "lint the frame shown large, box the findings in red on the grid tile and print them"
+        },
+        {
+          "name": "variants",
+          "type": "bool",
+          "flag": true,
+          "help": "add a tile per variant, showing the frame in its colors"
+        },
+        {
+          "name": "no-labels",
+          "type": "bool",
+          "flag": true,
+          "help": "leave out the tile labels and frame numbers, for a sheet of pixels only"
+        }
+      ],
+      "common": "read",
+      "examples": [
+        "pxo look",
+        "pxo look hero.pxo -o shots/hero.png --zoom 4",
+        "pxo look --frame 2 --json",
+        "pxo look --critique",
+        "pxo look --variants",
+        "pxo look --no-labels"
+      ]
+    }
+  ]
+}

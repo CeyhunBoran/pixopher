@@ -156,9 +156,9 @@ width and palette), so colors are checked against the document, and both
 `invalid_color` and `unknown_color` are domain errors (exit 2), even for a
 typo.
 
-`help`, `--help` and `completion` print text even with `--json`: help is
-for people (agents get `schema` in M8), and completion prints a shell
-script.
+`help`, `--help` and `completion` print text even with `--json`: programs
+read [`schema`](#describing-itself-done) instead, and completion prints a
+shell script.
 
 `PIXOPHER_JSON` turns `--json` on globally, which is handy for agents. Any
 value Go's `strconv.ParseBool` reads as true counts (`1`, `t`, `true`,
@@ -478,8 +478,6 @@ pxo diff [<rev>|<file>] [--grid] [--layer L|--composite] [--frame n]   what chan
 pxo look [-o file.png] [--zoom 8] [--frame n|tag:name] [--critique] [--variants] [--no-labels]   preview sheet for multimodal agents   [done]
 pxo lint [--rule r,r] [--fail-on warn] [--layer L|--composite] [--frame n|tag:name|--all-frames] [--region rect|%r]   see lint.md   [wip]
 pxo lint fix [--rule r,r] [--layer L] [--frame n|tag:name] [--mask %r|layer]   repairs the target cel and palette   [done]
-pxo schema [--json]                                  all op specs   [M8]
-pxo guide [topic]                                    agent manual   [M8]
 ```
 
 `show`, `get` and `stats` read the target cel, the one drawing commands
@@ -609,6 +607,72 @@ it with a legend. Errors: `out_of_bounds` (a rev above the document's),
 `no_history` (the log can't reach the rev, or there is none), `no_file` (a
 base file that doesn't exist) and `unknown_layer` or `unknown_frame`, as for
 `show`.
+
+### Describing itself [done]
+
+```
+pxo schema [command...] [--json]      what commands take, as JSON   [done]
+pxo guide [topic] [--install <dir>]   the agent manual, or a topic: scripts, palettes, shading, animation   [done]
+pxo help [command]                    the full reference page of one command   [done]
+pxo docs --markdown <dir>             that page for every command, the guide, an index and llms.txt   [done]
+```
+
+These commands read no document, so they work in any directory. They are
+generated from the specs of the ops and of the commands outside the registry
+that have one: `undo`, `redo`, `log`, `checkpoint`, `restore`, `replay`,
+`run`, `look` and `export`.
+
+**`schema`** prints one object. `--json` puts it on one line, and without it
+the same JSON is indented. Wrapped here, `pxo schema rect --json` is:
+
+```json
+{"ok": true,
+ "types": {"color": "a palette key (o), ...", "rect": "top-left and size ...", "...": "..."},
+ "common": {"change": [{"name": "message", "type": "string", "flag": true, "short": "m", "help": "..."}]},
+ "commands": [{"name": "rect", "group": "draw", "kind": "change", "script": true,
+   "summary": "Draw a filled rectangle, ...", "usage": "pxo rect <rect> <color>",
+   "args": [{"name": "rect", "type": "rect", "flag": false, "required": true},
+            {"name": "color", "type": "color", "flag": false, "required": true},
+            {"name": "outline", "type": "bool", "flag": true, "help": "draw only the 1-px border"}],
+   "common": "change", "examples": ["pxo rect 2,2 12,8 skin"]}]}
+```
+
+- `kind` is `change` (an op that changes the document), `read` (one that
+  only looks), `create` (`new`) or `command` (not an op). `script` says
+  whether it can be a line of a `run` script.
+- `args` lists the positionals in order and then the flags. It is a list
+  because a positional and a flag can share a name (`export <out>` and
+  `--out`). `required`, `repeat`, `min`, `default`, `short`, `enum`,
+  `words` and `help` are left out when they don't apply. Neighboring
+  arguments with `repeat` repeat together, and `min` is the least number of
+  times. `enum` holds every allowed value, and `words` holds words allowed
+  besides the type's own values (`crop auto`).
+- `common` names a set of flags, listed once at the top. `types` explains
+  the syntax of each type. Both hold only what the listed commands use.
+- Names choose commands. A two-word name may be quoted or not, and the first
+  word of a group (`layer`) gives all of it, unless it is a command itself
+  (`lint`). An unknown name is `usage`, with a "did you mean" hint.
+
+**`guide`** prints Markdown. Its `--json` form is
+`{"ok":true,"text":"...","topics":["scripts",...]}`, with `"topic"` when one
+was asked for. An unknown topic is `usage`. `--install <dir>` writes the
+guide to `pixopher.md` in a directory that exists and prints
+`wrote <path>`, or `{"ok":true,"path":"..."}`. It takes no topic.
+
+**`help <command>`** prints the reference page; `--help` stays short. For a
+group (`help layer`) it lists the group's commands with their arguments. For
+commands without a page (`use`, `serve`, `watch`, ...) both print the same. An unknown command is `usage`.
+
+**`docs --markdown <dir>`** makes the directory when it is missing and
+prints `wrote <n> files to <dir>`, or
+`{"ok":true,"dir":"...","files":["README.md",...]}`. The pages hold no
+version or date. They are committed in [reference/](reference/README.md),
+where a test compares them with the code, and published with GitHub Pages.
+
+`docs` and `guide --install` replace only files that hold pixopher's
+"generated by" marker. Any other file at one of the paths is `file_exists`,
+and then nothing is written. `docs` deletes nothing, so a page of a command
+that is gone stays until someone removes it.
 
 ### Batch
 

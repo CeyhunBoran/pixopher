@@ -8,6 +8,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/CeyhunBoran/pixopher/internal/errs"
+	"github.com/CeyhunBoran/pixopher/internal/guide"
 	"github.com/CeyhunBoran/pixopher/internal/history"
 	"github.com/CeyhunBoran/pixopher/internal/ops"
 	"github.com/CeyhunBoran/pixopher/internal/pxofile"
@@ -22,6 +23,7 @@ var (
 	stepFlag = ops.ArgSpec{Name: "step", Kind: ops.KindBool, Flag: true, Help: "count history entries (steps of a run) instead of transactions"}
 	undoSpec = ops.Spec{
 		Name:    "undo",
+		Group:   "history",
 		Summary: "Undo your last transactions",
 		Args: []ops.ArgSpec{
 			countArg, stepFlag,
@@ -32,6 +34,7 @@ var (
 	}
 	redoSpec = ops.Spec{
 		Name:    "redo",
+		Group:   "history",
 		Summary: "Redo what you last undid",
 		Args: []ops.ArgSpec{
 			countArg, stepFlag,
@@ -41,6 +44,7 @@ var (
 	}
 	checkpointSpec = ops.Spec{
 		Name:    "checkpoint",
+		Group:   "history",
 		Summary: "Name the document as it is now, to restore it later",
 		Args: []ops.ArgSpec{{Name: "name", Kind: ops.KindString, Required: true,
 			Help: fmt.Sprintf("1 to %d printable characters, not only digits; a name used before moves here", history.MaxCheckpointName)}},
@@ -48,6 +52,7 @@ var (
 	}
 	restoreSpec = ops.Spec{
 		Name:    "restore",
+		Group:   "history",
 		Summary: "Bring the document back to a rev or a checkpoint, as one change that undo takes back",
 		Args: []ops.ArgSpec{{Name: "to", Kind: ops.KindString, Required: true,
 			Help: "a rev from `pxo log`, or a checkpoint's name"}},
@@ -55,6 +60,7 @@ var (
 	}
 	logSpec = ops.Spec{
 		Name:     "log",
+		Group:    "history",
 		Summary:  "Show the document's history, newest first",
 		Args:     []ops.ArgSpec{{Name: "limit", Kind: ops.KindInt, Flag: true, Default: "20", Help: "how many entries to show; 0 shows all"}},
 		Examples: []string{"log", "log --limit 5 --json"},
@@ -62,7 +68,7 @@ var (
 )
 
 func newHistoryCmds(st *state) []*cobra.Command {
-	mutate := append([]ops.ArgSpec{fileFlag, jsonFlag}, mutateFlags...)
+	mutate := commonFlags[string(guide.Change)]
 	return []*cobra.Command{
 		historyCmd(st, undoSpec, mutate, func(cmd *cobra.Command, args, c ops.Args, path string) error {
 			return st.runUndo(cmd, args, c, path, false)
@@ -78,7 +84,7 @@ func newHistoryCmds(st *state) []*cobra.Command {
 			res, err := st.writer(c).Restore(path, args.String("to"), st.options(c))
 			return st.report(cmd, res, err)
 		}),
-		historyCmd(st, logSpec, []ops.ArgSpec{fileFlag, jsonFlag}, st.runLog),
+		historyCmd(st, logSpec, commonFlags[string(guide.Read)], st.runLog),
 	}
 }
 
@@ -87,7 +93,7 @@ func newHistoryCmds(st *state) []*cobra.Command {
 func historyCmd(st *state, spec ops.Spec, common []ops.ArgSpec,
 	run func(cmd *cobra.Command, args, c ops.Args, path string) error) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:                useLine(spec.Name, spec),
+		Use:                guide.Usage(spec.Name, spec),
 		Short:              spec.Summary,
 		Long:               longHelp(spec),
 		Example:            examples(spec),

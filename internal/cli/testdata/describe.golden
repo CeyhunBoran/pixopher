@@ -1,0 +1,385 @@
+$ pxo schema rect --json
+exit 0
+--- stdout
+{"ok":true,"types":{"bool":"a flag without a value; --name=false turns it off","color":"a palette key (o), a palette name (ink), a ramp's base step (green), a step counted from dark (green:0) or from light (green:-1), a step next to the base (green+1 is lighter), #rgb, #rrggbb or #rrggbbaa (quote it in a shell), or . for transparent","int":"a whole number","mask":"%region, or a layer's name or index for the pixels that layer has","rect":"top-left and size (not two corners): x,y,w,h as one token or, for a positional, x,y w,h as two; also %region, or a point reference and a size (@anchor 2,2)","string":"text; quote it when it has spaces"},"common":{"change":[{"name":"file","type":"string","flag":true,"short":"f","help":"document to act on (default: $PIXOPHER_FILE, the file set by use, or the only *.pxo here)"},{"name":"json","type":"bool","flag":true,"help":"machine-readable output, one line of JSON"},{"name":"message","type":"string","flag":true,"short":"m","help":"caption for this transaction"},{"name":"as","type":"string","flag":true,"help":"author label (default $PIXOPHER_AUTHOR or cli)"},{"name":"expect-rev","type":"int","flag":true,"help":"fail with rev_conflict unless the document is at this rev"},{"name":"dry-run","type":"bool","flag":true,"help":"report the change without writing anything"},{"name":"no-server","type":"bool","flag":true,"help":"don't forward to a running serve daemon"}]},"commands":[{"name":"rect","group":"draw","kind":"change","script":true,"summary":"Draw a filled rectangle, or its 1-px border, clipped to the canvas","usage":"pxo rect <rect> <color>","args":[{"name":"rect","type":"rect","flag":false,"required":true},{"name":"color","type":"color","flag":false,"required":true},{"name":"outline","type":"bool","flag":true,"help":"draw only the 1-px border"},{"name":"no-sym","type":"bool","flag":true,"help":"ignore the document's symmetry for this call"},{"name":"mask","type":"mask","flag":true,"help":"only change pixels inside this %region, or where this layer has pixels (in the target frame)"},{"name":"layer","type":"string","flag":true,"help":"draw on this layer (name or index) for this call; default: the active layer"},{"name":"frame","type":"string","flag":true,"help":"draw on this frame (index or tag:<name>) for this call; default: the active frame"}],"common":"change","examples":["pxo rect 2,2 12,8 skin","pxo rect 1,1,14,14 ink --outline"]}]}
+
+$ pxo schema get layer hide --json
+exit 0
+--- stdout
+{"ok":true,"types":{"bool":"a flag without a value; --name=false turns it off","int":"a whole number","point":"x,y with 0,0 at the top left and no space after the comma; also @anchor, @anchor+1,-2, %region.center, or %region.tl (tr, bl, br, top, bottom, left, right)","string":"text; quote it when it has spaces"},"common":{"change":[{"name":"file","type":"string","flag":true,"short":"f","help":"document to act on (default: $PIXOPHER_FILE, the file set by use, or the only *.pxo here)"},{"name":"json","type":"bool","flag":true,"help":"machine-readable output, one line of JSON"},{"name":"message","type":"string","flag":true,"short":"m","help":"caption for this transaction"},{"name":"as","type":"string","flag":true,"help":"author label (default $PIXOPHER_AUTHOR or cli)"},{"name":"expect-rev","type":"int","flag":true,"help":"fail with rev_conflict unless the document is at this rev"},{"name":"dry-run","type":"bool","flag":true,"help":"report the change without writing anything"},{"name":"no-server","type":"bool","flag":true,"help":"don't forward to a running serve daemon"}],"read":[{"name":"file","type":"string","flag":true,"short":"f","help":"document to act on (default: $PIXOPHER_FILE, the file set by use, or the only *.pxo here)"},{"name":"json","type":"bool","flag":true,"help":"machine-readable output, one line of JSON"}]},"commands":[{"name":"get","group":"observe","kind":"read","script":false,"summary":"Print the key, color and name at one pixel","usage":"pxo get <at>","args":[{"name":"at","type":"point","flag":false,"required":true,"help":"the pixel"},{"name":"layer","type":"string","flag":true,"help":"read this layer's cel (name or index); default: the active layer"},{"name":"composite","type":"bool","flag":true,"help":"read the composite of the visible layers, as export draws it; a pixel that is no palette color shows as +"},{"name":"frame","type":"string","flag":true,"help":"read this frame (index or tag:<name>); default: the active frame"}],"common":"read","examples":["pxo get 5,3","pxo get 5,3 --json","pxo get 5,3 --composite"]},{"name":"layer hide","group":"layers","kind":"change","script":true,"summary":"Hide a layer from the composite; its pixels stay","usage":"pxo layer hide <layer>","args":[{"name":"layer","type":"string","flag":false,"required":true,"help":"layer name or index"}],"common":"change","examples":["pxo layer hide shine"]}]}
+
+$ pxo schema crop
+exit 0
+--- stdout
+{
+  "ok": true,
+  "types": {
+    "bool": "a flag without a value; --name=false turns it off",
+    "int": "a whole number",
+    "rect": "top-left and size (not two corners): x,y,w,h as one token or, for a positional, x,y w,h as two; also %region, or a point reference and a size (@anchor 2,2)",
+    "string": "text; quote it when it has spaces"
+  },
+  "common": {
+    "change": [
+      {
+        "name": "file",
+        "type": "string",
+        "flag": true,
+        "short": "f",
+        "help": "document to act on (default: $PIXOPHER_FILE, the file set by use, or the only *.pxo here)"
+      },
+      {
+        "name": "json",
+        "type": "bool",
+        "flag": true,
+        "help": "machine-readable output, one line of JSON"
+      },
+      {
+        "name": "message",
+        "type": "string",
+        "flag": true,
+        "short": "m",
+        "help": "caption for this transaction"
+      },
+      {
+        "name": "as",
+        "type": "string",
+        "flag": true,
+        "help": "author label (default $PIXOPHER_AUTHOR or cli)"
+      },
+      {
+        "name": "expect-rev",
+        "type": "int",
+        "flag": true,
+        "help": "fail with rev_conflict unless the document is at this rev"
+      },
+      {
+        "name": "dry-run",
+        "type": "bool",
+        "flag": true,
+        "help": "report the change without writing anything"
+      },
+      {
+        "name": "no-server",
+        "type": "bool",
+        "flag": true,
+        "help": "don't forward to a running serve daemon"
+      }
+    ]
+  },
+  "commands": [
+    {
+      "name": "crop",
+      "group": "transforms",
+      "kind": "change",
+      "script": true,
+      "summary": "Cut the canvas down to a rect, or to what is drawn",
+      "usage": "pxo crop <area>",
+      "args": [
+        {
+          "name": "area",
+          "type": "rect",
+          "flag": false,
+          "required": true,
+          "words": [
+            "auto"
+          ],
+          "help": "rect or %region to keep, or auto: the box around every pixel of every layer and frame"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo crop auto",
+        "pxo crop 2,2 12,12",
+        "pxo crop %head"
+      ]
+    }
+  ]
+}
+
+$ pxo schema "tag list" --json
+exit 0
+--- stdout
+{"ok":true,"types":{"bool":"a flag without a value; --name=false turns it off","string":"text; quote it when it has spaces"},"common":{"read":[{"name":"file","type":"string","flag":true,"short":"f","help":"document to act on (default: $PIXOPHER_FILE, the file set by use, or the only *.pxo here)"},{"name":"json","type":"bool","flag":true,"help":"machine-readable output, one line of JSON"}]},"commands":[{"name":"tag list","group":"tags","kind":"read","script":false,"summary":"List the tags with their frame ranges","usage":"pxo tag list","args":[],"common":"read","examples":["pxo tag list","pxo tag list --json"]}]}
+
+$ pxo schema rectt --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"unknown command \"rectt\"","hint":"did you mean \"rect\"?"}}
+
+$ pxo schema layer ad
+exit 1
+--- stderr
+error[usage]: unknown command "layer ad"
+hint: did you mean "layer add"?
+
+$ pxo schema rect zzz
+exit 1
+--- stderr
+error[usage]: unknown command "zzz"
+hint: `pxo guide` lists the commands
+
+$ pxo help rect
+exit 0
+--- stdout
+# rect
+
+Draw a filled rectangle, or its 1-px border, clipped to the canvas.
+
+```
+pxo rect <rect> <color> [flags]
+```
+
+## Arguments
+
+- `<rect>`: rect x,y,w,h or x,y w,h
+- `<color>`: color: key, name, ramp step, #hex or .
+
+## Flags
+
+- `--outline`: draw only the 1-px border
+- `--no-sym`: ignore the document's symmetry for this call
+- `--mask <mask>`: only change pixels inside this %region, or where this layer has pixels (in the target frame)
+- `--layer <string>`: draw on this layer (name or index) for this call; default: the active layer
+- `--frame <string>`: draw on this frame (index or `tag:<name>`) for this call; default: the active frame
+
+## Common flags
+
+- `-f, --file <string>`: document to act on (default: $PIXOPHER_FILE, the file set by use, or the only `*.pxo` here)
+- `--json`: machine-readable output, one line of JSON
+- `-m, --message <string>`: caption for this transaction
+- `--as <string>`: author label (default $PIXOPHER_AUTHOR or cli)
+- `--expect-rev <int>`: fail with rev_conflict unless the document is at this rev
+- `--dry-run`: report the change without writing anything
+- `--no-server`: don't forward to a running serve daemon
+
+## Values
+
+- `rect`: top-left and size (not two corners): x,y,w,h as one token or, for a positional, x,y w,h as two; also %region, or a point reference and a size (@anchor 2,2)
+- `color`: a palette key (o), a palette name (ink), a ramp's base step (green), a step counted from dark (green:0) or from light (green:-1), a step next to the base (green+1 is lighter), #rgb, #rrggbb or #rrggbbaa (quote it in a shell), or . for transparent
+- `mask`: %region, or a layer's name or index for the pixels that layer has
+
+## Output
+
+One line such as `ok rev 13  +24px  bbox 6,1 4,3`: the new rev, how many pixels changed and the rect around them. With `--json`: `{"ok":true,"rev":13,"changed":24,"bbox":[6,1,4,3],"warnings":[]}`.
+
+In a `pxo run` script, write the same line without `pxo` and without the common flags.
+
+## Examples
+
+```sh
+pxo rect 2,2 12,8 skin
+pxo rect 1,1,14,14 ink --outline
+```
+
+Related: `circle`, `dither`, `ellipse`, `erase`, `fill`, `gradient`, `grid`, `line`, `poly`, `polyline`, `px`, `replace`, `stamp`
+
+$ pxo help layer add
+exit 0
+--- stdout
+# layer add
+
+Add an empty layer on top, or next to another one.
+
+```
+pxo layer add <name> [flags]
+```
+
+## Arguments
+
+- `<name>`: text; new layer name
+
+## Flags
+
+- `--below <string>`: put the layer just below this layer
+- `--above <string>`: put the layer just above this layer
+
+## Common flags
+
+- `-f, --file <string>`: document to act on (default: $PIXOPHER_FILE, the file set by use, or the only `*.pxo` here)
+- `--json`: machine-readable output, one line of JSON
+- `-m, --message <string>`: caption for this transaction
+- `--as <string>`: author label (default $PIXOPHER_AUTHOR or cli)
+- `--expect-rev <int>`: fail with rev_conflict unless the document is at this rev
+- `--dry-run`: report the change without writing anything
+- `--no-server`: don't forward to a running serve daemon
+
+## Output
+
+One line such as `ok rev 13  +24px  bbox 6,1 4,3`: the new rev, how many pixels changed and the rect around them. With `--json`: `{"ok":true,"rev":13,"changed":24,"bbox":[6,1,4,3],"warnings":[]}`.
+
+In a `pxo run` script, write the same line without `pxo` and without the common flags.
+
+## Examples
+
+```sh
+pxo layer add shine
+pxo layer add shadow --below body
+```
+
+Related: `layer blend`, `layer dup`, `layer flatten`, `layer hide`, `layer lock`, `layer merge`, `layer mv`, `layer opacity`, `layer rename`, `layer rm`, `layer show`, `layer solo`, `layer unlock`, `layer unsolo`, `layer use`
+
+$ pxo help tag
+exit 0
+--- stdout
+# tag
+
+- `pxo tag add <name> <range> [--dir forward|reverse|pingpong]`: Name a range of frames, for animations and exports
+- `pxo tag list`: List the tags with their frame ranges
+- `pxo tag rm <name>`: Remove a tag; its frames stay
+
+`pxo help tag <name>` has the details of one.
+
+$ pxo help undo
+exit 0
+--- stdout
+# undo
+
+Undo your last transactions.
+
+```
+pxo undo [n] [flags]
+```
+
+## Arguments
+
+- `<n>`: integer; how many transactions (entries with --step) (default `1`)
+
+## Flags
+
+- `--step`: count history entries (steps of a run) instead of transactions
+- `--any`: undo the latest transactions by anyone, not only yours
+- `--force`: undo even when later changes touched the same pixels or header
+
+## Common flags
+
+- `-f, --file <string>`: document to act on (default: $PIXOPHER_FILE, the file set by use, or the only `*.pxo` here)
+- `--json`: machine-readable output, one line of JSON
+- `-m, --message <string>`: caption for this transaction
+- `--as <string>`: author label (default $PIXOPHER_AUTHOR or cli)
+- `--expect-rev <int>`: fail with rev_conflict unless the document is at this rev
+- `--dry-run`: report the change without writing anything
+- `--no-server`: don't forward to a running serve daemon
+
+## Output
+
+One line such as `ok rev 13  +24px  bbox 6,1 4,3`: the new rev, how many pixels changed and the rect around them. With `--json`: `{"ok":true,"rev":13,"changed":24,"bbox":[6,1,4,3],"warnings":[]}`.
+
+## Examples
+
+```sh
+pxo undo
+pxo undo 3
+pxo undo --step
+pxo undo --any --as reviewer
+```
+
+Related: `checkpoint`, `log`, `redo`, `replay`, `restore`
+
+$ pxo help replay
+exit 0
+--- stdout
+# replay
+
+Play the document's history in the terminal, step by step.
+
+```
+pxo replay [flags]
+```
+
+## Flags
+
+- `--from <int>`: the first rev (default: the oldest the log reaches)
+- `--to <int>`: the last rev (default: the document's)
+- `--speed <string>`: how fast: 1x shows each step for half a second, 2x for a quarter; 0.1x to 100x (default `1x`)
+- `--mode <enum>`: one of auto, halfblock, kitty, ascii; how to draw, as for watch (default `auto`)
+
+## Common flags
+
+- `-f, --file <string>`: document to act on (default: $PIXOPHER_FILE, the file set by use, or the only `*.pxo` here)
+
+## Output
+
+Draws in the terminal; there is no `--json`.
+
+## Examples
+
+```sh
+pxo replay
+pxo replay --from 12 --speed 4x
+pxo replay hero.pxo --mode ascii
+```
+
+Related: `checkpoint`, `log`, `redo`, `restore`, `undo`
+
+$ pxo help nosuch
+exit 1
+--- stderr
+error[usage]: unknown command "nosuch"
+hint: `pxo guide` lists the commands
+
+$ pxo help rectt
+exit 1
+--- stderr
+error[usage]: unknown command "rectt"
+hint: did you mean "rect"?
+
+$ pxo guide tiles
+exit 1
+--- stderr
+error[usage]: unknown topic "tiles"
+hint: topics are scripts, palettes, shading, animation
+
+$ pxo guide tiles --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"unknown topic \"tiles\"","hint":"topics are scripts, palettes, shading, animation","arg":"topic"}}
+
+$ pxo guide shading --install .
+exit 1
+--- stderr
+error[usage]: --install writes the whole guide, so it takes no topic
+hint: see `pixopher guide --help`
+
+$ pxo guide shading extra
+exit 1
+--- stderr
+error[usage]: accepts at most 1 arg(s), received 2
+hint: see `pixopher guide --help`
+
+$ pxo guide --install missing
+exit 4
+--- stderr
+error[io]: can't write missing/pixopher.md: its directory does not exist
+
+$ pxo guide --install .
+exit 0
+--- stdout
+wrote pixopher.md
+
+$ pxo guide --install . --json
+exit 0
+--- stdout
+{"ok":true,"path":"pixopher.md"}
+
+$ pxo docs
+exit 1
+--- stderr
+error[usage]: docs needs --markdown <dir>
+hint: see `pixopher docs --help`
+
+$ pxo docs --markdown ref
+exit 0
+--- stdout
+wrote 101 files to ref
+
+$ pxo docs --markdown ref --json
+exit 0
+--- stdout
+{"ok":true,"dir":"ref","files":["README.md","llms.txt","guide.md","guide-scripts.md","guide-palettes.md","guide-shading.md","guide-animation.md","clear.md","info.md","lint-fix.md","new.md","circle.md","dither.md","ellipse.md","erase.md","fill.md","gradient.md","grid.md","line.md","poly.md","polyline.md","px.md","rect.md","replace.md","stamp.md","mirror.md","sym.md","part-add.md","part-list.md","part-rm.md","part-save.md","part-show.md","anchor-list.md","anchor-rm.md","anchor-set.md","region-list.md","region-rm.md","region-set.md","highlight.md","outline.md","shade.md","crop.md","flip.md","resize.md","rotate.md","scale.md","shear.md","shift.md","palette-add.md","palette-list.md","palette-rename.md","palette-rm.md","palette-set.md","ramp-add.md","ramp-gen.md","ramp-rm.md","recolor.md","variant-add.md","variant-list.md","variant-rm.md","layer-add.md","layer-blend.md","layer-dup.md","layer-flatten.md","layer-hide.md","layer-lock.md","layer-merge.md","layer-mv.md","layer-opacity.md","layer-rename.md","layer-rm.md","layer-show.md","layer-solo.md","layer-unlock.md","layer-unsolo.md","layer-use.md","frame-add.md","frame-duration.md","frame-mv.md","frame-rm.md","frame-use.md","onion.md","cel-link.md","cel-unlink.md","tag-add.md","tag-list.md","tag-rm.md","diff.md","get.md","lint.md","show.md","stats.md","run.md","checkpoint.md","log.md","redo.md","replay.md","restore.md","undo.md","export.md","look.md"]}
+
+$ pxo docs --markdown ref --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"file_exists","message":"ref/rect.md exists and pixopher did not write it","hint":"move it away, or choose another directory"}}
+

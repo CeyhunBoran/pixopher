@@ -12,6 +12,7 @@ import (
 
 	"github.com/CeyhunBoran/pixopher/internal/engine"
 	"github.com/CeyhunBoran/pixopher/internal/errs"
+	"github.com/CeyhunBoran/pixopher/internal/guide"
 	"github.com/CeyhunBoran/pixopher/internal/ops"
 )
 
@@ -23,7 +24,7 @@ var (
 		Name: "file", Short: "f", Kind: ops.KindString, Flag: true,
 		Help: "document to act on (default: $PIXOPHER_FILE, the file set by use, or the only *.pxo here)",
 	}
-	jsonFlag    = ops.ArgSpec{Name: "json", Kind: ops.KindBool, Flag: true}
+	jsonFlag    = ops.ArgSpec{Name: "json", Kind: ops.KindBool, Flag: true, Help: "machine-readable output, one line of JSON"}
 	mutateFlags = []ops.ArgSpec{
 		{Name: "message", Short: "m", Kind: ops.KindString, Flag: true, Help: "caption for this transaction"},
 		{Name: "as", Kind: ops.KindString, Flag: true, Help: "author label (default $PIXOPHER_AUTHOR or cli)"},
@@ -42,26 +43,28 @@ var (
 	}
 )
 
+// Names of the sets in commonFlags that are not an op's guide.Kind.
+const viewFlags = "view"
+
+// commonFlags are the sets of flags that commands take besides their own,
+// by guide.Kind for ops.
+var commonFlags = map[string][]ops.ArgSpec{
+	string(guide.Change): append([]ops.ArgSpec{fileFlag, jsonFlag}, mutateFlags...),
+	// Observation ops only read: no -m, --as, --expect-rev or --dry-run.
+	string(guide.Read):   {fileFlag, jsonFlag},
+	string(guide.Create): append([]ops.ArgSpec{jsonFlag}, createFlags...),
+	viewFlags:            {fileFlag},
+}
+
 // addOpCommand adds the command generated from op's spec. A name with
 // spaces, such as "palette add", becomes a subcommand of a group command.
 // It panics on specs it can't turn into a command (a flag that clashes
 // with a common one), which any test that builds the tree catches.
 func addOpCommand(root *cobra.Command, op ops.Op, st *state) {
 	spec := op.Spec()
-	common := append([]ops.ArgSpec{fileFlag, jsonFlag}, mutateFlags...)
-	helpFlags := append([]ops.ArgSpec{fileFlag}, mutateFlags...)
 	// ops.Registry.Register has checked that the op implements what its
 	// spec says: Mutator, Creator or Observer.
-	switch {
-	case !spec.Mutates:
-		// Observation ops only read: no -m, --as, --expect-rev
-		// or --dry-run.
-		common = []ops.ArgSpec{fileFlag, jsonFlag}
-		helpFlags = []ops.ArgSpec{fileFlag}
-	case spec.Creates:
-		common = append([]ops.ArgSpec{jsonFlag}, createFlags...)
-		helpFlags = createFlags
-	}
+	common := commonFlags[string(guide.KindOf(spec))]
 	reserved := map[string]bool{"help": true, "h": true}
 	for _, c := range common {
 		reserved[c.Name] = true
@@ -81,7 +84,7 @@ func addOpCommand(root *cobra.Command, op ops.Op, st *state) {
 		parent = groupCommand(parent, w)
 	}
 	cmd := &cobra.Command{
-		Use:     useLine(words[len(words)-1], spec),
+		Use:     guide.Usage(words[len(words)-1], spec),
 		Short:   spec.Summary,
 		Long:    longHelp(spec),
 		Example: examples(spec),
@@ -94,8 +97,8 @@ func addOpCommand(root *cobra.Command, op ops.Op, st *state) {
 			return st.runOp(cmd, op, common, tokens)
 		},
 	}
-	for _, a := range append(slices.Clone(spec.Args), helpFlags...) {
-		if a.Flag {
+	for _, a := range append(slices.Clone(spec.Args), common...) {
+		if a.Flag && a.Name != jsonFlag.Name {
 			addHelpFlag(cmd.Flags(), a)
 		}
 	}
@@ -411,56 +414,6 @@ func txList(ts []engine.Target) string {
 	return strings.Join(ids, ", ")
 }
 
-// useLine is the usage line: `rect <at> <size> <color> [--fill]`-style,
-// with `[name]` for optional and `...` for repeated positionals. Cobra
-// appends [flags].
-func useLine(name string, spec ops.Spec) string {
-	parts := []string{name}
-	var group, tail []string
-	required, least := false, 0
-	for _, a := range spec.Args {
-		switch {
-		case a.Flag:
-		case a.Repeat:
-			group = append(group, "<"+a.Name+">")
-			required, least = a.Required, a.Min
-		case len(group) > 0:
-			tail = append(tail, "<"+a.Name+">")
-		case a.Required:
-			parts = append(parts, "<"+a.Name+">")
-		default:
-			parts = append(parts, "["+a.Name+"]")
-		}
-	}
-	if len(group) > 0 {
-		// A repeat group: `<at> <color> [<at> <color> ...]`, written
-		// Min times when it has a minimum.
-		one := strings.Join(group, " ")
-		if required {
-			for range max(least, 1) {
-				parts = append(parts, one)
-			}
-		}
-		parts = append(parts, "["+one+" ...]")
-	}
-	return strings.Join(append(parts, tail...), " ")
-}
-
-var kindHelp = map[ops.ArgKind]string{
-	ops.KindString:    "text",
-	ops.KindInt:       "integer",
-	ops.KindPoint:     "point x,y",
-	ops.KindSize:      "size w,h or wxh",
-	ops.KindRect:      "rect x,y,w,h or x,y w,h",
-	ops.KindColor:     "color: key, name, ramp step, #hex or .",
-	ops.KindEnum:      "one of",
-	ops.KindGrid:      "letter grid",
-	ops.KindArea:      "rect x,y,w,h or x,y w,h, or one pixel x,y",
-	ops.KindHalfPoint: "point x,y on pixel edges, whole or .5 (pixel x spans x..x+1)",
-	ops.KindNumber:    "decimal number",
-	ops.KindMask:      "%region, or a layer name or index",
-}
-
 // longHelp is the summary followed by one line per positional argument.
 func longHelp(spec ops.Spec) string {
 	var b strings.Builder
@@ -479,11 +432,7 @@ func longHelp(spec ops.Spec) string {
 		if a.Flag {
 			continue
 		}
-		kind := kindHelp[a.Kind]
-		if a.Kind == ops.KindEnum {
-			kind += " " + strings.Join(a.Enum, ", ")
-		}
-		line := fmt.Sprintf("  %-*s  %s", width, a.Name, kind)
+		line := fmt.Sprintf("  %-*s  %s", width, a.Name, guide.TypeText(a))
 		if a.Help != "" {
 			line += "; " + a.Help
 		}

@@ -19,6 +19,7 @@ import (
 // Apply, so it is not a registry op.
 var replaySpec = ops.Spec{
 	Name:    "replay",
+	Group:   "history",
 	Summary: "Play the document's history in the terminal, step by step",
 	Args: []ops.ArgSpec{
 		{Name: "from", Kind: ops.KindInt, Flag: true, Help: "the first rev (default: the oldest the log reaches)"},

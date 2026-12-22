@@ -21,6 +21,7 @@ live in a terminal or browser.
 | [agent-workflow.md](agent-workflow.md) | Batch scripts, grid paint/read, `look`, `guide`, MCP server |
 | [live-view.md](live-view.md) | `watch` terminal viewer, `serve` web viewer, captions, replay and timelapse |
 | [lint.md](lint.md) | Pixel art lint rules |
+| [reference/](reference/README.md) | One generated page per command; don't edit, run `go test ./internal/cli -update` |
 | [export-import.md](export-import.md) | PNG, SVG, GIF, spritesheet, JPEG, WebP, ICO, and imports |
 | [terminal-pass.md](terminal-pass.md) | The manual pass on real terminals before a release, with its script |
 | [roadmap.md](roadmap.md) | Milestones with acceptance criteria, in build order |

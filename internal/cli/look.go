@@ -28,6 +28,7 @@ const lookFile = ".pixopher/look.png"
 // own tool.
 var lookSpec = ops.Spec{
 	Name:    "look",
+	Group:   "output",
 	Summary: "Write a preview sheet PNG: zooms, backgrounds, silhouette, changes since the last look and frames",
 	Args: []ops.ArgSpec{
 		{Name: "out", Short: "o", Kind: ops.KindString, Flag: true, Help: "output PNG (default " + lookFile + ")"},

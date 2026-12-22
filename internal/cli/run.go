@@ -11,6 +11,7 @@ import (
 
 	"github.com/CeyhunBoran/pixopher/internal/engine"
 	"github.com/CeyhunBoran/pixopher/internal/errs"
+	"github.com/CeyhunBoran/pixopher/internal/guide"
 	"github.com/CeyhunBoran/pixopher/internal/ops"
 	"github.com/CeyhunBoran/pixopher/internal/script"
 )
@@ -24,6 +25,7 @@ const maxPace = 10 * time.Second
 // command's.
 var runSpec = ops.Spec{
 	Name:    "run",
+	Group:   "batch",
 	Summary: "Apply a batch script as one transaction",
 	Args: []ops.ArgSpec{
 		{Name: "script", Kind: ops.KindString, Help: "script file, or - for stdin (default: stdin)"},
@@ -34,8 +36,7 @@ var runSpec = ops.Spec{
 }
 
 func newRunCmd(st *state) *cobra.Command {
-	mutate := append([]ops.ArgSpec{fileFlag, jsonFlag}, mutateFlags...)
-	return historyCmd(st, runSpec, mutate, st.runScript)
+	return historyCmd(st, runSpec, commonFlags[string(guide.Change)], st.runScript)
 }
 
 func (st *state) runScript(cmd *cobra.Command, args, c ops.Args, path string) error {

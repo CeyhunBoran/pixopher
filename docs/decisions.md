@@ -1889,7 +1889,7 @@ probe and the uploads, `cli` picks the mode.
 `halfblock.go`'s pixel math moved into `pixelOver`, with the same bytes.
 
 **D96: The published reference is generated from the op registry, as `pxo docs --markdown`** (2026-12-06)
-*Status*: current.
+*Status*: current. Built in M8 with a directory argument (D160).
 Settles the open question on published reference docs and `llms.txt`.
 - **What**: `pxo docs --markdown` writes one page per op, an index and an
   `llms.txt`, from the same specs as `schema` and `guide`. CI publishes it with
@@ -1991,7 +1991,7 @@ than the last one shown, and kitty mode uploads only a changed image.
 `TestKittyUploadsOnlyWhatChanged` the third.
 
 **D101: Release archives hold both binaries, stamped with the tag and the commit date** (2026-12-08)
-*Status*: partly overtaken: "nothing else publishes" holds for releases; the GitHub Pages job of D96 is not built yet and gets its own workflow.
+*Status*: partly overtaken: "nothing else publishes" holds for releases; the GitHub Pages job of D96 has its own workflow.
 Builds on D15, D21 and D73.
 - **Builds**: `.goreleaser.yaml` builds `cmd/pixopher` and `cmd/pxo` for
   linux, darwin and windows on amd64 and arm64, with `CGO_ENABLED=0` and
@@ -3378,7 +3378,7 @@ that survives a crash.
 they mean.
 
 **D153: What an op is, and a list of the commands that are not** (2026-12-18)
-*Status*: current.
+*Status*: partly overtaken by D160: there is a fourth reason not to be an op.
 D5 says every command comes from the registry; D35, D50, D58, D116 and the
 rest made exceptions one at a time.
 - **An op** reads or changes **one document** through `Apply` or `Observe`,
@@ -3613,3 +3613,31 @@ public change and fits the scrubber it already has.
 the viewer; if one should, that is a new event type and an entry of its
 own. Each step of a replay rebuilds its rev from the newest one, so a long
 history replays more slowly.
+
+**D160: How pixopher describes itself: `schema`, `guide`, `help` and `docs`** (2026-12-22)
+*Status*: current.
+Builds slice 1 of M8 on D5, D42, D96, D142 and D153.
+- **`schema` has a shape of its own**, given in cli.md: commands with an
+  ordered list of arguments in pixopher's types, each type explained once,
+  and the common flags as named sets. Rejected: JSON Schema per op (it has
+  no positional order or repeat groups, and is larger), and both at once
+  (two public shapes, with no user for the second yet).
+- **`schema [command...]`** prints everything, or only the named commands.
+  Rejected: always everything (about 70 KB), and an index by default (tools
+  would need a flag to get the schema).
+- **It covers every command that has a spec**, `run`, `checkpoint`,
+  `restore` and `replay` included, not only the five the roadmap named.
+- **`docs --markdown <dir>`** keeps the name from D96. The pages are
+  committed in `docs/reference`. Rejected: one combined file with the pages
+  built in CI, and pages built only in CI, where nothing would show what a
+  change does to them.
+- **`help <command>`** prints that same page, and `--help` stays short.
+- **A fourth reason not to be an op**: the command describes pixopher itself
+  and reads no document (`schema`, `guide`, `docs`).
+- **Generated files carry a marker**, and `docs` and `guide --install`
+  replace only files that have it (`file_exists` otherwise).
+*Why*: every form reads one catalogue of specs, so they can't disagree.
+`cli` assembles it, since the specs outside the registry live there, and
+`internal/guide` renders it, so the MCP server can reuse it.
+*Consequences*: renaming a key of `schema` is a breaking change. A golden
+test of the whole schema also guards every op's defaults (D42).
