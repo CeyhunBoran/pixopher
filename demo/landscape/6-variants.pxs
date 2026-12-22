@@ -1,0 +1,4 @@
+--- add a night variant
+variant add night --ramp "sky=#0b1026,#101a3a,#16264f,#1e3565,#29487c,#3a6093,#5580a8,#86abc0 far=#23365c,#30497a,#8fb0cc mid=#18264a,#21355e,#3c5a86 hill=#0e1730,#152241,#213558 tree=#070c1a,#0d1828,#163036,#2f5558 ground=#0c1120,#161e30,#243147,#47607a wood=#14121f,#2a2533,#4c4250 cloud=#1b2d56,#2a4470,#5f82a6" --set "sun=#f2f6e8 lamp=#ffc14d tint=#081028 star=#ffffff smoke=#51688a ink=#060a18"
+--- add a winter variant
+variant add winter --ramp "sky=#4f7fae,#6595bd,#7eabc9,#99bfd3,#b4d0da,#cddfe0,#e3ebe4,#f6f3e2 far=#8fa9c4,#b4c8d8,#ffffff mid=#6785a5,#89a5bf,#e9f2f5 hill=#3d5a73,#527189,#7e9caf tree=#24404f,#3c6270,#a9c6cf,#f4fafa ground=#a3bccd,#c6d8e2,#dfeaef,#ffffff wood=#3b2a30,#69443c,#a06b4c cloud=#c3d3dd,#e0e8ea,#ffffff" --set "sun=#fffbe6 lamp=#ffc654 tint=#33658c star=#ffffff smoke=#eef3f4 ink=#2b3f50"

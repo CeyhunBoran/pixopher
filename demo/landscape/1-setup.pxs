@@ -1,0 +1,62 @@
+--- mix a sunset palette
+palette add 0 #2b2350 sky_0
+palette add 1 #472d68 sky_1
+palette add 2 #74397a sky_2
+palette add 3 #ab4b7b sky_3
+palette add 4 #dc686f sky_4
+palette add 5 #f3916a sky_5
+palette add 6 #fbbd78 sky_6
+palette add 7 #fde3a4 sky_7
+ramp add sky 0 1 2 3 4 5 6 7
+palette add a #80497f far_0
+palette add b #a96286 far_1
+palette add c #e39a8c far_2
+ramp add far a b c
+palette add d #4b3364 mid_0
+palette add e #694274 mid_1
+palette add f #a35d7e mid_2
+ramp add mid d e f
+palette add g #272547 hill_0
+palette add h #37325a hill_1
+palette add i #5b4469 hill_2
+ramp add hill g h i
+palette add j #10162a tree_0
+palette add k #1a2a3a tree_1
+palette add l #2a4847 tree_2
+palette add m #5d7a4e tree_3
+ramp add tree j k l m
+palette add n #1a1a2c ground_0
+palette add o #2f2937 ground_1
+palette add p #4d3a3f ground_2
+palette add q #8a5c45 ground_3
+ramp add ground n o p q
+palette add r #2a1b28 wood_0
+palette add s #54302f wood_1
+palette add t #94573c wood_2
+ramp add wood r s t
+palette add u #8f4379 cloud_0
+palette add v #cf6478 cloud_1
+palette add w #ffb98c cloud_2
+ramp add cloud u v w
+palette add S #fff6d2 sun
+palette add G #ffd45e lamp
+palette add T #33205a tint
+palette add X #fff0dc star
+palette add Y #b98a9e smoke
+palette add Z #241b38 ink
+--- stack the layers
+layer rename 0 sky
+layer add stars
+layer add sun
+layer add clouds
+layer add far
+layer add mid
+layer add hill
+layer add tint
+layer add glints
+layer add shore
+layer add cabin
+layer add trees
+layer add smoke
+layer add birds
+layer opacity tint 96

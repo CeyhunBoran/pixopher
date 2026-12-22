@@ -1,0 +1,104 @@
+--- dither the evening sky
+@set layer=sky
+gradient 0,0 160,58 sky --dither bayer4
+--- set the sun low over the valley
+@set layer=sun
+circle 74,43 15 sky:7
+dither 50,20 50,50 . sky:7 --level 0.5 --mask sun
+circle 74,43 11 sky:7
+circle 74,43 8 sun
+--- scatter the first stars
+@set layer=stars
+px 12,4 X 31,9 X 47,3 X 66,7 X 88,4 X 103,10 X 121,3 X 139,8 X 152,4 X 37,14 X 146,17 X 80,13 X
+--- drift long clouds across the glow
+@set layer=clouds
+line 102,13 130,13 cloud:1
+line 107,12 122,12 cloud:0
+line 98,14 140,14 cloud:1
+line 104,15 135,15 cloud:2
+line 6,15 22,15 cloud:1
+line 11,14 14,14 cloud:0
+line 2,16 32,16 cloud:1
+line 8,17 27,17 cloud:2
+line 90,25 97,25 cloud:1
+line 95,24 89,24 cloud:0
+line 86,26 107,26 cloud:1
+line 92,27 102,27 cloud:2
+line 34,30 44,30 cloud:1
+line 39,29 36,29 cloud:0
+line 30,31 54,31 cloud:1
+line 36,32 49,32 cloud:2
+--- raise the far range
+@set layer=far
+poly 0,58 0,38 8,34 18,25 24,29 32,37 42,41 52,47 62,50 78,51 90,46 98,40 108,30 116,20 124,28 132,35 142,29 150,34 160,39 160,58 far:0
+poly 18,25 24,29 32,37 42,41 52,47 62,50 46,54 38,50 33,46 27,42 24,35 20,33 far:1
+poly 116,20 108,30 98,40 90,46 78,51 96,53 104,47 108,41 113,36 112,30 far:1
+poly 142,29 136,33 133,37 128,44 136,46 140,38 far:1
+--- catch the last light on the snow
+poly 18,25 24,29 27,33 24,32 22,35 20,30 far:2
+poly 116,20 110,27 106,33 110,31 111,35 114,29 far:2
+poly 142,29 138,32 136,35 139,34 141,36 far:2
+--- bring the nearer range forward
+@set layer=mid
+poly 0,58 0,43 6,40 14,45 22,42 30,48 40,51 50,55 60,57 96,57 108,53 118,48 128,42 134,46 142,43 152,37 160,41 160,58 mid:0
+poly 6,40 14,45 18,51 11,50 8,46 mid:1
+poly 22,42 30,48 40,51 50,55 34,55 28,51 mid:1
+poly 128,42 118,48 108,53 96,57 114,56 121,52 125,49 mid:1
+poly 152,37 142,43 138,49 146,48 150,43 mid:1
+polyline 22,42 26,45 30,48 35,49 mid:2
+polyline 127,42 122,45 118,48 113,50 mid:2
+polyline 151,37 147,40 143,42 mid:2
+--- line the far shore with forest
+@set layer=hill
+rect 0,56 62,2 hill:0
+rect 90,56 70,2 hill:0
+poly -1,58 1.5,48 4,58 hill:0
+poly 2,58 4.5,47 7,58 hill:0
+poly 4,58 6.5,50 9,58 hill:0
+poly 7,58 9.5,48 12,58 hill:1
+poly 9,58 11.5,50 14,58 hill:0
+poly 12,58 14.5,49 17,58 hill:1
+poly 14,58 16.5,49 19,58 hill:0
+poly 16,58 18.5,50 21,58 hill:1
+poly 18,58 20.5,51 23,58 hill:0
+poly 21,58 23.5,50 26,58 hill:0
+poly 24,58 26.5,50 29,58 hill:1
+poly 27,58 29.5,52 32,58 hill:0
+poly 30,58 32.5,51 35,58 hill:0
+poly 33,58 35.5,52 38,58 hill:0
+poly 36,58 38.5,52 41,58 hill:1
+poly 39,58 41.5,53 44,58 hill:0
+poly 42,58 44.5,53 47,58 hill:0
+poly 44,58 46.5,54 49,58 hill:0
+poly 46,58 48.5,55 51,58 hill:0
+poly 49,58 51.5,53 54,58 hill:0
+poly 52,58 54.5,53 57,58 hill:1
+poly 54,58 56.5,55 59,58 hill:0
+poly 56,58 58.5,53 61,58 hill:0
+poly 90,58 92.5,54 95,58 hill:1
+poly 93,58 95.5,55 98,58 hill:1
+poly 95,58 97.5,55 100,58 hill:1
+poly 98,58 100.5,55 103,58 hill:0
+poly 100,58 102.5,53 105,58 hill:0
+poly 102,58 104.5,53 107,58 hill:1
+poly 105,58 107.5,53 110,58 hill:0
+poly 108,58 110.5,53 113,58 hill:1
+poly 111,58 113.5,51 116,58 hill:1
+poly 114,58 116.5,54 119,58 hill:0
+poly 116,58 118.5,51 121,58 hill:0
+poly 119,58 121.5,51 124,58 hill:0
+poly 121,58 123.5,51 126,58 hill:0
+poly 124,58 126.5,53 129,58 hill:0
+poly 127,58 129.5,51 132,58 hill:1
+poly 130,58 132.5,52 135,58 hill:0
+poly 132,58 134.5,49 137,58 hill:1
+poly 134,58 136.5,52 139,58 hill:0
+poly 137,58 139.5,51 142,58 hill:0
+poly 139,58 141.5,51 144,58 hill:0
+poly 142,58 144.5,50 147,58 hill:0
+poly 144,58 146.5,51 149,58 hill:1
+poly 147,58 149.5,48 152,58 hill:1
+poly 149,58 151.5,47 154,58 hill:0
+poly 152,58 154.5,47 157,58 hill:0
+poly 154,58 156.5,47 159,58 hill:0
+poly 157,58 159.5,47 162,58 hill:1

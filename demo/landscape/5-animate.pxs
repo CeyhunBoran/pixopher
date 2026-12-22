@@ -1,0 +1,515 @@
+--- hold the still for eight frames
+frame add --dup
+frame add --dup
+frame add --dup
+frame add --dup
+frame add --dup
+frame add --dup
+frame add --dup
+frame duration 0 140
+frame duration 1 140
+frame duration 2 140
+frame duration 3 140
+frame duration 4 140
+frame duration 5 140
+frame duration 6 140
+frame duration 7 140
+cel link sky all 0
+cel link sun all 0
+cel link clouds all 0
+cel link far all 0
+cel link mid all 0
+cel link hill all 0
+cel link tint all 0
+cel link shore all 0
+cel link cabin all 0
+cel link trees all 0
+--- frame 1: ripples, smoke and wings
+@set frame=0 layer=glints
+line 68,60 76,60 sun
+line 73,62 77,62 sun
+line 70,64 76,64 sun
+line 69,66 79,66 sun
+line 73,68 75,68 sun
+line 78,69 81,69 sky:6
+line 68,70 80,70 sun
+line 70,72 80,72 sun
+line 65,73 68,73 sky:6
+line 69,74 75,74 sky:7
+line 68,76 84,76 sky:7
+line 87,77 90,77 sky:6
+line 70,78 76,78 sky:7
+line 66,80 78,80 sky:7
+line 61,81 64,81 sky:6
+line 70,82 86,82 sky:7
+line 68,84 74,84 sky:6
+line 77,85 80,85 sky:6
+line 63,86 85,86 sky:6
+line 71,88 83,88 sky:6
+line 66,89 69,89 sky:6
+line 64,90 76,90 sky:6
+line 63,92 87,92 sky:6
+line 90,93 93,93 sky:6
+line 73,94 79,94 sky:6
+line 59,82 61,82 sky:4
+line 96,66 100,66 sky:4
+line 106,63 110,63 sky:4
+line 55,90 57,90 sky:4
+line 45,64 51,64 sky:4
+@set frame=0 layer=smoke
+line 139,43 139,43 smoke
+line 139,42 139,42 smoke
+line 140,41 140,41 smoke
+line 140,40 140,40 smoke
+line 140,39 141,39 smoke
+line 140,38 141,38 smoke
+line 141,37 142,37 smoke
+line 141,36 142,36 smoke
+line 142,35 143,35 smoke
+line 143,34 144,34 smoke
+line 143,33 145,33 smoke
+line 144,32 145,32 smoke
+line 143,31 144,31 smoke
+line 143,30 144,30 smoke
+line 143,29 144,29 smoke
+line 143,28 145,28 smoke
+line 145,27 148,27 smoke
+line 146,26 149,26 smoke
+line 147,25 150,25 smoke
+line 147,24 148,24 smoke
+line 146,23 147,23 smoke
+line 149,18 152,18 smoke
+@set frame=0 layer=birds
+px 46,13 ink 47,14 ink 48,14 ink 49,14 ink 50,13 ink
+px 54,18 ink 55,19 ink 56,19 ink 57,19 ink 58,18 ink
+px 39,21 ink 40,20 ink 41,20 ink 42,20 ink 43,21 ink
+--- frame 2: ripples, smoke and wings
+@set frame=1 layer=glints
+line 70,60 78,60 sun
+line 73,62 75,62 sun
+line 70,64 78,64 sun
+line 71,66 79,66 sun
+line 70,68 74,68 sun
+line 77,69 80,69 sky:6
+line 69,70 83,70 sun
+line 71,72 77,72 sun
+line 66,73 69,73 sky:6
+line 67,74 77,74 sky:7
+line 70,76 84,76 sky:7
+line 87,77 90,77 sky:6
+line 70,78 74,78 sky:7
+line 64,80 82,80 sky:7
+line 59,81 62,81 sky:6
+line 72,82 82,82 sky:7
+line 65,84 75,84 sky:6
+line 78,85 81,85 sky:6
+line 64,86 86,86 sky:6
+line 73,88 79,88 sky:6
+line 68,89 71,89 sky:6
+line 62,90 80,90 sky:6
+line 66,92 86,92 sky:6
+line 89,93 92,93 sky:6
+line 70,94 78,94 sky:6
+line 58,82 62,82 sky:4
+line 97,66 99,66 sky:4
+line 105,63 111,63 sky:4
+line 83,92 85,92 sky:4
+line 46,64 50,64 sky:4
+@set frame=1 layer=smoke
+line 139,43 139,43 smoke
+line 139,42 139,42 smoke
+line 140,41 140,41 smoke
+line 140,40 140,40 smoke
+line 141,39 142,39 smoke
+line 141,38 142,38 smoke
+line 141,37 142,37 smoke
+line 141,36 142,36 smoke
+line 141,35 142,35 smoke
+line 142,34 143,34 smoke
+line 143,33 145,33 smoke
+line 144,32 146,32 smoke
+line 144,31 145,31 smoke
+line 144,30 145,30 smoke
+line 143,29 144,29 smoke
+line 143,28 144,28 smoke
+line 144,27 146,27 smoke
+line 145,26 148,26 smoke
+line 146,25 149,25 smoke
+line 147,24 150,24 smoke
+line 147,23 148,23 smoke
+line 146,22 147,22 smoke
+@set frame=1 layer=birds
+px 46,13 ink 47,14 ink 48,14 ink 49,14 ink 50,13 ink
+px 54,20 ink 55,19 ink 56,19 ink 57,19 ink 58,20 ink
+px 39,20 ink 40,19 ink 41,19 ink 42,19 ink 43,20 ink
+@set frame=1 layer=stars
+px 152,4 sky:2
+--- frame 3: ripples, smoke and wings
+@set frame=2 layer=glints
+line 72,60 78,60 sun
+line 71,62 73,62 sun
+line 71,64 81,64 sun
+line 72,66 76,66 sun
+line 68,68 76,68 sun
+line 79,69 82,69 sky:6
+line 71,70 83,70 sun
+line 70,72 74,72 sun
+line 65,73 68,73 sky:6
+line 66,74 80,74 sky:7
+line 73,76 83,76 sky:7
+line 86,77 89,77 sky:6
+line 67,78 73,78 sky:7
+line 66,80 84,80 sky:7
+line 61,81 64,81 sky:6
+line 73,82 79,82 sky:7
+line 63,84 79,84 sky:6
+line 82,85 85,85 sky:6
+line 67,86 85,86 sky:6
+line 71,88 77,88 sky:6
+line 66,89 69,89 sky:6
+line 60,90 84,90 sky:6
+line 70,92 82,92 sky:6
+line 85,93 88,93 sky:6
+line 66,94 80,94 sky:6
+line 57,82 63,82 sky:4
+line 39,70 41,70 sky:4
+line 106,63 110,63 sky:4
+line 82,92 86,92 sky:4
+line 47,64 49,64 sky:4
+@set frame=2 layer=smoke
+line 139,43 139,43 smoke
+line 139,42 139,42 smoke
+line 140,41 140,41 smoke
+line 140,40 140,40 smoke
+line 141,39 142,39 smoke
+line 141,38 142,38 smoke
+line 141,37 142,37 smoke
+line 141,36 142,36 smoke
+line 141,35 142,35 smoke
+line 142,34 143,34 smoke
+line 142,33 144,33 smoke
+line 144,32 146,32 smoke
+line 144,31 146,31 smoke
+line 144,30 145,30 smoke
+line 144,29 145,29 smoke
+line 143,28 144,28 smoke
+line 143,27 144,27 smoke
+line 144,26 146,26 smoke
+line 145,25 148,25 smoke
+line 147,24 150,24 smoke
+line 148,23 151,23 smoke
+line 148,22 149,22 smoke
+line 147,21 148,21 smoke
+@set frame=2 layer=birds
+px 46,13 ink 47,14 ink 48,14 ink 49,14 ink 50,13 ink
+px 54,20 ink 55,19 ink 56,19 ink 57,19 ink 58,20 ink
+px 39,20 ink 40,19 ink 41,19 ink 42,19 ink 43,20 ink
+@set frame=2 layer=stars
+px 31,9 sky:2
+--- frame 4: ripples, smoke and wings
+@set frame=3 layer=glints
+line 72,60 76,60 sun
+line 70,62 74,62 sun
+line 72,64 82,64 sun
+line 71,66 73,66 sun
+line 68,68 78,68 sun
+line 81,69 84,69 sky:6
+line 74,70 82,70 sun
+line 68,72 74,72 sun
+line 63,73 66,73 sky:6
+line 67,74 83,74 sky:7
+line 73,76 79,76 sky:7
+line 82,77 85,77 sky:6
+line 64,78 76,78 sky:7
+line 68,80 84,80 sky:7
+line 63,81 66,81 sky:6
+line 72,82 76,82 sky:7
+line 62,84 82,84 sky:6
+line 85,85 88,85 sky:6
+line 70,86 82,86 sky:6
+line 68,88 78,88 sky:6
+line 63,89 66,89 sky:6
+line 62,90 86,90 sky:6
+line 71,92 77,92 sky:6
+line 80,93 83,93 sky:6
+line 63,94 85,94 sky:6
+line 58,82 62,82 sky:4
+line 38,70 42,70 sky:4
+line 107,63 109,63 sky:4
+line 81,92 87,92 sky:4
+line 29,72 31,72 sky:4
+@set frame=3 layer=smoke
+line 139,43 139,43 smoke
+line 139,42 139,42 smoke
+line 140,41 140,41 smoke
+line 140,40 140,40 smoke
+line 141,39 142,39 smoke
+line 141,38 142,38 smoke
+line 141,37 142,37 smoke
+line 141,36 142,36 smoke
+line 141,35 142,35 smoke
+line 141,34 142,34 smoke
+line 142,33 144,33 smoke
+line 143,32 145,32 smoke
+line 144,31 146,31 smoke
+line 145,30 147,30 smoke
+line 145,29 146,29 smoke
+line 144,28 145,28 smoke
+line 144,27 145,27 smoke
+line 144,26 145,26 smoke
+line 146,24 149,24 smoke
+line 147,23 150,23 smoke
+line 148,22 151,22 smoke
+line 148,21 149,21 smoke
+@set frame=3 layer=birds
+px 46,14 ink 47,15 ink 48,15 ink 49,15 ink 50,14 ink
+px 54,19 ink 55,18 ink 56,18 ink 57,18 ink 58,19 ink
+px 39,18 ink 40,19 ink 41,19 ink 42,19 ink 43,18 ink
+--- frame 5: ripples, smoke and wings
+@set frame=4 layer=glints
+line 72,60 74,60 sun
+line 69,62 77,62 sun
+line 74,64 82,64 sun
+line 69,66 73,66 sun
+line 68,68 80,68 sun
+line 83,69 86,69 sky:6
+line 75,70 79,70 sun
+line 65,72 75,72 sun
+line 60,73 63,73 sky:6
+line 69,74 83,74 sky:7
+line 73,76 77,76 sky:7
+line 80,77 83,77 sky:6
+line 64,78 80,78 sky:7
+line 71,80 81,80 sky:7
+line 66,81 69,81 sky:6
+line 69,82 77,82 sky:7
+line 64,84 84,84 sky:6
+line 87,85 90,85 sky:6
+line 71,86 77,86 sky:6
+line 65,88 83,88 sky:6
+line 60,89 63,89 sky:6
+line 66,90 84,90 sky:6
+line 69,92 77,92 sky:6
+line 80,93 83,93 sky:6
+line 62,94 88,94 sky:6
+line 59,82 61,82 sky:4
+line 37,70 43,70 sky:4
+line 55,90 57,90 sky:4
+line 82,92 86,92 sky:4
+line 28,72 32,72 sky:4
+@set frame=4 layer=smoke
+line 139,43 139,43 smoke
+line 139,42 139,42 smoke
+line 140,41 140,41 smoke
+line 140,40 140,40 smoke
+line 140,39 141,39 smoke
+line 141,38 142,38 smoke
+line 142,37 143,37 smoke
+line 142,36 143,36 smoke
+line 142,35 143,35 smoke
+line 142,34 143,34 smoke
+line 142,33 143,33 smoke
+line 142,32 144,32 smoke
+line 143,31 145,31 smoke
+line 144,30 146,30 smoke
+line 145,29 147,29 smoke
+line 145,28 146,28 smoke
+line 145,27 146,27 smoke
+line 144,26 145,26 smoke
+line 146,23 149,23 smoke
+line 148,22 151,22 smoke
+line 149,21 152,21 smoke
+line 148,20 149,20 smoke
+@set frame=4 layer=birds
+px 46,16 ink 47,15 ink 48,15 ink 49,15 ink 50,16 ink
+px 54,19 ink 55,18 ink 56,18 ink 57,18 ink 58,19 ink
+px 39,18 ink 40,19 ink 41,19 ink 42,19 ink 43,18 ink
+@set frame=4 layer=stars
+px 121,3 sky:2
+--- frame 6: ripples, smoke and wings
+@set frame=5 layer=glints
+line 70,60 72,60 sun
+line 69,62 79,62 sun
+line 75,64 79,64 sun
+line 67,66 73,66 sun
+line 70,68 82,68 sun
+line 85,69 88,69 sky:6
+line 73,70 77,70 sun
+line 65,72 77,72 sun
+line 60,73 63,73 sky:6
+line 71,74 81,74 sky:7
+line 71,76 77,76 sky:7
+line 80,77 83,77 sky:6
+line 64,78 82,78 sky:7
+line 72,80 78,80 sky:7
+line 67,81 70,81 sky:6
+line 67,82 81,82 sky:7
+line 66,84 84,84 sky:6
+line 87,85 90,85 sky:6
+line 70,86 76,86 sky:6
+line 64,88 86,88 sky:6
+line 59,89 62,89 sky:6
+line 68,90 80,90 sky:6
+line 66,92 78,92 sky:6
+line 81,93 84,93 sky:6
+line 64,94 90,94 sky:6
+line 97,66 99,66 sky:4
+line 38,70 42,70 sky:4
+line 54,90 58,90 sky:4
+line 83,92 85,92 sky:4
+line 27,72 33,72 sky:4
+@set frame=5 layer=smoke
+line 139,43 139,43 smoke
+line 139,42 139,42 smoke
+line 140,41 140,41 smoke
+line 140,40 140,40 smoke
+line 140,39 141,39 smoke
+line 141,38 142,38 smoke
+line 141,37 142,37 smoke
+line 142,36 143,36 smoke
+line 142,35 143,35 smoke
+line 142,34 143,34 smoke
+line 142,33 143,33 smoke
+line 142,32 143,32 smoke
+line 142,31 144,31 smoke
+line 144,30 146,30 smoke
+line 145,29 147,29 smoke
+line 146,28 149,28 smoke
+line 146,27 147,27 smoke
+line 145,26 146,26 smoke
+line 146,22 149,22 smoke
+line 148,21 151,21 smoke
+line 149,20 152,20 smoke
+line 149,19 150,19 smoke
+@set frame=5 layer=birds
+px 46,16 ink 47,15 ink 48,15 ink 49,15 ink 50,16 ink
+px 54,17 ink 55,18 ink 56,18 ink 57,18 ink 58,17 ink
+px 39,18 ink 40,19 ink 41,19 ink 42,19 ink 43,18 ink
+@set frame=5 layer=stars
+px 12,4 sky:2
+--- frame 7: ripples, smoke and wings
+@set frame=6 layer=glints
+line 68,60 72,60 sun
+line 72,62 80,62 sun
+line 74,64 76,64 sun
+line 66,66 76,66 sun
+line 72,68 80,68 sun
+line 83,69 86,69 sky:6
+line 72,70 76,70 sun
+line 66,72 80,72 sun
+line 61,73 64,73 sky:6
+line 72,74 78,74 sky:7
+line 68,76 78,76 sky:7
+line 81,77 84,77 sky:6
+line 67,78 83,78 sky:7
+line 71,80 75,80 sky:7
+line 66,81 69,81 sky:6
+line 66,82 84,82 sky:7
+line 68,84 80,84 sky:6
+line 83,85 86,85 sky:6
+line 67,86 77,86 sky:6
+line 66,88 88,88 sky:6
+line 61,89 64,89 sky:6
+line 70,90 76,90 sky:6
+line 62,92 82,92 sky:6
+line 85,93 88,93 sky:6
+line 68,94 88,94 sky:6
+line 96,66 100,66 sky:4
+line 39,70 41,70 sky:4
+line 53,90 59,90 sky:4
+line 47,64 49,64 sky:4
+line 28,72 32,72 sky:4
+@set frame=6 layer=smoke
+line 139,43 139,43 smoke
+line 139,42 139,42 smoke
+line 140,41 140,41 smoke
+line 140,40 140,40 smoke
+line 140,39 141,39 smoke
+line 140,38 141,38 smoke
+line 141,37 142,37 smoke
+line 142,36 143,36 smoke
+line 142,35 143,35 smoke
+line 143,34 144,34 smoke
+line 142,33 143,33 smoke
+line 142,32 143,32 smoke
+line 142,31 143,31 smoke
+line 143,30 145,30 smoke
+line 144,29 146,29 smoke
+line 145,28 148,28 smoke
+line 146,27 149,27 smoke
+line 146,26 147,26 smoke
+line 145,25 146,25 smoke
+line 147,21 150,21 smoke
+line 148,20 151,20 smoke
+line 149,19 152,19 smoke
+line 149,18 150,18 smoke
+@set frame=6 layer=birds
+px 46,15 ink 47,14 ink 48,14 ink 49,14 ink 50,15 ink
+px 54,17 ink 55,18 ink 56,18 ink 57,18 ink 58,17 ink
+px 39,19 ink 40,20 ink 41,20 ink 42,20 ink 43,19 ink
+@set frame=6 layer=stars
+px 66,7 sky:2
+--- frame 8: ripples, smoke and wings
+@set frame=7 layer=glints
+line 68,60 74,60 sun
+line 73,62 79,62 sun
+line 72,64 76,64 sun
+line 67,66 79,66 sun
+line 73,68 77,68 sun
+line 80,69 83,69 sky:6
+line 69,70 77,70 sun
+line 67,72 81,72 sun
+line 62,73 65,73 sky:6
+line 71,74 75,74 sky:7
+line 67,76 83,76 sky:7
+line 86,77 89,77 sky:6
+line 70,78 80,78 sky:7
+line 68,80 76,80 sky:7
+line 63,81 66,81 sky:6
+line 67,82 87,82 sky:7
+line 70,84 76,84 sky:6
+line 79,85 82,85 sky:6
+line 64,86 80,86 sky:6
+line 69,88 87,88 sky:6
+line 64,89 67,89 sky:6
+line 68,90 74,90 sky:6
+line 62,92 86,92 sky:6
+line 89,93 92,93 sky:6
+line 71,94 83,94 sky:6
+line 95,66 101,66 sky:4
+line 107,63 109,63 sky:4
+line 54,90 58,90 sky:4
+line 46,64 50,64 sky:4
+line 29,72 31,72 sky:4
+@set frame=7 layer=smoke
+line 139,43 139,43 smoke
+line 139,42 139,42 smoke
+line 140,41 140,41 smoke
+line 140,40 140,40 smoke
+line 140,39 141,39 smoke
+line 140,38 141,38 smoke
+line 141,37 142,37 smoke
+line 141,36 142,36 smoke
+line 142,35 143,35 smoke
+line 143,34 144,34 smoke
+line 143,33 144,33 smoke
+line 143,32 144,32 smoke
+line 142,31 143,31 smoke
+line 142,30 143,30 smoke
+line 143,29 145,29 smoke
+line 144,28 147,28 smoke
+line 146,27 149,27 smoke
+line 146,26 149,26 smoke
+line 146,25 147,25 smoke
+line 146,24 147,24 smoke
+line 149,19 152,19 smoke
+line 150,18 153,18 smoke
+@set frame=7 layer=birds
+px 46,15 ink 47,14 ink 48,14 ink 49,14 ink 50,15 ink
+px 54,17 ink 55,18 ink 56,18 ink 57,18 ink 58,17 ink
+px 39,21 ink 40,20 ink 41,20 ink 42,20 ink 43,21 ink
+@set frame=7 layer=stars
+px 103,10 sky:2
+--- name the loop
+tag add evening 0-7
+frame use 0
