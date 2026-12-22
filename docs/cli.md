@@ -188,7 +188,8 @@ either one. Exit 5 is `lint --fail-on`: it is an error like the others, with one
 `line` and `cause`), `io`, `unsupported_format`, `server_unavailable`, `already_exists`
 (a key or name is taken), `in_use` (removing something still used;
 also the last layer or frame), `lint_failed` (`lint --fail-on` found
-something that serious).
+something that serious), `outside_root` (a path that leads out of the
+`--root` of `mcp`).
 
 Every code is defined and mapped to its exit code. A code for a feature
 that doesn't exist yet (`unknown_region`, `unknown_part`, ...) is first
@@ -822,7 +823,7 @@ document, which is why most structural rows say no.
 ```
 pxo watch [file] [--mode auto|halfblock|kitty|ascii] [--read-only] [--poll <interval>] [--no-stream]  [wip]
 pxo serve [files...] [--port 7777] [--open] [--read-only]  [done]
-pxo mcp [--root dir]                                        [M8]
+pxo mcp [--root dir]                                        [done]
 ```
 
 `watch` needs a terminal on stdout (`usage` otherwise). `--mode` takes
@@ -900,6 +901,16 @@ both on `127.0.0.1` with the token of this run.
   `serve`), or the connection broke. In the second case the change may or may
   not be written, so check `pxo log` before running it again. A server that
   is gone is not an error: the command runs in direct mode.
+
+#### mcp [done]
+
+`mcp` is the server that agent applications start to draw through tools
+instead of commands. It speaks the Model Context Protocol on stdin and
+stdout, so it prints nothing else there, and ends with exit 0 when stdin ends
+or on an interrupt. `--root` (default: the working directory) is where all
+files must be. A root that doesn't exist or isn't a directory is `io`, and
+starting in the root of the file system without `--root` is `usage`. The tools
+are in [agent-workflow.md](agent-workflow.md#mcp-server-done).
 
 ### Import and export [M1, M4, M9]
 

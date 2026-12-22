@@ -206,7 +206,7 @@ one frame: the active one, or `--frame`.
   named `variant:<name>`. They use the large zoom, lowered as far as needed
   to keep the sheet within 1024 px, down to 1. A document without variants
   gets no tile and a warning.
-- The MCP `look` tool returns this image inline. [M8]
+- The MCP tool [`pixopher_look`](#mcp-server-done) returns this image inline **[done]**.
 
 ## Lint
 
@@ -249,31 +249,75 @@ A test runs every command in the `sh` blocks of the guide and its topics.
 reference it. `pxo help <command>` and `pxo schema` give one command's full
 reference ([cli.md](cli.md#describing-itself-done)).
 
-## MCP server
+## MCP server [done]
 
-`pxo mcp [--root <dir>]` runs a Model Context Protocol server over stdio, so
-agent applications can call pixopher as native tools. `--root` restricts which
-files may be opened or written (default: the current directory).
+`pxo mcp [--root <dir>]` runs a Model Context Protocol server over stdin and
+stdout, so agent applications can call pixopher as native tools. The
+application starts it, usually from a configuration like this one:
 
-Keep the tool list **small**. Many tiny tools waste the model's context, so
+```json
+{"mcpServers": {"pixopher": {"command": "pxo", "args": ["mcp", "--root", "/home/me/art"]}}}
+```
+
+The tool list is **small**. Many tiny tools waste the model's context, so
 the batch script language does the heavy lifting:
 
-| Tool | Input | Output |
+| Tool | Fields besides `file` | Result |
 | --- | --- | --- |
-| `pixopher_new` | file, size, palette | info |
-| `pixopher_run` | file, script, message | result JSON (rev, changed, bbox, warnings) |
-| `pixopher_show` | file, region?, layer?, frame? | grid text + legend |
-| `pixopher_look` | file, options | **image** content (the preview sheet) + short text |
-| `pixopher_lint` | file, rules? | findings JSON |
-| `pixopher_info` | file | doc info |
-| `pixopher_history` | file, action (log/undo/redo/checkpoint/restore), n? | result |
-| `pixopher_export` | file, out, options | written paths |
+| `pixopher_guide` | `topic`; it has no `file` | the manual, a topic, or the page of a command, as Markdown |
+| `pixopher_new` | `size`, `palette`, `bg`, `force`, `dry_run` | JSON |
+| `pixopher_run` | `script`, `message`, `pace`, `continue_on_error` and the common ones | JSON (rev, changed, bbox, warnings) |
+| `pixopher_look` | those of `look` | the preview sheet as an **image**, then its JSON line |
+| `pixopher_show` | `region`, `layer`, `composite`, `frame`, `full` | the grid as text, with rulers and legend |
+| `pixopher_lint` | those of `lint`, without `fail_on` | JSON |
+| `pixopher_info` | none | JSON |
+| `pixopher_read` | `command`: one command that only reads and has no tool of its own, such as `palette list` or `diff --grid` (`show`, `lint` and `info` work here too) | JSON |
+| `pixopher_history` | `action` (`log`, `undo`, `redo`, `checkpoint`, `restore`), the arguments of that command, and the common ones | JSON |
+| `pixopher_export` | those of `export` | JSON (the paths written) |
 
-Resources: `pixopher://guide` (the agent guide), `pixopher://schema` (op
-specs), `pixopher://palettes` (library list).
+- **Fields** are the arguments of the command, generated from its spec, with
+  `_` for `-` (`all_frames`). The common fields of a change are `message`,
+  `as`, `expect_rev` and `dry_run`. A value has its JSON type or is the text
+  the command line takes; a list of numbers works for a rect. An optional
+  field that is `null` or `""` counts as not given. An unknown field is a
+  `usage` error, and so is a field of another action in `pixopher_history`,
+  unless it holds its default.
+- **JSON results** are the line the command prints with `--json`, in one text
+  block. A call that fails has the error envelope in the same place, and is
+  marked as an error. `arg`, the message and the hint then name fields,
+  except in a `script_error`, which is about the ops of the script.
+- **`file` is always needed.** `pxo use` and `PIXOPHER_FILE` don't apply.
+- **`pixopher_new` makes missing directories**, because the client may have
+  no other way to.
+- **`pixopher_export` never replaces a document**: an output or atlas that
+  ends in `.pxo`, `.pxo.log` or `.pxo.lock` is `unsupported_format`.
+- **`pixopher_look` writes no file** unless `out` names one. It remembers what
+  it showed like `look` does, so the two share the "changes" tile.
+- **The author** of changes is `PIXOPHER_AUTHOR`, or `mcp`. `undo` acts on one
+  author's changes, so an agent doesn't undo what someone did by hand.
+- Calls run one at a time, also when the client sends several at once.
 
-The MCP server uses the same engine as the CLI. If `serve` is running, it
-forwards ops there too, so viewers update live during MCP sessions.
+Resources: `pixopher://guide` (the agent guide, after a table of how its
+commands map to tools; the same text as `pixopher_guide`),
+`pixopher://schema` (what `pxo schema --json` prints) and
+`pixopher://palettes` (the built-in palettes, each as `palette list` shows
+it). Many clients never show resources to the model, which is why the guide
+is a tool too, and the server's instructions point at it.
+
+**`--root`** is the only directory whose files may be opened or written, and
+paths are relative to it. A path that leads out of it is `outside_root`,
+whether by `..`, as an absolute path or through a symbolic link. This also
+covers the lock and the history log next to a document, the file `diff`
+compares with, and export paths after their placeholders are filled in; when
+one of several outputs is refused, none is written. The default is the
+working directory, unless that is the root of the file system, where some
+applications start their servers: `--root` must then be given. It limits what
+an agent can name. It is not a wall against other programs that change links
+while a call runs.
+
+The MCP server uses the same engine as the CLI. When `serve` runs for a
+document, changes are forwarded to it, so viewers update live during MCP
+sessions.
 
 ## Ideas [idea]
 

@@ -1,0 +1,117 @@
+> run {"file": "a.pxo", "script": "px 1,1 ink"}
+{"ok":false,"error":{"code":"no_file","message":"a.pxo does not exist","hint":"create it with pixopher_new"}}
+
+> new {"file": "a.pxo", "size": "8x8"}
+{"ok":true,"rev":0,"changed":0,"warnings":[]}
+
+> new {"file": "a.pxo"}
+{"ok":false,"error":{"code":"file_exists","message":"a.pxo already exists","hint":"pass force to replace it (its history is removed too)","arg":"file"}}
+
+> new {"file": "a.png"}
+{"ok":false,"error":{"code":"usage","message":"document \"a.png\" must end in .pxo","hint":"use a name like hero.pxo","arg":"file"}}
+
+> new {"file": "dir/a.png"}
+{"ok":false,"error":{"code":"usage","message":"document \"dir/a.png\" must end in .pxo","hint":"use a name like hero.pxo","arg":"file"}}
+
+> new {}
+{"ok":false,"error":{"code":"usage","message":"missing argument <file>","arg":"file"}}
+
+> run {"file": "a.pxo"}
+{"ok":false,"error":{"code":"usage","message":"missing argument <script>","arg":"script"}}
+
+> run {"file": "a.pxo", "script": "px 1,1 ink\npx 1,1 inc"}
+{"ok":false,"error":{"code":"script_error","message":"line 2: unknown_color: unknown color \"inc\"","hint":"did you mean \"ink\"?","arg":"color","line":2,"cause":"unknown_color"}}
+
+> run {"file": "a.pxo", "script": "show"}
+{"ok":false,"error":{"code":"script_error","message":"line 1: usage: show doesn't change the document, so it can't run in a script","hint":"run pixopher_show after the script","line":1,"cause":"usage"}}
+
+> run {"file": "a.pxo", "script": "px 1,1 ink", "expect_rev": 7}
+{"ok":false,"error":{"code":"rev_conflict","message":"a.pxo is at rev 0, not 7","hint":"another write happened; look at the document again, then retry with expect_rev 0","arg":"expect_rev"}}
+
+> run {"file": "a.pxo", "script": "px 1,1 ink", "msg": "x"}
+{"ok":false,"error":{"code":"usage","message":"unknown field \"msg\"","hint":"the fields are file, script, pace, continue_on_error, message, as, expect_rev, dry_run"}}
+
+> run {"file": "a.pxo", "script": "px 1,1 ink", "pace": "1h"}
+{"ok":false,"error":{"code":"usage","message":"bad pace \"1h\"","hint":"pace is a duration from 0 to 10s, such as 40ms","arg":"pace"}}
+
+> look {"file": "a.pxo", "zoom": 0}
+{"ok":false,"error":{"code":"usage","message":"zoom must be 1 to 64, not 0","arg":"zoom"}}
+
+> look {"file": "a.pxo", "zoom": {"x": 1}}
+{"ok":false,"error":{"code":"usage","message":"zoom has a value of the wrong type","hint":"its type is integer","arg":"zoom"}}
+
+> look {"file": "a.pxo", "out": "a.pxo"}
+{"ok":false,"error":{"code":"unsupported_format","message":"look writes PNG, not \"a.pxo\"","hint":"use a path that ends in .png","arg":"out"}}
+
+> lint {"file": "a.pxo", "all_frames": true, "frame": 0}
+{"ok":false,"error":{"code":"usage","message":"all_frames and frame can't be combined","hint":"frame lints one frame; all_frames lints every one","arg":"all_frames"}}
+
+> read {"file": "a.pxo", "command": "rect 1,1 2,2 ink"}
+{"ok":false,"error":{"code":"usage","message":"rect is not a command that only reads","hint":"put it in the script of pixopher_run","arg":"command"}}
+
+> read {"file": "a.pxo", "command": "undo"}
+{"ok":false,"error":{"code":"usage","message":"undo is not a command that only reads","hint":"use pixopher_history with action undo","arg":"command"}}
+
+> read {"file": "a.pxo", "command": "look"}
+{"ok":false,"error":{"code":"usage","message":"look is not a command that only reads","hint":"use pixopher_look","arg":"command"}}
+
+> read {"file": "a.pxo", "command": "pxo"}
+{"ok":false,"error":{"code":"usage","message":"command is empty","hint":"use one of: anchor list, region list, diff, get, stats, palette list, variant list, part list, part show, tag list","arg":"command"}}
+
+> history {"file": "a.pxo", "action": "rewind"}
+{"ok":false,"error":{"code":"usage","message":"bad action \"rewind\"","hint":"use one of: log, undo, redo, checkpoint, restore","arg":"action"}}
+
+> history {"file": "a.pxo", "action": "restore"}
+{"ok":false,"error":{"code":"usage","message":"missing argument <to>","arg":"to"}}
+
+> history {"file": "a.pxo", "action": "log", "name": "x"}
+{"ok":false,"error":{"code":"usage","message":"name doesn't go with action log","hint":"log takes limit","arg":"name"}}
+
+> export {"file": "a.pxo", "out": "a.bmp"}
+{"ok":false,"error":{"code":"unsupported_format","message":"can't export to \"a.bmp\": unknown format \".bmp\"","hint":"use .png, .gif, .svg or .json, or format","arg":"out"}}
+
+> guide {"topic": "rectt"}
+{"ok":false,"error":{"code":"usage","message":"unknown topic or command \"rectt\"","hint":"did you mean \"rect\"?","arg":"topic"}}
+
+> info {"file": "b.pxo"}
+{"ok":false,"error":{"code":"no_file","message":"b.pxo does not exist","hint":"create it with pixopher_new"}}
+
+> look {"file": "a.pxo --critique"}
+{"ok":false,"error":{"code":"no_file","message":"a.pxo --critique does not exist","hint":"create it with pixopher_new"}}
+
+> history {"file": "a.pxo", "action": "restore", "name": "x"}
+{"ok":false,"error":{"code":"usage","message":"name doesn't go with action restore","hint":"restore takes to, message, as, expect_rev, dry_run","arg":"name"}}
+
+> history {"file": "a.pxo", "action": "undo"}
+{"ok":false,"error":{"code":"no_history","message":"nothing by mcp to undo"}}
+
+> run {"file": "a.pxo", "script": "rect 1,1 2,2 chartreuse"}
+{"ok":false,"error":{"code":"script_error","message":"line 1: unknown_color: unknown color \"chartreuse\"","hint":"pixopher_read with the command `palette list` gives the colors, or use a #hex color","arg":"color","line":1,"cause":"unknown_color"}}
+
+> run {"file": "a.pxo", "script": "pxo rect 1,1 2,2 ink"}
+{"ok":false,"error":{"code":"script_error","message":"line 1: usage: unknown op \"pxo\"","hint":"leave out pxo: a script line starts with the op","line":1,"cause":"usage"}}
+
+> run {"file": "a.pxo", "script": "look"}
+{"ok":false,"error":{"code":"script_error","message":"line 1: usage: unknown op \"look\"","hint":"a script takes only commands that change the document","line":1,"cause":"usage"}}
+
+> run {"file": "a.pxo", "script": "palette list"}
+{"ok":false,"error":{"code":"script_error","message":"line 1: usage: palette list doesn't change the document, so it can't run in a script","hint":"run pixopher_read with `palette list` after the script","line":1,"cause":"usage"}}
+
+> run {"file": "a.pxo", "script": "rect 1,1 6,6 ink\npx 4,4 red"}
+{"ok":true,"rev":1,"changed":36,"bbox":[1,1,6,6],"warnings":[]}
+
+> read {"file": "a.pxo", "command": "lint --rule orphan-pixel --fail-on warn"}
+{"ok":false,"error":{"code":"lint_failed","message":"1 finding at or above warn","details":{"frame":0,"findings":[{"rule":"orphan-pixel","severity":"warn","at":[4,4],"message":"single pixel of \"red\" surrounded by \"ink\"","hint":"paint it ink to clean it up (or `lint fix`), or leave it if it is a deliberate detail such as an eye or a highlight"}],"counts":{"error":0,"warn":1,"info":0}}}}
+
+> export {"file": "a.pxo", "out": "a.pxo", "format": "png"}
+{"ok":false,"error":{"code":"unsupported_format","message":"an export can't replace the document \"a.pxo\"","hint":"undo can't bring a document back; use another file name","arg":"out"}}
+
+> export {"file": "a.pxo", "out": "a.pxo", "format": "gif", "timelapse": true}
+{"ok":false,"error":{"code":"unsupported_format","message":"an export can't replace the document \"a.pxo\"","hint":"undo can't bring a document back; use another file name","arg":"out"}}
+
+> export {"file": "a.pxo", "out": "s.png", "sheet": "row", "atlas": "a.PXO"}
+{"ok":false,"error":{"code":"unsupported_format","message":"an export can't replace the document \"a.PXO\"","hint":"undo can't bring a document back; use another file name","arg":"atlas"}}
+
+> export {"file": "a.pxo", "out": "a.pxo.log", "format": "png"}
+{"ok":false,"error":{"code":"unsupported_format","message":"an export can't replace the document \"a.pxo.log\"","hint":"undo can't bring a document back; use another file name","arg":"out"}}
+

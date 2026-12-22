@@ -132,7 +132,8 @@ internal/
   server/     serve daemon and its client backend: socket RPC, SSE events and the web viewer's routes over HTTP
   webui/      embedded static web viewer (embed.FS), no build step required
   tui/        `watch` and `replay` terminal viewers
-  mcp/        MCP stdio server mapping registry ops to tools
+  command/    specs and work of the commands outside the registry (run, undo, log, look, export), shared by cli and mcp
+  mcp/        MCP stdio server: a few tools over the registry and command, and the --root check
   guide/      schema, reference pages and agent manual, from the specs of every command + hand-written craft notes
   cli/        cobra command tree generated from the registry + the fixed list of non-op commands
   golden/     test helper: the -update flag and golden file comparison
@@ -142,7 +143,8 @@ testdata/     golden .pxo files and expected PNG/SVG outputs
 ```
 
 Dependency direction (no cycles): `doc` ← `color`, `raster` ← `fx` ← `ops` ←
-`script`, `history` ← `engine` ← (`cli`, `server`, `mcp`, `tui`). `server`
+`script`, `history` ← `engine` ← (`command`, `server`, `tui`), and `command` ←
+(`cli`, `mcp`). `server`
 also uses `ops` and `script`, to read forwarded lines, `pxofile`, to read the
 document and the entries written, and `color`, for events (and `fsnotify`,
 for edits from outside); for the web viewer it draws with `render` and
@@ -159,8 +161,13 @@ uses `ops` and `pxofile` (for the log entries). `render`, `export`,
 `tui` reads `pxofile` and `history` for the caption bar, and draws with `render` and `ops`. `engine`
 draws timelapse frames with `render` and encodes them with `export`, so
 `export --timelapse` and the web viewer's Record give the same bytes.
-`guide` imports `ops` and `color` only: `cli` hands it the catalogue of
+`guide` imports `ops` and `color` only: `command` hands it the catalogue of
 commands, because the specs of those outside the registry live there.
+`command` does the work of a command up to the point of printing: it also uses
+`lint`, `render` and `export`, and returns files instead of writing them, so
+that `mcp` can check their paths first. `cli` imports `mcp` and hands it the
+backend, so changes reach a running server. `mcp` also uses `script`, to split
+a line, `pxofile`, for the name of a log, `guide` and `palettes`.
 Every package may import `errs`.
 
 ## The op registry
@@ -213,7 +220,7 @@ is all that undo and redo need. The log encoding of a `Change` is in
   the batch parser (`internal/script`) turns each script line into the same
   `Args` with them.
 - The MCP server exposes a small set of tools that call into the registry (see
-  [agent-workflow.md](agent-workflow.md#mcp-server)).
+  [agent-workflow.md](agent-workflow.md#mcp-server-done)).
 - `pixopher schema`, `help`, `guide` and `docs` render the specs for tools,
   for one command, into the agent manual and into
   [reference/](reference/README.md).

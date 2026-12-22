@@ -1,0 +1,62 @@
+> new {"file": "art/potion.pxo", "size": "16x16"}
+{"ok":true,"rev":0,"changed":0,"warnings":[]}
+
+> read {"file": "art/potion.pxo", "command": "palette list"}
+{"ok":true,"key_width":1,"entries":[{"key":"o","name":"ink","color":"#1a1c2c"},{"key":"p","name":"plum","color":"#5d275d"},{"key":"r","name":"red","color":"#b13e53"},{"key":"c","name":"coral","color":"#ef7d57"},{"key":"y","name":"yellow","color":"#ffcd75"},{"key":"l","name":"lime","color":"#a7f070"},{"key":"g","name":"green","color":"#38b764"},{"key":"t","name":"teal","color":"#257179"},{"key":"n","name":"navy","color":"#29366f"},{"key":"b","name":"blue","color":"#3b5dc9"},{"key":"s","name":"sky","color":"#41a6f6"},{"key":"i","name":"ice","color":"#73eff7"},{"key":"w","name":"white","color":"#f4f4f4"},{"key":"f","name":"fog","color":"#94b0c2"},{"key":"a","name":"ash","color":"#566c86"},{"key":"d","name":"dusk","color":"#333c57"}],"ramps":{"blue":{"steps":["n","b","s","i"],"base":1},"gray":{"steps":["o","d","a","f","w"],"base":2},"green":{"steps":["t","g","l"],"base":1},"warm":{"steps":["p","r","c","y"],"base":2}}}
+
+> run {"file": "art/potion.pxo", "message": "block in", "script": "ellipse 8,10 6,5 green\nrect 6,2 4,4 green\n--- light it\noutline --selective\npx 5,8 white\ngrid 7,9 <<\nw.w\n>>"}
+{"ok":true,"rev":2,"changed":144,"bbox":[1,1,14,15],"warnings":[]}
+
+> look {"file": "art/potion.pxo", "zoom": 4, "critique": true}
+(image)
+{"ok":true,"rev":2,"frame":0,"size":[264,174],"zoom":4,"tiles":[{"name":"dark","rect":[8,18,64,64]},{"name":"light","rect":[80,18,64,64]},{"name":"grid","rect":[152,18,64,64]},{"name":"1x","rect":[224,18,16,16]},{"name":"2x","rect":[224,52,32,32]},{"name":"silhouette","rect":[8,102,64,64]},{"name":"changes","rect":[80,102,64,64]}],"findings":[{"rule":"orphan-pixel","severity":"warn","at":[5,8],"message":"single pixel of \"white\" surrounded by \"green\"","hint":"paint it green to clean it up (or `lint fix`), or leave it if it is a deliberate detail such as an eye or a highlight"},{"rule":"orphan-pixel","severity":"warn","at":[7,9],"message":"single pixel of \"white\" surrounded by \"green\"","hint":"paint it green to clean it up (or `lint fix`), or leave it if it is a deliberate detail such as an eye or a highlight"},{"rule":"orphan-pixel","severity":"warn","at":[9,9],"message":"single pixel of \"white\" surrounded by \"green\"","hint":"paint it green to clean it up (or `lint fix`), or leave it if it is a deliberate detail such as an eye or a highlight"},{"rule":"unused-color","severity":"info","message":"13 palette colors have no pixels: ink, plum, red, coral, yellow, lime, and 7 more","hint":"remove the ones you won't use with `palette rm <entry>` (or `lint fix --rule unused-color`), or keep them for later"}],"counts":{"error":0,"warn":3,"info":1},"warnings":["there is no earlier look of this document: no changes are highlighted"]}
+
+> run {"file": "art/potion.pxo", "script": "px 0,0 red", "expect_rev": 2}
+{"ok":true,"rev":3,"changed":1,"bbox":[0,0,1,1],"warnings":[]}
+
+> look {"file": "art/potion.pxo", "zoom": "4", "variants": false, "out": "look.png"}
+(image)
+{"ok":true,"path":"look.png","rev":3,"frame":0,"size":[264,174],"zoom":4,"since":2,"changed":1,"tiles":[{"name":"dark","rect":[8,18,64,64]},{"name":"light","rect":[80,18,64,64]},{"name":"grid","rect":[152,18,64,64]},{"name":"1x","rect":[224,18,16,16]},{"name":"2x","rect":[224,52,32,32]},{"name":"silhouette","rect":[8,102,64,64]},{"name":"changes","rect":[80,102,64,64]}],"warnings":[]}
+
+> show {"file": "art/potion.pxo", "region": [4, 7, 8, 4]}
+    0     1
+    45678901
+ 7  gggggggg
+ 8  gwgggggg
+ 9  gggwgwgg
+10  gggggggg
+legend: g green #38b764  w white #f4f4f4
+
+> read {"file": "art/potion.pxo", "command": "pxo diff --grid --json"}
+{"ok":true,"from":"rev 2","to":"rev 3","frame":0,"layer":"main","changed":1,"bbox":[0,0,1,1],"cells":[{"x":0,"y":0,"before":".","after":"r"}],"cels":[{"layer":"main","frame":0,"changed":1}],"header":[],"origin":[0,0],"rows":["r"]}
+
+> lint {"file": "art/potion.pxo", "rule": "orphan-pixel"}
+{"ok":true,"frame":0,"findings":[{"rule":"orphan-pixel","severity":"warn","at":[5,8],"message":"single pixel of \"white\" surrounded by \"green\"","hint":"paint it green to clean it up (or `lint fix`), or leave it if it is a deliberate detail such as an eye or a highlight"},{"rule":"orphan-pixel","severity":"warn","at":[7,9],"message":"single pixel of \"white\" surrounded by \"green\"","hint":"paint it green to clean it up (or `lint fix`), or leave it if it is a deliberate detail such as an eye or a highlight"},{"rule":"orphan-pixel","severity":"warn","at":[9,9],"message":"single pixel of \"white\" surrounded by \"green\"","hint":"paint it green to clean it up (or `lint fix`), or leave it if it is a deliberate detail such as an eye or a highlight"}],"counts":{"error":0,"warn":3,"info":0}}
+
+> info {"file": "art/potion.pxo"}
+{"ok":true,"rev":3,"size":[16,16],"key_width":1,"palette":16,"symmetry":{"mode":"off","axis_x":8,"axis_y":8},"layers":[{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal","active":true}],"frames":[{"duration_ms":100,"active":true}],"tags":[],"regions":{},"anchors":{},"light":"top-left"}
+
+> history {"file": "art/potion.pxo", "action": "checkpoint", "name": "dot"}
+{"ok":true,"rev":4,"changed":0,"checkpoint":"dot","warnings":[]}
+
+> history {"file": "art/potion.pxo", "action": "undo"}
+{"ok":true,"rev":5,"changed":1,"bbox":[0,0,1,1],"undone":[{"rev":3,"tx":"t_0003"}],"warnings":[]}
+
+> history {"file": "art/potion.pxo", "action": "redo", "n": 1, "step": false, "limit": 20, "name": "", "to": null}
+{"ok":true,"rev":6,"changed":1,"bbox":[0,0,1,1],"redone":[{"rev":3,"tx":"t_0003"}],"warnings":[]}
+
+> history {"file": "art/potion.pxo", "action": "undo", "message": "no dot"}
+{"ok":true,"rev":7,"changed":1,"bbox":[0,0,1,1],"undone":[{"rev":3,"tx":"t_0003"}],"warnings":[]}
+
+> history {"file": "art/potion.pxo", "action": "restore", "to": "dot", "dry_run": true}
+{"ok":true,"rev":8,"changed":1,"bbox":[0,0,1,1],"restored":4,"warnings":[],"dry_run":true}
+
+> history {"file": "art/potion.pxo", "action": "log", "limit": 3}
+{"ok":true,"rev":7,"entries":[{"rev":7,"tx":"t_0007","ts":"2026-12-22T09:00:00Z","author":"mcp","kind":"undo","target":3,"msg":"no dot","ops":[],"bbox":[0,0,1,1]},{"rev":6,"tx":"t_0006","ts":"2026-12-22T09:00:00Z","author":"mcp","kind":"redo","target":3,"ops":[],"bbox":[0,0,1,1]},{"rev":5,"tx":"t_0005","ts":"2026-12-22T09:00:00Z","author":"mcp","kind":"undo","target":3,"ops":[],"bbox":[0,0,1,1]}],"warnings":[]}
+
+> export {"file": "art/potion.pxo", "out": "out/potion.png", "scale": 8}
+{"ok":true,"written":["out/potion.png"],"warnings":[]}
+
+> export {"file": "art/potion.pxo", "out": "out/potion.gif", "timelapse": true}
+{"ok":true,"written":["out/potion.gif"],"warnings":[]}
+

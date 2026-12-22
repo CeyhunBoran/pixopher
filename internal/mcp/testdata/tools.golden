@@ -1,0 +1,554 @@
+{
+ "instructions": "pixopher draws pixel art in .pxo documents. The loop: pixopher_new, then pixopher_run with a script of many drawing lines, pixopher_look to see the result as an image, pixopher_lint, fix with another run, and pixopher_export to PNG, GIF or SVG.\nCall pixopher_guide once before you draw: it has the script syntax, every command and the pixel art rules. pixopher_guide with a command's name (rect) or a topic (shading) goes deeper.\nEvery tool that takes a file needs its path, relative to the server's root directory. Most results are one line of JSON (pixopher_show gives a text grid); a failed call has an error with a stable code, and often a hint.\nSend many lines per pixopher_run, and look after each one: a person may be watching it live.",
+ "tools": [
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   },
+   "description": "Write the document as PNG, GIF, SVG, JSON, a sprite sheet, or a timelapse of how it was drawn. It replaces the file that is there and makes missing directories.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "all_frames": {
+      "description": "export every frame",
+      "type": "boolean"
+     },
+     "atlas": {
+      "description": "with sheet: also write the frame rects, durations, tags and anchors to this JSON file",
+      "type": "string"
+     },
+     "atlas_format": {
+      "description": "with atlas: the JSON layout (default pixopher)",
+      "enum": [
+       "pixopher",
+       "aseprite",
+       "aseprite-array"
+      ],
+      "type": "string"
+     },
+     "captions": {
+      "description": "with timelapse: write what each step did under the art",
+      "type": "boolean"
+     },
+     "cols": {
+      "description": "with sheet grid: columns (default: the frames, at most 8)",
+      "type": "integer"
+     },
+     "composite": {
+      "description": "export the composite of the visible layers (the default)",
+      "type": "boolean"
+     },
+     "css_vars": {
+      "description": "svg: write palette colors as CSS custom properties",
+      "type": "boolean"
+     },
+     "duration": {
+      "description": "with timelapse: the longest it runs before the hold, such as 30s, sped up to fit; 0 for no limit (default 20s)",
+      "type": "string"
+     },
+     "each_layer": {
+      "description": "export every layer on its own; needs {layer} in the path",
+      "type": "boolean"
+     },
+     "file": {
+      "description": "the .pxo document, relative to the server's root",
+      "type": "string"
+     },
+     "format": {
+      "description": "the format, when the extension doesn't say",
+      "enum": [
+       "png",
+       "gif",
+       "svg",
+       "json"
+      ],
+      "type": "string"
+     },
+     "fps": {
+      "description": "with timelapse: frames per second, 1 to 50 (default 12)",
+      "type": "integer"
+     },
+     "frame": {
+      "description": "export this frame (index or tag:<name>)",
+      "type": "string"
+     },
+     "from": {
+      "description": "with timelapse: the first rev (default: the oldest the log reaches)",
+      "type": "integer"
+     },
+     "hold_last": {
+      "description": "with timelapse: how much longer the last frame shows (default 2s)",
+      "type": "string"
+     },
+     "include_hidden": {
+      "description": "draw hidden layers too",
+      "type": "boolean"
+     },
+     "layer": {
+      "description": "export only this layer (name or index), even when hidden",
+      "type": "string"
+     },
+     "loop": {
+      "description": "gif: how many times it plays, 0 forever (default 0)",
+      "type": "integer"
+     },
+     "out": {
+      "description": "output file; the format comes from its extension (.png .gif .svg .json); may hold {name} {frame} {tag} {layer} {variant} {scale}",
+      "type": "string"
+     },
+     "per_pixel": {
+      "description": "with timelapse: draw each step in up to 32 frames, a few pixels at a time",
+      "type": "boolean"
+     },
+     "per_tx": {
+      "description": "with timelapse: one frame per transaction (a whole run) instead of per step",
+      "type": "boolean"
+     },
+     "rgba": {
+      "description": "png: write truecolor even with 256 colors or fewer",
+      "type": "boolean"
+     },
+     "scale": {
+      "default": 1,
+      "description": "integer nearest-neighbor upscale, 1 to 64",
+      "type": "integer"
+     },
+     "sheet": {
+      "description": "png: put the frames on one sprite sheet",
+      "enum": [
+       "grid",
+       "row",
+       "col"
+      ],
+      "type": "string"
+     },
+     "tag": {
+      "description": "export the frames of this tag",
+      "type": "string"
+     },
+     "timelapse": {
+      "description": "gif: the drawing as it happened, from the history log, one frame per step",
+      "type": "boolean"
+     },
+     "to": {
+      "description": "with timelapse: the last rev (default: the document's)",
+      "type": "integer"
+     },
+     "variant": {
+      "description": "export in the colors of this variant (default: the document's palette)",
+      "type": "string"
+     },
+     "variants": {
+      "description": "export all variants, or the ones listed such as default,night; several need {variant} in the path",
+      "type": "string"
+     }
+    },
+    "required": [
+     "file",
+     "out"
+    ],
+    "type": "object"
+   },
+   "name": "pixopher_export",
+   "title": "Export to a file"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "The manual: how to draw, script syntax, every command and pixel art rules. Read it once before drawing. With a topic, that topic or one command's full reference.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "topic": {
+      "description": "a topic (scripts, palettes, shading, animation), a command (rect, layer add) or a group of commands (layer)",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "pixopher_guide",
+   "title": "Read the manual"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   },
+   "description": "List, undo or redo changes, or name a state and return to it. Nothing is lost: undo and restore are changes that can be undone too.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "action": {
+      "description": "log lists what was done; undo and redo take a run back or bring it back; checkpoint names the current state; restore returns to a rev or a checkpoint",
+      "enum": [
+       "log",
+       "undo",
+       "redo",
+       "checkpoint",
+       "restore"
+      ],
+      "type": "string"
+     },
+     "any": {
+      "description": "undo: take back the latest runs by anyone, not only yours",
+      "type": "boolean"
+     },
+     "as": {
+      "description": "author label (default mcp); undo and redo act on one author's changes, so give the same one there",
+      "type": "string"
+     },
+     "dry_run": {
+      "description": "report the change without writing anything",
+      "type": "boolean"
+     },
+     "expect_rev": {
+      "description": "fail with rev_conflict unless the document is at this rev",
+      "type": "integer"
+     },
+     "file": {
+      "description": "the .pxo document, relative to the server's root",
+      "type": "string"
+     },
+     "force": {
+      "description": "undo, redo: go on even when later changes touched the same pixels",
+      "type": "boolean"
+     },
+     "limit": {
+      "default": 20,
+      "description": "log: how many entries to list; 0 lists all",
+      "type": "integer"
+     },
+     "message": {
+      "description": "caption for this change; viewers show it live",
+      "type": "string"
+     },
+     "n": {
+      "default": 1,
+      "description": "undo, redo: how many runs (entries with step)",
+      "type": "integer"
+     },
+     "name": {
+      "description": "checkpoint: its name, not only digits; a name used before moves here",
+      "type": "string"
+     },
+     "step": {
+      "description": "undo, redo: count the steps of a run instead of whole runs",
+      "type": "boolean"
+     },
+     "to": {
+      "description": "restore: a rev from log, or a checkpoint's name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "file",
+     "action"
+    ],
+    "type": "object"
+   },
+   "name": "pixopher_history",
+   "title": "Undo and history"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "The document's size, rev, symmetry, layers, frames, tags, regions and anchors. For its colors, use pixopher_read with `palette list`.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "file": {
+      "description": "the .pxo document, relative to the server's root",
+      "type": "string"
+     }
+    },
+    "required": [
+     "file"
+    ],
+    "type": "object"
+   },
+   "name": "pixopher_info",
+   "title": "Describe the document"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Check the document for common pixel art mistakes, such as stray pixels, jagged lines and flat shading. Findings have coordinates and hints. Call it before you call a sprite done. The line `lint fix` in a pixopher_run script repairs the simple ones.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "all_frames": {
+      "description": "lint every frame; the rules about the whole palette run once, and each finding about pixels names its frame; can't be combined with frame",
+      "type": "boolean"
+     },
+     "composite": {
+      "description": "lint the composite of the visible layers (the default); can't be combined with layer",
+      "type": "boolean"
+     },
+     "file": {
+      "description": "the .pxo document, relative to the server's root",
+      "type": "string"
+     },
+     "frame": {
+      "description": "lint this frame (index or tag:<name>); default: the active frame",
+      "type": "string"
+     },
+     "layer": {
+      "description": "lint this layer's cel instead of the composite (name or index)",
+      "type": "string"
+     },
+     "region": {
+      "description": "only report findings about pixels inside this rect or %region (clipped to the canvas); findings about the whole document are left out; as x,y,w,h or %name",
+      "type": "string"
+     },
+     "rule": {
+      "description": "run only these rules, a comma-separated list of ids; a rule named here runs even if [lint] disable lists it",
+      "type": "string"
+     }
+    },
+    "required": [
+     "file"
+    ],
+    "type": "object"
+   },
+   "name": "pixopher_lint",
+   "title": "Check for mistakes"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   },
+   "description": "See the document as an image: large on dark, on light and with a grid, at real size, as a silhouette, what changed since your last look, and all frames. Call it after every run. critique also lints and marks the findings on the grid.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "critique": {
+      "description": "lint the frame shown large, box the findings in red on the grid tile and print them",
+      "type": "boolean"
+     },
+     "file": {
+      "description": "the .pxo document, relative to the server's root",
+      "type": "string"
+     },
+     "frame": {
+      "description": "frame to show large (index or tag:<name>); default: the active frame",
+      "type": "string"
+     },
+     "no_labels": {
+      "description": "leave out the tile labels and frame numbers, for a sheet of pixels only",
+      "type": "boolean"
+     },
+     "out": {
+      "description": "also write the sheet to this .png file",
+      "type": "string"
+     },
+     "variants": {
+      "description": "add a tile per variant, showing the frame in its colors",
+      "type": "boolean"
+     },
+     "zoom": {
+      "description": "zoom of the large tiles, 1 to 64 (default 8), lowered to fit 1024 px",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "file"
+    ],
+    "type": "object"
+   },
+   "name": "pixopher_look",
+   "title": "See the drawing"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   },
+   "description": "Create a .pxo document. It starts with one layer (main), one frame and a palette; missing directories are made.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "bg": {
+      "description": "fill the canvas with this color (a #hex color adds an entry)",
+      "type": "string"
+     },
+     "dry_run": {
+      "description": "report the change without writing anything",
+      "type": "boolean"
+     },
+     "file": {
+      "description": "the .pxo document, relative to the server's root",
+      "type": "string"
+     },
+     "force": {
+      "description": "replace an existing document and remove its history",
+      "type": "boolean"
+     },
+     "palette": {
+      "default": "default",
+      "description": "built-in palette to start with (default or none for an empty palette)",
+      "type": "string"
+     },
+     "size": {
+      "default": "32x32",
+      "description": "canvas size, up to 1024x1024",
+      "type": "string"
+     }
+    },
+    "required": [
+     "file"
+    ],
+    "type": "object"
+   },
+   "name": "pixopher_new",
+   "title": "Create a document"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Run one command that only reads: anchor list, region list, diff, get, stats, palette list, variant list, part list, part show, tag list. `palette list` gives the colors and ramps you can draw with.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "command": {
+      "description": "the command with its arguments, without pxo or the file, such as `palette list`, `get 4,1` or `diff --grid`",
+      "type": "string"
+     },
+     "file": {
+      "description": "the .pxo document, relative to the server's root",
+      "type": "string"
+     }
+    },
+    "required": [
+     "file",
+     "command"
+    ],
+    "type": "object"
+   },
+   "name": "pixopher_read",
+   "title": "Read with a command"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   },
+   "description": "Apply a script of drawing and editing lines as one transaction: shapes, fills, outline, shade, palette, layers, frames. If a line fails, nothing is written and the error names the line. Prefer many lines per call. pixopher_guide has the syntax.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "as": {
+      "description": "author label (default mcp); undo and redo act on one author's changes, so give the same one there",
+      "type": "string"
+     },
+     "continue_on_error": {
+      "description": "skip lines that fail and report them as warnings",
+      "type": "boolean"
+     },
+     "dry_run": {
+      "description": "report the change without writing anything",
+      "type": "boolean"
+     },
+     "expect_rev": {
+      "description": "fail with rev_conflict unless the document is at this rev",
+      "type": "integer"
+     },
+     "file": {
+      "description": "the .pxo document, relative to the server's root",
+      "type": "string"
+     },
+     "message": {
+      "description": "caption for this change; viewers show it live",
+      "type": "string"
+     },
+     "pace": {
+      "description": "delay between ops, such as 40ms, so people watching a served document see each stroke; the call returns when the drawing is done",
+      "type": "string"
+     },
+     "script": {
+      "description": "one op per line, such as `rect 6,2 4,4 ink`; `--- text` starts a step with a caption; # starts a comment",
+      "type": "string"
+     }
+    },
+    "required": [
+     "file",
+     "script"
+    ],
+    "type": "object"
+   },
+   "name": "pixopher_run",
+   "title": "Draw and edit"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Read the pixels as a grid of palette keys, with coordinates to copy into the next script and a legend of the colors. It reads the active layer unless you give layer or composite.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "composite": {
+      "description": "read the composite of the visible layers, as export draws it; a pixel that is no palette color shows as +",
+      "type": "boolean"
+     },
+     "file": {
+      "description": "the .pxo document, relative to the server's root",
+      "type": "string"
+     },
+     "frame": {
+      "description": "read this frame (index or tag:<name>); default: the active frame",
+      "type": "string"
+     },
+     "full": {
+      "description": "don't crop canvases over 64 px to their content",
+      "type": "boolean"
+     },
+     "layer": {
+      "description": "read this layer's cel (name or index); default: the active layer",
+      "type": "string"
+     },
+     "region": {
+      "description": "show only this rect or %region, clipped to the canvas; as x,y,w,h or %name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "file"
+    ],
+    "type": "object"
+   },
+   "name": "pixopher_show",
+   "title": "Read the pixels as text"
+  }
+ ]
+}

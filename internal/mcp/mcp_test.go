@@ -1,0 +1,372 @@
+package mcp
+
+import (
+	"bytes"
+	"encoding/json"
+	"image/png"
+	"os"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"github.com/CeyhunBoran/pixopher/internal/engine"
+	"github.com/CeyhunBoran/pixopher/internal/golden"
+	"github.com/CeyhunBoran/pixopher/internal/ops"
+)
+
+// client is an MCP client connected to a server whose root is the working
+// directory of the test.
+type client struct {
+	t   *testing.T
+	ses *sdk.ClientSession
+	log strings.Builder // the transcript, for golden files
+}
+
+// connect starts a server in a new directory, which has an outside next to
+// it, and connects to it.
+func connect(t *testing.T) *client {
+	t.Helper()
+	dir := filepath.Join(t.TempDir(), "root")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(dir)
+	srv, err := New(Config{
+		Ops: ops.Default, Backend: engine.Direct{}, Version: "test", Root: dir,
+		Now: func() time.Time { return time.Date(2026, 12, 22, 9, 0, 0, 0, time.UTC) },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, b := sdk.NewInMemoryTransports()
+	if _, err := srv.mcp.Connect(t.Context(), a, nil); err != nil {
+		t.Fatal(err)
+	}
+	ses, err := sdk.NewClient(&sdk.Implementation{Name: "test", Version: "1"}, nil).Connect(t.Context(), b, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = ses.Close() })
+	return &client{t: t, ses: ses}
+}
+
+// call calls a tool with a JSON object and returns its text and image.
+func (c *client) call(tool, args string) (text string, img []byte, isErr bool) {
+	c.t.Helper()
+	res, err := c.ses.CallTool(c.t.Context(), &sdk.CallToolParams{Name: "pixopher_" + tool, Arguments: json.RawMessage(args)})
+	if err != nil {
+		c.t.Fatalf("%s %s: %v", tool, args, err)
+	}
+	for _, x := range res.Content {
+		switch x := x.(type) {
+		case *sdk.TextContent:
+			text += x.Text
+		case *sdk.ImageContent:
+			if x.MIMEType != "image/png" {
+				c.t.Errorf("%s returned a %s", tool, x.MIMEType)
+			}
+			img = x.Data
+		}
+	}
+	c.log.WriteString("> " + tool + " " + args + "\n")
+	if img != nil {
+		c.log.WriteString("(image)\n")
+	}
+	c.log.WriteString(text + "\n\n")
+	return text, img, res.IsError
+}
+
+func (c *client) ok(tool, args string) string {
+	c.t.Helper()
+	text, _, isErr := c.call(tool, args)
+	if isErr {
+		c.t.Fatalf("%s %s failed: %s", tool, args, text)
+	}
+	return text
+}
+
+// fails calls a tool that must fail with code.
+func (c *client) fails(tool, args, code string) {
+	c.t.Helper()
+	text, _, isErr := c.call(tool, args)
+	var e struct {
+		OK    bool `json:"ok"`
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	if err := json.Unmarshal([]byte(text), &e); err != nil || !isErr || e.OK || e.Error.Code != code {
+		c.t.Errorf("%s %s: got %q (error %v), want code %s", tool, args, text, isErr, code)
+	}
+}
+
+// TestSession draws, looks, lints and exports a sprite with nothing but the
+// tools, and compares every answer with the golden transcript.
+func TestSession(t *testing.T) {
+	testdata, err := filepath.Abs("testdata")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := connect(t)
+	c.ok("new", `{"file": "art/potion.pxo", "size": "16x16"}`)
+	c.ok("read", `{"file": "art/potion.pxo", "command": "palette list"}`)
+	c.ok("run", `{"file": "art/potion.pxo", "message": "block in", "script": "ellipse 8,10 6,5 green\nrect 6,2 4,4 green\n--- light it\noutline --selective\npx 5,8 white\ngrid 7,9 <<\nw.w\n>>"}`)
+	text, img, _ := c.call("look", `{"file": "art/potion.pxo", "zoom": 4, "critique": true}`)
+	if !strings.Contains(text, `"findings"`) || strings.Contains(text, `"path"`) {
+		t.Errorf("look says %s", text)
+	}
+	if _, err := png.Decode(bytes.NewReader(img)); err != nil {
+		t.Errorf("look's image: %v", err)
+	}
+	if _, err := os.Stat(".pixopher/look.png"); err == nil {
+		t.Error("look wrote a file that nobody asked for")
+	}
+	c.ok("run", `{"file": "art/potion.pxo", "script": "px 0,0 red", "expect_rev": 2}`)
+	if text, _, _ := c.call("look", `{"file": "art/potion.pxo", "zoom": "4", "variants": false, "out": "look.png"}`); !strings.Contains(text, `"since":2,"changed":1`) || !strings.Contains(text, `"path":"look.png"`) {
+		t.Errorf("the second look says %s", text)
+	}
+	c.ok("show", `{"file": "art/potion.pxo", "region": [4, 7, 8, 4]}`)
+	c.ok("read", `{"file": "art/potion.pxo", "command": "pxo diff --grid --json"}`)
+	c.ok("lint", `{"file": "art/potion.pxo", "rule": "orphan-pixel"}`)
+	c.ok("info", `{"file": "art/potion.pxo"}`)
+	c.ok("history", `{"file": "art/potion.pxo", "action": "checkpoint", "name": "dot"}`)
+	c.ok("history", `{"file": "art/potion.pxo", "action": "undo"}`)
+	// A client that fills in every default.
+	c.ok("history", `{"file": "art/potion.pxo", "action": "redo", "n": 1, "step": false, "limit": 20, "name": "", "to": null}`)
+	c.ok("history", `{"file": "art/potion.pxo", "action": "undo", "message": "no dot"}`)
+	c.ok("history", `{"file": "art/potion.pxo", "action": "restore", "to": "dot", "dry_run": true}`)
+	c.ok("history", `{"file": "art/potion.pxo", "action": "log", "limit": 3}`)
+	c.ok("export", `{"file": "art/potion.pxo", "out": "out/potion.png", "scale": 8}`)
+	c.ok("export", `{"file": "art/potion.pxo", "out": "out/potion.gif", "timelapse": true}`)
+	for _, f := range []string{"out/potion.png", "look.png"} {
+		if _, err := os.Stat(f); err != nil {
+			t.Errorf("%s was not written", f)
+		}
+	}
+	golden.Check(t, filepath.Join(testdata, "session.golden"), []byte(c.log.String()))
+}
+
+// TestErrors checks what an agent gets for a mistake.
+func TestErrors(t *testing.T) {
+	testdata, err := filepath.Abs("testdata")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := connect(t)
+	c.fails("run", `{"file": "a.pxo", "script": "px 1,1 ink"}`, "no_file")
+	c.ok("new", `{"file": "a.pxo", "size": "8x8"}`)
+	c.fails("new", `{"file": "a.pxo"}`, "file_exists")
+	c.fails("new", `{"file": "a.png"}`, "usage")
+	c.fails("new", `{"file": "dir/a.png"}`, "usage")
+	if _, err := os.Stat("dir"); err == nil {
+		t.Error("a refused new made its directory")
+	}
+	c.fails("new", `{}`, "usage")
+	c.fails("run", `{"file": "a.pxo"}`, "usage")
+	c.fails("run", `{"file": "a.pxo", "script": "px 1,1 ink\npx 1,1 inc"}`, "script_error")
+	c.fails("run", `{"file": "a.pxo", "script": "show"}`, "script_error")
+	c.fails("run", `{"file": "a.pxo", "script": "px 1,1 ink", "expect_rev": 7}`, "rev_conflict")
+	c.fails("run", `{"file": "a.pxo", "script": "px 1,1 ink", "msg": "x"}`, "usage")
+	c.fails("run", `{"file": "a.pxo", "script": "px 1,1 ink", "pace": "1h"}`, "usage")
+	c.fails("look", `{"file": "a.pxo", "zoom": 0}`, "usage")
+	c.fails("look", `{"file": "a.pxo", "zoom": {"x": 1}}`, "usage")
+	c.fails("look", `{"file": "a.pxo", "out": "a.pxo"}`, "unsupported_format")
+	c.fails("lint", `{"file": "a.pxo", "all_frames": true, "frame": 0}`, "usage")
+	c.fails("read", `{"file": "a.pxo", "command": "rect 1,1 2,2 ink"}`, "usage")
+	c.fails("read", `{"file": "a.pxo", "command": "undo"}`, "usage")
+	c.fails("read", `{"file": "a.pxo", "command": "look"}`, "usage")
+	c.fails("read", `{"file": "a.pxo", "command": "pxo"}`, "usage")
+	c.fails("history", `{"file": "a.pxo", "action": "rewind"}`, "usage")
+	c.fails("history", `{"file": "a.pxo", "action": "restore"}`, "usage")
+	c.fails("history", `{"file": "a.pxo", "action": "log", "name": "x"}`, "usage")
+	c.fails("export", `{"file": "a.pxo", "out": "a.bmp"}`, "unsupported_format")
+	c.fails("guide", `{"topic": "rectt"}`, "usage")
+	c.fails("info", `{"file": "b.pxo"}`, "no_file")
+	c.fails("look", `{"file": "a.pxo --critique"}`, "no_file")
+	c.fails("history", `{"file": "a.pxo", "action": "restore", "name": "x"}`, "usage")
+	c.fails("history", `{"file": "a.pxo", "action": "undo"}`, "no_history")
+	c.fails("run", `{"file": "a.pxo", "script": "rect 1,1 2,2 chartreuse"}`, "script_error")
+	c.fails("run", `{"file": "a.pxo", "script": "pxo rect 1,1 2,2 ink"}`, "script_error")
+	c.fails("run", `{"file": "a.pxo", "script": "look"}`, "script_error")
+	c.fails("run", `{"file": "a.pxo", "script": "palette list"}`, "script_error")
+	c.ok("run", `{"file": "a.pxo", "script": "rect 1,1 6,6 ink\npx 4,4 red"}`)
+	c.fails("read", `{"file": "a.pxo", "command": "lint --rule orphan-pixel --fail-on warn"}`, "lint_failed")
+	before, _ := os.ReadFile("a.pxo")
+	c.fails("export", `{"file": "a.pxo", "out": "a.pxo", "format": "png"}`, "unsupported_format")
+	c.fails("export", `{"file": "a.pxo", "out": "a.pxo", "format": "gif", "timelapse": true}`, "unsupported_format")
+	c.fails("export", `{"file": "a.pxo", "out": "s.png", "sheet": "row", "atlas": "a.PXO"}`, "unsupported_format")
+	c.fails("export", `{"file": "a.pxo", "out": "a.pxo.log", "format": "png"}`, "unsupported_format")
+	if after, _ := os.ReadFile("a.pxo"); !bytes.Equal(before, after) {
+		t.Error("an export replaced the document")
+	}
+	if _, err := os.Stat("s.png"); err == nil {
+		t.Error("the sheet was written although its atlas was refused")
+	}
+	golden.Check(t, filepath.Join(testdata, "errors.golden"), []byte(c.log.String()))
+}
+
+// TestTools is the golden test of what clients are told: the tools with
+// their fields are public API.
+func TestTools(t *testing.T) {
+	testdata, err := filepath.Abs("testdata")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := connect(t)
+	res, err := c.ses.ListTools(t.Context(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var b bytes.Buffer
+	enc := json.NewEncoder(&b)
+	enc.SetEscapeHTML(false)
+	enc.SetIndent("", " ")
+	if err := enc.Encode(struct {
+		Instructions string      `json:"instructions"`
+		Tools        []*sdk.Tool `json:"tools"`
+	}{c.ses.InitializeResult().Instructions, res.Tools}); err != nil {
+		t.Fatal(err)
+	}
+	golden.Check(t, filepath.Join(testdata, "tools.golden"), b.Bytes())
+}
+
+func TestGuideAndResources(t *testing.T) {
+	c := connect(t)
+	guide := c.ok("guide", `{}`)
+	for _, topic := range []string{"shading", "rect", "pxo rect", "layer add", "layer", "undo"} {
+		if text := c.ok("guide", `{"topic": "`+topic+`"}`); !strings.HasPrefix(text, "# ") || text == guide {
+			t.Errorf("topic %s gives %.60q", topic, text)
+		}
+	}
+	res, err := c.ses.ListResources(t.Context(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, r := range res.Resources {
+		read, err := c.ses.ReadResource(t.Context(), &sdk.ReadResourceParams{URI: r.URI})
+		if err != nil {
+			t.Fatal(err)
+		}
+		got[r.URI] = read.Contents[0].Text
+		if r.MIMEType == "application/json" && !json.Valid([]byte(got[r.URI])) {
+			t.Errorf("%s is not JSON", r.URI)
+		}
+	}
+	if len(got) != 3 || got["pixopher://guide"] != guide || !strings.Contains(got["pixopher://schema"], `"layer add"`) ||
+		!strings.HasPrefix(got["pixopher://palettes"], `{"palettes":[{"name":"default",`) {
+		t.Errorf("resources are %d: %.80q", len(got), got)
+	}
+}
+
+// TestRoot checks that no tool opens or writes a file outside the root,
+// however the path is spelled.
+func TestRoot(t *testing.T) {
+	c := connect(t)
+	root, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := filepath.Join(filepath.Dir(root), "outside")
+	if err := os.Mkdir(out, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	quote := func(p string) string {
+		b, _ := json.Marshal(p)
+		return string(b)
+	}
+	c.ok("new", `{"file": "a.pxo", "size": "8x8"}`)
+	c.ok("new", `{"file": `+quote(filepath.Join(root, "abs.pxo"))+`}`)
+	c.ok("new", `{"file": "../root/up.pxo"}`)
+	data, err := os.ReadFile("a.pxo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	secret := filepath.Join(out, "secret.pxo")
+	if err := os.WriteFile(secret, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	files := []string{"../outside/secret.pxo", "x/../../outside/secret.pxo", secret}
+	if runtime.GOOS != "windows" { // links need a privilege there
+		for link, to := range map[string]string{
+			"dir": out, "file.pxo": secret, "dangling": filepath.Join(out, "later"), "away.png": filepath.Join(out, "away.png"),
+			"log.pxo.log": filepath.Join(out, "log"), "lock.pxo.lock": filepath.Join(out, "lock"), "sub": "real",
+		} {
+			if err := os.Symlink(to, link); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := os.Mkdir("real", 0o755); err != nil {
+			t.Fatal(err)
+		}
+		c.ok("new", `{"file": "sub/in.pxo"}`)
+		files = append(files, "dir/secret.pxo", "file.pxo", "dir/../dir/secret.pxo", "dangling/x.pxo", "log.pxo", "lock.pxo")
+		c.fails("export", `{"file": "a.pxo", "out": "dir/a.png"}`, "outside_root")
+		c.fails("export", `{"file": "a.pxo", "out": "dir/new/deep/a.png"}`, "outside_root")
+		c.fails("export", `{"file": "a.pxo", "out": "away.png"}`, "outside_root")
+		c.fails("look", `{"file": "a.pxo", "out": "dir/a.png"}`, "outside_root")
+	}
+	for _, f := range files {
+		q := quote(f)
+		c.fails("new", `{"file": `+q+`, "force": true}`, "outside_root")
+		c.fails("run", `{"file": `+q+`, "script": "px 1,1 ink"}`, "outside_root")
+		c.fails("look", `{"file": `+q+`}`, "outside_root")
+		c.fails("show", `{"file": `+q+`}`, "outside_root")
+		c.fails("lint", `{"file": `+q+`}`, "outside_root")
+		c.fails("info", `{"file": `+q+`}`, "outside_root")
+		c.fails("read", `{"file": `+q+`, "command": "stats"}`, "outside_root")
+		c.fails("history", `{"file": `+q+`, "action": "undo"}`, "outside_root")
+		c.fails("export", `{"file": `+q+`, "out": "a.png"}`, "outside_root")
+	}
+	c.fails("read", `{"file": "a.pxo", "command": "diff ../outside/secret.pxo"}`, "outside_root")
+	c.fails("look", `{"file": "a.pxo", "out": "../outside/a.png"}`, "outside_root")
+	c.fails("export", `{"file": "a.pxo", "out": "../outside/a.png"}`, "outside_root")
+	c.fails("export", `{"file": "a.pxo", "out": "../outside/a.gif", "timelapse": true}`, "outside_root")
+	c.fails("export", `{"file": "a.pxo", "out": "s.png", "sheet": "row", "atlas": "../outside/s.json"}`, "outside_root")
+	if _, err := os.Stat("s.png"); err == nil {
+		t.Error("the sheet was written although its atlas was refused")
+	}
+
+	// {layer} can't lead out: a document with such a name doesn't load.
+	evil := strings.Replace(string(data), `name = "main"`, `name = "../../outside/evil"`, 1)
+	if evil == string(data) {
+		t.Fatal("the layer's name was not replaced")
+	}
+	if err := os.WriteFile("evil.pxo", []byte(evil), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	c.fails("export", `{"file": "evil.pxo", "out": "x/{layer}.png", "each_layer": true}`, "parse_error")
+
+	entries, err := os.ReadDir(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, e := range entries {
+		names = append(names, e.Name())
+	}
+	if !slices.Equal(names, []string{"secret.pxo"}) {
+		t.Errorf("outside the root there is now %v", names)
+	}
+	if got, _ := os.ReadFile(secret); !bytes.Equal(got, data) {
+		t.Error("the document outside the root changed")
+	}
+}
+
+func TestOpenRoot(t *testing.T) {
+	t.Chdir(t.TempDir())
+	if err := os.WriteFile("file", nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, dir := range []string{"missing", "file"} {
+		if _, err := openRoot(dir); err == nil {
+			t.Errorf("openRoot(%s) works", dir)
+		}
+	}
+}

@@ -39,7 +39,7 @@ func TestSchema(t *testing.T) {
 // TestCatalogIsComplete checks that every command outside the registry is
 // either in the catalogue or named here as having no spec.
 func TestCatalogIsComplete(t *testing.T) {
-	bare := []string{"docs", "guide", "schema", "serve", "use", "version", "watch"}
+	bare := []string{"docs", "guide", "mcp", "schema", "serve", "use", "version", "watch"}
 	c := builtins().catalog()
 	for _, name := range nonOpCommands {
 		if _, ok := c.Lookup(name); ok == slices.Contains(bare, name) {

@@ -157,8 +157,8 @@ Built in slices.
 
 - [x] Slice 1: `schema --json` from the registry, plus the commands that are not ops but have a spec: `undo`, `redo`, `log`, `checkpoint`, `restore`, `replay`, `run`, `export` and `look`
 - [x] Slice 1: `guide` and topics, `guide --install`, craft notes; the guide covers `undo`, `redo` and `log` too
-- [ ] Slice 2: `mcp` stdio server with the tools and resources in [agent-workflow.md](agent-workflow.md#mcp-server), `--root` sandboxing
-- [ ] Slice 2: MCP `look` returns inline image content
+- [x] Slice 2: `mcp` stdio server with the tools and resources in [agent-workflow.md](agent-workflow.md#mcp-server-done), `--root` sandboxing
+- [x] Slice 2: MCP `look` returns inline image content
 - [x] Slice 1: `pxo help <op>`: one op's full reference with examples, from the registry
 - [ ] Slice 3: `lint config` (set a key, disable a rule), `[lint] allow_alpha`, and `lint fix --all-frames`
 - [ ] Slice 3: `[meta] region_lights`, read by `light-inconsistency`

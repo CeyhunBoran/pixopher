@@ -43,6 +43,7 @@ const (
 	AlreadyExists      Code = "already_exists" // a key or name is taken
 	InUse              Code = "in_use"         // removing something still used or referenced
 	LintFailed         Code = "lint_failed"    // lint --fail-on found findings
+	OutsideRoot        Code = "outside_root"   // mcp: a path outside --root
 )
 
 // All returns every error code, in the order docs/cli.md lists them.
@@ -55,6 +56,7 @@ func All() []Code {
 		LayerLocked, RevConflict, Locked, UndoConflict, NoHistory, TooLarge,
 		PaletteFull, GridMismatch, ScriptError, IO, UnsupportedFormat,
 		ServerUnavailable, AlreadyExists, InUse, LintFailed,
+		OutsideRoot,
 	}
 }
 

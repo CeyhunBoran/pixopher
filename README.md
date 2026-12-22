@@ -27,14 +27,14 @@ real terminal by [`docs/media/record.sh`](docs/media/record.sh).*
 > regions, anchors and parts on layers and animation frames, undo and redo,
 > and watch it all live with `watch` in the terminal or `serve` in the
 > browser. Agents read the work back with `show`, `get`, `stats`, `diff` and
-> the `look` preview sheet, and check it with `lint`. Export to PNG, SVG,
-> GIF, spritesheets with an atlas, or JSON. `outline`, `shade` and
-> `highlight` light a flat-colored sprite, `ramp gen` builds hue-shifted
-> ramps and recolor variants export in one go. Transforms flip, turn, shift,
-> lean, scale, resize and crop. `checkpoint` and `restore` mark and return
-> to a point in the history, `replay` plays it back, and `export
-> --timelapse` turns it into a GIF. The MCP server is still to come. The
-> design lives in [`docs/`](docs/README.md), and the build order is in
+> the `look` preview sheet, and check it with `lint`. Export to PNG, SVG, GIF,
+> spritesheets with an atlas, or JSON. `outline`, `shade` and `highlight`
+> light a flat-colored sprite, `ramp gen` builds hue-shifted ramps and recolor
+> variants export in one go. Transforms flip, turn, shift, lean, scale, resize
+> and crop. `checkpoint` and `restore` mark and return to a point in the
+> history, `replay` plays it back, and `export --timelapse` turns it into a
+> GIF. `mcp` gives agent applications all of it as tools. The design lives in
+> [`docs/`](docs/README.md), and the build order is in
 > [`docs/roadmap.md`](docs/roadmap.md).
 
 ## Install
@@ -91,6 +91,10 @@ reference.
 - **Explains itself**: `pxo guide` prints a manual for agents, `pxo help
   <command>` a full page, and `pxo schema --json` everything for programs. The
   same pages are in [docs/reference](docs/reference/README.md).
+- **MCP server**: `pxo mcp --root <dir>` lets an agent application draw, look
+  (the preview sheet comes back as an image), lint and export through ten
+  tools, inside one directory
+  ([setup](docs/agent-workflow.md#mcp-server-done)).
 - **Eyes for agents**: `show --grid` for text-only agents, `look` preview
   sheets for multimodal ones, and `lint` for pixel art mistakes.
 - **Live view**: `pxo watch` in the terminal (kitty graphics or half
@@ -114,7 +118,6 @@ reference.
 
 ## Planned
 
-- An MCP server.
 - A built-in palette library.
 - JPEG, WebP and ICO export, and image import.
 

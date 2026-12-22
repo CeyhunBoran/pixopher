@@ -82,7 +82,7 @@ in early milestones (M2–M7). They are the main reason to choose pixopher over
 alternatives.
 
 **D13: Small MCP tool surface built on the batch language** (2026-11-23)
-*Status*: current.
+*Status*: current; D161 settles the list at ten tools.
 About 8 tools instead of one per op. This keeps the model's context small,
 and the script language is already the expressive layer.
 
@@ -3615,7 +3615,7 @@ own. Each step of a replay rebuilds its rev from the newest one, so a long
 history replays more slowly.
 
 **D160: How pixopher describes itself: `schema`, `guide`, `help` and `docs`** (2026-12-22)
-*Status*: current.
+*Status*: partly overtaken by D161: `internal/command` assembles the catalogue, not `cli`.
 Builds slice 1 of M8 on D5, D42, D96, D142 and D153.
 - **`schema` has a shape of its own**, given in cli.md: commands with an
   ordered list of arguments in pixopher's types, each type explained once,
@@ -3641,3 +3641,33 @@ Builds slice 1 of M8 on D5, D42, D96, D142 and D153.
 `internal/guide` renders it, so the MCP server can reuse it.
 *Consequences*: renaming a key of `schema` is a breaking change. A golden
 test of the whole schema also guards every op's defaults (D42).
+
+**D161: The MCP server: ten tools, typed fields, and `outside_root`** (2026-12-22)
+*Status*: current.
+Builds slice 2 of M8 on D13, D50, D58, D116 and D160.
+- **Ten tools**: the eight planned, `pixopher_read` and `pixopher_guide`.
+  With eight, an agent could not list the palette or run `diff`, and the
+  guide was only a resource, which many clients never show to the model.
+  Rejected: only the guide added, with the palette in `info` (the rest stays
+  out of reach, and `info` differs from the CLI's), the eight alone, and one
+  tool per command (about 80, which fills the context).
+- **Typed fields, one per argument**, generated from the specs, with `_` for
+  `-`. Rejected: one string of CLI flags (clients can't check it), and a few
+  typed fields plus a string (two ways to say the same thing).
+- **Results are the `--json` line as text**, errors included; `show` gives
+  the grid as text and `look` the image and its line. Rejected for now:
+  `structuredContent` with output schemas, which can be added later without
+  breaking anything, and the CLI's human text.
+- **A new error code, `outside_root`**, for a path outside `--root`.
+  Rejected: `usage`, which looks like a typo, and `io`, which looks like
+  something to retry.
+- **`internal/command`** holds the specs and the work of the commands outside
+  the registry, and assembles the catalogue (D160), because `mcp` can't
+  import `cli`.
+- **`mcp` is not an op** because it needs a process outside the document
+  (D153), like `serve`.
+*Why*: the tools stay few and are derived from the specs, so they can't drift
+from the commands.
+*Consequences*: tool names, field names and what they return are public API,
+held by a golden test. Renaming an argument of a command now also renames a
+field.
