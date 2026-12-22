@@ -28,7 +28,14 @@ Commands:
   after it changed.
 - `lint` doesn't say that rules are switched off.
 - A speck in empty space is never reported, only one inside a color.
-- `highlight` and `outline --selective` ignore the region lights.
+- `highlight` and `outline --selective` ignore the region lights, so a glint
+  can land on the wrong side of a part lit by a lamp.
+- A stored region light applies to every layer, so a face region that reaches
+  into the hat cuts a hard line through it. For now the guide says to keep
+  the region tight. Other ways: skip the stored lights for one `shade` call,
+  or tie each light to a layer, which changes the file format.
+- `lint config set allow_alpha` replaces the whole list; there is no way to
+  add or remove one color.
 - `unused-color` repeats in every lint for the default palette, which nobody
   chose.
 - `diff --grid --json` gives the changed cells twice, as cells and as rows.
