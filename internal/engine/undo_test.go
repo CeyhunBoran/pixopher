@@ -542,16 +542,16 @@ func TestUndoWithAllowedAlpha(t *testing.T) {
 			t.Fatalf("allowed %q", got)
 		}
 	})
-	t.Run("forced after the color was removed", func(t *testing.T) {
+	for _, force := range []bool{false, true} {
 		path := setup(t)
 		allow(t, path, "a", "glass")
 		apply(t, path, "a", builtin(t, "lint config", "reset", "allow_alpha"))
 		apply(t, path, "b", builtin(t, "palette rm", "glass"))
-		undo(t, path, "a", history.Request{Force: true})
+		undo(t, path, "a", history.Request{Force: force})
 		if got := allowed(t, path); got != "" {
-			t.Fatalf("allowed %q", got)
+			t.Fatalf("force=%v: a color removed since is allowed: %q", force, got)
 		}
-	})
+	}
 }
 
 // TestUndoRegionLight: undoing region rm brings the region back with its

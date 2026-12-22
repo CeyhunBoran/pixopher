@@ -569,6 +569,11 @@ func TestAllowAlpha(t *testing.T) {
 	if after, err := HeaderRest(d); err != nil || after != before {
 		t.Errorf("a rename changed HeaderRest: %v\n%s", err, after)
 	}
+	e := d.Palette.Entries
+	e[1], e[2] = e[2], e[1]
+	if after, err := HeaderRest(d); err != nil || after != before {
+		t.Errorf("entries that change places changed HeaderRest: %v\n%s", err, after)
+	}
 	for _, bad := range []string{`["nope"]`, `["transparent"]`, `["glass", "glass"]`, `"glass"`} {
 		if _, err := Parse([]byte(head + "[lint]\nallow_alpha = " + bad + "\n" + rest)); err == nil {
 			t.Errorf("allow_alpha = %s parsed", bad)

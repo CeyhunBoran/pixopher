@@ -24,7 +24,8 @@ Commands:
 - `lint fix` doesn't list what it changed, nor say that a finding it left is
   on another layer: `lint` reads all visible layers, `lint fix` one.
 - `palette rm` counts every pixel whose index moved as changed, so its
-  result, and that of undoing it, is larger than what `diff` shows.
+  result, and that of undoing it, is larger than what `diff` shows. `diff` in turn calls the ramps
+  after it changed.
 - `lint` doesn't say that rules are switched off.
 - A speck in empty space is never reported, only one inside a color.
 - `highlight` and `outline --selective` ignore the region lights.

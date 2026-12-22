@@ -3,6 +3,7 @@ package pxofile
 import (
 	"bytes"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -287,6 +288,9 @@ func (w *writer) lint() {
 			if w.byKey {
 				qs[i] = quote(e.Key)
 			}
+		}
+		if w.byKey {
+			slices.Sort(qs) // nor when entries change places
 		}
 		w.printf("allow_alpha = [%s]\n", strings.Join(qs, ", "))
 	}

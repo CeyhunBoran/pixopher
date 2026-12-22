@@ -3686,7 +3686,8 @@ user chose all four on 2026-12-22.
   a rename keeps the permission. Undo merges the palette apart from the rest
   of the header, so it carries the list across by key, and compares it by
   key. A step that added a color someone has allowed since can't be undone
-  (`undo_conflict`), as with a ramp's step.
+  (`undo_conflict`), as with a ramp's step. The other way round, undo that
+  brings back a permission for a color removed since leaves that color out.
 - **`region_lights = [["face", "right"], ["hat", "left"]]`** in `[meta]`, a
   list, because `shade` lets the first region win where they overlap.
   Rejected: an inline table or a section of its own, which sort by name and

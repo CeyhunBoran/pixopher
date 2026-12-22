@@ -333,10 +333,28 @@ func headerChanges(b, d *doc.Doc) []string {
 	if bs, ds := b.Symmetry, d.Symmetry; bs.Mode != ds.Mode || ds.Mode != doc.SymOff && bs != ds {
 		out = append(out, "symmetry changed")
 	}
-	if !reflect.DeepEqual(b.Lint, d.Lint) {
+	if !sameLint(b, d) {
 		out = append(out, "lint settings changed")
 	}
 	return out
+}
+
+// sameLint reports whether b and d have the same lint settings. The colors
+// allow_alpha lists are compared by key: their indices move with the palette.
+func sameLint(b, d *doc.Doc) bool {
+	settings := func(d *doc.Doc) (doc.LintConfig, []string) {
+		l := d.Lint
+		var keys []string
+		for _, k := range l.AllowAlpha {
+			keys = append(keys, d.Palette.Entries[k].Key)
+		}
+		slices.Sort(keys)
+		l.AllowAlpha = nil
+		return l, keys
+	}
+	bl, bk := settings(b)
+	dl, dk := settings(d)
+	return reflect.DeepEqual(bl, dl) && slices.Equal(bk, dk)
 }
 
 func layerChanges(b, d *doc.Doc) []string {

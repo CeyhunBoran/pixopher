@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -176,5 +177,29 @@ func TestDiffErrors(t *testing.T) {
 	}
 	if _, err := op.(Observer).Observe(d, Args{}); err == nil {
 		t.Error("Observe without a base succeeded")
+	}
+}
+
+// TestDiffAllowAlphaByKey: diff compares the colors allow_alpha lists, not
+// where they are in the palette.
+func TestDiffAllowAlphaByKey(t *testing.T) {
+	changed := func(b, d *doc.Doc) bool {
+		return slices.Contains(headerChanges(b, d), "lint settings changed")
+	}
+	build := func(allow string) *doc.Doc {
+		d := fixture(t, "lintfix")
+		run(t, d, "lint config set allow_alpha "+allow)
+		return d
+	}
+	base, moved := build("glass"), build("glass")
+	run(t, moved, "palette rm skin_dark --replace skin", "palette rename glass pane")
+	if changed(base, moved) {
+		t.Error("an allowed color that moved and was renamed counts as a change")
+	}
+	// haze takes the index glass has in base.
+	other := build("haze")
+	run(t, other, "palette rm skin_dark --replace skin")
+	if base.Lint.AllowAlpha[0] != other.Lint.AllowAlpha[0] || !changed(base, other) {
+		t.Error("another allowed color at the same index is no change")
 	}
 }
