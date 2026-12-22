@@ -362,6 +362,7 @@ func (paletteRmOp) Apply(ctx *Ctx, args Args) error {
 		return errs.New(errs.InUse, "palette entry %q is used by %d %s", e.Name, n, px).
 			WithHint("repaint them with --replace <color>, or erase them first").WithArg("entry")
 	}
+	keepsAlpha := repl != doc.Transparent && d.Palette.Entries[repl].Color.A < 255
 	if repl > k {
 		repl--
 	}
@@ -396,6 +397,16 @@ func (paletteRmOp) Apply(ctx *Ctx, args Args) error {
 		}
 		d.Ramps[name] = r
 	}
+	// A permission for see-through pixels goes along with them when the color
+	// that takes them over is see-through too, or lint fix would snap them.
+	var allow []doc.Index
+	for _, v := range d.Lint.AllowAlpha {
+		if v != k || keepsAlpha {
+			allow = append(allow, renumber(v))
+		}
+	}
+	slices.Sort(allow)
+	d.Lint.AllowAlpha = slices.Compact(allow)
 	d.Palette.Entries = slices.Delete(d.Palette.Entries, int(k), int(k)+1)
 	return nil
 }

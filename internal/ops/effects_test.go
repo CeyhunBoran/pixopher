@@ -164,18 +164,66 @@ func TestShadowFallsAwayFromTheLight(t *testing.T) {
 	}
 }
 
-// TestRegionLightIsNotStored pins what light-inconsistency says about a shape
-// lit from its own side: only the document's light is stored, so it is
-// flagged until region lights are stored.
-func TestRegionLightIsNotStored(t *testing.T) {
+// TestRegionLightIsStored: a shape lit from its own side is judged by that
+// light, by the lint rule and by a later shade, and still flagged when it is
+// lit from the wrong side.
+func TestRegionLightIsStored(t *testing.T) {
 	d := effectDoc(t)
 	run(t, d, "circle 16,32 8 coral", "circle 48,32 8 coral", "region set other 38,22 20,20",
 		"shade --light left --region-light %other=right")
-	if d.Meta.Light != "left" {
-		t.Fatalf("the document's light is %q", d.Meta.Light)
+	if d.Meta.Light != "left" || regionLightsText(d) != "%other=right" {
+		t.Fatalf("lights %q, %q", d.Meta.Light, regionLightsText(d))
 	}
+	if fs := lintDoc(d, "light-inconsistency"); len(fs) != 0 {
+		t.Errorf("findings %+v", fs)
+	}
+	run(t, d, "flip h --region %other")
 	fs := lintDoc(d, "light-inconsistency")
-	if len(fs) != 1 || fs[0].At == nil || fs[0].At[0] < 38 {
-		t.Errorf("findings %+v, want one on the shape lit from the right", fs)
+	if len(fs) != 1 || fs[0].At[0] < 38 || !strings.Contains(fs[0].Message, "the light of region other (right)") {
+		t.Errorf("findings %+v, want one on the shape turned from its light", fs)
+	}
+
+	// Two calls light a sprite as one does: the second remembers the lights.
+	one, two := effectDoc(t), effectDoc(t)
+	run(t, one, "circle 48,32 8 coral", "region set other 38,22 20,20", "shade --light left --region-light %other=right")
+	run(t, two, "region set other 38,22 20,20", "shade --light left --region-light %other=right", "circle 48,32 8 coral", "shade")
+	if !bytes.Equal(serialize(t, one), serialize(t, two)) {
+		t.Error("a later shade did not light the region from its own side")
+	}
+}
+
+// TestRegionLightPassesTheRule: whatever part of a shape a region covers,
+// what shade --region-light draws is not flagged.
+func TestRegionLightPassesTheRule(t *testing.T) {
+	regions := map[string][]string{
+		"whole":   {"region set r 2,2 60,60"},
+		"left":    {"region set r 0,0 32,64"},
+		"bottom":  {"region set r 0,34 64,30"},
+		"middle":  {"region set r 24,24 16,16"},
+		"overlap": {"region set r 0,0 40,40", "region set s 20,20 40,40"},
+	}
+	lights := []string{"top-left", "right", "bottom", "30"}
+	for name, draw := range effectShapes() {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			for rname, set := range regions {
+				for _, style := range []string{"hard", "soft", "rim"} {
+					for _, light := range lights {
+						for _, other := range lights {
+							d := effectDoc(t)
+							run(t, d, append([]string{draw}, set...)...)
+							rl := "%r=" + other
+							if len(set) > 1 {
+								rl += ",%s=left"
+							}
+							run(t, d, "shade --style "+style+" --light "+light+" --region-light "+rl)
+							if fs := lintDoc(d, "light-inconsistency"); len(fs) != 0 {
+								t.Errorf("region %s, %s, light %s and %s: %+v", rname, style, light, other, fs[0])
+							}
+						}
+					}
+				}
+			}
+		})
 	}
 }

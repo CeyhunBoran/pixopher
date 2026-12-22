@@ -668,6 +668,19 @@ func (c Chain) merge(d *doc.Doc, plan *headerPlan, pixels []doc.PixelDelta, to f
 				}
 			}
 		}
+		// A permission restored for a color that has gone is dropped: it says
+		// nothing any more. One given since to a color the step takes away is
+		// a later change that depends on it, like a ramp's step.
+		var allow []doc.Index
+		for _, v := range src.Lint.AllowAlpha {
+			if n, ok := from.index(v); ok {
+				allow = append(allow, n)
+			} else if !plan.rest {
+				return inUse(v, "the lint setting allow_alpha")
+			}
+		}
+		slices.Sort(allow)
+		src.Lint.AllowAlpha = allow
 		src.Palette.Entries = pal
 		d.SetHeader(src)
 	}

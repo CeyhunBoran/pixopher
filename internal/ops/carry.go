@@ -137,6 +137,11 @@ func (c *Ctx) carryDoc(m carry) {
 	if d.Meta.Light != "" && m.light != nil {
 		d.Meta.Light = turnLight(d.Meta.Light, m.light)
 	}
+	if m.light != nil {
+		for i, l := range d.Meta.RegionLights {
+			d.Meta.RegionLights[i].Light = turnLight(l.Light, m.light)
+		}
+	}
 }
 
 // turnLight applies f, which maps degrees clockwise from the top, to a

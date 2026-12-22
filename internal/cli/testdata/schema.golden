@@ -159,13 +159,57 @@
       "group": "document",
       "kind": "read",
       "script": false,
-      "summary": "Show the document's size, rev, palette size, symmetry, layers, frames, regions and anchors",
+      "summary": "Show the document's size, rev, palette size, symmetry, light, layers, frames, regions, anchors and lint settings",
       "usage": "pxo info",
       "args": [],
       "common": "read",
       "examples": [
         "pxo info",
         "pxo info hero.pxo --json"
+      ]
+    },
+    {
+      "name": "lint config",
+      "group": "document",
+      "kind": "change",
+      "script": true,
+      "summary": "Set a lint threshold, allow a see-through color, or turn a lint rule off or on for this document",
+      "usage": "pxo lint config <action> <name> [value]",
+      "args": [
+        {
+          "name": "action",
+          "type": "enum",
+          "flag": false,
+          "required": true,
+          "enum": [
+            "set",
+            "reset",
+            "disable",
+            "enable"
+          ],
+          "help": "set a key to a value, reset a key to its default, disable rules, or enable them again"
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "for set and reset a key: max_colors, near_duplicate_delta_e, low_contrast_delta_e, jaggy_tolerance, frame_jitter_px, allow_alpha; for disable and enable a comma-separated list of rule ids"
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "flag": false,
+          "help": "for set: a number, or for allow_alpha a comma-separated list of palette entries, which replaces the list"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo lint config set max_colors 16",
+        "pxo lint config set allow_alpha glass,smoke",
+        "pxo lint config reset max_colors",
+        "pxo lint config disable banding,jaggy-line",
+        "pxo lint config enable banding"
       ]
     },
     {
@@ -181,6 +225,12 @@
           "type": "string",
           "flag": true,
           "help": "fix only these rules, a comma-separated list of fixable ids; unused-color removes palette entries, so it only runs when named here"
+        },
+        {
+          "name": "all-frames",
+          "type": "bool",
+          "flag": true,
+          "help": "fix every frame of the layer in one step; can't be combined with --frame"
         },
         {
           "name": "mask",
@@ -206,6 +256,7 @@
         "pxo lint fix",
         "pxo lint fix --rule orphan-pixel",
         "pxo lint fix --layer body --frame 1",
+        "pxo lint fix --all-frames",
         "pxo lint fix --rule unused-color",
         "pxo lint fix --mask %head"
       ]
@@ -1697,7 +1748,7 @@
           "name": "region-light",
           "type": "string",
           "flag": true,
-          "help": "another light inside regions: %face=top,%hat=left"
+          "help": "another light inside regions: %face=top,%hat=left; the document remembers them for later calls, and none forgets them all"
         },
         {
           "name": "occluder",

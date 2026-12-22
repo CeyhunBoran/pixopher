@@ -174,17 +174,17 @@ warn  doubled-line          15,6  corner pixel of "ink" makes the line two pixel
 warn  jaggy-line            6,2   uneven step on a line of "ink": 1 px between steps of 3 and 3 px
       hint: make this step about 3 px so the steps run 3, 3, 3; a step may differ from its neighbors by 1 px, or leave it if the bump is deliberate
 warn  low-contrast-ramp     -     ramp "skin": steps "skin1" and "skin2" differ by only 0.63, under 8
-      hint: spread them with `palette set t <color>` so they read as two shades, or lower low_contrast_delta_e in the [lint] table if the ramp is meant to be subtle
+      hint: spread them with `palette set t <color>` so they read as two shades, or lower the limit with `lint config set low_contrast_delta_e <n>` if the ramp is meant to be subtle
 warn  near-duplicate-color  -     "ink" (key i) and "ink2" (key j) differ by only 0.83, under 3
-      hint: merge them with `palette rm j --replace i` (or `lint fix`), or lower near_duplicate_delta_e in the [lint] table if both are deliberate
+      hint: merge them with `palette rm j --replace i` (or `lint fix`), or lower the limit with `lint config set near_duplicate_delta_e <n>` if both are deliberate
 warn  near-duplicate-color  -     "skin1" (key s) and "skin2" (key t) differ by only 0.63, under 3
-      hint: push them apart with `palette set t <color>`, or lower near_duplicate_delta_e in the [lint] table if both are deliberate
+      hint: push them apart with `palette set t <color>`, or lower the limit with `lint config set near_duplicate_delta_e <n>` if both are deliberate
 5 findings (5 warn)
 
 $ pxo lint --json
 exit 0
 --- stdout
-{"ok":true,"frame":0,"findings":[{"rule":"doubled-line","severity":"warn","at":[15,6],"message":"corner pixel of \"ink\" makes the line two pixels thick here","hint":"clear it (or `lint fix`): its two neighbors already touch diagonally, so the line stays connected"},{"rule":"jaggy-line","severity":"warn","at":[6,2],"message":"uneven step on a line of \"ink\": 1 px between steps of 3 and 3 px","hint":"make this step about 3 px so the steps run 3, 3, 3; a step may differ from its neighbors by 1 px, or leave it if the bump is deliberate"},{"rule":"low-contrast-ramp","severity":"warn","message":"ramp \"skin\": steps \"skin1\" and \"skin2\" differ by only 0.63, under 8","hint":"spread them with `palette set t <color>` so they read as two shades, or lower low_contrast_delta_e in the [lint] table if the ramp is meant to be subtle"},{"rule":"near-duplicate-color","severity":"warn","message":"\"ink\" (key i) and \"ink2\" (key j) differ by only 0.83, under 3","hint":"merge them with `palette rm j --replace i` (or `lint fix`), or lower near_duplicate_delta_e in the [lint] table if both are deliberate"},{"rule":"near-duplicate-color","severity":"warn","message":"\"skin1\" (key s) and \"skin2\" (key t) differ by only 0.63, under 3","hint":"push them apart with `palette set t <color>`, or lower near_duplicate_delta_e in the [lint] table if both are deliberate"}],"counts":{"error":0,"warn":5,"info":0}}
+{"ok":true,"frame":0,"findings":[{"rule":"doubled-line","severity":"warn","at":[15,6],"message":"corner pixel of \"ink\" makes the line two pixels thick here","hint":"clear it (or `lint fix`): its two neighbors already touch diagonally, so the line stays connected"},{"rule":"jaggy-line","severity":"warn","at":[6,2],"message":"uneven step on a line of \"ink\": 1 px between steps of 3 and 3 px","hint":"make this step about 3 px so the steps run 3, 3, 3; a step may differ from its neighbors by 1 px, or leave it if the bump is deliberate"},{"rule":"low-contrast-ramp","severity":"warn","message":"ramp \"skin\": steps \"skin1\" and \"skin2\" differ by only 0.63, under 8","hint":"spread them with `palette set t <color>` so they read as two shades, or lower the limit with `lint config set low_contrast_delta_e <n>` if the ramp is meant to be subtle"},{"rule":"near-duplicate-color","severity":"warn","message":"\"ink\" (key i) and \"ink2\" (key j) differ by only 0.83, under 3","hint":"merge them with `palette rm j --replace i` (or `lint fix`), or lower the limit with `lint config set near_duplicate_delta_e <n>` if both are deliberate"},{"rule":"near-duplicate-color","severity":"warn","message":"\"skin1\" (key s) and \"skin2\" (key t) differ by only 0.63, under 3","hint":"push them apart with `palette set t <color>`, or lower the limit with `lint config set near_duplicate_delta_e <n>` if both are deliberate"}],"counts":{"error":0,"warn":5,"info":0}}
 
 $ pxo lint --rule jaggy-line,doubled-line --fail-on warn
 exit 5
@@ -200,7 +200,7 @@ error[lint_failed]: 2 findings at or above warn
 $ pxo lint --rule near-duplicate-color,low-contrast-ramp --json
 exit 0
 --- stdout
-{"ok":true,"frame":0,"findings":[{"rule":"low-contrast-ramp","severity":"warn","message":"ramp \"skin\": steps \"skin1\" and \"skin2\" differ by only 0.63, under 8","hint":"spread them with `palette set t <color>` so they read as two shades, or lower low_contrast_delta_e in the [lint] table if the ramp is meant to be subtle"},{"rule":"near-duplicate-color","severity":"warn","message":"\"ink\" (key i) and \"ink2\" (key j) differ by only 0.83, under 3","hint":"merge them with `palette rm j --replace i` (or `lint fix`), or lower near_duplicate_delta_e in the [lint] table if both are deliberate"},{"rule":"near-duplicate-color","severity":"warn","message":"\"skin1\" (key s) and \"skin2\" (key t) differ by only 0.63, under 3","hint":"push them apart with `palette set t <color>`, or lower near_duplicate_delta_e in the [lint] table if both are deliberate"}],"counts":{"error":0,"warn":3,"info":0}}
+{"ok":true,"frame":0,"findings":[{"rule":"low-contrast-ramp","severity":"warn","message":"ramp \"skin\": steps \"skin1\" and \"skin2\" differ by only 0.63, under 8","hint":"spread them with `palette set t <color>` so they read as two shades, or lower the limit with `lint config set low_contrast_delta_e <n>` if the ramp is meant to be subtle"},{"rule":"near-duplicate-color","severity":"warn","message":"\"ink\" (key i) and \"ink2\" (key j) differ by only 0.83, under 3","hint":"merge them with `palette rm j --replace i` (or `lint fix`), or lower the limit with `lint config set near_duplicate_delta_e <n>` if both are deliberate"},{"rule":"near-duplicate-color","severity":"warn","message":"\"skin1\" (key s) and \"skin2\" (key t) differ by only 0.63, under 3","hint":"push them apart with `palette set t <color>`, or lower the limit with `lint config set near_duplicate_delta_e <n>` if both are deliberate"}],"counts":{"error":0,"warn":3,"info":0}}
 
 $ pxo lint
 exit 0
@@ -280,9 +280,9 @@ exit 0
 warn  orphan-pixel  3,3  single pixel of "skin_dark" surrounded by "skin"
       hint: paint it skin to clean it up (or `lint fix`), or leave it if it is a deliberate detail such as an eye or a highlight
 warn  stray-alpha   1,1  2 pixels use "glass", which is only 128/255 opaque
-      hint: make the color solid with `palette set g #60a0e0`, or `lint fix` to snap them (erased under half opaque, otherwise repainted with a solid palette color of the same RGB if there is one), or put stray-alpha in the [lint] disable list if see-through is deliberate
+      hint: make the color solid with `palette set g #60a0e0`, or `lint fix` to repaint them with the solid "sky", or if see-through is deliberate allow it with `lint config set allow_alpha glass`
 warn  stray-alpha   6,5  1 pixel uses "haze", which is only 40/255 opaque
-      hint: make the color solid with `palette set h #ffffff`, or `lint fix` to snap them (erased under half opaque, otherwise repainted with a solid palette color of the same RGB if there is one), or put stray-alpha in the [lint] disable list if see-through is deliberate
+      hint: make the color solid with `palette set h #ffffff`, or `lint fix` to erase them, or if see-through is deliberate allow it with `lint config set allow_alpha haze`
 info  unused-color  -    1 palette color has no pixels: sky
       hint: remove the ones you won't use with `palette rm <entry>` (or `lint fix --rule unused-color`), or keep them for later
 4 findings (3 warn, 1 info)
@@ -293,11 +293,11 @@ exit 0
 warn  orphan-pixel  f0 3,3  single pixel of "skin_dark" surrounded by "skin"
       hint: paint it skin to clean it up (or `lint fix`), or leave it if it is a deliberate detail such as an eye or a highlight
 warn  stray-alpha   f0 1,1  2 pixels use "glass", which is only 128/255 opaque
-      hint: make the color solid with `palette set g #60a0e0`, or `lint fix` to snap them (erased under half opaque, otherwise repainted with a solid palette color of the same RGB if there is one), or put stray-alpha in the [lint] disable list if see-through is deliberate
+      hint: make the color solid with `palette set g #60a0e0`, or `lint fix` to repaint them with the solid "sky", or if see-through is deliberate allow it with `lint config set allow_alpha glass`
 warn  stray-alpha   f0 6,5  1 pixel uses "haze", which is only 40/255 opaque
-      hint: make the color solid with `palette set h #ffffff`, or `lint fix` to snap them (erased under half opaque, otherwise repainted with a solid palette color of the same RGB if there is one), or put stray-alpha in the [lint] disable list if see-through is deliberate
+      hint: make the color solid with `palette set h #ffffff`, or `lint fix` to erase them, or if see-through is deliberate allow it with `lint config set allow_alpha haze`
 warn  stray-alpha   f1 0,0  1 pixel uses "glass", which is only 128/255 opaque
-      hint: make the color solid with `palette set g #60a0e0`, or `lint fix` to snap them (erased under half opaque, otherwise repainted with a solid palette color of the same RGB if there is one), or put stray-alpha in the [lint] disable list if see-through is deliberate
+      hint: make the color solid with `palette set g #60a0e0`, or `lint fix` to repaint them with the solid "sky", or if see-through is deliberate allow it with `lint config set allow_alpha glass`
 info  unused-color  -       1 palette color has no pixels: sky
       hint: remove the ones you won't use with `palette rm <entry>` (or `lint fix --rule unused-color`), or keep them for later
 5 findings (4 warn, 1 info)
@@ -305,7 +305,7 @@ info  unused-color  -       1 palette color has no pixels: sky
 $ pxo lint --all-frames --json --rule stray-alpha,orphan-pixel
 exit 0
 --- stdout
-{"ok":true,"frames":2,"findings":[{"rule":"orphan-pixel","severity":"warn","frame":0,"at":[3,3],"message":"single pixel of \"skin_dark\" surrounded by \"skin\"","hint":"paint it skin to clean it up (or `lint fix`), or leave it if it is a deliberate detail such as an eye or a highlight"},{"rule":"stray-alpha","severity":"warn","frame":0,"at":[1,1],"message":"2 pixels use \"glass\", which is only 128/255 opaque","hint":"make the color solid with `palette set g #60a0e0`, or `lint fix` to snap them (erased under half opaque, otherwise repainted with a solid palette color of the same RGB if there is one), or put stray-alpha in the [lint] disable list if see-through is deliberate"},{"rule":"stray-alpha","severity":"warn","frame":0,"at":[6,5],"message":"1 pixel uses \"haze\", which is only 40/255 opaque","hint":"make the color solid with `palette set h #ffffff`, or `lint fix` to snap them (erased under half opaque, otherwise repainted with a solid palette color of the same RGB if there is one), or put stray-alpha in the [lint] disable list if see-through is deliberate"},{"rule":"stray-alpha","severity":"warn","frame":1,"at":[0,0],"message":"1 pixel uses \"glass\", which is only 128/255 opaque","hint":"make the color solid with `palette set g #60a0e0`, or `lint fix` to snap them (erased under half opaque, otherwise repainted with a solid palette color of the same RGB if there is one), or put stray-alpha in the [lint] disable list if see-through is deliberate"}],"counts":{"error":0,"warn":4,"info":0}}
+{"ok":true,"frames":2,"findings":[{"rule":"orphan-pixel","severity":"warn","frame":0,"at":[3,3],"message":"single pixel of \"skin_dark\" surrounded by \"skin\"","hint":"paint it skin to clean it up (or `lint fix`), or leave it if it is a deliberate detail such as an eye or a highlight"},{"rule":"stray-alpha","severity":"warn","frame":0,"at":[1,1],"message":"2 pixels use \"glass\", which is only 128/255 opaque","hint":"make the color solid with `palette set g #60a0e0`, or `lint fix` to repaint them with the solid \"sky\", or if see-through is deliberate allow it with `lint config set allow_alpha glass`"},{"rule":"stray-alpha","severity":"warn","frame":0,"at":[6,5],"message":"1 pixel uses \"haze\", which is only 40/255 opaque","hint":"make the color solid with `palette set h #ffffff`, or `lint fix` to erase them, or if see-through is deliberate allow it with `lint config set allow_alpha haze`"},{"rule":"stray-alpha","severity":"warn","frame":1,"at":[0,0],"message":"1 pixel uses \"glass\", which is only 128/255 opaque","hint":"make the color solid with `palette set g #60a0e0`, or `lint fix` to repaint them with the solid \"sky\", or if see-through is deliberate allow it with `lint config set allow_alpha glass`"}],"counts":{"error":0,"warn":4,"info":0}}
 
 $ pxo lint --region 0,0,4,4
 exit 0
@@ -313,13 +313,13 @@ exit 0
 warn  orphan-pixel  3,3  single pixel of "skin_dark" surrounded by "skin"
       hint: paint it skin to clean it up (or `lint fix`), or leave it if it is a deliberate detail such as an eye or a highlight
 warn  stray-alpha   1,1  2 pixels use "glass", which is only 128/255 opaque
-      hint: make the color solid with `palette set g #60a0e0`, or `lint fix` to snap them (erased under half opaque, otherwise repainted with a solid palette color of the same RGB if there is one), or put stray-alpha in the [lint] disable list if see-through is deliberate
+      hint: make the color solid with `palette set g #60a0e0`, or `lint fix` to repaint them with the solid "sky", or if see-through is deliberate allow it with `lint config set allow_alpha glass`
 2 findings (2 warn)
 
 $ pxo lint --region 0,0,4,4 --json --all-frames --rule stray-alpha
 exit 0
 --- stdout
-{"ok":true,"frames":2,"region":[0,0,4,4],"findings":[{"rule":"stray-alpha","severity":"warn","frame":0,"at":[1,1],"message":"2 pixels use \"glass\", which is only 128/255 opaque","hint":"make the color solid with `palette set g #60a0e0`, or `lint fix` to snap them (erased under half opaque, otherwise repainted with a solid palette color of the same RGB if there is one), or put stray-alpha in the [lint] disable list if see-through is deliberate"},{"rule":"stray-alpha","severity":"warn","frame":1,"at":[0,0],"message":"1 pixel uses \"glass\", which is only 128/255 opaque","hint":"make the color solid with `palette set g #60a0e0`, or `lint fix` to snap them (erased under half opaque, otherwise repainted with a solid palette color of the same RGB if there is one), or put stray-alpha in the [lint] disable list if see-through is deliberate"}],"counts":{"error":0,"warn":2,"info":0}}
+{"ok":true,"frames":2,"region":[0,0,4,4],"findings":[{"rule":"stray-alpha","severity":"warn","frame":0,"at":[1,1],"message":"2 pixels use \"glass\", which is only 128/255 opaque","hint":"make the color solid with `palette set g #60a0e0`, or `lint fix` to repaint them with the solid \"sky\", or if see-through is deliberate allow it with `lint config set allow_alpha glass`"},{"rule":"stray-alpha","severity":"warn","frame":1,"at":[0,0],"message":"1 pixel uses \"glass\", which is only 128/255 opaque","hint":"make the color solid with `palette set g #60a0e0`, or `lint fix` to repaint them with the solid \"sky\", or if see-through is deliberate allow it with `lint config set allow_alpha glass`"}],"counts":{"error":0,"warn":2,"info":0}}
 
 $ pxo lint --region 20,20,2,2 --json
 exit 2
@@ -437,9 +437,9 @@ exit 0
 warn  orphan-pixel  3,3  single pixel of "skin_dark" surrounded by "skin"
       hint: paint it skin to clean it up (or `lint fix`), or leave it if it is a deliberate detail such as an eye or a highlight
 warn  stray-alpha   1,1  2 pixels use "glass", which is only 128/255 opaque
-      hint: make the color solid with `palette set g #60a0e0`, or `lint fix` to snap them (erased under half opaque, otherwise repainted with a solid palette color of the same RGB if there is one), or put stray-alpha in the [lint] disable list if see-through is deliberate
+      hint: make the color solid with `palette set g #60a0e0`, or `lint fix` to repaint them with the solid "sky", or if see-through is deliberate allow it with `lint config set allow_alpha glass`
 warn  stray-alpha   6,5  1 pixel uses "haze", which is only 40/255 opaque
-      hint: make the color solid with `palette set h #ffffff`, or `lint fix` to snap them (erased under half opaque, otherwise repainted with a solid palette color of the same RGB if there is one), or put stray-alpha in the [lint] disable list if see-through is deliberate
+      hint: make the color solid with `palette set h #ffffff`, or `lint fix` to erase them, or if see-through is deliberate allow it with `lint config set allow_alpha haze`
 3 findings (3 warn)
 
 $ pxo lint fix --rule unused-color --json

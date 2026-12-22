@@ -67,8 +67,7 @@ func ruleList(args Args) ([]string, error) {
 	}
 	for id := range strings.SplitSeq(args.String("rule"), ",") {
 		if _, ok := lint.Lookup(id); !ok {
-			return nil, errs.New(errs.Usage, "there is no lint rule %q", id).
-				WithHint("the rules are %s", strings.Join(lint.IDs(), ", ")).WithArg("rule")
+			return nil, unknownRule(id, "rule")
 		}
 		if !slices.Contains(only, id) {
 			only = append(only, id)

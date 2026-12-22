@@ -22,8 +22,9 @@ func (lintFixOp) Spec() Spec {
 		Summary: "Fix what the fixable lint rules find: merge near-duplicate colors, absorb orphan pixels, clear doubled corners, snap stray alpha",
 		Args: []ArgSpec{
 			{Name: "rule", Kind: KindString, Flag: true, Help: "fix only these rules, a comma-separated list of fixable ids; unused-color removes palette entries, so it only runs when named here"},
+			{Name: "all-frames", Kind: KindBool, Flag: true, Help: "fix every frame of the layer in one step; can't be combined with --frame"},
 		},
-		Examples: []string{"lint fix", "lint fix --rule orphan-pixel", "lint fix --layer body --frame 1", "lint fix --rule unused-color", "lint fix --mask %head"},
+		Examples: []string{"lint fix", "lint fix --rule orphan-pixel", "lint fix --layer body --frame 1", "lint fix --all-frames", "lint fix --rule unused-color", "lint fix --mask %head"},
 	}
 }
 
@@ -49,6 +50,10 @@ func (lintFixOp) Apply(ctx *Ctx, args Args) error {
 				WithHint("the fixable rules are %s", strings.Join(fixOrder, ", ")).WithArg("rule")
 		}
 	}
+	if args.Bool("all-frames") && args.Has(FrameArg.Name) {
+		return errs.New(errs.Usage, "--all-frames and --frame can't be combined").
+			WithHint("--frame fixes one frame; --all-frames fixes every one").WithArg("all-frames")
+	}
 	want := func(id string) bool {
 		if len(only) > 0 {
 			return slices.Contains(only, id)
@@ -69,12 +74,39 @@ func (lintFixOp) Apply(ctx *Ctx, args Args) error {
 		}
 	}
 	if len(pixelRules) > 0 {
-		if err := fixPixels(ctx, pixelRules); err != nil {
+		fix := func() error { return fixPixels(ctx, pixelRules) }
+		if args.Bool("all-frames") {
+			fix = func() error { return fixFrames(ctx, args, pixelRules) }
+		}
+		if err := fix(); err != nil {
 			return err
 		}
 	}
 	if whole && want("unused-color") {
 		return removeUnused(ctx)
+	}
+	return nil
+}
+
+// fixFrames runs fixPixels on every frame of the target layer. A linked cel
+// is skipped: it shows the pixels of another frame, which are fixed there.
+func fixFrames(ctx *Ctx, args Args, rules []string) error {
+	frame, mask := ctx.Frame, ctx.mask
+	defer func() { ctx.Frame, ctx.mask = frame, mask }()
+	for f := range ctx.Doc.Frames {
+		if ctx.Doc.LinkOf(ctx.Layer, f) >= 0 {
+			continue
+		}
+		ctx.Frame = f
+		if args.Has(MaskArg.Name) {
+			// A layer's mask is where it has pixels in the frame being fixed.
+			if err := ctx.setMask(args[MaskArg.Name]); err != nil {
+				return err
+			}
+		}
+		if err := fixPixels(ctx, rules); err != nil {
+			return err
+		}
 	}
 	return nil
 }
@@ -148,23 +180,12 @@ func removeUnused(ctx *Ctx) error {
 	return nil
 }
 
-// opaqueTwin returns the first fully opaque palette entry with the same RGB
-// as entry k, and false when there is none.
-func opaqueTwin(d *doc.Doc, k doc.Index) (doc.Index, bool) {
-	c := d.Palette.Entries[k].Color
-	for i, e := range d.Palette.Entries {
-		if i > 0 && e.Color.A == 255 && e.Color.R == c.R && e.Color.G == c.G && e.Color.B == c.B {
-			return doc.Index(i), true
-		}
-	}
-	return 0, false
-}
-
 // fixPixels lints the target cel with rules and repairs the findings in one
 // pass, reading a snapshot, so a fix never changes what another one sees. A
 // pixel is fixed once, by the first rule that claims it.
 //
-//   - stray-alpha snaps: a pixel under half opaque (alpha below 128) is
+//   - stray-alpha snaps the colors that [lint] allow_alpha doesn't list: a
+//     pixel under half opaque (alpha below 128) is
 //     erased, and a pixel from half up gets the fully opaque palette color
 //     with the same RGB. With no such color it is left, because adding one
 //     here would make off-palette ask for a name.
@@ -210,13 +231,13 @@ func fixPixels(ctx *Ctx, rules []string) error {
 			snapped = true
 			e := d.Palette.Entries
 			for i, p := range pix {
-				if p == doc.Transparent || !lint.PartlyTransparent(e[p]) {
+				if !lint.Stray(d, p) {
 					continue
 				}
 				x, y := i%d.W, i/d.W
 				if e[p].Color.A < 128 {
 					set(x, y, doc.Transparent)
-				} else if twin, ok := opaqueTwin(d, p); ok {
+				} else if twin, ok := lint.OpaqueTwin(d, p); ok {
 					set(x, y, twin)
 				}
 			}
@@ -236,8 +257,26 @@ func fixPixels(ctx *Ctx, rules []string) error {
 // opensHole reports whether clearing the target cel's pixel at x,y would
 // leave a see-through pixel with drawing on all four sides: no other
 // visible layer has a pixel there, but some visible layer does next to it on
-// every side.
+// every side. A cel that other frames link to is looked at in each of them,
+// since clearing the pixel clears it there too.
 func opensHole(ctx *Ctx, x, y int) bool {
+	for f := range ctx.Doc.Frames {
+		if sharedCel(ctx.Doc, ctx.Layer, f) == sharedCel(ctx.Doc, ctx.Layer, ctx.Frame) && opensHoleIn(ctx, f, x, y) {
+			return true
+		}
+	}
+	return false
+}
+
+// sharedCel is the frame whose cel holds the pixels layer shows in frame.
+func sharedCel(d *doc.Doc, layer, frame int) int {
+	if f := d.LinkOf(layer, frame); f >= 0 {
+		return f
+	}
+	return frame
+}
+
+func opensHoleIn(ctx *Ctx, frame, x, y int) bool {
 	d := ctx.Doc
 	drawn := func(x, y int, other bool) bool {
 		if x < 0 || y < 0 || x >= d.W || y >= d.H {
@@ -247,7 +286,7 @@ func opensHole(ctx *Ctx, x, y int) bool {
 			if other && l == ctx.Layer || !d.Layers[l].Visible && l != ctx.Layer {
 				continue
 			}
-			if d.Pixel(l, ctx.Frame, x, y) != doc.Transparent {
+			if d.Pixel(l, frame, x, y) != doc.Transparent {
 				return true
 			}
 		}

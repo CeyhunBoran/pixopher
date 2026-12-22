@@ -111,6 +111,17 @@ type Meta struct {
 	// store the direction they used, and the light-inconsistency lint rule
 	// reads it.
 	Light string
+
+	// RegionLights are the regions lit from another side than Light, as
+	// shade --region-light was given them. The first whose region holds a
+	// pixel lights it, so the order matters. Nil when there are none.
+	RegionLights []RegionLight
+}
+
+// RegionLight is the light of one region.
+type RegionLight struct {
+	Region string // a name in Doc.Regions; one entry per region
+	Light  string // canonical (ParseLight)
 }
 
 // MaxOnion is the most frames of onion skin on each side.
@@ -251,7 +262,12 @@ type Variant struct {
 // LintConfig is the [lint] section.
 type LintConfig struct {
 	MaxColors int      // 0 means no limit
-	Disable   []string // rule names, sorted
+	Disable   []string // rule names, sorted; nil when empty
+
+	// AllowAlpha lists the palette entries stray-alpha leaves alone, sorted.
+	// They are indices, so renaming an entry keeps its permission; the file
+	// names them. Nil when empty.
+	AllowAlpha []Index
 
 	// Thresholds of the rules that have one. Zero means the
 	// default, which lives in package lint, so a document that sets none of

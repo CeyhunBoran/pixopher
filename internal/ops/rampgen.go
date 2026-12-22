@@ -92,10 +92,10 @@ func (rampGenOp) Apply(ctx *Ctx, args Args) error {
 		e := errs.New(errs.Usage, "%d steps from %s can't be told apart: neighbors must differ by %v (ΔE)", n, color.Hex(base.Color), least).WithArg("steps")
 		for m := n - 1; m >= 2; m-- {
 			if _, _, fits := color.Ramp(base.Color, m, shift, least); fits {
-				return e.WithHint("use at most %d steps, or lower low_contrast_delta_e in the [lint] table", m)
+				return e.WithHint("use at most %d steps, or lower the limit with lint config set low_contrast_delta_e <n>", m)
 			}
 		}
-		return e.WithHint("lower low_contrast_delta_e in the [lint] table")
+		return e.WithHint("lower the limit with lint config set low_contrast_delta_e <n>")
 	}
 
 	steps := make([]doc.Index, n)

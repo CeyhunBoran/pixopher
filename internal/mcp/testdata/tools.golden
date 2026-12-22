@@ -265,7 +265,7 @@
     "openWorldHint": false,
     "readOnlyHint": true
    },
-   "description": "The document's size, rev, symmetry, layers, frames, tags, regions and anchors. For its colors, use pixopher_read with `palette list`.",
+   "description": "The document's size, rev, symmetry, lights, layers, frames, tags, regions, anchors and lint settings. For its colors, use pixopher_read with `palette list`.",
    "inputSchema": {
     "additionalProperties": false,
     "properties": {
@@ -289,7 +289,7 @@
     "openWorldHint": false,
     "readOnlyHint": true
    },
-   "description": "Check the document for common pixel art mistakes, such as stray pixels, jagged lines and flat shading. Findings have coordinates and hints. Call it before you call a sprite done. The line `lint fix` in a pixopher_run script repairs the simple ones.",
+   "description": "Check the document for common pixel art mistakes, such as stray pixels, jagged lines and flat shading. Findings have coordinates and hints. Call it before you call a sprite done. The line `lint fix` in a pixopher_run script repairs the simple ones, and `lint config` allows what is deliberate.",
    "inputSchema": {
     "additionalProperties": false,
     "properties": {

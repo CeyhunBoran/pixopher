@@ -198,7 +198,7 @@ func (shadeOp) Spec() Spec {
 			lightArgSpec,
 			{Name: "style", Kind: KindEnum, Flag: true, Enum: []string{fx.ShadeHard, fx.ShadeSoft, fx.ShadeRim}, Default: fx.ShadeHard, Help: "hard: one shadow and one light; soft: two of each, dithered; rim: edges only"},
 			{Name: "strength", Kind: KindNumber, Flag: true, Default: "1", Help: "ramp steps per level of light, up to 4"},
-			{Name: "region-light", Kind: KindString, Flag: true, Help: "another light inside regions: %face=top,%hat=left"},
+			{Name: "region-light", Kind: KindString, Flag: true, Help: "another light inside regions: %face=top,%hat=left; the document remembers them for later calls, and none forgets them all"},
 			{Name: "occluder", Kind: KindString, Flag: true, Help: "regions that cast a shadow away from the light: %brim,%chin"},
 			{Name: "shadow", Kind: KindInt, Flag: true, Help: "length of the occluders' shadow in pixels, default 2"},
 		},
@@ -225,10 +225,14 @@ func (shadeOp) Apply(ctx *Ctx, a Args) error {
 	if o.Light, err = effectLight(d, a); err != nil {
 		return err
 	}
+	lights := d.Meta.RegionLights
 	if a.Has("region-light") {
-		if o.RegionLights, err = regionLights(d, a.String("region-light")); err != nil {
+		if lights, err = regionLights(d, a.String("region-light")); err != nil {
 			return err
 		}
+	}
+	for _, l := range lights {
+		o.RegionLights = append(o.RegionLights, fx.RegionLight{Rect: d.Regions[l.Region], Light: l.Light})
 	}
 	if a.Has("shadow") {
 		if !a.Has("occluder") {
@@ -248,7 +252,27 @@ func (shadeOp) Apply(ctx *Ctx, a Args) error {
 		ctx.Set(p.X, p.Y, p.V)
 	}
 	d.Meta.Light = o.Light
+	setRegionLights(d, lights)
 	return nil
+}
+
+// setRegionLights stores the region lights, with nil for none so that every
+// state has one form.
+func setRegionLights(d *doc.Doc, ls []doc.RegionLight) {
+	if len(ls) == 0 {
+		ls = nil
+	}
+	d.Meta.RegionLights = ls
+}
+
+// regionLightsText is the region lights as --region-light takes them,
+// "%face=right,%hat=left", or "".
+func regionLightsText(d *doc.Doc) string {
+	ls := make([]string, len(d.Meta.RegionLights))
+	for i, l := range d.Meta.RegionLights {
+		ls[i] = "%" + l.Region + "=" + l.Light
+	}
+	return strings.Join(ls, ",")
 }
 
 // markedRegion is the rect of the region that text, written %name, names.
@@ -265,23 +289,37 @@ func markedRegion(d *doc.Doc, arg, text string) (doc.Rect, error) {
 	return r, nil
 }
 
-// regionLights parses --region-light: %region=light, separated by commas.
-func regionLights(d *doc.Doc, v string) ([]fx.RegionLight, error) {
-	var out []fx.RegionLight
+// regionLights parses --region-light: %region=light, separated by commas, or
+// none. It returns the region lights the document has afterwards: the ones
+// given, which win where regions overlap, then those it had for other
+// regions, so that shading a second layer keeps the lights of the first.
+func regionLights(d *doc.Doc, v string) ([]doc.RegionLight, error) {
+	if v == "none" {
+		return nil, nil
+	}
+	var out []doc.RegionLight
+	add := func(l doc.RegionLight) {
+		if !slices.ContainsFunc(out, func(o doc.RegionLight) bool { return o.Region == l.Region }) {
+			out = append(out, l)
+		}
+	}
 	for part := range strings.SplitSeq(v, ",") {
 		region, light, ok := strings.Cut(part, "=")
 		if !ok {
-			return nil, errs.New(errs.Usage, "%q is not %%region=light", part).WithArg("region-light")
+			return nil, errs.New(errs.Usage, "%q is not %%region=light", part).
+				WithHint("write %%face=top,%%hat=left, or none to forget the region lights").WithArg("region-light")
 		}
-		r, err := markedRegion(d, "region-light", region)
-		if err != nil {
+		if _, err := markedRegion(d, "region-light", region); err != nil {
 			return nil, err
 		}
 		l, ok := doc.ParseLight(light)
 		if !ok {
 			return nil, badLight("region-light", light)
 		}
-		out = append(out, fx.RegionLight{Rect: r, Light: l})
+		add(doc.RegionLight{Region: region[1:], Light: l})
+	}
+	for _, l := range d.Meta.RegionLights {
+		add(l)
 	}
 	return out, nil
 }

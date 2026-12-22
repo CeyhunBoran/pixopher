@@ -182,7 +182,9 @@ func (d *Doc) Header() *Doc {
 			Entries: maps.Clone(v.Entries),
 		}
 	})
+	h.Meta.RegionLights = slices.Clone(d.Meta.RegionLights)
 	h.Lint.Disable = slices.Clone(d.Lint.Disable)
+	h.Lint.AllowAlpha = slices.Clone(d.Lint.AllowAlpha)
 	h.Parts = cloneMap(d.Parts, func(p Part) Part { p.Pix = slices.Clone(p.Pix); return p })
 	return &h
 }

@@ -203,7 +203,7 @@ func (s *Server) lintTool() tool {
 	return s.reportTool(op, tool{
 		name: "lint", title: "Check for mistakes",
 		desc: "Check the document for common pixel art mistakes, such as stray pixels, jagged lines and flat shading. Findings have coordinates and hints. " +
-			"Call it before you call a sprite done. The line `lint fix` in a pixopher_run script repairs the simple ones.",
+			"Call it before you call a sprite done. The line `lint fix` in a pixopher_run script repairs the simple ones, and `lint config` allows what is deliberate.",
 		// fail-on sets an exit code, which a tool doesn't have.
 		fields: fieldsOf(op.Spec().Args, "fail-on"),
 	})
@@ -213,7 +213,7 @@ func (s *Server) infoTool() tool {
 	op, _ := s.cfg.Ops.Lookup("info")
 	return s.reportTool(op, tool{
 		name: "info", title: "Describe the document",
-		desc:   "The document's size, rev, symmetry, layers, frames, tags, regions and anchors. For its colors, use pixopher_read with `palette list`.",
+		desc:   "The document's size, rev, symmetry, lights, layers, frames, tags, regions, anchors and lint settings. For its colors, use pixopher_read with `palette list`.",
 		fields: op.Spec().Args,
 	})
 }

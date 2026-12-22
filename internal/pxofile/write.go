@@ -41,7 +41,7 @@ func HeaderRest(d *doc.Doc) (string, error) {
 	if err := h.Validate(); err != nil {
 		return "", err
 	}
-	w := &writer{d: h}
+	w := &writer{d: h, byKey: true}
 	w.header()
 	w.meta()
 	w.rest()
@@ -64,6 +64,9 @@ func (w *writer) rest() {
 type writer struct {
 	d   *doc.Doc
 	buf bytes.Buffer
+	// byKey writes lint's allow_alpha with palette keys, not names, so that
+	// HeaderRest doesn't change when an entry is only renamed.
+	byKey bool
 }
 
 func (w *writer) printf(format string, a ...any) { fmt.Fprintf(&w.buf, format, a...) }
@@ -79,7 +82,7 @@ func (w *writer) header() {
 func (w *writer) meta() {
 	m := w.d.Meta
 	if m.Title == "" && m.Created.IsZero() && m.ActiveLayer == "" && m.ActiveFrame == 0 &&
-		m.SoloLayer == "" && m.OnionBefore == 0 && m.OnionAfter == 0 && m.Light == "" {
+		m.SoloLayer == "" && m.OnionBefore == 0 && m.OnionAfter == 0 && m.Light == "" && len(m.RegionLights) == 0 {
 		return
 	}
 	w.section("[meta]")
@@ -106,6 +109,13 @@ func (w *writer) meta() {
 	}
 	if m.Light != "" {
 		w.printf("light = %s\n", quote(m.Light))
+	}
+	if len(m.RegionLights) > 0 {
+		ls := make([]string, len(m.RegionLights))
+		for i, l := range m.RegionLights {
+			ls[i] = "[" + quote(l.Region) + ", " + quote(l.Light) + "]"
+		}
+		w.printf("region_lights = [%s]\n", strings.Join(ls, ", "))
 	}
 }
 
@@ -243,7 +253,7 @@ func (w *writer) variants() {
 
 func (w *writer) lint() {
 	l := w.d.Lint
-	if l.MaxColors == 0 && len(l.Disable) == 0 && l.NearDuplicateDE == 0 && l.LowContrastDE == 0 && l.JaggyTolerance == 0 && l.FrameJitterPx == 0 {
+	if l.MaxColors == 0 && len(l.Disable) == 0 && len(l.AllowAlpha) == 0 && l.NearDuplicateDE == 0 && l.LowContrastDE == 0 && l.JaggyTolerance == 0 && l.FrameJitterPx == 0 {
 		return
 	}
 	w.section("[lint]")
@@ -268,6 +278,17 @@ func (w *writer) lint() {
 			qs[i] = quote(r)
 		}
 		w.printf("disable = [%s]\n", strings.Join(qs, ", "))
+	}
+	if len(l.AllowAlpha) > 0 {
+		qs := make([]string, len(l.AllowAlpha))
+		for i, k := range l.AllowAlpha {
+			e := w.d.Palette.Entries[k]
+			qs[i] = quote(e.Name)
+			if w.byKey {
+				qs[i] = quote(e.Key)
+			}
+		}
+		w.printf("allow_alpha = [%s]\n", strings.Join(qs, ", "))
 	}
 }
 

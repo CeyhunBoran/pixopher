@@ -1,6 +1,7 @@
 package palettes
 
 import (
+	"reflect"
 	"slices"
 	"testing"
 
@@ -23,7 +24,7 @@ func TestBuiltins(t *testing.T) {
 		empty, _ := doc.New(1, 1)
 		empty.Palette, empty.Ramps = d.Palette, d.Ramps
 		if d.KeyWidth != 1 || d.Rev != 0 || len(d.Cels) != 0 || !slices.EqualFunc(d.Layers, empty.Layers, func(a, b doc.Layer) bool { return a == b }) ||
-			len(d.Regions)+len(d.Anchors)+len(d.Parts)+len(d.Variants)+len(d.Tags) != 0 || d.Meta != empty.Meta {
+			len(d.Regions)+len(d.Anchors)+len(d.Parts)+len(d.Variants)+len(d.Tags) != 0 || !reflect.DeepEqual(d.Meta, empty.Meta) {
 			t.Fatalf("%s: holds more than a palette and ramps", name)
 		}
 		if d.Palette.Len() != 17 || len(d.Ramps) != 4 {

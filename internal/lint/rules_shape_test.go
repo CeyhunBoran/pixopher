@@ -436,6 +436,41 @@ func TestLightInconsistency(t *testing.T) {
 	if got := lit(t, "top", "aaa", "aaa", "aaa", "agg"); len(got) != 0 {
 		t.Errorf("two light pixels: %v", got)
 	}
+
+	// The same ball beside itself, one of them inside a region with its own
+	// light: each is judged by its light, joined to the other or not.
+	two := func(t *testing.T, light, own string, rows ...string) []string {
+		t.Helper()
+		d, in := grid(t, rows...)
+		d.Meta.Light = light
+		d.Regions["r"] = doc.Rect{X: 5, W: 5, H: 6}
+		d.Meta.RegionLights = []doc.RegionLight{{Region: "r", Light: own}}
+		d.Ramps["skin"] = doc.Ramp{Steps: []doc.Index{2, 1, 7}, Base: 1}
+		return ids(only(in, "light-inconsistency"))
+	}
+	apart := []string{
+		"..........",
+		".ggaa.aagg",
+		".ggaa.aagg",
+		".aabb.bbaa",
+		".aabb.bbaa",
+		"..........",
+	}
+	joined := slices.Clone(apart)
+	for y := 1; y <= 4; y++ {
+		joined[y] = joined[y][:5] + "a" + joined[y][6:]
+	}
+	for name, rows := range map[string][]string{"apart": apart, "joined": joined} {
+		if got := two(t, "top-left", "top-right", rows...); len(got) != 0 {
+			t.Errorf("%s, each lit from its side: %v", name, got)
+		}
+		if got := two(t, "top-left", "bottom-left", rows...); !slices.Equal(got, []string{"light-inconsistency@8,1"}) {
+			t.Errorf("%s, the region's light on the wrong side: %v", name, got)
+		}
+		if got := two(t, "", "bottom-left", rows...); !slices.Equal(got, []string{"light-inconsistency@8,1"}) {
+			t.Errorf("%s, only the region has a light: %v", name, got)
+		}
+	}
 }
 
 // A lit run of a selective outline is a lighter step of the outline's ramp

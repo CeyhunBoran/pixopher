@@ -1,7 +1,10 @@
 package lint
 
 import (
+	"cmp"
 	"fmt"
+	"maps"
+	"slices"
 
 	"github.com/CeyhunBoran/pixopher/internal/doc"
 )
@@ -27,12 +30,16 @@ type lightGroup struct {
 // material low on a sprite is no highlight. The center of its light pixels
 // must lie behind the center of all its pixels, seen from the light, by at
 // least a tenth of the ramp's extent there and at least one pixel.
+//
+// Where regions have lights of their own (shade --region-light), a shape's
+// pixels are judged in one group per light, each against the light it had.
+// Pixels where two lights meet are left out: shade blends its levels there.
 func lightInconsistency(in *Input) []Finding {
 	d := in.Doc
-	if d.Meta.Light == "" {
+	if d.Meta.Light == "" && len(d.Meta.RegionLights) == 0 {
 		return nil
 	}
-	vx, vy := doc.LightVector(d.Meta.Light)
+	type groupKey struct{ ramp, light string }
 	pos := d.RampPositions()
 	seen := make([]bool, d.W*d.H)
 	var out []Finding
@@ -42,7 +49,7 @@ func lightInconsistency(in *Input) []Finding {
 		}
 		seen[i] = true
 		shape := []int{i}
-		groups := map[string]*lightGroup{}
+		groups := map[groupKey]*lightGroup{}
 		for k := 0; k < len(shape); k++ {
 			x, y := shape[k]%d.W, shape[k]/d.W
 			for dy := -1; dy <= 1; dy++ {
@@ -58,10 +65,15 @@ func lightInconsistency(in *Input) []Finding {
 			if !ok {
 				continue
 			}
-			g := groups[at.Name]
+			light, _ := d.LightAt(x, y)
+			if light == "" || lightBorder(in, x, y, light) {
+				continue
+			}
+			key := groupKey{at.Name, light}
+			g := groups[key]
 			if g == nil {
 				g = &lightGroup{x0: x, y0: y, x1: x, y1: y}
-				groups[at.Name] = g
+				groups[key] = g
 			}
 			g.n, g.sx, g.sy = g.n+1, g.sx+x, g.sy+y
 			g.x0, g.y0, g.x1, g.y1 = min(g.x0, x), min(g.y0, y), max(g.x1, x), max(g.y1, y)
@@ -72,8 +84,12 @@ func lightInconsistency(in *Input) []Finding {
 				g.lit, g.lx, g.ly = g.lit+1, g.lx+x, g.ly+y
 			}
 		}
-		for _, name := range doc.SortedKeys(groups) {
-			g := groups[name]
+		keys := slices.SortedFunc(maps.Keys(groups), func(a, b groupKey) int {
+			return cmp.Or(cmp.Compare(a.ramp, b.ramp), cmp.Compare(a.light, b.light))
+		})
+		for _, key := range keys {
+			g := groups[key]
+			vx, vy := doc.LightVector(key.light)
 			if g.lit < lightMinPixels || g.n-g.lit < lightMinPixels {
 				continue
 			}
@@ -85,12 +101,33 @@ func lightInconsistency(in *Input) []Finding {
 			if toward > -far*g.lit*g.n || !in.Inside(x, y) {
 				continue
 			}
+			whose, relight := "the document's light", "light the document from this side (shade --light)"
+			if _, region := d.LightAt(x, y); region != "" {
+				whose, relight = "the light of region "+region, "light the region from this side (shade --region-light)"
+			}
 			out = append(out, Finding{
 				At:      &[2]int{x, y},
-				Message: fmt.Sprintf("the light pixels of ramp %s sit on the side away from the document's light (%s)", name, d.Meta.Light),
-				Hint:    "move the lighter pixels toward the light, or light the document from this side (shade --light)",
+				Message: fmt.Sprintf("the light pixels of ramp %s sit on the side away from %s (%s)", key.ramp, whose, key.light),
+				Hint:    "move the lighter pixels toward the light, or " + relight,
 			})
 		}
 	}
 	return out
+}
+
+// lightBorder reports whether a drawn neighbor of (x, y), which has light,
+// has another one.
+func lightBorder(in *Input, x, y int, light string) bool {
+	d := in.Doc
+	if len(d.Meta.RegionLights) == 0 {
+		return false
+	}
+	for ny := max(y-1, 0); ny <= min(y+1, d.H-1); ny++ {
+		for nx := max(x-1, 0); nx <= min(x+1, d.W-1); nx++ {
+			if l, _ := d.LightAt(nx, ny); l != light && in.Pix[ny*d.W+nx] != doc.Transparent {
+				return true
+			}
+		}
+	}
+	return false
 }

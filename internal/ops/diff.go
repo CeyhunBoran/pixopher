@@ -300,7 +300,7 @@ func changedCels(d, b *doc.Doc) []DiffCel {
 
 // headerChanges describes what differs between b and d outside the pixels,
 // in one line each, in a fixed order: size, frames, layers, palette, tags,
-// then named things (ramps, regions, anchors, parts, variants), the light,
+// then named things (ramps, regions, anchors, parts, variants), the lights,
 // symmetry and the lint settings.
 func headerChanges(b, d *doc.Doc) []string {
 	out := []string{}
@@ -325,6 +325,9 @@ func headerChanges(b, d *doc.Doc) []string {
 	out = append(out, namedChanges("variant", b.Variants, d.Variants)...)
 	if b.Meta.Light != d.Meta.Light {
 		out = append(out, fmt.Sprintf("light %s -> %s", orNone(b.Meta.Light), orNone(d.Meta.Light)))
+	}
+	if bl, dl := regionLightsText(b), regionLightsText(d); bl != dl {
+		out = append(out, fmt.Sprintf("region lights %s -> %s", orNone(bl), orNone(dl)))
 	}
 	// With symmetry off the axes only follow the canvas size.
 	if bs, ds := b.Symmetry, d.Symmetry; bs.Mode != ds.Mode || ds.Mode != doc.SymOff && bs != ds {

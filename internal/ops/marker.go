@@ -2,6 +2,7 @@ package ops
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/CeyhunBoran/pixopher/internal/doc"
@@ -67,6 +68,7 @@ func (regionRmOp) Apply(ctx *Ctx, args Args) error {
 		return unknownMarker(errs.UnknownRegion, "region", name, doc.SortedKeys(d.Regions), "name")
 	}
 	delete(d.Regions, name)
+	setRegionLights(d, slices.DeleteFunc(slices.Clone(d.Meta.RegionLights), func(l doc.RegionLight) bool { return l.Region == name }))
 	return nil
 }
 

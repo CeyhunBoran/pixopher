@@ -79,9 +79,9 @@ func nearDuplicateColor(in *Input) []Finding {
 	var out []Finding
 	for _, p := range NearDuplicates(d) {
 		a, b := d.Palette.Entries[p.A], d.Palette.Entries[p.B]
-		hint := fmt.Sprintf("merge them with `palette rm %s --replace %s` (or `lint fix`), or lower near_duplicate_delta_e in the [lint] table if both are deliberate", b.Key, a.Key)
+		hint := fmt.Sprintf("merge them with `palette rm %s --replace %s` (or `lint fix`), or lower the limit with `lint config set near_duplicate_delta_e <n>` if both are deliberate", b.Key, a.Key)
 		if inRamp[p.A] || inRamp[p.B] {
-			hint = fmt.Sprintf("push them apart with `palette set %s <color>`, or lower near_duplicate_delta_e in the [lint] table if both are deliberate", b.Key)
+			hint = fmt.Sprintf("push them apart with `palette set %s <color>`, or lower the limit with `lint config set near_duplicate_delta_e <n>` if both are deliberate", b.Key)
 		}
 		out = append(out, Finding{
 			Message: fmt.Sprintf("%q (key %s) and %q (key %s) differ by only %.2f, under %s", a.Name, a.Key, b.Name, b.Key, p.DE, limitText(limit)),
@@ -112,7 +112,7 @@ func lowContrastRamp(in *Input) []Finding {
 			}
 			out = append(out, Finding{
 				Message: fmt.Sprintf("ramp %q: steps %q and %q differ by only %.2f, under %s", name, a.Name, b.Name, de, limitText(limit)),
-				Hint: fmt.Sprintf("spread them with `palette set %s <color>` so they read as two shades, or lower low_contrast_delta_e in the [lint] table if the ramp is meant to be subtle",
+				Hint: fmt.Sprintf("spread them with `palette set %s <color>` so they read as two shades, or lower the limit with `lint config set low_contrast_delta_e <n>` if the ramp is meant to be subtle",
 					b.Key),
 			})
 		}

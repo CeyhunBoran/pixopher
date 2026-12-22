@@ -8,6 +8,7 @@ key_width = 1
 
 [meta]
 light = "top-left"
+region_lights = [["stem", "right"]]
 
 [palette]
 "." = ["#00000000", "transparent"]

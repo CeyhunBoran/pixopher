@@ -1,0 +1,12 @@
+{"rev":9,"size":[16,16],"key_width":1,"palette":16,"symmetry":{"mode":"off","axis_x":8,"axis_y":8},"layers":[{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal","active":true}],"frames":[{"duration_ms":100,"active":true}],"tags":[],"regions":{"cap":[2,2,12,7],"stem":[5,9,6,5]},"anchors":{},"light":"top-left","region_lights":[{"region":"cap","light":"right"},{"region":"stem","light":"30"}],"lint":{"max_colors":12,"near_duplicate_delta_e":2.5,"low_contrast_delta_e":6,"jaggy_tolerance":2,"frame_jitter_px":4,"disable":["banding","jaggy-line"],"allow_alpha":["ink","red"]}}
+---
+size     16x16
+rev      9
+palette  16 colors, key width 1
+symmetry off
+light    top-left, cap right, stem 30
+layers   main
+frames   1 (100 ms)
+regions  cap 2,2 12,7; stem 5,9 6,5
+anchors  none
+lint     max_colors 12, near_duplicate_delta_e 2.5, low_contrast_delta_e 6, jaggy_tolerance 2, frame_jitter_px 4, disable banding,jaggy-line, allow_alpha ink,red

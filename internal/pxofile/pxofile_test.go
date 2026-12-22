@@ -132,7 +132,9 @@ func fullDoc(t *testing.T, kw int) *doc.Doc {
 		Ramps:   map[string][]doc.RGBA{"r": {{R: 1, G: 1, B: 1, A: 255}, {R: 2, G: 2, B: 2, A: 255}, {R: 3, G: 3, B: 3, A: 3}}},
 		Entries: map[string]doc.RGBA{d.Palette.Entries[3].Name: {R: 4, G: 4, B: 4, A: 255}},
 	}
-	d.Lint = doc.LintConfig{MaxColors: 8, Disable: []string{"a", "b"}, NearDuplicateDE: 2.5, LowContrastDE: 9, JaggyTolerance: 2}
+	d.Lint = doc.LintConfig{MaxColors: 8, Disable: []string{"a", "b"}, NearDuplicateDE: 2.5, LowContrastDE: 9, JaggyTolerance: 2, AllowAlpha: []doc.Index{1, 3}}
+	d.Regions["b"] = doc.Rect{X: 1, Y: 1, W: 2, H: 2}
+	d.Meta.RegionLights = []doc.RegionLight{{Region: "b", Light: "right"}, {Region: "all", Light: "30"}}
 	d.Parts["p"] = doc.Part{W: 2, H: 1, Pix: []doc.Index{0, 3}}
 	pix := make([]doc.Index, 7*5)
 	pix[8], pix[9], pix[34] = 1, 2, 4
@@ -519,6 +521,57 @@ func TestMetaLight(t *testing.T) {
 	for _, bad := range []string{"up", "360", "-45"} {
 		if _, err := Parse([]byte(head + "[meta]\nlight = \"" + bad + "\"\n" + rest)); err == nil {
 			t.Errorf("light %q parsed", bad)
+		}
+	}
+}
+
+// TestRegionLights: [meta] region_lights keeps its order, canonicalizes the
+// lights, is not written when empty, and is refused when it is malformed.
+func TestRegionLights(t *testing.T) {
+	const head = "pixopher = 1\nsize = [2, 2]\nrev = 0\nkey_width = 1\n"
+	const rest = "\n[palette]\n\".\" = [\"#00000000\", \"transparent\"]\n\n[[layers]]\nname = \"ink\"\n\n[[frames]]\nduration_ms = 100\n\n[regions]\na = [0, 0, 1, 1]\nb = [0, 0, 2, 2]\n"
+	d := mustParse(t, []byte(head+"[meta]\nregion_lights = [[\"b\", \"90\"], [\"a\", \"30\"]]\n"+rest))
+	want := []doc.RegionLight{{Region: "b", Light: "right"}, {Region: "a", Light: "30"}}
+	if !reflect.DeepEqual(d.Meta.RegionLights, want) {
+		t.Fatalf("region lights %+v", d.Meta.RegionLights)
+	}
+	out := mustSerialize(t, d)
+	if !strings.Contains(string(out), "[meta]\nregion_lights = [[\"b\", \"right\"], [\"a\", \"30\"]]\n") {
+		t.Fatalf("not written in canonical form:\n%s", out)
+	}
+	if l, r := d.LightAt(0, 0); l != "right" || r != "b" {
+		t.Errorf("the first region that holds a pixel should light it, got %q of %q", l, r)
+	}
+	if e := mustParse(t, []byte(head+"[meta]\nregion_lights = []\n"+rest)); strings.Contains(string(mustSerialize(t, e)), "[meta]") {
+		t.Error("an empty list is written")
+	}
+	for _, bad := range []string{`[["c", "left"]]`, `[["a", "up"]]`, `[["a"]]`, `[["a", "left", "x"]]`, `[["a", "left"], ["a", "top"]]`, `["a"]`, `{ a = "left" }`} {
+		if _, err := Parse([]byte(head + "[meta]\nregion_lights = " + bad + "\n" + rest)); err == nil {
+			t.Errorf("region_lights = %s parsed", bad)
+		}
+	}
+}
+
+// TestAllowAlpha: [lint] allow_alpha is written by name in palette order, and
+// HeaderRest, which undo compares, does not change when an entry is renamed.
+func TestAllowAlpha(t *testing.T) {
+	const head = "pixopher = 1\nsize = [2, 2]\nrev = 0\nkey_width = 1\n"
+	const rest = "\n[palette]\n\".\" = [\"#00000000\", \"transparent\"]\ng = [\"#0000ff80\", \"glass\"]\ns = [\"#00000040\", \"smoke\"]\n\n[[layers]]\nname = \"ink\"\n\n[[frames]]\nduration_ms = 100\n"
+	d := mustParse(t, []byte(head+"[lint]\nallow_alpha = [\"smoke\", \"glass\"]\n"+rest))
+	if out := mustSerialize(t, d); !strings.Contains(string(out), "[lint]\nallow_alpha = [\"glass\", \"smoke\"]\n") {
+		t.Fatalf("not written in canonical form:\n%s", out)
+	}
+	before, err := HeaderRest(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d.Palette.Entries[1].Name = "pane"
+	if after, err := HeaderRest(d); err != nil || after != before {
+		t.Errorf("a rename changed HeaderRest: %v\n%s", err, after)
+	}
+	for _, bad := range []string{`["nope"]`, `["transparent"]`, `["glass", "glass"]`, `"glass"`} {
+		if _, err := Parse([]byte(head + "[lint]\nallow_alpha = " + bad + "\n" + rest)); err == nil {
+			t.Errorf("allow_alpha = %s parsed", bad)
 		}
 	}
 }

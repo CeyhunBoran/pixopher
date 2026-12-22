@@ -241,6 +241,19 @@ func (d *Doc) validateMarkers() error {
 			return invalid("region %q [%d, %d, %d, %d] is not inside the canvas", name, r.X, r.Y, r.W, r.H)
 		}
 	}
+	lit := map[string]bool{}
+	for _, l := range d.Meta.RegionLights {
+		if _, ok := d.Regions[l.Region]; !ok {
+			return invalid("region_lights names unknown region %q", l.Region)
+		}
+		if lit[l.Region] {
+			return invalid("region_lights names region %q twice", l.Region)
+		}
+		lit[l.Region] = true
+		if c, ok := ParseLight(l.Light); !ok || c != l.Light {
+			return invalid("region_lights: light %q of region %q is not a direction name or degrees 0..359", l.Light, l.Region)
+		}
+	}
 	for _, name := range SortedKeys(d.Anchors) {
 		p := d.Anchors[name]
 		if !ValidName(name) {
@@ -309,6 +322,14 @@ func (d *Doc) validateLint() error {
 	for i, r := range d.Lint.Disable {
 		if r == "" || i > 0 && r == d.Lint.Disable[i-1] {
 			return invalid("lint disable list has an empty or duplicate rule")
+		}
+	}
+	for i, k := range d.Lint.AllowAlpha {
+		if k == Transparent || int(k) >= d.Palette.Len() {
+			return invalid("lint allow_alpha names palette index %d, which is not a color", k)
+		}
+		if i > 0 && k <= d.Lint.AllowAlpha[i-1] {
+			return invalid("lint allow_alpha is not sorted or names %q twice", d.Palette.Entries[k].Name)
 		}
 	}
 	return nil

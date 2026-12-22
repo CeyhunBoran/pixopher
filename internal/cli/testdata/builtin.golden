@@ -315,7 +315,7 @@ Global Flags:
 $ pxo info --help
 exit 0
 --- stdout
-Show the document's size, rev, palette size, symmetry, layers, frames, regions and anchors
+Show the document's size, rev, palette size, symmetry, light, layers, frames, regions, anchors and lint settings
 
 Usage:
   pixopher info [flags]

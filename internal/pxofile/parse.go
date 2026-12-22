@@ -3,6 +3,7 @@ package pxofile
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"time"
 
@@ -44,6 +45,8 @@ type (
 		OnionBefore int    `toml:"onion_before"`
 		OnionAfter  int    `toml:"onion_after"`
 		Light       string `toml:"light"`
+		// pairs of a region's name and its light, in the order they win
+		RegionLights [][]string `toml:"region_lights"`
 		// any, not time.Time: a time.Time field is filled through
 		// UnmarshalText, which hides whether the value had an offset.
 		Created any `toml:"created"`
@@ -73,6 +76,7 @@ type (
 	rawLint struct {
 		MaxColors       int      `toml:"max_colors"`
 		Disable         []string `toml:"disable"`
+		AllowAlpha      []string `toml:"allow_alpha"`
 		NearDuplicateDE float64  `toml:"near_duplicate_delta_e"`
 		LowContrastDE   float64  `toml:"low_contrast_delta_e"`
 		JaggyTolerance  int      `toml:"jaggy_tolerance"`
@@ -184,6 +188,17 @@ func build(raw *rawFile, md toml.MetaData) (*doc.Doc, error) {
 	d.Meta.Light = raw.Meta.Light // checked by Validate
 	if c, ok := doc.ParseLight(raw.Meta.Light); ok {
 		d.Meta.Light = c // "315" and "top-left" are one direction
+	}
+	for _, l := range raw.Meta.RegionLights {
+		if len(l) != 2 {
+			return nil, invalid("each entry of meta.region_lights must be a region and its light").
+				WithHint(`write region_lights = [["face", "right"]]`)
+		}
+		light := l[1] // checked by Validate, with the regions
+		if c, ok := doc.ParseLight(light); ok {
+			light = c
+		}
+		d.Meta.RegionLights = append(d.Meta.RegionLights, doc.RegionLight{Region: l[0], Light: light})
 	}
 	if raw.Meta.Created != nil {
 		c, ok := raw.Meta.Created.(time.Time)
@@ -478,6 +493,14 @@ func buildLint(d *doc.Doc, l rawLint) error {
 		sort.Strings(dis)
 		d.Lint.Disable = dis
 	}
+	for _, name := range l.AllowAlpha {
+		k, ok := d.Palette.ByName(name)
+		if !ok || k == doc.Transparent {
+			return invalid("lint allow_alpha names unknown palette entry %q", name)
+		}
+		d.Lint.AllowAlpha = append(d.Lint.AllowAlpha, k)
+	}
+	slices.Sort(d.Lint.AllowAlpha)
 	return nil
 }
 

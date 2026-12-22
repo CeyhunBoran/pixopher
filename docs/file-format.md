@@ -34,6 +34,7 @@ solo_layer = "shine"         # the layer watch shows alone; omitted when none
 onion_before = 1             # frames of onion skin before the shown one; omitted when 0
 onion_after = 2              # and after it
 light = "top-left"            # the side the art is lit from; omitted until an op lights it
+region_lights = [["neck", "right"]]  # regions lit from another side, the first wins; omitted when none
 
 [palette]                    # key = [color, name]
 "." = ["#00000000", "transparent"]  # "." is always transparent, reserved
@@ -204,17 +205,22 @@ An entry override wins over a ramp override that holds the same entry.
 ```toml
 [lint]
 max_colors = 16
-disable = ["banding"]
 near_duplicate_delta_e = 3.0   # ΔE (OKLab x 100): pairs closer than this are flagged
 low_contrast_delta_e = 8.0     # ΔE: neighbor ramp steps closer than this are flagged
 jaggy_tolerance = 1            # pixels a line step may differ from its neighbors
 frame_jitter_px = 2            # pixels a silhouette may sit away from its two neighbors (frame-jitter)
+disable = ["banding"]          # rules that don't run
+allow_alpha = ["glass"]        # palette entries, by name, that stray-alpha leaves alone
 ```
+
+[`lint config`](lint.md#config-done) edits this table.
 
 All keys are optional. A missing key, or 0, means the default, and writers
 omit it. The ΔE keys are floats between 0 and 100 (an integer such as
 `3` reads fine and is written back as `3.0`); `jaggy_tolerance` is an integer
-from 0 to 64 and `frame_jitter_px` one from 0 to 1024. They are additive, so
+from 0 to 64 and `frame_jitter_px` one from 0 to 1024. Each name in
+`allow_alpha` must be a palette entry other than the transparent one, and
+appear once (`parse_error` otherwise). The keys are additive, so
 `pixopher = 1` stays. See [lint.md](lint.md#thresholds-done).
 
 ### Active layer
@@ -238,6 +244,13 @@ logged step that undo skips.
 names or whole degrees `0`..`359` clockwise from the top. `shade`,
 `highlight` and `outline --selective` write the light they used.
 Writers store degrees on a multiple of 45 as the name; readers accept them.
+
+`meta.region_lights` lists the regions that `shade --region-light` lit from
+another side, as pairs of a region's name and a light direction. The order
+matters: where regions overlap, the first one that holds a pixel lights it.
+Each region must exist and appear once (`parse_error` otherwise), so
+`region rm` takes the region's light with it. It is omitted when
+empty, and additive, so `pixopher = 1` stays.
 
 ### Unknown keys
 
@@ -263,7 +276,8 @@ newline. This keeps diffs minimal and makes golden tests stable. In detail:
 - Colors are lowercase hex, `#rrggbb` when opaque. `meta.created` is a TOML
   offset datetime in UTC; readers reject one without an offset, since its
   meaning would depend on the machine.
-- `lint.disable` is sorted.
+- `lint.disable` is sorted, and `lint.allow_alpha` is in the order of the
+  palette. `meta.region_lights` keeps its order.
 - "Less than half the size" for RLE compares the RLE row text (tokens and
   separating spaces) with `w * h * key_width`.
 

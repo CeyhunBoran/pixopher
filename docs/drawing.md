@@ -145,6 +145,17 @@ store the light they used in `[meta] light`, so later calls and the
 [`light-inconsistency`](lint.md) lint rule agree with the pixels. The
 change is part of the call's undo step, and `info` shows it.
 
+`shade --region-light %face=right` lights a region from its own side, and
+`[meta] region_lights` remembers that by the region's name. A later `shade`
+without the flag, say of the hat's layer, still lights what lies in that
+region from the right, and the lint rule judges it by that light. With the
+flag, the regions it names are set, winning where regions overlap, and those
+of earlier calls stay; `--region-light none` forgets them all. `region rm`
+forgets that region's, and a flip or rotation with `--all` turns them like
+the document's light. `highlight` and `outline --selective` know only the
+document's light. The light changes along a hard edge at the region's border, on
+every layer, so a region should fit the part it lights.
+
 The style effects take no symmetry, so mirroring never turns a lit side
 around. They take `--layer`, `--frame` and `--mask`.
 
@@ -194,7 +205,8 @@ A deterministic, explainable algorithm, not magic:
 4. Each pixel moves along **its own color's ramp** by level × `--strength`
    (up to 4), stopping at the ends. A color in several ramps uses the first by
    name.
-5. `--region-light %face=top,%hat=left` lights regions from another side.
+5. `--region-light %face=top,%hat=left` lights regions from another side, now
+   and in later calls ([Light](#light-done)).
    `--occluder %brim` makes the pixels in a region, on any visible layer,
    cast a shadow `--shadow` pixels long away from the light, one level darker,
    onto the pixels outside the region (a hat brim).
@@ -256,7 +268,7 @@ pxo scale 2 --all                # a 16x16 sprite becomes 32x32
   size (`scale --all`) and a quarter turn of the document (`rotate 90 --all`,
   `rotate 270 --all`) always take the markers along.
 - `--all` also moves the symmetry axes with the document, except for
-  `shear` and `shift --wrap`. A flip or rotation turns its light too.
+  `shear` and `shift --wrap`. A flip or rotation turns its lights too.
 - `resize` and `crop` change the canvas of every layer and frame, and the
   regions, anchors and symmetry axes move with the content.
 

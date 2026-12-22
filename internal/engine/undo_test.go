@@ -469,3 +469,107 @@ func TestUndoDryRunAndExpectRev(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+// allowed is the names in the document's allow_alpha.
+func allowed(t *testing.T, path string) string {
+	t.Helper()
+	d, err := Direct{}.Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, k := range d.Lint.AllowAlpha {
+		names = append(names, d.Palette.Entries[k].Name)
+	}
+	return strings.Join(names, ",")
+}
+
+// TestUndoWithAllowedAlpha: allow_alpha ties the lint settings to palette
+// entries, which undo merges apart from the rest of the header.
+func TestUndoWithAllowedAlpha(t *testing.T) {
+	setup := func(t *testing.T) string {
+		path := newFile(t)
+		apply(t, path, "a", builtin(t, "palette add", "g", "#0000ff80", "glass"))
+		return path
+	}
+	allow := func(t *testing.T, path, author, names string) {
+		apply(t, path, author, builtin(t, "lint config", "set", "allow_alpha", names))
+	}
+
+	t.Run("the color was added by the step", func(t *testing.T) {
+		path := setup(t)
+		allow(t, path, "b", "glass")
+		before := read(t, path)
+		for _, force := range []bool{false, true} {
+			e := undoErr(t, path, "a", history.Request{Force: force}, errs.UndoConflict)
+			if !strings.Contains(e.Message, "which the lint setting allow_alpha still uses") {
+				t.Fatalf("force=%v: %q", force, e.Message)
+			}
+		}
+		if !bytes.Equal(read(t, path), before) {
+			t.Fatal("a failed undo wrote the document")
+		}
+	})
+	t.Run("renumbered by an undo", func(t *testing.T) {
+		path := newFile(t)
+		apply(t, path, "a", step(t, "", "paint #ff0000 1,1"))
+		apply(t, path, "b", builtin(t, "palette add", "g", "#0000ff80", "glass"))
+		allow(t, path, "b", "glass")
+		undo(t, path, "a", history.Request{})
+		if got := allowed(t, path); got != "glass" {
+			t.Fatalf("allowed %q", got)
+		}
+	})
+	t.Run("a rename since does not block undo", func(t *testing.T) {
+		path := setup(t)
+		allow(t, path, "a", "glass")
+		before := read(t, path)
+		apply(t, path, "a", builtin(t, "region set", "r", "0,0,2,2"))
+		apply(t, path, "b", builtin(t, "palette rename", "glass", "pane"))
+		if got := allowed(t, path); got != "pane" {
+			t.Fatalf("allowed %q after the rename", got)
+		}
+		undo(t, path, "a", history.Request{})
+		undo(t, path, "b", history.Request{})
+		sameDoc(t, read(t, path), before)
+	})
+	t.Run("undoing a rename keeps a later permission", func(t *testing.T) {
+		path := setup(t)
+		apply(t, path, "a", builtin(t, "palette rename", "glass", "pane"))
+		allow(t, path, "b", "pane")
+		undo(t, path, "a", history.Request{})
+		if got := allowed(t, path); got != "glass" {
+			t.Fatalf("allowed %q", got)
+		}
+	})
+	t.Run("forced after the color was removed", func(t *testing.T) {
+		path := setup(t)
+		allow(t, path, "a", "glass")
+		apply(t, path, "a", builtin(t, "lint config", "reset", "allow_alpha"))
+		apply(t, path, "b", builtin(t, "palette rm", "glass"))
+		undo(t, path, "a", history.Request{Force: true})
+		if got := allowed(t, path); got != "" {
+			t.Fatalf("allowed %q", got)
+		}
+	})
+}
+
+// TestUndoRegionLight: undoing region rm brings the region back with its
+// light, and undoing the shade after it takes the light away again.
+func TestUndoRegionLight(t *testing.T) {
+	path := newFile(t)
+	if err := os.WriteFile(path, read(t, "../../testdata/flat.pxo"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	orig := read(t, path)
+	apply(t, path, "a", builtin(t, "shade", "--region-light", "%stem=right"))
+	lit := read(t, path)
+	apply(t, path, "a", builtin(t, "region rm", "stem"))
+	if bytes.Contains(read(t, path), []byte("region_lights")) {
+		t.Fatal("region rm left the region's light")
+	}
+	undo(t, path, "a", history.Request{})
+	sameDoc(t, read(t, path), lit)
+	undo(t, path, "a", history.Request{})
+	sameDoc(t, read(t, path), orig)
+}

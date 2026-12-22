@@ -2,6 +2,7 @@ package ops
 
 import (
 	"fmt"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -14,7 +15,7 @@ type infoOp struct{}
 func (infoOp) Spec() Spec {
 	return Spec{
 		Name: "info", Group: "document",
-		Summary:  "Show the document's size, rev, palette size, symmetry, layers, frames, regions and anchors",
+		Summary:  "Show the document's size, rev, palette size, symmetry, light, layers, frames, regions, anchors and lint settings",
 		Examples: []string{"info", "info hero.pxo --json"},
 	}
 }
@@ -33,6 +34,62 @@ type InfoReport struct {
 	Regions  map[string][4]int `json:"regions"`         // name to [x, y, w, h]
 	Anchors  map[string][2]int `json:"anchors"`         // name to [x, y], default positions
 	Light    string            `json:"light,omitempty"` // the side the document is lit from
+
+	// Only when set: the regions lit from another side, the first of them
+	// winning where they overlap, and the document's lint settings.
+	RegionLights []InfoRegionLight `json:"region_lights,omitempty"`
+	Lint         *InfoLint         `json:"lint,omitempty"`
+}
+
+// InfoRegionLight is the light of one region in an InfoReport.
+type InfoRegionLight struct {
+	Region string `json:"region"`
+	Light  string `json:"light"`
+}
+
+// InfoLint is the lint settings of an InfoReport that are not at their
+// default, by their names in the file.
+type InfoLint struct {
+	MaxColors       int      `json:"max_colors,omitempty"`
+	NearDuplicateDE float64  `json:"near_duplicate_delta_e,omitempty"`
+	LowContrastDE   float64  `json:"low_contrast_delta_e,omitempty"`
+	JaggyTolerance  int      `json:"jaggy_tolerance,omitempty"`
+	FrameJitterPx   int      `json:"frame_jitter_px,omitempty"`
+	Disable         []string `json:"disable,omitempty"`
+	AllowAlpha      []string `json:"allow_alpha,omitempty"` // entry names
+}
+
+func infoLint(d *doc.Doc) *InfoLint {
+	l := d.Lint
+	r := InfoLint{
+		MaxColors: l.MaxColors, NearDuplicateDE: l.NearDuplicateDE, LowContrastDE: l.LowContrastDE,
+		JaggyTolerance: l.JaggyTolerance, FrameJitterPx: l.FrameJitterPx, Disable: l.Disable,
+	}
+	for _, k := range l.AllowAlpha {
+		r.AllowAlpha = append(r.AllowAlpha, d.Palette.Entries[k].Name)
+	}
+	if reflect.DeepEqual(r, InfoLint{}) {
+		return nil
+	}
+	return &r
+}
+
+// text is the lint line of info: "max_colors 12, disable banding,jaggy-line".
+func (l *InfoLint) text() string {
+	var out []string
+	add := func(key string, set bool, v any) {
+		if set {
+			out = append(out, fmt.Sprintf("%s %v", key, v))
+		}
+	}
+	add("max_colors", l.MaxColors > 0, l.MaxColors)
+	add("near_duplicate_delta_e", l.NearDuplicateDE > 0, l.NearDuplicateDE)
+	add("low_contrast_delta_e", l.LowContrastDE > 0, l.LowContrastDE)
+	add("jaggy_tolerance", l.JaggyTolerance > 0, l.JaggyTolerance)
+	add("frame_jitter_px", l.FrameJitterPx > 0, l.FrameJitterPx)
+	add("disable", len(l.Disable) > 0, strings.Join(l.Disable, ","))
+	add("allow_alpha", len(l.AllowAlpha) > 0, strings.Join(l.AllowAlpha, ","))
+	return strings.Join(out, ", ")
 }
 
 // InfoSymmetry is the document's symmetry in an InfoReport. The axes are
@@ -70,6 +127,10 @@ func (infoOp) Observe(d *doc.Doc, _ Args) (Report, error) {
 		Regions:  make(map[string][4]int, len(d.Regions)),
 		Anchors:  make(map[string][2]int, len(d.Anchors)),
 		Light:    d.Meta.Light,
+		Lint:     infoLint(d),
+	}
+	for _, l := range d.Meta.RegionLights {
+		r.RegionLights = append(r.RegionLights, InfoRegionLight{Region: l.Region, Light: l.Light})
 	}
 	for i, l := range d.Layers {
 		r.Layers[i] = InfoLayer{Name: l.Name, Visible: l.Visible, Locked: l.Locked, Opacity: int(l.Opacity), Blend: l.Blend, Active: i == d.ActiveLayer()}
@@ -101,7 +162,9 @@ func (infoOp) Observe(d *doc.Doc, _ Args) (Report, error) {
 //	regions  flask 3,4 10,11; neck 6,1 4,3
 //	anchors  cork 8,1
 //
-// A light line follows symmetry once the document has a light.
+// A light line follows symmetry once the document has a light, with the
+// regions lit from another side ("top-left, face right"), and a lint line
+// comes last when lint has settings.
 func (r *InfoReport) Text() string {
 	var b strings.Builder
 	line := func(label, value string) { fmt.Fprintf(&b, "%-8s %s\n", label, value) }
@@ -113,8 +176,15 @@ func (r *InfoReport) Text() string {
 	}
 	line("palette", fmt.Sprintf("%d %s, key width %d", r.Palette, colors, r.KeyWidth))
 	line("symmetry", r.Symmetry.text())
+	var lights []string
 	if r.Light != "" {
-		line("light", r.Light)
+		lights = append(lights, r.Light)
+	}
+	for _, l := range r.RegionLights {
+		lights = append(lights, l.Region+" "+l.Light)
+	}
+	if len(lights) > 0 {
+		line("light", strings.Join(lights, ", "))
 	}
 
 	layers := make([]string, len(r.Layers))
@@ -174,6 +244,9 @@ func (r *InfoReport) Text() string {
 		anchors = append(anchors, fmt.Sprintf("%s %d,%d", name, p[0], p[1]))
 	}
 	line("anchors", orNone(strings.Join(anchors, "; ")))
+	if r.Lint != nil {
+		line("lint", r.Lint.text())
+	}
 	return b.String()
 }
 

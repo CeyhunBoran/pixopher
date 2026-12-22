@@ -187,7 +187,7 @@ func frameJitter(in *Input) []Finding {
 		}
 		out = append(out, Finding{
 			Message: fmt.Sprintf("frame %d: the silhouette sits %s of frames %d and %d, which line up", f, strings.Join(parts, " and "), f-1, f+1),
-			Hint: fmt.Sprintf("redraw frame %d in place, or raise frame_jitter_px in the [lint] table (now %d) or put frame-jitter in disable if the move is deliberate",
+			Hint: fmt.Sprintf("redraw frame %d in place, or if the move is deliberate raise the limit (now %d) with `lint config set frame_jitter_px <n>`, or `lint config disable frame-jitter`",
 				f, tol),
 		})
 	}

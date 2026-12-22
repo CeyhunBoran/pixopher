@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"testing"
@@ -251,5 +252,73 @@ func TestOwnDrawingPassesSymmetryBreak(t *testing.T) {
 				t.Errorf("a pixel drawn with --no-sym is not flagged")
 			}
 		})
+	}
+}
+
+// TestLintFixAllowsAlpha: a see-through color that allow_alpha lists stays
+// when lint fix snaps an accidental one in the same cel.
+func TestLintFixAllowsAlpha(t *testing.T) {
+	d := fixture(t, "lintfix")
+	if _, err := runLine(t, d, "lint config set allow_alpha glass", "lint fix --rule stray-alpha"); err != nil {
+		t.Fatal(err)
+	}
+	if d.Pixel(0, 0, 1, 5) != 5 || d.Pixel(0, 0, 1, 6) != doc.Transparent {
+		t.Errorf("glass is %d and haze %d, want 5 and 0", d.Pixel(0, 0, 1, 5), d.Pixel(0, 0, 1, 6))
+	}
+	if fs := lintCel(d, "stray-alpha"); len(fs) != 0 {
+		t.Errorf("findings %+v", fs)
+	}
+}
+
+// TestLintFixAllFramesLikeEach: --all-frames does what lint fix does on each
+// frame in turn, and a second one changes nothing.
+func TestLintFixAllFramesLikeEach(t *testing.T) {
+	for _, mask := range []string{"", " --mask %head", " --mask top"} {
+		build := func() *doc.Doc {
+			d := fixture(t, "lintfix-frames")
+			d.SetPixel(1, 0, 4, 2, 1) // a layer mask with other pixels in each frame
+			d.SetPixel(1, 1, 2, 3, 1)
+			return d
+		}
+		all, each := build(), build()
+		if _, err := runLine(t, all, "lint fix --all-frames"+mask); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := runLine(t, each, "lint fix --frame 0"+mask, "lint fix --frame 1"+mask, "lint fix --frame 2"+mask, "lint fix --frame 3"+mask); err != nil {
+			t.Fatal(err)
+		}
+		if a, b := serialize(t, all), serialize(t, each); !bytes.Equal(a, b) {
+			t.Errorf("mask %q: all frames\n%s\none by one\n%s", mask, a, b)
+		}
+		if ch, err := runLine(t, all, "lint fix --all-frames"+mask); err != nil || !ch.Empty() {
+			t.Errorf("mask %q: a second pass changed things: %v %+v", mask, err, ch)
+		}
+		if all.LinkOf(0, 2) != 1 {
+			t.Error("the linked frame lost its link")
+		}
+	}
+}
+
+// TestLintFixSharedHole: a doubled corner of a cel that another frame links
+// to stays when clearing it would open a hole in that frame.
+func TestLintFixSharedHole(t *testing.T) {
+	d, _ := doc.New(5, 5)
+	d.Palette.Entries = append(d.Palette.Entries, doc.Entry{Key: "i", Name: "ink", Color: doc.RGBA{A: 255}})
+	d.Layers = append(d.Layers, doc.NewLayer("top"))
+	d.Frames = append(d.Frames, doc.Frame{DurationMS: 100})
+	for _, p := range [][2]int{{1, 2}, {2, 2}, {2, 3}} {
+		d.SetPixel(0, 0, p[0], p[1], 1)
+	}
+	d.SetLink(0, 1, 0)
+	plain := d.Clone()
+	d.SetPixel(1, 1, 2, 1, 1)
+	d.SetPixel(1, 1, 3, 2, 1)
+	for want, doc := range map[doc.Index]*doc.Doc{0: plain, 1: d} {
+		if _, err := runLine(t, doc, "lint fix --rule doubled-line"); err != nil {
+			t.Fatal(err)
+		}
+		if got := doc.Pixel(0, 0, 2, 2); got != want {
+			t.Errorf("the corner is %d, want %d", got, want)
+		}
 	}
 }

@@ -227,7 +227,12 @@ pxo migrate                           upgrade old format versions   [later]
 ```
 
 `light` is the document's light direction, such as `"top-left"`; it is left
-out until an op has lit the document. `palette` counts the entries other than
+out until an op has lit the document. `region_lights` lists the regions lit
+from another side, `[{"region": "face", "light": "right"}]`, the first
+winning where they overlap, and `lint` holds the lint settings that are not
+at their default, by their names in the file:
+`{"max_colors": 12, "disable": ["banding"], "allow_alpha": ["glass"]}`. Both
+are left out when there is nothing in them. `palette` counts the entries other than
 transparent, `symmetry` has the
 mode (`off`, `x`, `y` or `xy`) and both axes, kept while the mode is off,
 `layers` are bottom
@@ -248,7 +253,9 @@ regions  flask 3,4 10,11
 anchors  cork 8,1
 ```
 
-A `light` line follows `symmetry` when the document has a light. The text
+A `light` line follows `symmetry` when the document has a light, with the
+regions lit from another side after it (`top-left, face right`), and a `lint`
+line comes last when lint has settings. The text
 form marks the active layer and frame (`, active 1`) only when there is
 more than one, and prints `tags` only when there are some.
 
@@ -385,6 +392,8 @@ with `--layer` or `--to-layer`, `--to-layer` naming the source layer,
 `--shadow` without `--occluder`, a bad light, a `--strength` that is not
 above 0 and at most 4, and a `--region-light` or `--occluder` value that is
 not written `%region`. A missing region is `unknown_region`, naming the flag.
+`shade` remembers its region lights for later calls, and
+`--region-light none` forgets them ([drawing.md](drawing.md#light-done)).
 
 Details are in [drawing.md](drawing.md).
 
@@ -478,7 +487,8 @@ pxo stats [--layer L|--composite] [--frame n]  filled count, coverage, bbox, col
 pxo diff [<rev>|<file>] [--grid] [--layer L|--composite] [--frame n]   what changed since rev/file   [done]
 pxo look [-o file.png] [--zoom 8] [--frame n|tag:name] [--critique] [--variants] [--no-labels]   preview sheet for multimodal agents   [done]
 pxo lint [--rule r,r] [--fail-on warn] [--layer L|--composite] [--frame n|tag:name|--all-frames] [--region rect|%r]   see lint.md   [wip]
-pxo lint fix [--rule r,r] [--layer L] [--frame n|tag:name] [--mask %r|layer]   repairs the target cel and palette   [done]
+pxo lint fix [--rule r,r] [--layer L] [--frame n|tag:name|--all-frames] [--mask %r|layer]   repairs the target cel and palette   [done]
+pxo lint config set <key> <value> | reset <key> | disable <rule,...> | enable <rule,...>   the document's lint settings, see lint.md   [done]
 ```
 
 `show`, `get` and `stats` read the target cel, the one drawing commands

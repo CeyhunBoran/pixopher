@@ -70,3 +70,15 @@ func (d *Doc) RampPositions() map[Index]RampPos {
 	}
 	return out
 }
+
+// LightAt returns the light of the pixel (x, y): that of the first region
+// light whose region holds it, with the region's name, or the document's own
+// with no name. It is "" when there is none.
+func (d *Doc) LightAt(x, y int) (light, region string) {
+	for _, l := range d.Meta.RegionLights {
+		if r := d.Regions[l.Region]; x >= r.X && y >= r.Y && x < r.X+r.W && y < r.Y+r.H {
+			return l.Light, l.Region
+		}
+	}
+	return d.Meta.Light, ""
+}

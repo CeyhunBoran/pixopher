@@ -2387,7 +2387,7 @@ alpha/symmetry rules, the other rules, `diff`, `look`, `look --critique`.
 *Why*: see each point. Lint is advice, so the defaults avoid noise.
 
 **D112: Lint thresholds, ΔE, and the four style rules** (2026-12-09)
-*Status*: partly overtaken by D77, D113 and D143: `max_colors` and `frame_jitter_px` are `[lint]` keys too; `lint config` and `allow_alpha` are planned.
+*Status*: partly overtaken by D77, D113, D143 and D162: `max_colors` and `frame_jitter_px` are `[lint]` keys too, and `lint config` and `allow_alpha` are built.
 Second slice of M5. It records the numbers D77 asked for.
 - **Config keys** in `[lint]`, one per threshold and nothing else:
   `near_duplicate_delta_e` (default 3), `low_contrast_delta_e` (default 8)
@@ -2443,7 +2443,7 @@ Second slice of M5. It records the numbers D77 asked for.
 and every number can be changed per document.
 
 **D113: `lint fix`, region and all-frames, and the alpha and symmetry rules** (2026-12-09)
-*Status*: partly overtaken: `lint fix` now leaves a doubled corner that has color outside its bend: "nothing behind it to paint" was wrong for bands of shading.
+*Status*: partly overtaken: `lint fix` now leaves a doubled corner that has color outside its bend: "nothing behind it to paint" was wrong for bands of shading. D143 and D144 settle what it left out: a per-color allow list and `--all-frames` for `lint fix` are built, and `palette tidy` is in M9.
 Third slice of M5.
 - **`lint fix`, not `lint --fix`.** The roadmap said `--fix`, but an op is
   an Observer or a Mutator and never both (D38, D52), and `lint` is an
@@ -2503,7 +2503,7 @@ Third slice of M5.
 is a loop an agent can run without losing work it meant to keep.
 
 **D114: The shape, shading and animation lint rules, and two that wait** (2026-12-09)
-*Status*: current.
+*Status*: partly overtaken by D145 and D162: `light-inconsistency` is built, and reads `[meta] region_lights` too.
 Fourth slice of M5. The roadmap said "the remaining rules"; seven can be
 built now. The user chose on 2026-12-09 to defer the other two and to do all
 seven in one slice.
@@ -3154,7 +3154,7 @@ Settles the list of candidates in the open questions.
 others each change the file format or need libraries that don't exist yet.
 
 **D143: `lint config`, and a per-color allow list for `stray-alpha`** (2026-12-18)
-*Status*: current.
+*Status*: current, built as D162 says.
 Settles two open questions on the `[lint]` table (D112, D113).
 - **`lint config`** is a mutating op that sets one key of `[lint]` (a
   threshold or `max_colors`) or disables or enables a rule. It is undoable,
@@ -3168,7 +3168,7 @@ Settles two open questions on the `[lint]` table (D112, D113).
 the file" matter.
 
 **D144: `lint fix --all-frames`, and `palette tidy` in M9** (2026-12-18)
-*Status*: current.
+*Status*: current. `lint fix --all-frames` is built.
 Settles the open question on D113's left-out items.
 - **`lint fix --all-frames`** walks every frame of the target layer in one
   transaction, as `lint --all-frames` does. It conflicts with `--frame`.
@@ -3180,7 +3180,7 @@ Settles the open question on D113's left-out items.
 about how an agent runs the lint loop.
 
 **D145: Region lights are stored, and `light-inconsistency` reads them** (2026-12-18)
-*Status*: current.
+*Status*: current, built as D162 says.
 Settles the open question on `shade --region-light` (D114).
 - **`[meta]` stores the lights** that `shade --region-light` was given, by
   region name (the key's exact shape is settled when it is built).
@@ -3671,3 +3671,32 @@ from the commands.
 *Consequences*: tool names, field names and what they return are public API,
 held by a golden test. Renaming an argument of a command now also renames a
 field.
+
+**D162: `lint config`, `region_lights` and what `info` says of them** (2026-12-22)
+*Status*: current.
+Builds slice 3 of M8 and settles the shapes D143 and D145 left open. The
+user chose all four on 2026-12-22.
+- **`lint config <set|reset|disable|enable> <name> [<value>]`** is one op
+  whose first argument is the action, because op names have at most two
+  words. Rejected: `lint config <key> <value>` (turning one rule off means
+  rewriting the list, and "default" becomes a reserved word), and a flag per
+  key (every new threshold is a new flag). `set` refuses 0, which the file
+  reads as "the default".
+- **`allow_alpha` holds palette indices in memory and names in the file**, so
+  a rename keeps the permission. Undo merges the palette apart from the rest
+  of the header, so it carries the list across by key, and compares it by
+  key. A step that added a color someone has allowed since can't be undone
+  (`undo_conflict`), as with a ramp's step.
+- **`region_lights = [["face", "right"], ["hat", "left"]]`** in `[meta]`, a
+  list, because `shade` lets the first region win where they overlap.
+  Rejected: an inline table or a section of its own, which sort by name and
+  lose that order.
+- **A later `shade` uses the stored region lights**, as it does the
+  document's light, and `--region-light none` forgets them. Rejected: only
+  lint reads them (shading again contradicts the file), and storing what the
+  last call used (shading the hat's layer forgets the face).
+- **`info` gains `region_lights` and `lint`**, left out when empty, so older
+  output is unchanged. Without `lint`, an agent on MCP could change the
+  settings and never read them.
+*Why*: see each point.
+*Consequences*: `highlight` and `outline --selective` still know one light.

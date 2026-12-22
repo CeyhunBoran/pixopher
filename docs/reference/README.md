@@ -16,7 +16,8 @@ Start with the [guide](guide.md). `pxo schema --json` has the same facts for pro
 ## Document
 
 - [clear](clear.md): Clear the target cel, or fill it with one color
-- [info](info.md): Show the document's size, rev, palette size, symmetry, layers, frames, regions and anchors
+- [info](info.md): Show the document's size, rev, palette size, symmetry, light, layers, frames, regions, anchors and lint settings
+- [lint config](lint-config.md): Set a lint threshold, allow a see-through color, or turn a lint rule off or on for this document
 - [lint fix](lint-fix.md): Fix what the fixable lint rules find: merge near-duplicate colors, absorb orphan pixels, clear doubled corners, snap stray alpha
 - [new](new.md): Create a document
 

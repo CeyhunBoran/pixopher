@@ -21,7 +21,13 @@ Commands:
   change is.
 - A misspelled flag or group command (`ramp gne`) gets no "did you mean".
 - There is no `layer list`; `info` lists the layers.
-- `lint fix` doesn't list what it changed.
+- `lint fix` doesn't list what it changed, nor say that a finding it left is
+  on another layer: `lint` reads all visible layers, `lint fix` one.
+- `palette rm` counts every pixel whose index moved as changed, so its
+  result, and that of undoing it, is larger than what `diff` shows.
+- `lint` doesn't say that rules are switched off.
+- A speck in empty space is never reported, only one inside a color.
+- `highlight` and `outline --selective` ignore the region lights.
 - `unused-color` repeats in every lint for the default palette, which nobody
   chose.
 - `diff --grid --json` gives the changed cells twice, as cells and as rows.

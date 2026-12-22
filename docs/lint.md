@@ -9,7 +9,7 @@ milestones are marked with the milestone.
 ```
 $ pxo lint
 error palette-overflow  -     19 colors used, limit is 16
-      hint: merge close colors with `palette rm <entry> --replace <color>`, or raise max_colors in the [lint] table
+      hint: merge close colors with `palette rm <entry> --replace <color>`, or allow more with `lint config set max_colors <n>`
 warn  orphan-pixel      12,7  single pixel of "skin_dark" surrounded by "skin"
       hint: paint it skin to clean it up, or leave it if it is a deliberate detail such as an eye or a highlight
 2 findings (1 error, 1 warn)
@@ -61,12 +61,15 @@ reads and `lint fix` writes. It is one undoable step, with the usual
 doesn't bump the rev.
 
 ```
-pxo lint fix [--rule r,r] [--layer L] [--frame n|tag:name] [--mask %r|layer]
+pxo lint fix [--rule r,r] [--layer L] [--frame n|tag:name|--all-frames] [--mask %r|layer]
 ```
 
 It fixes the **target cel** (the active layer and frame, or `--layer` and
 `--frame`), never the composite: a composite pixel can't be traced back to
-one cel. `--mask` limits the pixel fixes to a region, and then the palette
+one cel. `--all-frames` fixes every frame of that layer in the same step,
+and can't be combined with `--frame` (`usage`). A linked cel shows another
+frame's pixels, so it is fixed once, and a layer given as `--mask` is read in
+each frame. `--mask` limits the pixel fixes to a region, and then the palette
 fixes (which change the whole document) are skipped. The pass runs in a
 fixed order:
 
@@ -78,14 +81,16 @@ fixed order:
    (alpha below 128) it is erased; from half up it is repainted with the
    fully opaque palette color that has the same RGB. With no such color it is
    left, because adding one would make `off-palette` ask for a name: add
-   one with `palette add`, then run `lint fix` again.
+   one with `palette add`, then run `lint fix` again. Colors that
+   `allow_alpha` lists are left alone.
 3. `orphan-pixel`: **absorb** the pixel, which takes the color of the ring
    around it.
 4. `doubled-line`: the corner pixel is cleared, when the three pixels on the
    outside of its bend are transparent in the cel. Otherwise the corner is
    part of a shape, such as a band of shading, and is left for you to judge.
    It is also left when no other visible layer has a pixel there but drawing
-   lies on all four sides, because clearing it would open a hole.
+   lies on all four sides, because clearing it would open a hole. For a cel
+   that other frames link to, that holds for each of those frames.
 5. `unused-color`: the palette entries nobody uses are removed, except ramp
    steps and variant colors. This one runs **only when named**
    (`--rule unused-color`): a new document has a palette of colors nobody has
@@ -97,16 +102,36 @@ it, every fixable rule but `unused-color` runs, except the ones in
 `[lint] disable`. On a locked layer with something to fix it fails with
 `layer_locked`, like drawing does.
 
-Config lives in the document's `[lint]` table. A rule in `disable` is
-skipped, unless `--rule` names it: asking for a rule is explicit. No command
-edits the table yet, so change it in the `.pxo` file by hand (see
-[file-format.md](file-format.md#lint-config)).
+### Config [done]
+
+The settings live in the document's `[lint]` table
+([file-format.md](file-format.md#lint-config)). `lint config` changes them,
+as an undoable step like any other, and `info` shows the ones that are not at
+their default.
+
+```
+pxo lint config set <key> <value>        a threshold, or allow_alpha
+pxo lint config reset <key>              back to the default
+pxo lint config disable <rule>[,<rule>]  skip rules in this document
+pxo lint config enable <rule>[,<rule>]   run them again
+```
+
+- A disabled rule is skipped, unless `--rule` names it: asking for a rule is
+  explicit. Disabling a rule twice, or enabling one that is on, changes
+  nothing.
+- `set` refuses 0, because 0 in the file means the default: use `reset`.
+  A ΔE has at most 4 decimals.
+- `set allow_alpha glass,smoke` takes palette entries by name or key and
+  **replaces** the list, so name every color to allow. The hint of
+  `stray-alpha` spells out the whole list with the new color added.
+- An unknown key, rule or value is `usage`, and an unknown color
+  `unknown_color`.
 
 ### Thresholds [done]
 
 The rules that need a number read it from `[lint]`. A key that is
 missing, or 0, means the default. Loosen a rule for a document whose style
-needs it, or switch the rule off with `disable`.
+needs it (`lint config set`), or switch the rule off (`lint config disable`).
 
 | Key | Rule | Default | Unit |
 | --- | --- | --- | --- |
@@ -146,8 +171,8 @@ the two pixels left still touch at their corners).
 | `outline-gap` [done] | warn | a short break (up to 3 pixels) in an outline that otherwise encloses the shape | no |
 | `banding` [done] | info | three or more ramp layers that lie along an edge, one after another, without going around the shape | no |
 | `pillow-shading` [done] | info | three or more ramp layers that each go all the way around the shape (no light direction) | no |
-| `light-inconsistency` [done] | info | light pixels on the side facing away from `[meta] light` | no |
-| `stray-alpha` [done] | warn | pixels of a palette color with alpha not 0 or 255, unless `stray-alpha` is in `[lint] disable` | yes (snap) |
+| `light-inconsistency` [done] | info | light pixels on the side facing away from `[meta] light`, or from their region's own light | no |
+| `stray-alpha` [done] | warn | pixels of a palette color with alpha not 0 or 255, unless `allow_alpha` lists the color | yes (snap) |
 | `silhouette-noise` [done] | info | the silhouette at 1x has single-pixel bumps on a flat edge or single-pixel holes | no |
 | `symmetry-break` [done] | info | with symmetry on, pixels that differ from their mirror image | no |
 | `empty-layer` [done] | info | a layer with no pixels in any frame | no |
@@ -186,8 +211,10 @@ drawn from scratch in the tests.
   advice and not two hundred. A composite pixel that is the result of
   blending (a layer's opacity or blend mode) is skipped; that is an effect
   on purpose. Glass and shadow colors that are meant to be see-through are
-  allowed by putting `stray-alpha` in `[lint] disable`. A per-color
-  `allow_alpha` list in `[lint]` is planned (M8).
+  allowed one by one with `lint config set allow_alpha <entries>`, so an
+  accidental color is still found. The list follows an entry that is
+  renamed. An entry that `palette rm` removes leaves it, and when its pixels
+  go to another see-through color (`--replace`), that color takes its place.
 - `symmetry-break` does nothing while the document's symmetry is off. With
   it on, it uses the same mirror maps drawing uses (`sym x`, `y`, `xy`, any
   axis), so what pixopher draws with symmetry on never triggers it (a test
@@ -279,9 +306,14 @@ drawn from scratch in the tests.
   ramp's base step with the center of all its pixels there. It flags the
   shape when the light pixels' center is farther from the light by at least
   1 pixel and a tenth of the ramp's extent, and both groups have 3 pixels or
-  more. One finding per shape and ramp, at the first light pixel. Only
-  `[meta] light` is stored, so a separate shape that `shade --region-light`
-  lit from another side is flagged too; it is info for that reason. Storing region lights is planned (M8).
+  more. One finding per shape and ramp, at the first light pixel. Pixels in
+  a region that has its own light (`[meta] region_lights`, from
+  `shade --region-light`) are judged apart from the rest of their shape, by
+  that light, and the message names the region. So a face lit from the right
+  on a body lit from the left is fine, and a face lit from the wrong side is
+  still found. Pixels where two lights meet are not judged, because `shade`
+  blends its levels there. Where regions overlap, the first one listed
+  counts, as in `shade`.
 - `empty-layer` and `empty-frame` follow linked cels to their source, count
   hidden layers, and say nothing for a document with nothing drawn, so a new
   document stays quiet. `empty-frame` also needs more than one frame. Each is

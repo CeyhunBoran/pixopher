@@ -160,8 +160,8 @@ Built in slices.
 - [x] Slice 2: `mcp` stdio server with the tools and resources in [agent-workflow.md](agent-workflow.md#mcp-server-done), `--root` sandboxing
 - [x] Slice 2: MCP `look` returns inline image content
 - [x] Slice 1: `pxo help <op>`: one op's full reference with examples, from the registry
-- [ ] Slice 3: `lint config` (set a key, disable a rule), `[lint] allow_alpha`, and `lint fix --all-frames`
-- [ ] Slice 3: `[meta] region_lights`, read by `light-inconsistency`
+- [x] Slice 3: `lint config` (set a key, disable a rule), `[lint] allow_alpha`, and `lint fix --all-frames`
+- [x] Slice 3: `[meta] region_lights`, read by `light-inconsistency`
 - [x] Slice 1: `pxo docs --markdown <dir>`: one page per op, an index and `llms.txt` from the registry, committed in `docs/reference` and published with GitHub Pages, with a test that fails when they drift
 
 **Done when** an MCP client can create, draw, look, lint and export a sprite

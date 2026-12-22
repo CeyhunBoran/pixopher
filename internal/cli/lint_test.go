@@ -124,3 +124,49 @@ func TestLintTranscript(t *testing.T) {
 
 	golden.Check(t, filepath.Join(testdata, "lint.golden"), []byte(s.out.String()))
 }
+
+// TestLintConfigTranscript drives the lint settings end to end: a hint names
+// the command, the command silences the finding, info shows the setting, and
+// undo takes it back. Then lint fix --all-frames, which leaves the allowed
+// color alone, in one undoable step.
+func TestLintConfigTranscript(t *testing.T) {
+	testdata, err := filepath.Abs("testdata")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(t.TempDir())
+	s := &session{t: t, env: map[string]string{}, ops: ops.Default}
+
+	s.sh("new jar.pxo --size 6x4 --palette none")
+	s.sh("palette add g #60a0e080 glass")
+	s.sh("palette add h #ffffff28 haze")
+	s.sh("rect 1,1 4,2 g")
+	s.sh("px 0,0 h")
+	s.sh("lint --rule stray-alpha")
+	s.sh("lint config set allow_alpha glass")
+	s.sh("lint")
+	s.sh("lint config disable stray-alpha --json")
+	s.sh("lint config set max_colors 1")
+	s.sh("info")
+	s.sh("info --json")
+	s.sh("lint")
+	s.sh("undo")
+	s.sh("lint config enable stray-alpha")
+	s.sh("frame add --dup")
+	s.sh("lint --all-frames")
+	s.sh("lint fix --all-frames")
+	s.sh("lint --all-frames")
+	s.sh("undo")
+	s.sh("lint --all-frames")
+	s.sh("diff 0 --json")
+
+	s.sh("lint fix --all-frames --frame 1 --json")
+	s.sh("lint config set max_colour 3 --json")
+	s.sh("lint config set stray-alpha off --json")
+	s.sh("lint config reset stray-alpha --json")
+	s.sh("lint config disable glare --json")
+	s.sh("lint config disable bandng --json")
+	s.sh("lint config off banding --json")
+
+	golden.Check(t, filepath.Join(testdata, "lint-config.golden"), []byte(s.out.String()))
+}

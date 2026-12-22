@@ -2,6 +2,8 @@ package lint
 
 import (
 	"fmt"
+	"slices"
+	"strings"
 
 	"github.com/CeyhunBoran/pixopher/internal/doc"
 )
@@ -10,7 +12,7 @@ import (
 // is on the pixels being linted. Pixel art usually has pixels that are
 // either there or not; a half-see-through one is mostly an accident, such
 // as a color pasted from an image. A glass or a shadow that is meant to be
-// see-through is allowed by putting stray-alpha in [lint] disable.
+// see-through is allowed by naming it in [lint] allow_alpha.
 //
 // One finding per such color, at its first pixel in reading order, with the
 // number of pixels, so a glass area is one line of advice and not two
@@ -21,7 +23,7 @@ func strayAlpha(in *Input) []Finding {
 	n := make([]int, d.Palette.Len())
 	first := make([]int, d.Palette.Len())
 	for i, p := range in.Pix {
-		if p == doc.Transparent || p == Blended || !PartlyTransparent(d.Palette.Entries[p]) || !in.Inside(i%d.W, i/d.W) {
+		if !Stray(d, p) || !in.Inside(i%d.W, i/d.W) {
 			continue
 		}
 		if n[p] == 0 {
@@ -42,11 +44,52 @@ func strayAlpha(in *Input) []Finding {
 		out = append(out, Finding{
 			At:      &[2]int{first[k] % d.W, first[k] / d.W},
 			Message: fmt.Sprintf("%s %q, which is only %d/255 opaque", pixels, e.Name, e.Color.A),
-			Hint: fmt.Sprintf("make the color solid with `palette set %s #%02x%02x%02x`, or `lint fix` to snap them (erased under half opaque, otherwise repainted with a solid palette color of the same RGB if there is one), or put stray-alpha in the [lint] disable list if see-through is deliberate",
-				e.Key, e.Color.R, e.Color.G, e.Color.B),
+			Hint: fmt.Sprintf("make the color solid with `palette set %s #%02x%02x%02x`%s, or if see-through is deliberate allow it with `lint config set allow_alpha %s`",
+				e.Key, e.Color.R, e.Color.G, e.Color.B, snapHint(d, doc.Index(k)), allowWith(d, doc.Index(k))),
 		})
 	}
 	return out
+}
+
+// Stray reports whether p, a pixel being linted, is of a partly see-through
+// palette color that [lint] allow_alpha doesn't list. lint fix asks the same,
+// so it never touches what the rule allows.
+func Stray(d *doc.Doc, p doc.Index) bool {
+	return p != doc.Transparent && p != Blended && PartlyTransparent(d.Palette.Entries[p]) && !slices.Contains(d.Lint.AllowAlpha, p)
+}
+
+// OpaqueTwin returns the first fully opaque palette entry with the same RGB
+// as entry k, and false when there is none.
+func OpaqueTwin(d *doc.Doc, k doc.Index) (doc.Index, bool) {
+	c := d.Palette.Entries[k].Color
+	for i, e := range d.Palette.Entries {
+		if i > 0 && e.Color.A == 255 && e.Color.R == c.R && e.Color.G == c.G && e.Color.B == c.B {
+			return doc.Index(i), true
+		}
+	}
+	return 0, false
+}
+
+// snapHint is what stray-alpha's hint says of lint fix for entry k: nothing
+// when it would leave the pixels, for want of a solid color to give them.
+func snapHint(d *doc.Doc, k doc.Index) string {
+	if d.Palette.Entries[k].Color.A < 128 {
+		return ", or `lint fix` to erase them"
+	}
+	if twin, ok := OpaqueTwin(d, k); ok {
+		return fmt.Sprintf(", or `lint fix` to repaint them with the solid %q", d.Palette.Entries[twin].Name)
+	}
+	return ""
+}
+
+// allowWith is the value of allow_alpha that adds entry k to what it lists,
+// since setting it replaces the list.
+func allowWith(d *doc.Doc, k doc.Index) string {
+	var names []string
+	for _, a := range append(slices.Clone(d.Lint.AllowAlpha), k) {
+		names = append(names, d.Palette.Entries[a].Name)
+	}
+	return strings.Join(names, ",")
 }
 
 // symmetryListed is how many pixels symmetry-break lists before it sums the

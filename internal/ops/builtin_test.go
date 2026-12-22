@@ -196,6 +196,31 @@ func fixture(t testing.TB, name string) *doc.Doc {
 		d := fixture(t, "lintfix")
 		d.Lint.Disable = []string{"orphan-pixel", "stray-alpha"}
 		return d
+	case "lintfix-frames":
+		// lintfix with "glass" allowed by [lint] allow_alpha, and three more
+		// frames of the layer "main": 1 has the skin with a speck at 2,3, a
+		// glass and a haze pixel, 2 is linked to it, and 3 is empty.
+		d := fixture(t, "lintfix")
+		d.Lint.AllowAlpha = []doc.Index{5}
+		for range 3 {
+			d.Frames = append(d.Frames, doc.Frame{DurationMS: 100})
+		}
+		for y := 1; y <= 4; y++ {
+			for x := 1; x <= 6; x++ {
+				d.SetPixel(0, 1, x, y, 1)
+			}
+		}
+		d.SetPixel(0, 1, 2, 3, 2)
+		d.SetPixel(0, 1, 8, 1, 5)
+		d.SetPixel(0, 1, 9, 1, 6)
+		d.SetLink(0, 2, 1)
+		return d
+	case "lit":
+		// flat with its cap lit from the right and its stem from 30 degrees.
+		d := fixture(t, "flat")
+		d.Meta.Light = "top-left"
+		d.Meta.RegionLights = []doc.RegionLight{{Region: "cap", Light: "right"}, {Region: "stem", Light: "30"}}
+		return d
 	case "variants":
 		// potion with an entry outside every ramp, and a variant that
 		// overrides it and the glass ramp.
@@ -366,6 +391,17 @@ var builtinCases = []struct {
 	{"lint-fix-layer", "lintfix", []string{"layer use top", "lint fix --layer main"}},
 	{"lint-fix-empty-layer", "lintfix", []string{"layer use top", "lint fix --rule orphan-pixel"}},
 	{"lint-fix-disabled", "lintfix-disabled", []string{"lint fix"}},
+	{"lint-fix-all-frames", "lintfix-frames", []string{"lint fix --all-frames"}},
+	{"lint-fix-all-frames-mask", "lintfix-frames", []string{"lint fix --all-frames --mask %head"}},
+	{"lint-config-set", "lintfix", []string{"lint config set max_colors 12", "lint config set near_duplicate_delta_e 2.5", "lint config set low_contrast_delta_e 6", "lint config set jaggy_tolerance 2", "lint config set frame_jitter_px 4"}},
+	{"lint-config-allow", "lintfix", []string{"lint config set allow_alpha 'h, glass,glass'"}},
+	{"lint-config-allow-replaces", "lintfix-frames", []string{"lint config set allow_alpha haze"}},
+	{"lint-config-reset", "lintfix-frames", []string{"lint config set max_colors 12", "lint config set jaggy_tolerance 2", "lint config reset max_colors", "lint config reset allow_alpha"}},
+	{"lint-config-disable", "lintfix-disabled", []string{"lint config disable jaggy-line,banding,stray-alpha"}},
+	{"lint-config-enable", "lintfix-disabled", []string{"lint config enable stray-alpha,orphan-pixel"}},
+	{"palette-rm-allowed", "lintfix-frames", []string{"palette rm glass --replace haze"}},
+	{"palette-rm-allowed-solid", "lintfix-frames", []string{"palette rm glass --replace sky"}},
+	{"palette-rm-before-allowed", "lintfix-frames", []string{"palette rm skin_dark --replace skin", "palette rename glass pane"}},
 	{"palette-add", "potion", []string{"palette add k #ffcc99 skin"}},
 	{"palette-add-alpha", "blank", []string{"palette add k #ff000080 glow"}},
 	{"palette-set", "potion", []string{"palette set glass #00ff00"}},
@@ -490,6 +526,12 @@ var builtinCases = []struct {
 	{"shade-angle", "flat", []string{"shade --light 30"}},
 	{"shade-mask", "flat", []string{"shade --mask %stem"}},
 	{"shade-region-light", "flat", []string{"shade --region-light %stem=right"}},
+	{"shade-region-light-kept", "lit", []string{"shade"}},
+	{"shade-region-light-adds", "lit", []string{"shade --region-light %stem=left"}},
+	{"shade-region-light-none", "lit", []string{"shade --region-light none"}},
+	{"region-rm-lit", "lit", []string{"region rm cap"}},
+	{"flip-all-lit", "lit", []string{"flip h --all --move-markers"}},
+	{"rotate-all-lit", "lit", []string{"rotate 90 --all"}},
 	{"shade-occluder", "hat", []string{"shade --occluder %brim --light top --shadow 3 --layer main"}},
 	{"shade-document-light", "flat", []string{"highlight --light bottom-right", "shade"}},
 	{"highlight", "flat", []string{"highlight"}},
@@ -786,6 +828,24 @@ func TestBuiltinErrors(t *testing.T) {
 		{"flat", "shade --strength 0", errs.Usage, "strength", "bad strength 0"},
 		{"flat", "shade --strength 4.5", errs.Usage, "strength", "bad strength 4.5"},
 		{"flat", "shade --region-light %stem", errs.Usage, "region-light", `"%stem" is not %region=light`},
+		{"lintfix", "lint fix --all-frames --frame 0", errs.Usage, "all-frames", "--all-frames and --frame can't be combined"},
+		{"lintfix", "lint config set max_colors", errs.Usage, "value", "lint config set needs a value for max_colors"},
+		{"lintfix", "lint config reset max_colors 3", errs.Usage, "value", "lint config reset takes no value"},
+		{"lintfix", "lint config disable banding 3", errs.Usage, "value", "lint config disable takes no value"},
+		{"lintfix", "lint config set max_color 3", errs.Usage, "name", `there is no lint setting "max_color"`},
+		{"lintfix", "lint config set disable banding", errs.Usage, "name", `there is no lint setting "disable"`},
+		{"lintfix", "lint config reset banding", errs.Usage, "name", `there is no lint setting "banding"`},
+		{"lintfix", "lint config set max_colors 0", errs.Usage, "value", `bad max_colors "0"`},
+		{"lintfix", "lint config set jaggy_tolerance 65", errs.Usage, "value", `bad jaggy_tolerance "65"`},
+		{"lintfix", "lint config set jaggy_tolerance 1.5", errs.Usage, "value", `bad jaggy_tolerance "1.5"`},
+		{"lintfix", "lint config set low_contrast_delta_e NaN", errs.Usage, "value", `bad low_contrast_delta_e "NaN"`},
+		{"lintfix", "lint config set low_contrast_delta_e 100.1", errs.Usage, "value", `bad low_contrast_delta_e "100.1"`},
+		{"lintfix", "lint config set low_contrast_delta_e 0", errs.Usage, "value", `bad low_contrast_delta_e "0"`},
+		{"lintfix", "lint config set allow_alpha glas", errs.UnknownColor, "value", `no palette entry "glas"`},
+		{"lintfix", "lint config set allow_alpha .", errs.InvalidColor, "value", "the transparent entry is reserved"},
+		{"lintfix", "lint config disable bandng", errs.Usage, "name", `there is no lint rule "bandng"`},
+		{"lintfix", "lint config set allow_alpha ''", errs.Usage, "value", "allow_alpha needs at least one palette entry"},
+		{"lintfix", "lint config enable bandng", errs.Usage, "name", `there is no lint rule "bandng"`},
 		{"flat", "shade --region-light stem=top", errs.Usage, "region-light", `"stem" is not a %region`},
 		{"flat", "shade --region-light %stm=top", errs.UnknownRegion, "region-light", `no region "stm"`},
 		{"flat", "shade --region-light %stem=up", errs.Usage, "region-light", `bad light "up"`},
@@ -1107,7 +1167,7 @@ func TestNewCreate(t *testing.T) {
 // TestInfoGolden compares info's JSON and human forms with a golden file,
 // and checks that observing leaves the document unchanged.
 func TestInfoGolden(t *testing.T) {
-	for _, name := range []string{"potion", "blank", "layers"} {
+	for _, name := range []string{"potion", "blank", "layers", "lit"} {
 		t.Run(name, func(t *testing.T) {
 			fix := name
 			if name == "layers" {
@@ -1120,6 +1180,9 @@ func TestInfoGolden(t *testing.T) {
 				d.Frames = append(d.Frames, doc.Frame{DurationMS: 80})
 				d.Palette.Entries = append(d.Palette.Entries, doc.Entry{Key: "o", Name: "ink", Color: doc.RGBA{A: 0xff}})
 				d.Anchors["eye"] = doc.Point{X: 2, Y: 3}
+			}
+			if name == "lit" { // and with every lint setting
+				d.Lint = doc.LintConfig{MaxColors: 12, NearDuplicateDE: 2.5, LowContrastDE: 6, JaggyTolerance: 2, FrameJitterPx: 4, Disable: []string{"banding", "jaggy-line"}, AllowAlpha: []doc.Index{1, 3}}
 			}
 			before := serialize(t, d)
 			op, _ := Default.Lookup("info")
