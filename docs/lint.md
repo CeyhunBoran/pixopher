@@ -81,7 +81,11 @@ fixed order:
    one with `palette add`, then run `lint fix` again.
 3. `orphan-pixel`: **absorb** the pixel, which takes the color of the ring
    around it.
-4. `doubled-line`: the corner pixel is cleared.
+4. `doubled-line`: the corner pixel is cleared, when the three pixels on the
+   outside of its bend are transparent in the cel. Otherwise the corner is
+   part of a shape, such as a band of shading, and is left for you to judge.
+   It is also left when no other visible layer has a pixel there but drawing
+   lies on all four sides, because clearing it would open a hole.
 5. `unused-color`: the palette entries nobody uses are removed, except ramp
    steps and variant colors. This one runs **only when named**
    (`--rule unused-color`): a new document has a palette of colors nobody has
@@ -138,7 +142,7 @@ the two pixels left still touch at their corners).
 | `unused-color` [done] | info | palette entries with no pixels | yes (remove), only when named |
 | `orphan-pixel` [done] | warn | a single pixel whose 8 neighbors are all one other color (noise) | yes (absorb) |
 | `jaggy-line` [done] | warn | 1-px line runs with inconsistent step lengths | no (hint gives a pattern) |
-| `doubled-line` [done] | warn | L-shaped corners in 1-px outlines that can be removed without breaking the outline: an L-corner pixel none of whose 4-neighbors is an L-corner too. Doubles that symmetry forces (a 2x2 block of mirror images) are not flagged, so pixopher's own shapes pass | yes (clear) |
+| `doubled-line` [done] | warn | L-shaped corners in 1-px outlines that can be removed without breaking the outline: an L-corner pixel none of whose 4-neighbors is an L-corner too. Doubles that symmetry forces (a 2x2 block of mirror images) are not flagged, so pixopher's own shapes pass | yes (clear), unless it could make a hole |
 | `outline-gap` [done] | warn | a short break (up to 3 pixels) in an outline that otherwise encloses the shape | no |
 | `banding` [done] | info | three or more ramp layers that lie along an edge, one after another, without going around the shape | no |
 | `pillow-shading` [done] | info | three or more ramp layers that each go all the way around the shape (no light direction) | no |

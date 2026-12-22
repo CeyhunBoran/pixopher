@@ -228,6 +228,36 @@ func TestDoubledLine(t *testing.T) {
 	})
 }
 
+// TestOpenCorner: a doubled corner can be cleared only when nothing is on
+// the outside of the bend, and the hint says which it is.
+func TestOpenCorner(t *testing.T) {
+	for _, tt := range []struct {
+		name string
+		rows []string // the corner is at 1,1
+		open bool
+	}{
+		{"a line on nothing", []string{"....", "cc..", ".c.."}, true},
+		{"the other bend", []string{".c..", ".cc.", "...."}, true},
+		{"color inside the bend", []string{"....", "cc..", "ac.."}, true},
+		{"a band of shading around it", []string{"aa..", "acc.", ".c.."}, false},
+		{"two colors around it", []string{".a..", "dcc.", ".c.."}, false},
+		{"color on one side only", []string{"....", "cca.", ".c.."}, false},
+		{"a branch of the line touches the corner", []string{"..c.", "cc..", ".c.."}, false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			d, in := grid(t, tt.rows...)
+			fs := only(in, "doubled-line")
+			i := slices.IndexFunc(fs, func(f Finding) bool { return *f.At == [2]int{1, 1} })
+			if i < 0 {
+				t.Fatalf("no finding at 1,1: %v", ids(fs))
+			}
+			if got := OpenCorner(d, in.Pix, 1, 1); got != tt.open || strings.HasPrefix(fs[i].Hint, "clear it") != tt.open {
+				t.Errorf("open %t, want %t; hint %q", got, tt.open, fs[i].Hint)
+			}
+		})
+	}
+}
+
 // colorDoc is a document whose palette has just the given colors, named
 // c0, c1, ..., with every one used by a pixel, so the palette rules see
 // them.

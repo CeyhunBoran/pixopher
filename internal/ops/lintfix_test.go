@@ -127,6 +127,39 @@ func TestLintFixStrayAlphaWithoutTwin(t *testing.T) {
 	}
 }
 
+// TestLintFixDoubledCorner: clearing a doubled corner never makes a hole in
+// a shape or between layers.
+func TestLintFixDoubledCorner(t *testing.T) {
+	const line = "px 1,1 ink 2,1 ink 2,2 ink" // the corner is 2,1
+	for _, tt := range []struct {
+		name  string
+		lines []string
+		want  string // the corner's color after the fix
+	}{
+		{"a line on nothing", []string{line}, "."},
+		{"shading around it", []string{line, "px 2,0 red 3,0 red 3,1 red"}, "ink"},
+		{"other layers around it, none under it", []string{line, "layer add top", "rect 0,0 5,5 red --layer top", "erase 2,1 --layer top"}, "ink"},
+		{"another layer under it", []string{line, "layer add under --below 0", "rect 0,0 5,5 red --layer under", "layer use main"}, "."},
+		{"a hidden layer around it", []string{line, "layer add top", "rect 0,0 5,5 red --layer top", "erase 2,1 --layer top", "layer hide top"}, "."},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			d := fixture(t, "default")
+			if _, err := runLine(t, d, append(tt.lines, "lint fix")...); err != nil {
+				t.Fatal(err)
+			}
+			main := 0
+			for i, l := range d.Layers {
+				if l.Name == "main" {
+					main = i
+				}
+			}
+			if got := d.Palette.Entries[d.Pixel(main, 0, 2, 1)]; got.Name != tt.want && got.Key != tt.want {
+				t.Errorf("the corner is %q, want %q", got.Name, tt.want)
+			}
+		})
+	}
+}
+
 func TestLintFixErrors(t *testing.T) {
 	d := fixture(t, "lintfix")
 	_, err := runLine(t, d, "lint fix --rule jaggy-line")

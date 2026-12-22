@@ -169,9 +169,10 @@ func opaqueTwin(d *doc.Doc, k doc.Index) (doc.Index, bool) {
 //     with the same RGB. With no such color it is left, because adding one
 //     here would make off-palette ask for a name.
 //   - orphan-pixel absorbs: the pixel takes the color of the ring around it.
-//   - doubled-line clears the corner pixel. The rule never flags a corner
-//     next to a filled area (a pixel of a fill is a corner too), so what is
-//     behind a flagged corner is empty.
+//   - doubled-line clears the corner pixel, when nothing is on the outside of
+//     the bend. Otherwise it is part of a shape, such as a band of shading,
+//     and is left. It is also left when clearing it would open a hole between
+//     layers.
 //
 // It fails with layer_locked when the layer is locked and there is
 // something to fix, like every op that writes pixels.
@@ -223,8 +224,34 @@ func fixPixels(ctx *Ctx, rules []string) error {
 			x, y := f.At[0], f.At[1]
 			set(x, y, pix[(y-1)*d.W+x-1]) // the ring is one color (orphanPixel)
 		case "doubled-line":
-			set(f.At[0], f.At[1], doc.Transparent)
+			x, y := f.At[0], f.At[1]
+			if lint.OpenCorner(d, pix, x, y) && !opensHole(ctx, x, y) {
+				set(x, y, doc.Transparent)
+			}
 		}
 	}
 	return nil
+}
+
+// opensHole reports whether clearing the target cel's pixel at x,y would
+// leave a see-through pixel with drawing on all four sides: no other
+// visible layer has a pixel there, but some visible layer does next to it on
+// every side.
+func opensHole(ctx *Ctx, x, y int) bool {
+	d := ctx.Doc
+	drawn := func(x, y int, other bool) bool {
+		if x < 0 || y < 0 || x >= d.W || y >= d.H {
+			return false
+		}
+		for l := range d.Layers {
+			if other && l == ctx.Layer || !d.Layers[l].Visible && l != ctx.Layer {
+				continue
+			}
+			if d.Pixel(l, ctx.Frame, x, y) != doc.Transparent {
+				return true
+			}
+		}
+		return false
+	}
+	return !drawn(x, y, true) && drawn(x-1, y, false) && drawn(x+1, y, false) && drawn(x, y-1, false) && drawn(x, y+1, false)
 }

@@ -105,11 +105,38 @@ func doubledLine(in *Input) []Finding {
 			out = append(out, Finding{
 				At:      &[2]int{x, y},
 				Message: fmt.Sprintf("corner pixel of %q makes the line two pixels thick here", d.Palette.Entries[c].Name),
-				Hint:    "clear it (or `lint fix`) or paint what is behind it: its two neighbors already touch diagonally, so the line stays connected",
+				Hint:    cornerHint(v, x, y),
 			})
 		}
 	}
 	return out
+}
+
+// cornerHint says how to repair the doubled corner at x,y.
+func cornerHint(v lineView, x, y int) string {
+	if v.openCorner(x, y) {
+		return "clear it (or `lint fix`): its two neighbors already touch diagonally, so the line stays connected"
+	}
+	return "paint it like one of the other colors around it, or leave it if it is shading; `lint fix` leaves it, because clearing it could make a hole"
+}
+
+// OpenCorner reports whether x,y, a corner that doubled-line found in pix,
+// has nothing on the outside of its bend, so that clearing it thins the line
+// and can't make a hole in a shape.
+func OpenCorner(d *doc.Doc, pix []doc.Index, x, y int) bool {
+	return lineView{w: d.W, h: d.H, pix: pix}.openCorner(x, y)
+}
+
+func (v lineView) openCorner(x, y int) bool {
+	// The outside of the bend is away from both arms.
+	c, ox, oy := v.at(x, y), 1, 1
+	if v.same(x+1, y, c) {
+		ox = -1
+	}
+	if v.same(x, y+1, c) {
+		oy = -1
+	}
+	return v.at(x+ox, y) == doc.Transparent && v.at(x, y+oy) == doc.Transparent && v.at(x+ox, y+oy) == doc.Transparent
 }
 
 // A line is walked as a list of moves, each one pixel to an 8-neighbor.

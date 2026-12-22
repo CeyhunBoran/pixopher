@@ -2443,7 +2443,7 @@ Second slice of M5. It records the numbers D77 asked for.
 and every number can be changed per document.
 
 **D113: `lint fix`, region and all-frames, and the alpha and symmetry rules** (2026-12-09)
-*Status*: current.
+*Status*: partly overtaken: `lint fix` now leaves a doubled corner that has color outside its bend: "nothing behind it to paint" was wrong for bands of shading.
 Third slice of M5.
 - **`lint fix`, not `lint --fix`.** The roadmap said `--fix`, but an op is
   an Observer or a Mutator and never both (D38, D52), and `lint` is an

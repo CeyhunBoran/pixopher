@@ -27,7 +27,7 @@ pxo export potion.png --scale 8
 
 - **Send many ops per `run`**, not one command per pixel. A run is one transaction: if a line fails nothing is written, and one `pxo undo` takes all of it back. `pxo guide scripts` has the syntax.
 - **See your work after every batch.** `pxo look` writes a PNG preview sheet and prints its path: open it if you can view images. `pxo show --composite --rulers` prints the pixels as palette keys, with coordinates you can copy into the next command. `pxo diff --grid` shows only what the last change did.
-- **Run `pxo lint` before you call it done.** It names common mistakes with their coordinates. Read `info` findings as advice: unused palette colors are fine. Prefer fixing findings yourself: `lint fix` works on the active layer only and can clear a pixel inside a shape, so look again after it.
+- **Run `pxo lint` before you call it done.** It names common mistakes with their coordinates. Read `info` findings as advice: unused palette colors are fine. `lint fix` repairs the simple ones, on the active layer only, and leaves those that need your eye; look again after it.
 - **Step back freely.** `pxo undo` takes back your last run or command, `pxo redo` brings it back, and `pxo log` lists what was done, with the rev of each step. `pxo restore 12` returns to rev 12.
 - Add `-m "caption"` to say what you are doing. The human watching sees it live.
 - `--json` on any command that prints a result gives one line of JSON; an error has a stable `code`, and often a `hint`.
