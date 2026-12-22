@@ -106,7 +106,7 @@ bogus 1
 px 7,7 #fff
 exit 0
 --- stdout
-{"ok":true,"rev":11,"changed":2,"bbox":[0,0,8,8],"warnings":["line 2 skipped: out_of_bounds: x=9 is outside the canvas (canvas is 8x8; valid x is 0..7)","line 4 skipped: usage: unknown op \"bogus\""]}
+{"ok":true,"rev":11,"changed":2,"bbox":[0,0,8,8],"warnings":["line 2 skipped: out_of_bounds: x=9 is outside the canvas (canvas is 8x8; valid x is 0..7)","line 4 skipped: usage: unknown op \"bogus\" (a script takes only commands that change the document)"]}
 
 $ pxo run --continue-on-error
 --- stdin

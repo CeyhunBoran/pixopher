@@ -188,8 +188,12 @@ func lookup(reg *ops.Registry, tokens []string) (ops.Mutator, []string, error) {
 			}
 		}
 		e := errs.New(errs.Usage, "unknown op %q", name)
-		if best := color.Closest(name, names); best != "" {
+		if best := color.Closest(name, names); tokens[0] == "pxo" || tokens[0] == "pixopher" {
+			e = e.WithHint("leave out %s: a script line starts with the op", tokens[0])
+		} else if best != "" {
 			e = e.WithHint("did you mean %q?", best)
+		} else {
+			e = e.WithHint("a script takes only commands that change the document")
 		}
 		return nil, nil, e
 	}
