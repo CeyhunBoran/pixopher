@@ -99,8 +99,7 @@ func Export(b engine.Backend, paths []string, args ops.Args) (files []File, warn
 		if err != nil {
 			return nil, nil, err
 		}
-		name := strings.TrimSuffix(filepath.Base(path), engine.Ext)
-		fs, ws, err := exportDoc(d, name, args, seen)
+		fs, ws, err := exportDoc(d, docName(path), args, seen)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -108,6 +107,9 @@ func Export(b engine.Backend, paths []string, args ops.Args) (files []File, warn
 	}
 	return files, warnings, nil
 }
+
+// docName is what {name} stands for: the document's file name without .pxo.
+func docName(path string) string { return strings.TrimSuffix(filepath.Base(path), engine.Ext) }
 
 // notDocument refuses an output that is named like a document, its history
 // log or its lock. An export there would replace the drawing without its

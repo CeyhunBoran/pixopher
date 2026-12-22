@@ -10,11 +10,6 @@ None open.
 Found while building or trying things out, and not fixed yet. Delete a line
 when it is fixed or turned down.
 
-Bugs:
-
-- `export --timelapse 'out/{name}.gif'` writes a file called `{name}.gif`:
-  placeholders are not filled in for a timelapse.
-
 Commands:
 
 - `diff` doesn't take the name of a checkpoint, while `restore` does.

@@ -13,7 +13,8 @@ The format comes from the output extension, or from `--format` **[done]**
 several), `{tag}` (the tag exported, `all` without `--tag`), `{layer}` (the
 layer exported, `composite` otherwise), `{variant}` (the variant exported,
 `default` for the document's own palette) and `{scale}`. For example, `out/{name}-{frame}@{scale}x.png`. Any
-other lowercase word in braces is `usage`. When an export makes several
+other lowercase word in braces is `usage`. A timelapse fills them in too:
+`{frame}` is the index given with `--frame`, or `all`. When an export makes several
 files, the path must tell them apart (`{frame}` for one file per frame,
 `{layer}` for `--each-layer`, `{variant}` for several variants), or it is
 `usage` and nothing is written.

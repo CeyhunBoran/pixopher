@@ -65,3 +65,30 @@ func TestTimelapse(t *testing.T) {
 		golden.Check(t, filepath.Join(testdata, "timelapse", g), data)
 	}
 }
+
+// TestTimelapsePlaceholders checks that a timelapse fills in its path like
+// any other export.
+func TestTimelapsePlaceholders(t *testing.T) {
+	t.Chdir(t.TempDir())
+	s := &session{t: t, env: map[string]string{}, ops: ops.Default}
+	s.sh("new hero.pxo --size 8x8")
+	s.sh("px 1,1 ink")
+	for _, c := range []struct{ line, file string }{
+		{"export --timelapse out/{name}@{scale}x.gif --scale 2", "out/hero@2x.gif"},
+		{"export --timelapse {name}-{frame}-{tag}-{layer}-{variant}.gif", "hero-all-all-composite-default.gif"},
+		{"export --timelapse {name}-{frame}.gif --frame 0", "hero-0.gif"},
+	} {
+		if code := s.sh(c.line); code != 0 {
+			t.Errorf("%s: exit %d", c.line, code)
+		}
+		if _, err := os.Stat(c.file); err != nil {
+			t.Errorf("%s did not write %s", c.line, c.file)
+		}
+	}
+	if code := s.sh("export --timelapse {nam}.gif"); code != 1 {
+		t.Errorf("an unknown placeholder exits with %d, want 1", code)
+	}
+	if code := s.sh("export hero.pxo {name}.pxo --timelapse --format gif"); code != 2 {
+		t.Errorf("a timelapse over the document exits with %d, want 2", code)
+	}
+}

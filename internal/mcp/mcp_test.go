@@ -142,8 +142,8 @@ func TestSession(t *testing.T) {
 	c.ok("history", `{"file": "art/potion.pxo", "action": "restore", "to": "dot", "dry_run": true}`)
 	c.ok("history", `{"file": "art/potion.pxo", "action": "log", "limit": 3}`)
 	c.ok("export", `{"file": "art/potion.pxo", "out": "out/potion.png", "scale": 8}`)
-	c.ok("export", `{"file": "art/potion.pxo", "out": "out/potion.gif", "timelapse": true}`)
-	for _, f := range []string{"out/potion.png", "look.png"} {
+	c.ok("export", `{"file": "art/potion.pxo", "out": "out/{name}.gif", "timelapse": true}`)
+	for _, f := range []string{"out/potion.png", "out/potion.gif", "look.png"} {
 		if _, err := os.Stat(f); err != nil {
 			t.Errorf("%s was not written", f)
 		}

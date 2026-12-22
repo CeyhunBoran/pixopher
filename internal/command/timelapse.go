@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/CeyhunBoran/pixopher/internal/doc"
 	"github.com/CeyhunBoran/pixopher/internal/engine"
 	"github.com/CeyhunBoran/pixopher/internal/errs"
 	"github.com/CeyhunBoran/pixopher/internal/export"
@@ -24,9 +25,6 @@ var notWithTimelapse = []string{"rgba", "tag", "all-frames", "layer", "composite
 // export --timelapse. Like Export it writes nothing.
 func Timelapse(b engine.Backend, path string, args ops.Args) (files []File, warnings []string, err error) {
 	out := args.String("out")
-	if err := notDocument(out, "out"); err != nil {
-		return nil, nil, err
-	}
 	if f := args.String("format"); f != "" && f != "gif" || f == "" && strings.ToLower(filepath.Ext(out)) != ".gif" {
 		return nil, nil, errs.New(errs.UnsupportedFormat, "a timelapse is a gif, not %q", out).
 			WithHint("name the output .gif").WithArg("out")
@@ -38,6 +36,21 @@ func Timelapse(b engine.Backend, path string, args ops.Args) (files []File, warn
 	}
 	opt, err := timelapseOptions(args)
 	if err != nil {
+		return nil, nil, err
+	}
+	frame := "all"
+	if opt.Frame >= 0 {
+		frame = strconv.Itoa(opt.Frame)
+	}
+	// The values of an export of every layer in the document's own colors,
+	// which is what a timelapse shows.
+	if out, err = expand(out, "out", map[string]string{
+		"name": docName(path), "frame": frame, "tag": "all", "layer": "composite",
+		"variant": doc.BaseVariant, "scale": strconv.Itoa(opt.Scale),
+	}); err != nil {
+		return nil, nil, err
+	}
+	if err := notDocument(out, "out"); err != nil {
 		return nil, nil, err
 	}
 	d, chain, err := b.History(path)

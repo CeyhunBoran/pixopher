@@ -57,6 +57,6 @@ legend: g green #38b764  w white #f4f4f4
 > export {"file": "art/potion.pxo", "out": "out/potion.png", "scale": 8}
 {"ok":true,"written":["out/potion.png"],"warnings":[]}
 
-> export {"file": "art/potion.pxo", "out": "out/potion.gif", "timelapse": true}
+> export {"file": "art/potion.pxo", "out": "out/{name}.gif", "timelapse": true}
 {"ok":true,"written":["out/potion.gif"],"warnings":[]}
 
