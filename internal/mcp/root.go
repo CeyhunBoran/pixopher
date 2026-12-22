@@ -86,13 +86,14 @@ func (r root) document(path, arg string) (string, error) {
 	return rel, nil
 }
 
-// relative returns abs relative to the root, and whether it is inside it.
+// relative returns abs relative to the root, and whether it is inside it. The
+// path has forward slashes on every OS, because the answers show it.
 func (r root) relative(abs string) (string, bool) {
 	rel, err := filepath.Rel(string(r), abs)
 	if err != nil || !filepath.IsLocal(rel) {
 		return "", false
 	}
-	return rel, true
+	return filepath.ToSlash(rel), true
 }
 
 // errLink says that a path goes through a link whose target can't be found,

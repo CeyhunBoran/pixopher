@@ -303,7 +303,8 @@ it). Many clients never show resources to the model, which is why the guide
 is a tool too, and the server's instructions point at it.
 
 **`--root`** is the only directory whose files may be opened or written, and
-paths are relative to it. A path that leads out of it is `outside_root`,
+paths are relative to it. Answers write them with forward slashes on every OS.
+A path that leads out of it is `outside_root`,
 whether by `..`, as an absolute path or through a symbolic link. This also
 covers the lock and the history log next to a document, the file `diff`
 compares with, and export paths after their placeholders are filled in; when
