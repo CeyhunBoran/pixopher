@@ -23,7 +23,7 @@ swaps the palette, and hidden layers with `add` blending hold the light.
 under tmux, follows the document and shows the step's caption. Recorded from a
 real terminal by [`docs/media/record.sh`](docs/media/record.sh).*
 
-> **Status: 0.3.** You can create a document, draw with primitives, symmetry,
+> **Status: 0.4.** You can create a document, draw with primitives, symmetry,
 > regions, anchors and parts on layers and animation frames, undo and redo,
 > and watch it all live with `watch` in the terminal or `serve` in the
 > browser. Agents read the work back with `show`, `get`, `stats`, `diff` and
@@ -33,9 +33,9 @@ real terminal by [`docs/media/record.sh`](docs/media/record.sh).*
 > variants export in one go. Transforms flip, turn, shift, lean, scale, resize
 > and crop. `checkpoint` and `restore` mark and return to a point in the
 > history, `replay` plays it back, and `export --timelapse` turns it into a
-> GIF. `mcp` gives agent applications all of it as tools. The design lives in
-> [`docs/`](docs/README.md), and the build order is in
-> [`docs/roadmap.md`](docs/roadmap.md).
+> GIF. `mcp` gives agent applications all of it as tools, and `guide` teaches
+> agents how to draw with it. The design lives in [`docs/`](docs/README.md),
+> and the build order is in [`docs/roadmap.md`](docs/roadmap.md).
 
 ## Install
 
@@ -96,7 +96,8 @@ reference.
   tools, inside one directory
   ([setup](docs/agent-workflow.md#mcp-server-done)).
 - **Eyes for agents**: `show --grid` for text-only agents, `look` preview
-  sheets for multimodal ones, and `lint` for pixel art mistakes.
+  sheets for multimodal ones, and `lint` for pixel art mistakes. `lint fix`
+  repairs the simple ones and `lint config` sets the rules per document.
 - **Live view**: `pxo watch` in the terminal (kitty graphics or half
   blocks), with captions, layer solo, onion skin and animation playback.
 - **Web viewer**: `pxo serve` opens a page with the live canvas, a timeline
@@ -107,7 +108,7 @@ reference.
   `export --timelapse`, with captions, per step, per run or pixel by pixel.
 - **Exports**: PNG, SVG, GIF, spritesheet + JSON atlas and JSON.
 - **Style helpers**: selective outline, light-direction shading with cast
-  shadows, highlights and hue-shifted ramp generation.
+  shadows and a light per region, highlights and hue-shifted ramp generation.
 - **Transforms**: flip, quarter turns, shift with wrap for tiles, shear,
   integer scale, resize and crop, for a layer, a rect or the whole document.
 - **Recolor variants**: palette swaps stored in the document, previewed by
