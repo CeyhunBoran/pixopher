@@ -1,0 +1,740 @@
+--- hold the painting for eight frames
+frame add --dup
+frame add --dup
+frame add --dup
+frame add --dup
+frame add --dup
+frame add --dup
+frame add --dup
+frame duration 0 130
+frame duration 1 130
+frame duration 2 130
+frame duration 3 130
+frame duration 4 130
+frame duration 5 130
+frame duration 6 130
+frame duration 7 130
+cel link sky all 0
+cel link clouds all 0
+cel link peaks all 0
+cel link vale all 0
+cel link hill all 0
+cel link castle all 0
+cel link river all 0
+cel link woods all 0
+cel link bridge all 0
+cel link trees all 0
+cel link front all 0
+cel link boulders all 0
+--- frame 1: river, banner and birds
+@set frame=0 layer=flow
+line 38,101 40,101 water:4 --mask river
+line 45,102 52,102 water:3 --mask river
+line 56,104 58,104 water:3 --mask river
+line 46,105 50,105 water:4 --mask river
+line 55,106 61,106 water:3 --mask river
+line 67,109 73,109 water:4 --mask river
+line 64,110 68,110 water:3 --mask river
+line 60,111 62,111 water:3 --mask river
+line 63,113 70,113 water:4 --mask river
+line 61,114 63,114 water:3 --mask river
+line 70,115 74,115 water:3 --mask river
+px 67,109 water:4
+px 68,109 water:3
+px 71,110 water:3
+px 72,110 water:4
+px 75,110 water:4
+px 76,111 water:3
+px 79,111 water:3
+px 68,110 water:3
+px 69,110 water:3
+px 72,111 water:4
+px 73,111 water:4
+px 76,112 water:3
+px 77,112 water:3
+px 66,111 water:3
+px 69,111 water:3
+px 70,111 water:4
+px 73,112 water:4
+px 74,112 water:3
+px 77,113 water:3
+px 78,113 water:4
+px 66,112 water:3
+px 67,112 water:3
+px 70,112 water:4
+px 71,113 water:4
+px 74,113 water:3
+px 75,113 water:3
+px 78,114 water:4
+px 79,114 water:4
+px 67,113 water:3
+px 68,113 water:4
+px 71,114 water:4
+px 72,114 water:3
+px 75,114 water:3
+px 76,115 water:4
+px 79,115 water:4
+line 163,88 163,92 water:3
+line 163,96 163,100 water:3
+line 163,104 163,104 water:3
+line 165,88 165,89 water:3
+line 165,93 165,97 water:3
+line 165,101 165,104 water:3
+line 166,90 166,94 water:3
+line 166,98 166,102 water:3
+line 167,88 167,90 water:3
+line 167,94 167,98 water:3
+line 167,102 167,104 water:3
+line 161,105 168,105 water:4
+line 162,106 167,106 water:3
+line 160,108 164,108 water:4
+line 166,111 171,111 water:3
+@set frame=0 layer=sails
+poly 53.0,49.0 59.5,50.5 59.0,53.0 52.5,51.5 cloud:2
+line 50,48 59,50 wood:1
+poly 50.0,51.0 48.5,57.5 46.0,57.0 47.5,50.5 cloud:2
+line 50,48 48,57 wood:1
+poly 48.0,48.0 41.5,46.5 42.0,44.0 48.5,45.5 cloud:2
+line 50,48 41,46 wood:1
+poly 51.0,46.0 52.5,39.5 55.0,40.0 53.5,46.5 cloud:2
+line 50,48 52,39 wood:1
+px 50,48 wood:0
+@set frame=0 layer=flow
+line 121,4 121,12 ink
+line 122,5 122,8 red
+line 123,5 123,8 red
+line 124,6 124,9 red
+line 125,6 125,9 red
+line 126,5 126,8 red
+line 127,4 127,7 roof:0
+line 128,4 128,6 roof:0
+line 129,4 129,6 roof:0
+line 130,5 130,6 red
+@set frame=0 layer=birds
+px 96,5 ink 97,6 ink 98,6 ink 99,6 ink 100,5 ink
+px 104,9 ink 105,10 ink 106,10 ink 107,10 ink 108,9 ink
+px 84,7 ink 85,6 ink 86,6 ink 87,6 ink 88,7 ink
+px 154,41 ink 155,42 ink 156,42 ink 157,42 ink 158,41 ink
+--- frame 2: river, banner and birds
+@set frame=1 layer=flow
+line 39,101 43,101 water:4 --mask river
+line 46,102 52,102 water:3 --mask river
+line 47,105 53,105 water:4 --mask river
+line 56,106 60,106 water:3 --mask river
+line 49,107 51,107 water:3 --mask river
+line 68,109 75,109 water:4 --mask river
+line 64,110 66,110 water:3 --mask river
+line 61,111 65,111 water:3 --mask river
+line 64,113 70,113 water:4 --mask river
+line 70,115 76,115 water:3 --mask river
+line 67,117 71,117 water:4 --mask river
+px 66,109 water:4
+px 67,109 water:4
+px 70,109 water:3
+px 71,110 water:3
+px 74,110 water:4
+px 75,110 water:4
+px 78,111 water:3
+px 79,111 water:3
+px 67,110 water:4
+px 68,110 water:3
+px 71,111 water:3
+px 72,111 water:4
+px 75,111 water:4
+px 76,112 water:3
+px 79,112 water:3
+px 68,111 water:3
+px 69,111 water:3
+px 72,112 water:4
+px 73,112 water:4
+px 76,113 water:3
+px 77,113 water:3
+px 66,112 water:3
+px 69,112 water:3
+px 70,112 water:4
+px 73,113 water:4
+px 74,113 water:3
+px 77,114 water:3
+px 78,114 water:4
+px 66,113 water:3
+px 67,113 water:3
+px 70,113 water:4
+px 71,114 water:4
+px 74,114 water:3
+px 75,114 water:3
+px 78,115 water:4
+px 79,115 water:4
+line 163,89 163,93 water:3
+line 163,97 163,101 water:3
+line 165,88 165,90 water:3
+line 165,94 165,98 water:3
+line 165,102 165,104 water:3
+line 166,91 166,95 water:3
+line 166,99 166,103 water:3
+line 167,88 167,91 water:3
+line 167,95 167,99 water:3
+line 167,103 167,104 water:3
+line 162,105 168,105 water:4
+line 162,106 168,106 water:3
+line 161,108 165,108 water:4
+line 165,111 170,111 water:3
+@set frame=1 layer=sails
+poly 53.0,49.5 59.0,52.0 57.5,54.5 52.0,52.0 cloud:2
+line 50,48 59,52 wood:1
+poly 49.5,51.0 47.0,57.0 44.5,55.5 47.0,50.0 cloud:2
+line 50,48 47,57 wood:1
+poly 48.0,47.5 42.0,45.0 43.5,42.5 49.0,45.0 cloud:2
+line 50,48 42,45 wood:1
+poly 51.5,46.0 54.0,40.0 56.5,41.5 54.0,47.0 cloud:2
+line 50,48 54,40 wood:1
+px 50,48 wood:0
+@set frame=1 layer=flow
+line 121,4 121,12 ink
+line 122,5 122,8 roof:0
+line 123,5 123,8 red
+line 124,6 124,9 red
+line 125,6 125,9 red
+line 126,6 126,9 red
+line 127,5 127,8 red
+line 128,4 128,6 roof:0
+line 129,4 129,6 roof:0
+line 130,4 130,5 roof:0
+@set frame=1 layer=birds
+px 96,5 ink 97,6 ink 98,6 ink 99,6 ink 100,5 ink
+px 104,11 ink 105,10 ink 106,10 ink 107,10 ink 108,11 ink
+px 84,6 ink 85,5 ink 86,5 ink 87,5 ink 88,6 ink
+px 154,42 ink 155,43 ink 156,43 ink 157,43 ink 158,42 ink
+--- frame 3: river, banner and birds
+@set frame=2 layer=flow
+line 39,101 45,101 water:4 --mask river
+line 47,102 51,102 water:3 --mask river
+line 52,104 54,104 water:3 --mask river
+line 47,105 54,105 water:4 --mask river
+line 56,106 58,106 water:3 --mask river
+line 49,107 53,107 water:3 --mask river
+line 68,109 74,109 water:4 --mask river
+line 62,111 68,111 water:3 --mask river
+line 64,113 68,113 water:4 --mask river
+line 58,114 60,114 water:3 --mask river
+line 71,115 78,115 water:3 --mask river
+line 68,117 70,117 water:4 --mask river
+px 66,109 water:4
+px 69,109 water:4
+px 70,109 water:3
+px 73,110 water:3
+px 74,110 water:4
+px 77,111 water:4
+px 78,111 water:3
+px 66,110 water:4
+px 67,110 water:4
+px 70,110 water:3
+px 71,111 water:3
+px 74,111 water:4
+px 75,111 water:4
+px 78,112 water:3
+px 79,112 water:3
+px 67,111 water:4
+px 68,111 water:3
+px 71,112 water:3
+px 72,112 water:4
+px 75,112 water:4
+px 76,113 water:3
+px 79,113 water:3
+px 68,112 water:3
+px 69,112 water:3
+px 72,113 water:4
+px 73,113 water:4
+px 76,114 water:3
+px 77,114 water:3
+px 66,113 water:3
+px 69,113 water:3
+px 70,113 water:4
+px 73,114 water:4
+px 74,114 water:3
+px 77,115 water:3
+px 78,115 water:4
+line 163,90 163,94 water:3
+line 163,98 163,102 water:3
+line 165,88 165,91 water:3
+line 165,95 165,99 water:3
+line 165,103 165,104 water:3
+line 166,88 166,88 water:3
+line 166,92 166,96 water:3
+line 166,100 166,104 water:3
+line 167,88 167,92 water:3
+line 167,96 167,100 water:3
+line 167,104 167,104 water:3
+line 161,105 167,105 water:4
+line 161,106 167,106 water:3
+line 162,108 166,108 water:4
+line 164,111 169,111 water:3
+@set frame=2 layer=sails
+poly 52.5,50.0 58.0,53.5 56.5,55.5 51.0,52.0 cloud:2
+line 50,48 58,53 wood:1
+poly 49.0,50.5 45.5,56.0 43.5,54.5 47.0,49.0 cloud:2
+line 50,48 45,56 wood:1
+poly 48.5,47.0 43.0,43.5 44.5,41.5 50.0,45.0 cloud:2
+line 50,48 43,43 wood:1
+poly 52.0,46.5 55.5,41.0 57.5,42.5 54.0,48.0 cloud:2
+line 50,48 55,41 wood:1
+px 50,48 wood:0
+@set frame=2 layer=flow
+line 121,4 121,12 ink
+line 122,5 122,8 roof:0
+line 123,5 123,8 roof:0
+line 124,5 124,8 red
+line 125,6 125,9 red
+line 126,6 126,9 red
+line 127,6 127,9 red
+line 128,5 128,7 red
+line 129,4 129,6 roof:0
+line 130,4 130,5 roof:0
+@set frame=2 layer=birds
+px 96,5 ink 97,6 ink 98,6 ink 99,6 ink 100,5 ink
+px 104,11 ink 105,10 ink 106,10 ink 107,10 ink 108,11 ink
+px 84,6 ink 85,5 ink 86,5 ink 87,5 ink 88,6 ink
+px 154,44 ink 155,43 ink 156,43 ink 157,43 ink 158,44 ink
+--- frame 4: river, banner and birds
+@set frame=3 layer=flow
+line 40,101 47,101 water:4 --mask river
+line 47,102 49,102 water:3 --mask river
+line 53,104 57,104 water:3 --mask river
+line 48,105 54,105 water:4 --mask river
+line 50,107 56,107 water:3 --mask river
+line 69,109 73,109 water:4 --mask river
+line 61,110 63,110 water:3 --mask river
+line 62,111 69,111 water:3 --mask river
+line 65,113 67,113 water:4 --mask river
+line 58,114 62,114 water:3 --mask river
+line 71,115 77,115 water:3 --mask river
+px 68,109 water:4
+px 69,109 water:4
+px 72,110 water:3
+px 73,110 water:3
+px 76,111 water:4
+px 77,111 water:4
+px 66,110 water:4
+px 69,110 water:4
+px 70,110 water:3
+px 73,111 water:3
+px 74,111 water:4
+px 77,112 water:4
+px 78,112 water:3
+px 66,111 water:4
+px 67,111 water:4
+px 70,111 water:3
+px 71,112 water:3
+px 74,112 water:4
+px 75,112 water:4
+px 78,113 water:3
+px 79,113 water:3
+px 67,112 water:4
+px 68,112 water:3
+px 71,113 water:3
+px 72,113 water:4
+px 75,113 water:4
+px 76,114 water:3
+px 79,114 water:3
+px 68,113 water:3
+px 69,113 water:3
+px 72,114 water:4
+px 73,114 water:4
+px 76,115 water:3
+px 77,115 water:3
+line 163,91 163,95 water:3
+line 163,99 163,103 water:3
+line 165,88 165,92 water:3
+line 165,96 165,100 water:3
+line 165,104 165,104 water:3
+line 166,88 166,89 water:3
+line 166,93 166,97 water:3
+line 166,101 166,104 water:3
+line 167,89 167,93 water:3
+line 167,97 167,101 water:3
+line 162,105 167,105 water:4
+line 161,106 168,106 water:3
+line 163,108 167,108 water:4
+line 163,111 168,111 water:3
+@set frame=3 layer=sails
+poly 52.0,50.5 57.0,55.0 55.0,57.0 50.5,52.0 cloud:2
+line 50,48 57,55 wood:1
+poly 48.5,50.0 44.0,55.0 42.0,53.0 47.0,48.5 cloud:2
+line 50,48 44,55 wood:1
+poly 49.0,46.5 44.0,42.0 46.0,40.0 50.5,45.0 cloud:2
+line 50,48 44,42 wood:1
+poly 52.5,47.0 57.0,42.0 59.0,44.0 54.0,48.5 cloud:2
+line 50,48 57,42 wood:1
+px 50,48 wood:0
+@set frame=3 layer=flow
+line 121,4 121,12 ink
+line 122,5 122,8 roof:0
+line 123,5 123,8 roof:0
+line 124,4 124,7 roof:0
+line 125,5 125,8 red
+line 126,6 126,9 red
+line 127,6 127,9 red
+line 128,6 128,8 red
+line 129,5 129,7 red
+line 130,4 130,5 roof:0
+@set frame=3 layer=birds
+px 96,6 ink 97,7 ink 98,7 ink 99,7 ink 100,6 ink
+px 104,10 ink 105,9 ink 106,9 ink 107,9 ink 108,10 ink
+px 84,4 ink 85,5 ink 86,5 ink 87,5 ink 88,4 ink
+px 154,44 ink 155,43 ink 156,43 ink 157,43 ink 158,44 ink
+--- frame 5: river, banner and birds
+@set frame=4 layer=flow
+line 40,101 46,101 water:4 --mask river
+line 53,104 59,104 water:3 --mask river
+line 48,105 52,105 water:4 --mask river
+line 53,106 55,106 water:3 --mask river
+line 50,107 57,107 water:3 --mask river
+line 69,109 71,109 water:4 --mask river
+line 61,110 65,110 water:3 --mask river
+line 63,111 69,111 water:3 --mask river
+line 59,114 65,114 water:3 --mask river
+line 72,115 76,115 water:3 --mask river
+line 64,117 66,117 water:4 --mask river
+px 67,109 water:3
+px 68,109 water:4
+px 71,110 water:4
+px 72,110 water:3
+px 75,110 water:3
+px 76,111 water:4
+px 79,111 water:4
+px 68,110 water:4
+px 69,110 water:4
+px 72,111 water:3
+px 73,111 water:3
+px 76,112 water:4
+px 77,112 water:4
+px 66,111 water:4
+px 69,111 water:4
+px 70,111 water:3
+px 73,112 water:3
+px 74,112 water:4
+px 77,113 water:4
+px 78,113 water:3
+px 66,112 water:4
+px 67,112 water:4
+px 70,112 water:3
+px 71,113 water:3
+px 74,113 water:4
+px 75,113 water:4
+px 78,114 water:3
+px 79,114 water:3
+px 67,113 water:4
+px 68,113 water:3
+px 71,114 water:3
+px 72,114 water:4
+px 75,114 water:4
+px 76,115 water:3
+px 79,115 water:3
+line 163,88 163,88 water:3
+line 163,92 163,96 water:3
+line 163,100 163,104 water:3
+line 165,89 165,93 water:3
+line 165,97 165,101 water:3
+line 166,88 166,90 water:3
+line 166,94 166,98 water:3
+line 166,102 166,104 water:3
+line 167,90 167,94 water:3
+line 167,98 167,102 water:3
+line 161,105 168,105 water:4
+line 162,106 167,106 water:3
+line 160,108 164,108 water:4
+line 166,111 171,111 water:3
+@set frame=4 layer=sails
+poly 52.0,50.5 55.5,56.0 53.0,57.5 49.5,52.0 cloud:2
+line 50,48 55,56 wood:1
+poly 48.5,50.0 43.0,53.5 41.5,51.0 47.0,47.5 cloud:2
+line 50,48 43,53 wood:1
+poly 49.0,46.5 45.5,41.0 48.0,39.5 51.5,45.0 cloud:2
+line 50,48 45,41 wood:1
+poly 52.5,47.0 58.0,43.5 59.5,46.0 54.0,49.5 cloud:2
+line 50,48 58,43 wood:1
+px 50,48 wood:0
+@set frame=4 layer=flow
+line 121,4 121,12 ink
+line 122,5 122,8 red
+line 123,5 123,8 roof:0
+line 124,4 124,7 roof:0
+line 125,4 125,7 roof:0
+line 126,5 126,8 red
+line 127,6 127,9 red
+line 128,6 128,8 red
+line 129,6 129,8 red
+line 130,5 130,6 red
+@set frame=4 layer=birds
+px 96,8 ink 97,7 ink 98,7 ink 99,7 ink 100,8 ink
+px 104,10 ink 105,9 ink 106,9 ink 107,9 ink 108,10 ink
+px 84,4 ink 85,5 ink 86,5 ink 87,5 ink 88,4 ink
+px 154,43 ink 155,42 ink 156,42 ink 157,42 ink 158,43 ink
+--- frame 6: river, banner and birds
+@set frame=5 layer=flow
+line 41,101 45,101 water:4 --mask river
+line 44,102 46,102 water:3 --mask river
+line 54,104 61,104 water:3 --mask river
+line 49,105 51,105 water:4 --mask river
+line 53,106 57,106 water:3 --mask river
+line 51,107 57,107 water:3 --mask river
+line 62,110 68,110 water:3 --mask river
+line 63,111 67,111 water:3 --mask river
+line 61,113 63,113 water:4 --mask river
+line 60,114 67,114 water:3 --mask river
+line 73,115 75,115 water:3 --mask river
+line 65,117 69,117 water:4 --mask river
+px 66,109 water:3
+px 67,109 water:3
+px 70,109 water:4
+px 71,110 water:4
+px 74,110 water:3
+px 75,110 water:3
+px 78,111 water:4
+px 79,111 water:4
+px 67,110 water:3
+px 68,110 water:4
+px 71,111 water:4
+px 72,111 water:3
+px 75,111 water:3
+px 76,112 water:4
+px 79,112 water:4
+px 68,111 water:4
+px 69,111 water:4
+px 72,112 water:3
+px 73,112 water:3
+px 76,113 water:4
+px 77,113 water:4
+px 66,112 water:4
+px 69,112 water:4
+px 70,112 water:3
+px 73,113 water:3
+px 74,113 water:4
+px 77,114 water:4
+px 78,114 water:3
+px 66,113 water:4
+px 67,113 water:4
+px 70,113 water:3
+px 71,114 water:3
+px 74,114 water:4
+px 75,114 water:4
+px 78,115 water:3
+px 79,115 water:3
+line 163,88 163,89 water:3
+line 163,93 163,97 water:3
+line 163,101 163,104 water:3
+line 165,90 165,94 water:3
+line 165,98 165,102 water:3
+line 166,88 166,91 water:3
+line 166,95 166,99 water:3
+line 166,103 166,104 water:3
+line 167,91 167,95 water:3
+line 167,99 167,103 water:3
+line 162,105 168,105 water:4
+line 162,106 168,106 water:3
+line 161,108 165,108 water:4
+line 165,111 170,111 water:3
+@set frame=5 layer=sails
+poly 51.5,51.0 54.0,57.0 51.5,58.0 49.0,52.0 cloud:2
+line 50,48 54,57 wood:1
+poly 48.0,49.5 42.0,52.0 41.0,49.5 47.0,47.0 cloud:2
+line 50,48 42,52 wood:1
+poly 49.5,46.0 47.0,40.0 49.5,39.0 52.0,45.0 cloud:2
+line 50,48 47,40 wood:1
+poly 53.0,47.5 59.0,45.0 60.0,47.5 54.0,50.0 cloud:2
+line 50,48 59,45 wood:1
+px 50,48 wood:0
+@set frame=5 layer=flow
+line 121,4 121,12 ink
+line 122,5 122,8 red
+line 123,5 123,8 red
+line 124,4 124,7 roof:0
+line 125,4 125,7 roof:0
+line 126,4 126,7 roof:0
+line 127,5 127,8 red
+line 128,6 128,8 red
+line 129,6 129,8 red
+line 130,6 130,7 red
+@set frame=5 layer=birds
+px 96,8 ink 97,7 ink 98,7 ink 99,7 ink 100,8 ink
+px 104,8 ink 105,9 ink 106,9 ink 107,9 ink 108,8 ink
+px 84,4 ink 85,5 ink 86,5 ink 87,5 ink 88,4 ink
+px 154,43 ink 155,42 ink 156,42 ink 157,42 ink 158,43 ink
+--- frame 7: river, banner and birds
+@set frame=6 layer=flow
+line 42,101 44,101 water:4 --mask river
+line 44,102 48,102 water:3 --mask river
+line 54,104 60,104 water:3 --mask river
+line 54,106 60,106 water:3 --mask river
+line 52,107 56,107 water:3 --mask river
+line 66,109 68,109 water:4 --mask river
+line 63,110 70,110 water:3 --mask river
+line 64,111 66,111 water:3 --mask river
+line 62,113 66,113 water:4 --mask river
+line 60,114 66,114 water:3 --mask river
+line 65,117 71,117 water:4 --mask river
+px 66,109 water:3
+px 69,109 water:3
+px 70,109 water:4
+px 73,110 water:4
+px 74,110 water:3
+px 77,111 water:3
+px 78,111 water:4
+px 66,110 water:3
+px 67,110 water:3
+px 70,110 water:4
+px 71,111 water:4
+px 74,111 water:3
+px 75,111 water:3
+px 78,112 water:4
+px 79,112 water:4
+px 67,111 water:3
+px 68,111 water:4
+px 71,112 water:4
+px 72,112 water:3
+px 75,112 water:3
+px 76,113 water:4
+px 79,113 water:4
+px 68,112 water:4
+px 69,112 water:4
+px 72,113 water:3
+px 73,113 water:3
+px 76,114 water:4
+px 77,114 water:4
+px 66,113 water:4
+px 69,113 water:4
+px 70,113 water:3
+px 73,114 water:3
+px 74,114 water:4
+px 77,115 water:4
+px 78,115 water:3
+line 163,88 163,90 water:3
+line 163,94 163,98 water:3
+line 163,102 163,104 water:3
+line 165,91 165,95 water:3
+line 165,99 165,103 water:3
+line 166,88 166,92 water:3
+line 166,96 166,100 water:3
+line 166,104 166,104 water:3
+line 167,88 167,88 water:3
+line 167,92 167,96 water:3
+line 167,100 167,104 water:3
+line 161,105 167,105 water:4
+line 161,106 167,106 water:3
+line 162,108 166,108 water:4
+line 164,111 169,111 water:3
+@set frame=6 layer=sails
+poly 51.0,51.0 52.0,57.5 49.5,58.0 48.5,51.5 cloud:2
+line 50,48 52,57 wood:1
+poly 48.0,49.0 41.5,50.0 41.0,47.5 47.5,46.5 cloud:2
+line 50,48 41,50 wood:1
+poly 50.0,46.0 49.0,39.5 51.5,39.0 52.5,45.5 cloud:2
+line 50,48 49,39 wood:1
+poly 53.0,48.0 59.5,47.0 60.0,49.5 53.5,50.5 cloud:2
+line 50,48 59,47 wood:1
+px 50,48 wood:0
+@set frame=6 layer=flow
+line 121,4 121,12 ink
+line 122,5 122,8 red
+line 123,5 123,8 red
+line 124,5 124,8 red
+line 125,4 125,7 roof:0
+line 126,4 126,7 roof:0
+line 127,4 127,7 roof:0
+line 128,5 128,7 red
+line 129,6 129,8 red
+line 130,6 130,7 red
+@set frame=6 layer=birds
+px 96,7 ink 97,6 ink 98,6 ink 99,6 ink 100,7 ink
+px 104,8 ink 105,9 ink 106,9 ink 107,9 ink 108,8 ink
+px 84,5 ink 85,6 ink 86,6 ink 87,6 ink 88,5 ink
+px 154,41 ink 155,42 ink 156,42 ink 157,42 ink 158,41 ink
+--- frame 8: river, banner and birds
+@set frame=7 layer=flow
+line 45,102 51,102 water:3 --mask river
+line 55,104 59,104 water:3 --mask river
+line 45,105 47,105 water:4 --mask river
+line 54,106 61,106 water:3 --mask river
+line 52,107 54,107 water:3 --mask river
+line 66,109 70,109 water:4 --mask river
+line 63,110 69,110 water:3 --mask river
+line 63,113 69,113 water:4 --mask river
+line 61,114 65,114 water:3 --mask river
+line 69,115 71,115 water:3 --mask river
+px 68,109 water:3
+px 69,109 water:3
+px 72,110 water:4
+px 73,110 water:4
+px 76,111 water:3
+px 77,111 water:3
+px 66,110 water:3
+px 69,110 water:3
+px 70,110 water:4
+px 73,111 water:4
+px 74,111 water:3
+px 77,112 water:3
+px 78,112 water:4
+px 66,111 water:3
+px 67,111 water:3
+px 70,111 water:4
+px 71,112 water:4
+px 74,112 water:3
+px 75,112 water:3
+px 78,113 water:4
+px 79,113 water:4
+px 67,112 water:3
+px 68,112 water:4
+px 71,113 water:4
+px 72,113 water:3
+px 75,113 water:3
+px 76,114 water:4
+px 79,114 water:4
+px 68,113 water:4
+px 69,113 water:4
+px 72,114 water:3
+px 73,114 water:3
+px 76,115 water:4
+px 77,115 water:4
+line 163,88 163,91 water:3
+line 163,95 163,99 water:3
+line 163,103 163,104 water:3
+line 165,88 165,88 water:3
+line 165,92 165,96 water:3
+line 165,100 165,104 water:3
+line 166,89 166,93 water:3
+line 166,97 166,101 water:3
+line 167,88 167,89 water:3
+line 167,93 167,97 water:3
+line 167,101 167,104 water:3
+line 162,105 167,105 water:4
+line 161,106 168,106 water:3
+line 163,108 167,108 water:4
+line 163,111 168,111 water:3
+@set frame=7 layer=sails
+poly 50.5,51.0 50.5,57.5 48.0,57.5 48.0,51.0 cloud:2
+line 50,48 50,57 wood:1
+poly 48.0,48.5 41.5,48.5 41.5,46.0 48.0,46.0 cloud:2
+line 50,48 41,48 wood:1
+poly 50.5,46.0 50.5,39.5 53.0,39.5 53.0,46.0 cloud:2
+line 50,48 50,39 wood:1
+poly 53.0,48.5 59.5,48.5 59.5,51.0 53.0,51.0 cloud:2
+line 50,48 59,48 wood:1
+px 50,48 wood:0
+@set frame=7 layer=flow
+line 121,4 121,12 ink
+line 122,5 122,8 red
+line 123,5 123,8 red
+line 124,6 124,9 red
+line 125,5 125,8 red
+line 126,4 126,7 roof:0
+line 127,4 127,7 roof:0
+line 128,4 128,6 roof:0
+line 129,5 129,7 red
+line 130,6 130,7 red
+@set frame=7 layer=birds
+px 96,7 ink 97,6 ink 98,6 ink 99,6 ink 100,7 ink
+px 104,8 ink 105,9 ink 106,9 ink 107,9 ink 108,8 ink
+px 84,7 ink 85,6 ink 86,6 ink 87,6 ink 88,7 ink
+px 154,41 ink 155,42 ink 156,42 ink 157,42 ink 158,41 ink
+--- name the loop
+tag add day 0-7
+frame use 0

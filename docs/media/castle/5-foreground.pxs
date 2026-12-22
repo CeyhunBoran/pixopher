@@ -1,0 +1,276 @@
+--- frame the gorge with a near cliff
+@set layer=front
+poly 192,24 186,30 183,42 178,54 180,66 175,80 177,94 170,106 172,128 192,128 rock:1
+poly 186,31 183,42 178,54 180,66 184,58 186,46 189,36 rock:2
+poly 175,80 180,68 184,72 180,84 182,96 176,106 171,106 177,94 rock:2
+poly 179,54 183,44 184,48 181,58 rock:3
+poly 176,80 180,71 180,77 177,86 rock:3
+polyline 187,50 184,64 187,78 184,92 188,106 rock:0
+polyline 191,60 188,72 190,88 rock:0
+--- spread the riding road
+poly 0,102 14,104 30,109 46,115 56,121 62,128 0,128 path:2
+poly 0,102 14,104 26,108 14,109 0,108 path:3
+polyline 0,115 14,116 28,120 40,125 44,127 path:1
+polyline 0,119 12,120 24,123 33,127 path:1
+polyline 0,116 14,117 28,121 39,126 path:3
+poly 0,121 7,121 15,124 20,128 0,128 grass:1
+poly 0,121 7,121 13,123 6,124 0,124 grass:2
+line 3,121 2,118 grass:3
+line 7,122 8,119 grass:2
+line 11,123 12,120 grass:3
+--- heap the front bank
+poly 62,128 72,121 86,118 102,117 118,112 138,110 156,114 174,108 192,104 192,128 grass:1
+poly 72,122 86,119 102,118 118,113 136,111 124,116 106,121 88,124 74,127 grass:2
+poly 78,121 90,119 100,119 90,122 80,124 grass:3
+ellipse 188,103 5,3 gold:0
+ellipse 184,108 4,3 gold:0
+ellipse 181,108 5,4 gold:0
+ellipse 175,105 5,4 gold:0
+ellipse 177,103 5,4 gold:0
+ellipse 181,101 5,3 gold:0
+ellipse 186,102 4,3 gold:0
+ellipse 182,104 7,5 gold:0
+ellipse 187,102 4,3 gold:1
+ellipse 183,107 3,2 gold:1
+ellipse 180,107 4,3 gold:1
+ellipse 174,104 4,3 gold:1
+ellipse 176,102 4,3 gold:1
+ellipse 180,99 3,3 gold:1
+ellipse 185,101 3,2 gold:1
+ellipse 181,103 5,4 gold:1
+ellipse 173,103 3,2 gold:2
+ellipse 175,101 3,2 gold:2
+ellipse 179,98 2,2 gold:2
+ellipse 184,100 2,2 gold:2
+ellipse 180,102 4,3 gold:2
+ellipse 191,118 4,3 leaf:0
+ellipse 190,122 4,3 leaf:0
+ellipse 185,123 5,3 leaf:0
+ellipse 182,119 4,3 leaf:0
+ellipse 182,117 4,3 leaf:0
+ellipse 185,114 4,3 leaf:0
+ellipse 191,115 5,4 leaf:0
+ellipse 186,118 7,5 leaf:0
+ellipse 190,117 3,2 leaf:1
+ellipse 189,121 3,2 leaf:1
+ellipse 184,122 3,3 leaf:1
+ellipse 181,118 3,2 leaf:1
+ellipse 181,116 3,2 leaf:1
+ellipse 184,113 3,3 leaf:1
+ellipse 190,114 4,3 leaf:1
+ellipse 185,117 5,4 leaf:1
+ellipse 179,117 2,2 leaf:2
+ellipse 180,115 2,1 leaf:2
+ellipse 183,112 2,2 leaf:2
+ellipse 189,113 3,2 leaf:2
+ellipse 184,116 4,3 leaf:2
+ellipse 178,115 1,1 leaf:3
+ellipse 179,114 1,1 leaf:3
+ellipse 182,111 1,1 leaf:3
+ellipse 188,111 1,1 leaf:3
+ellipse 183,115 2,1 leaf:3
+ellipse 133,115 3,2 leaf:0
+ellipse 130,119 3,3 leaf:0
+ellipse 127,118 4,3 leaf:0
+ellipse 123,118 3,2 leaf:0
+ellipse 122,115 3,2 leaf:0
+ellipse 126,113 3,2 leaf:0
+ellipse 131,114 3,2 leaf:0
+ellipse 128,116 5,4 leaf:0
+ellipse 132,115 2,2 leaf:1
+ellipse 129,119 3,2 leaf:1
+ellipse 126,118 3,2 leaf:1
+ellipse 123,117 2,1 leaf:1
+ellipse 122,114 2,1 leaf:1
+ellipse 125,113 2,2 leaf:1
+ellipse 130,113 2,1 leaf:1
+ellipse 127,115 4,3 leaf:1
+ellipse 125,117 2,1 leaf:2
+ellipse 122,116 1,1 leaf:2
+ellipse 121,113 1,1 leaf:2
+ellipse 124,112 2,1 leaf:2
+ellipse 129,112 1,1 leaf:2
+ellipse 126,114 3,2 leaf:2
+ellipse 124,116 1,1 leaf:3
+ellipse 121,115 1,1 leaf:3
+ellipse 120,112 1,1 leaf:3
+ellipse 124,111 1,1 leaf:3
+ellipse 129,111 1,1 leaf:3
+ellipse 126,114 1,1 leaf:3
+ellipse 112,121 2,1 leaf:0
+ellipse 110,122 3,2 leaf:0
+ellipse 108,123 3,2 leaf:0
+ellipse 106,122 2,2 leaf:0
+ellipse 105,120 3,2 leaf:0
+ellipse 108,119 2,2 leaf:0
+ellipse 110,118 2,1 leaf:0
+ellipse 108,121 4,3 leaf:0
+ellipse 112,120 2,1 leaf:1
+ellipse 109,122 2,1 leaf:1
+ellipse 107,123 2,2 leaf:1
+ellipse 105,122 2,1 leaf:1
+ellipse 104,119 2,1 leaf:1
+ellipse 107,118 2,1 leaf:1
+ellipse 109,118 1,1 leaf:1
+ellipse 107,120 3,2 leaf:1
+ellipse 104,121 1,1 leaf:2
+ellipse 104,118 1,1 leaf:2
+ellipse 107,118 1,1 leaf:2
+ellipse 109,117 1,1 leaf:2
+ellipse 107,120 2,1 leaf:2
+ellipse 104,120 1,1 leaf:3
+ellipse 103,118 1,1 leaf:3
+ellipse 106,117 1,1 leaf:3
+ellipse 108,117 1,1 leaf:3
+ellipse 106,119 1,1 leaf:3
+ellipse 153,113 2,1 gold:0
+ellipse 152,115 2,2 gold:0
+ellipse 148,115 3,2 gold:0
+ellipse 144,114 3,2 gold:0
+ellipse 145,112 2,2 gold:0
+ellipse 148,110 3,2 gold:0
+ellipse 150,110 2,1 gold:0
+ellipse 148,113 4,3 gold:0
+ellipse 152,113 1,1 gold:1
+ellipse 151,114 2,1 gold:1
+ellipse 147,115 2,1 gold:1
+ellipse 144,113 2,1 gold:1
+ellipse 145,111 2,1 gold:1
+ellipse 147,110 2,1 gold:1
+ellipse 149,110 2,1 gold:1
+ellipse 147,112 3,2 gold:1
+ellipse 143,113 1,1 gold:2
+ellipse 144,111 1,1 gold:2
+ellipse 147,109 1,1 gold:2
+ellipse 149,109 1,1 gold:2
+ellipse 147,112 2,1 gold:2
+ellipse 57,113 2,1 leaf:0
+ellipse 55,114 2,1 leaf:0
+ellipse 53,115 2,1 leaf:0
+ellipse 51,114 2,2 leaf:0
+ellipse 51,112 2,1 leaf:0
+ellipse 53,111 1,1 leaf:0
+ellipse 56,112 2,1 leaf:0
+ellipse 54,113 3,2 leaf:0
+ellipse 57,112 1,1 leaf:1
+ellipse 55,114 1,1 leaf:1
+ellipse 52,115 1,1 leaf:1
+ellipse 51,113 2,1 leaf:1
+ellipse 50,112 1,1 leaf:1
+ellipse 53,111 1,1 leaf:1
+ellipse 55,111 1,1 leaf:1
+ellipse 54,113 2,2 leaf:1
+ellipse 52,114 1,1 leaf:2
+ellipse 50,113 1,1 leaf:2
+ellipse 50,111 1,1 leaf:2
+ellipse 52,110 1,1 leaf:2
+ellipse 55,111 1,1 leaf:2
+ellipse 53,112 2,1 leaf:2
+ellipse 51,114 1,1 leaf:3
+ellipse 50,112 1,1 leaf:3
+ellipse 49,111 1,1 leaf:3
+ellipse 52,110 1,1 leaf:3
+ellipse 55,110 1,1 leaf:3
+ellipse 53,112 1,1 leaf:3
+ellipse 4,100 2,2 leaf:0
+ellipse 4,101 2,1 leaf:0
+ellipse 1,102 2,2 leaf:0
+ellipse 0,100 2,2 leaf:0
+ellipse -2,100 2,1 leaf:0
+ellipse 1,98 2,1 leaf:0
+ellipse 4,98 2,1 leaf:0
+ellipse 2,100 3,2 leaf:0
+ellipse 4,100 2,1 leaf:1
+ellipse 3,100 1,1 leaf:1
+ellipse 1,101 2,1 leaf:1
+ellipse -1,100 2,1 leaf:1
+ellipse -2,99 1,1 leaf:1
+ellipse 1,97 1,1 leaf:1
+ellipse 3,97 1,1 leaf:1
+ellipse 2,100 2,2 leaf:1
+ellipse -1,99 1,1 leaf:2
+ellipse -3,99 1,1 leaf:2
+ellipse 0,97 1,1 leaf:2
+ellipse 3,97 1,1 leaf:2
+ellipse 1,99 2,1 leaf:2
+ellipse -2,99 1,1 leaf:3
+ellipse -3,98 1,1 leaf:3
+ellipse 0,96 1,1 leaf:3
+ellipse 2,96 1,1 leaf:3
+ellipse 1,99 1,1 leaf:3
+--- tumble boulders, then light them
+@set layer=boulders
+poly 127,132 128,122 133,116 141,116 148,120 149,132 rock:2
+poly 116,131 117,126 119,123 124,123 127,125 128,131 rock:2
+poly 147,132 148,126 150,122 155,122 158,125 159,132 rock:2
+poly 159,126 160,122 161,120 164,120 166,122 167,126 rock:2
+poly 88,131 89,126 92,123 98,123 103,125 104,131 rock:2
+poly 81,123 82,121 83,119 85,119 86,120 87,123 rock:2
+poly 168,132 169,126 173,122 180,122 185,125 186,132 rock:2
+poly 60,126 61,121 63,118 66,118 69,120 70,126 rock:2
+poly 69,130 70,126 71,124 74,124 76,126 77,130 rock:2
+poly 83,117 84,115 85,113 87,113 88,114 89,117 rock:2
+poly 55,110 56,108 57,106 59,106 60,107 61,110 rock:2
+poly 106,121 107,119 108,117 110,117 111,118 112,121 rock:2
+rect 0,99 5,3 rock:2
+rect 5,100 5,3 rock:2
+rect 10,101 5,3 rock:2
+rect 15,102 5,3 rock:2
+rect 20,104 5,3 rock:2
+rect 25,106 5,3 rock:2
+rect 30,107 5,3 rock:2
+rect 35,109 5,3 rock:2
+rect 40,111 5,3 rock:2
+rect 45,113 5,3 rock:2
+rect 50,116 5,3 rock:2
+rect 54,119 5,3 rock:2
+shade --layer boulders --light top-left --style hard
+line 131,117 139,116 grass:2
+line 92,123 96,123 grass:2
+--- grow grass in the cracks
+@set layer=front
+line 116,126 117,124 grass:4
+line 133,126 133,124 grass:3
+line 163,117 163,115 grass:2
+line 156,120 155,118 leaf:1
+line 155,125 155,123 leaf:1
+line 167,119 166,117 grass:4
+line 152,123 153,121 grass:3
+line 94,119 95,117 grass:3
+line 124,117 124,115 leaf:1
+line 162,123 163,121 leaf:1
+line 136,126 136,124 grass:4
+line 132,118 131,116 grass:4
+line 149,120 149,118 leaf:1
+line 166,121 166,119 leaf:1
+line 159,122 160,120 leaf:1
+line 160,120 160,118 grass:3
+line 121,126 122,124 grass:4
+line 127,125 128,123 grass:3
+line 169,120 170,118 grass:2
+line 122,118 121,116 leaf:1
+line 167,124 166,122 grass:2
+line 94,123 93,121 grass:3
+line 123,123 123,121 grass:3
+line 91,126 92,124 grass:3
+line 134,126 134,124 grass:2
+line 150,120 149,118 grass:2
+line 86,118 85,116 grass:3
+line 111,123 111,121 grass:2
+line 105,117 105,115 grass:2
+line 132,119 132,117 leaf:1
+line 144,125 144,123 grass:3
+line 165,125 165,123 leaf:1
+line 167,120 167,118 leaf:1
+line 119,125 119,123 grass:2
+line 87,123 88,121 grass:2
+line 88,123 89,121 grass:4
+line 93,122 93,120 grass:2
+line 131,126 132,124 grass:2
+rect 94,118 2,1 gold:2
+rect 97,120 2,1 gold:2
+rect 113,117 2,1 red
+rect 116,119 2,1 red
+rect 131,125 2,1 gold:2
+rect 165,120 2,1 snow:1
+rect 168,122 2,1 snow:1

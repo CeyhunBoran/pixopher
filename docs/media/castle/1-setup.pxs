@@ -1,0 +1,102 @@
+--- mix the palette
+palette add a #4a80b5 sky_0
+palette add b #6b9fca sky_1
+palette add c #93bfdb sky_2
+palette add d #bcd9e4 sky_3
+palette add e #e2ecdf sky_4
+ramp add sky a b c d e
+palette add f #9fb2c8 cloud_0
+palette add g #c8d3dc cloud_1
+palette add h #efe9dc cloud_2
+palette add i #fffaf0 cloud_3
+ramp add cloud f g h i
+palette add j #56708f peak_0
+palette add k #7389a4 peak_1
+palette add l #9ba8b4 peak_2
+palette add m #c8c3b8 peak_3
+ramp add peak j k l m
+palette add n #bcd0e4 snow_0
+palette add o #f6f9f8 snow_1
+ramp add snow n o
+palette add p #35586a vale_0
+palette add q #4a7373 vale_1
+palette add r #6d927a vale_2
+palette add s #9bb283 vale_3
+ramp add vale p q r s
+palette add t #2d4a30 grass_0
+palette add u #4b6c33 grass_1
+palette add v #76913f grass_2
+palette add w #a6b050 grass_3
+palette add x #d0c872 grass_4
+ramp add grass t u v w x
+palette add y #15302b leaf_0
+palette add z #23492f leaf_1
+palette add A #406a35 leaf_2
+palette add B #6f8f3d leaf_3
+palette add C #a9b34e leaf_4
+ramp add leaf y z A B C
+palette add D #7d5a26 gold_0
+palette add E #bb8730 gold_1
+palette add F #e6bd4f gold_2
+ramp add gold D E F
+palette add G #0e2329 pine_0
+palette add H #173a36 pine_1
+palette add I #2a5742 pine_2
+palette add J #52804f pine_3
+ramp add pine G H I J
+palette add K #372d36 rock_0
+palette add L #5c4845 rock_1
+palette add M #8b6a54 rock_2
+palette add N #b9956f rock_3
+palette add O #e2ca9d rock_4
+ramp add rock K L M N O
+palette add P #574c55 stone_0
+palette add Q #8c7a6c stone_1
+palette add R #c4ab88 stone_2
+palette add S #efdfb8 stone_3
+ramp add stone P Q R S
+palette add T #6b2c2b roof_0
+palette add U #a2482e roof_1
+palette add V #d2723b roof_2
+palette add W #f0a45c roof_3
+ramp add roof T U V W
+palette add X #7a573e path_0
+palette add Y #af8554 path_1
+palette add Z #d8b67d path_2
+palette add 0 #f0dca9 path_3
+ramp add path X Y Z 0
+palette add 1 #1d3d4b water_0
+palette add 2 #2e6472 water_1
+palette add 3 #5094a0 water_2
+palette add 4 #93c6c6 water_3
+palette add 5 #edf7f2 water_4
+ramp add water 1 2 3 4 5
+palette add 6 #371e1b wood_0
+palette add 7 #683622 wood_1
+palette add 8 #9c5c33 wood_2
+ramp add wood 6 7 8
+palette add 9 #1c1a24 ink
+palette add ~ #c23b35 red
+palette add ^ #e8b48a skin
+palette add ! #1c1a25 window
+palette add ? #4a80b5 star_0
+palette add ; #6b9fca star_1
+palette add = #93bfdb moon_0
+palette add / #bcd9e4 moon_1
+palette add & #e2ecdf moon_2
+--- stack the layers
+layer rename 0 sky
+layer add clouds
+layer add peaks
+layer add vale
+layer add hill
+layer add castle
+layer add sails
+layer add river
+layer add flow
+layer add woods
+layer add bridge
+layer add trees
+layer add front
+layer add boulders
+layer add birds

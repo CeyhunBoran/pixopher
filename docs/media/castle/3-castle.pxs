@@ -1,0 +1,147 @@
+--- lift the castle hill
+@set layer=hill
+poly 40,92 52,82 64,74 78,67 88,63 104,61 124,61 142,62 152,64 154,72 151,84 153,98 149,112 150,128 40,128 grass:1
+poly 58,78 66,73 80,67 90,63 118,62 112,68 96,72 84,78 72,86 60,88 grass:2
+poly 78,68 90,64 108,63 98,67 86,71 76,76 grass:3
+--- break off the cliff
+poly 118,70 128,65 142,63 152,64 155,72 152,84 154,98 150,112 150,122 112,122 116,104 114,88 120,80 rock:1
+poly 120,72 128,66 133,66 130,76 133,88 127,98 129,112 118,116 118,98 116,88 122,80 rock:3
+poly 136,65 143,64 141,74 144,86 139,96 141,110 134,114 135,100 137,88 134,76 rock:2
+poly 146,66 152,66 152,78 148,90 151,100 146,112 145,96 147,82 rock:0
+poly 121,72 128,67 126,76 123,84 119,88 121,80 rock:4
+poly 137,66 141,65 139,72 137,78 135,74 rock:4
+polyline 125,78 124,86 126,94 123,104 rock:1
+polyline 130,70 128,78 130,86 rock:2
+polyline 139,78 141,88 138,98 rock:1
+polyline 118,92 122,94 125,93 rock:2
+polyline 134,84 139,86 143,85 rock:0
+polyline 137,102 137,108 rock:3
+line 118,66 152,63 grass:1
+line 122,65 146,62 grass:3
+--- found the keep
+@set layer=castle
+rect 97,34 16,28 stone:2
+rect 97,34 11,28 stone:3
+rect 108,34 5,28 stone:1
+line 97,61 112,61 stone:1
+poly 96,34 102,28 108,28 114,34 roof:2
+poly 108,34 107,28 108,28 114,34 roof:1
+line 102,28 107,28 roof:3
+line 96,34 113,34 roof:0
+rect 100,39 1,2 window
+rect 104,39 1,2 window
+rect 110,39 1,2 window
+--- raise the bell tower
+rect 117,26 9,36 stone:3
+rect 122,26 4,36 stone:1
+rect 121,26 1,36 stone:2
+rect 116,25 11,2 stone:2
+rect 123,25 4,2 stone:0
+poly 115.5,25 121.5,12 127.5,25 roof:2
+poly 121.5,12 127.5,25 122.5,25 roof:1
+line 121,14 118,22 roof:3
+line 116,25 126,25 roof:0
+rect 118,29 2,4 window
+rect 123,29 1,4 window
+rect 119,40 1,2 window
+rect 119,49 1,2 window
+--- crowd the halls around it
+rect 84,43 14,20 stone:2
+rect 84,43 10,20 stone:3
+rect 94,43 4,20 stone:1
+line 84,62 97,62 stone:1
+poly 83,43 88,37 94,37 99,43 roof:2
+poly 94,43 93,37 94,37 99,43 roof:1
+line 88,37 93,37 roof:3
+line 83,43 98,43 roof:0
+rect 92,46 1,2 window
+rect 106,47 14,16 stone:2
+rect 106,47 10,16 stone:3
+rect 116,47 4,16 stone:1
+line 106,62 119,62 stone:1
+poly 105,47 110,42 116,42 121,47 roof:2
+poly 116,47 115,42 116,42 121,47 roof:1
+line 110,42 115,42 roof:3
+line 105,47 120,47 roof:0
+rect 108,51 1,2 window
+rect 112,51 1,2 window
+rect 117,51 1,2 window
+rect 78,52 12,13 stone:2
+rect 78,52 8,13 stone:3
+rect 86,52 4,13 stone:1
+line 78,64 89,64 stone:1
+poly 77,52 82,47 86,47 91,52 roof:2
+poly 86,52 85,47 86,47 91,52 roof:1
+line 82,47 85,47 roof:3
+line 77,52 90,52 roof:0
+rect 80,56 1,2 window
+rect 84,56 1,2 window
+rect 92,53 17,11 stone:2
+rect 92,53 12,11 stone:3
+rect 104,53 5,11 stone:1
+line 92,63 108,63 stone:1
+poly 91,53 97,47 104,47 110,53 roof:2
+poly 104,53 103,47 104,47 110,53 roof:1
+line 97,47 103,47 roof:3
+line 91,53 109,53 roof:0
+rect 94,57 1,2 window
+rect 101,57 1,2 window
+rect 105,57 1,2 window
+rect 97,59 3,5 window
+line 97,58 99,58 stone:1
+rect 103,25 2,5 stone:1
+rect 102,24 4,1 roof:0
+--- run the walls to the cliff
+rect 108,57 34,7 stone:2
+line 108,57 141,57 stone:3
+rect 126,59 16,5 stone:1
+rect 108,55 2,2 stone:3
+rect 112,55 2,2 stone:3
+rect 116,55 2,2 stone:3
+rect 120,55 2,2 stone:3
+rect 124,55 2,2 stone:3
+rect 128,55 2,2 stone:2
+rect 132,55 2,2 stone:2
+rect 136,55 2,2 stone:2
+rect 140,55 2,2 stone:2
+line 123,62 124,62 stone:1
+line 123,60 124,60 stone:1
+line 114,62 115,62 stone:1
+line 129,60 130,60 stone:0
+line 112,62 113,62 stone:1
+line 118,60 119,60 stone:1
+line 111,59 112,59 stone:1
+line 128,62 129,62 stone:0
+line 123,60 124,60 stone:1
+line 128,59 129,59 stone:0
+line 135,59 136,59 stone:0
+line 110,59 111,59 stone:1
+rect 141,51 9,14 stone:2
+rect 141,51 6,14 stone:3
+rect 147,51 3,14 stone:1
+line 141,64 149,64 stone:1
+poly 140,51 144,45 147,45 151,51 roof:2
+poly 147,51 146,45 147,45 151,51 roof:1
+line 144,45 146,45 roof:3
+line 140,51 150,51 roof:0
+rect 143,55 1,2 window
+rect 146,55 1,2 window
+rect 143,60 1,2 window
+rect 66,58 8,9 stone:2
+rect 66,58 6,9 stone:3
+rect 72,58 2,9 stone:1
+line 66,66 73,66 stone:1
+poly 65,58 68,54 72,54 75,58 roof:2
+poly 72,58 71,54 72,54 75,58 roof:1
+line 68,54 71,54 roof:3
+line 65,58 74,58 roof:0
+rect 68,61 1,2 window
+--- build a windmill on the far hill
+ellipse 50,64 9,2 vale:2
+poly 47,50 53,50 54,64 46,64 stone:2
+poly 51,50 53,50 54,64 52,64 stone:1
+poly 46,50 48,46 50,45 52,46 54,50 roof:2
+poly 50,45 52,46 54,50 51,50 roof:1
+line 47,50 52,50 roof:0
+rect 49,61 2,3 wood:0
+px 49,54 window

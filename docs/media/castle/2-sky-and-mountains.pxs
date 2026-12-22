@@ -1,0 +1,337 @@
+--- wash in the sky
+@set layer=sky
+gradient 0,0 192,76 sky --dither bayer4
+--- hide a moon and stars in the day sky
+circle 168,44 5 ink --layer clouds
+circle 171,42 4 . --layer clouds
+replace sky:2 moon_0 --mask clouds
+replace sky:3 moon_1 --mask clouds
+replace sky:4 moon_2 --mask clouds
+clear --layer clouds
+replace sky:0 star_0 --region 3,3,1,1
+replace sky:1 star_1 --region 3,3,1,1
+replace sky:0 star_0 --region 12,7,1,1
+replace sky:1 star_1 --region 12,7,1,1
+replace sky:0 star_0 --region 57,3,1,1
+replace sky:1 star_1 --region 57,3,1,1
+replace sky:0 star_0 --region 60,12,1,1
+replace sky:1 star_1 --region 60,12,1,1
+replace sky:0 star_0 --region 83,2,1,1
+replace sky:1 star_1 --region 83,2,1,1
+replace sky:0 star_0 --region 92,13,1,1
+replace sky:1 star_1 --region 92,13,1,1
+replace sky:0 star_0 --region 97,2,1,1
+replace sky:1 star_1 --region 97,2,1,1
+replace sky:0 star_0 --region 104,15,1,1
+replace sky:1 star_1 --region 104,15,1,1
+replace sky:0 star_0 --region 111,4,1,1
+replace sky:1 star_1 --region 111,4,1,1
+replace sky:0 star_0 --region 117,9,1,1
+replace sky:1 star_1 --region 117,9,1,1
+replace sky:0 star_0 --region 127,3,1,1
+replace sky:1 star_1 --region 127,3,1,1
+replace sky:0 star_0 --region 134,8,1,1
+replace sky:1 star_1 --region 134,8,1,1
+replace sky:0 star_0 --region 141,2,1,1
+replace sky:1 star_1 --region 141,2,1,1
+replace sky:0 star_0 --region 148,6,1,1
+replace sky:1 star_1 --region 148,6,1,1
+replace sky:0 star_0 --region 18,2,1,1
+replace sky:1 star_1 --region 18,2,1,1
+replace sky:0 star_0 --region 47,14,1,1
+replace sky:1 star_1 --region 47,14,1,1
+replace sky:0 star_0 --region 39,1,1,1
+replace sky:1 star_1 --region 39,1,1,1
+replace sky:0 star_0 --region 74,15,1,1
+replace sky:1 star_1 --region 74,15,1,1
+replace sky:0 star_0 --region 86,9,1,1
+replace sky:1 star_1 --region 86,9,1,1
+replace sky:0 star_0 --region 188,17,1,1
+replace sky:1 star_1 --region 188,17,1,1
+replace sky:0 star_0 --region 189,3,1,1
+replace sky:1 star_1 --region 189,3,1,1
+replace sky:0 star_0 --region 115,2,1,1
+replace sky:1 star_1 --region 115,2,1,1
+replace sky:0 star_0 --region 66,13,1,1
+replace sky:1 star_1 --region 66,13,1,1
+replace sky:0 star_0 --region 29,14,1,1
+replace sky:1 star_1 --region 29,14,1,1
+replace sky:0 star_0 --region 1,24,1,1
+replace sky:1 star_1 --region 1,24,1,1
+replace sky:0 star_0 --region 16,17,1,1
+replace sky:1 star_1 --region 16,17,1,1
+replace sky:0 star_0 --region 44,19,1,1
+replace sky:1 star_1 --region 44,19,1,1
+replace sky:0 star_0 --region 108,20,1,1
+replace sky:1 star_1 --region 108,20,1,1
+--- pile up the clouds
+@set layer=clouds
+ellipse 169,23 8,6 cloud:0
+ellipse 165,30 7,5 cloud:0
+ellipse 160,32 8,6 cloud:0
+ellipse 141,33 9,6 cloud:0
+ellipse 132,25 9,7 cloud:0
+ellipse 130,23 10,8 cloud:0
+ellipse 140,17 10,7 cloud:0
+ellipse 148,15 9,7 cloud:0
+ellipse 159,20 10,8 cloud:0
+ellipse 150,24 14,10 cloud:0
+ellipse 167,21 6,5 cloud:1
+ellipse 162,27 5,4 cloud:1
+ellipse 158,30 6,4 cloud:1
+ellipse 139,31 7,5 cloud:1
+ellipse 129,23 7,5 cloud:1
+ellipse 128,21 8,6 cloud:1
+ellipse 137,14 7,5 cloud:1
+ellipse 146,13 7,5 cloud:1
+ellipse 157,18 8,6 cloud:1
+ellipse 148,22 10,8 cloud:1
+ellipse 127,21 5,4 cloud:2
+ellipse 126,18 5,4 cloud:2
+ellipse 135,12 5,4 cloud:2
+ellipse 144,11 5,4 cloud:2
+ellipse 155,15 5,4 cloud:2
+ellipse 146,20 7,5 cloud:2
+ellipse 125,18 3,2 cloud:3
+ellipse 123,16 3,2 cloud:3
+ellipse 133,10 3,2 cloud:3
+ellipse 141,9 3,2 cloud:3
+ellipse 153,13 3,2 cloud:3
+ellipse 143,17 4,3 cloud:3
+ellipse 184,13 8,6 cloud:0
+ellipse 181,18 8,6 cloud:0
+ellipse 167,22 10,7 cloud:0
+ellipse 164,18 8,6 cloud:0
+ellipse 165,13 8,6 cloud:0
+ellipse 174,5 10,7 cloud:0
+ellipse 182,10 8,6 cloud:0
+ellipse 174,14 14,10 cloud:0
+ellipse 181,11 6,5 cloud:1
+ellipse 179,15 6,5 cloud:1
+ellipse 165,20 8,6 cloud:1
+ellipse 161,16 6,4 cloud:1
+ellipse 162,10 6,4 cloud:1
+ellipse 172,3 8,6 cloud:1
+ellipse 180,8 6,5 cloud:1
+ellipse 172,12 10,8 cloud:1
+ellipse 179,9 4,3 cloud:2
+ellipse 163,17 5,4 cloud:2
+ellipse 159,14 4,3 cloud:2
+ellipse 160,8 4,3 cloud:2
+ellipse 170,1 5,4 cloud:2
+ellipse 177,5 4,3 cloud:2
+ellipse 170,10 7,5 cloud:2
+ellipse 177,6 2,2 cloud:3
+ellipse 161,15 3,2 cloud:3
+ellipse 157,12 2,2 cloud:3
+ellipse 158,6 2,2 cloud:3
+ellipse 168,-2 3,2 cloud:3
+ellipse 175,3 2,2 cloud:3
+ellipse 167,7 4,3 cloud:3
+ellipse 137,30 6,4 cloud:0
+ellipse 127,35 6,5 cloud:0
+ellipse 121,34 6,5 cloud:0
+ellipse 110,30 4,3 cloud:0
+ellipse 119,27 5,4 cloud:0
+ellipse 128,27 5,3 cloud:0
+ellipse 124,30 8,6 cloud:0
+ellipse 135,29 4,3 cloud:1
+ellipse 126,33 5,3 cloud:1
+ellipse 120,33 5,3 cloud:1
+ellipse 109,28 3,2 cloud:1
+ellipse 118,25 4,3 cloud:1
+ellipse 127,26 3,3 cloud:1
+ellipse 123,29 6,5 cloud:1
+ellipse 119,32 3,2 cloud:2
+ellipse 108,27 2,2 cloud:2
+ellipse 116,24 3,2 cloud:2
+ellipse 126,25 2,2 cloud:2
+ellipse 121,27 4,3 cloud:2
+ellipse 117,30 2,1 cloud:3
+ellipse 106,26 1,1 cloud:3
+ellipse 115,23 1,1 cloud:3
+ellipse 124,23 1,1 cloud:3
+ellipse 120,26 2,2 cloud:3
+ellipse 51,10 4,3 cloud:0
+ellipse 42,11 5,4 cloud:0
+ellipse 29,13 4,3 cloud:0
+ellipse 25,8 5,4 cloud:0
+ellipse 32,6 4,3 cloud:0
+ellipse 42,6 5,3 cloud:0
+ellipse 36,9 7,5 cloud:0
+ellipse 49,9 3,2 cloud:1
+ellipse 40,10 4,3 cloud:1
+ellipse 28,12 3,2 cloud:1
+ellipse 24,7 4,3 cloud:1
+ellipse 30,5 3,3 cloud:1
+ellipse 41,5 3,3 cloud:1
+ellipse 35,8 5,4 cloud:1
+ellipse 27,11 2,2 cloud:2
+ellipse 23,6 3,2 cloud:2
+ellipse 29,3 2,2 cloud:2
+ellipse 40,4 2,2 cloud:2
+ellipse 34,7 4,3 cloud:2
+ellipse 26,9 1,1 cloud:3
+ellipse 22,5 1,1 cloud:3
+ellipse 28,2 1,1 cloud:3
+ellipse 39,3 1,1 cloud:3
+ellipse 33,6 2,1 cloud:3
+ellipse 77,5 3,2 cloud:0
+ellipse 75,7 3,2 cloud:0
+ellipse 64,7 2,2 cloud:0
+ellipse 64,4 2,2 cloud:0
+ellipse 73,2 2,2 cloud:0
+ellipse 70,5 5,3 cloud:0
+ellipse 76,4 2,2 cloud:1
+ellipse 74,6 2,2 cloud:1
+ellipse 64,6 2,1 cloud:1
+ellipse 64,3 2,1 cloud:1
+ellipse 72,1 2,1 cloud:1
+ellipse 69,4 3,3 cloud:1
+ellipse 75,3 2,1 cloud:2
+ellipse 63,5 1,1 cloud:2
+ellipse 63,2 1,1 cloud:2
+ellipse 71,1 1,1 cloud:2
+ellipse 68,4 2,2 cloud:2
+ellipse 75,3 1,1 cloud:3
+ellipse 62,5 1,1 cloud:3
+ellipse 62,2 1,1 cloud:3
+ellipse 70,0 1,1 cloud:3
+ellipse 68,3 1,1 cloud:3
+ellipse 17,17 3,2 cloud:0
+ellipse 9,20 3,2 cloud:0
+ellipse 2,19 4,3 cloud:0
+ellipse 2,16 4,3 cloud:0
+ellipse 9,14 3,2 cloud:0
+ellipse 8,18 6,4 cloud:0
+ellipse 16,16 2,2 cloud:1
+ellipse 8,19 2,2 cloud:1
+ellipse 1,18 3,2 cloud:1
+ellipse 1,15 3,2 cloud:1
+ellipse 8,13 2,2 cloud:1
+ellipse 7,17 4,3 cloud:1
+ellipse 0,17 2,2 cloud:2
+ellipse 0,14 2,1 cloud:2
+ellipse 7,12 2,1 cloud:2
+ellipse 6,16 3,2 cloud:2
+ellipse -1,16 1,1 cloud:3
+ellipse -1,13 1,1 cloud:3
+ellipse 6,12 1,1 cloud:3
+ellipse 5,15 2,1 cloud:3
+--- raise the snowy range
+@set layer=peaks
+poly 0,90 0,33 7,27 13,30 21,20 27,25 33,14 38,19 43,24 50,17 57,24 64,29 74,40 74,90 peak:0
+poly 33,14 30,18 27,21 26,25 24,29 20,32 19,36 24,40 26,33 29,33 32,29 33,25 38,21 peak:1
+poly 50,17 48,20 47,24 46,27 43,30 42,34 41,37 43,40 46,35 48,33 50,30 54,26 55,21 peak:1
+poly 21,20 18,23 18,25 16,28 14,31 13,33 10,36 16,38 16,34 18,34 23,29 23,27 26,24 peak:1
+poly 7,27 6,29 4,32 4,34 2,36 1,39 0,41 5,42 6,40 6,40 11,35 11,33 14,30 peak:1
+poly 33,14 38,19 41,24 37,22 35,26 32,21 29,25 27,24 snow:0
+poly 33,14 27,24 23,29 26,28 29,24 31,24 33,19 snow:1
+poly 50,17 57,24 53,23 51,26 48,22 45,24 snow:0
+poly 50,17 44,24 41,29 45,26 47,26 50,21 snow:1
+poly 21,20 27,25 23,25 20,28 17,25 13,30 snow:1
+poly 7,27 13,30 8,31 5,33 3,31 snow:1
+--- build the great massif
+poly 34,95 34,76 44,60 50,50 56,44 62,36 68,31 74,22 79,17 83,19 88,12 93,16 99,17 105,23 114,28 122,34 134,39 146,47 158,50 172,58 192,64 192,95 peak:1
+poly 88,12 93,16 99,17 105,23 114,28 122,34 134,39 146,47 158,50 172,58 192,64 192,95 128,95 118,60 108,48 100,34 92,26 peak:0
+poly 79,17 74,22 68,31 62,36 56,44 60,46 66,40 72,38 76,28 peak:2
+poly 88,12 84,20 80,30 82,40 76,52 86,58 92,44 90,30 91,20 peak:2
+poly 108,32 103,40 106,52 100,60 112,64 118,52 114,42 peak:2
+poly 128,42 122,50 126,60 132,66 138,56 134,46 peak:1
+poly 146,48 140,56 146,66 154,62 152,54 peak:1
+--- cut crags and ledges
+polyline 139,60 137,63 138,66 peak:1
+polyline 91,57 91,60 88,62 peak:1
+polyline 91,48 89,50 89,52 peak:0
+polyline 87,48 86,51 85,53 peak:0
+polyline 77,56 77,60 75,63 peak:0
+polyline 100,67 98,71 98,75 peak:0
+polyline 148,62 147,66 147,69 peak:2
+polyline 113,49 112,52 112,54 peak:2
+polyline 98,63 98,67 95,71 peak:0
+polyline 99,49 98,52 96,55 peak:0
+polyline 121,58 121,61 118,63 peak:0
+polyline 105,64 103,66 101,68 peak:2
+polyline 108,57 107,59 107,61 peak:0
+polyline 139,68 139,71 137,73 peak:1
+polyline 104,55 103,59 100,63 peak:0
+polyline 135,65 134,68 134,71 peak:1
+polyline 103,48 101,53 102,57 peak:2
+polyline 147,63 147,66 145,68 peak:2
+polyline 121,52 121,54 117,56 peak:0
+polyline 90,59 89,62 86,65 peak:1
+polyline 78,39 78,44 74,48 peak:2
+polyline 86,38 84,43 84,47 peak:1
+polyline 97,42 97,46 93,50 peak:1
+polyline 148,66 147,70 145,73 peak:1
+polyline 111,66 110,68 109,70 peak:1
+polyline 103,46 102,50 100,53 peak:0
+polyline 105,60 105,65 102,69 peak:2
+polyline 131,64 130,67 128,70 peak:2
+polyline 103,58 103,62 99,66 peak:2
+polyline 101,59 100,63 98,66 peak:2
+polyline 95,57 94,62 92,66 peak:0
+poly 86,24 88,25 87,28 83,34 84,28 peak:3
+poly 84,33 86,34 85,37 81,43 82,37 peak:3
+poly 80,46 82,47 81,50 77,56 78,50 peak:3
+poly 87,40 89,41 88,44 84,50 85,44 peak:3
+poly 106,40 108,41 107,44 103,50 104,44 peak:3
+poly 108,48 110,49 109,52 105,58 106,52 peak:3
+poly 110,56 112,57 111,60 107,66 108,60 peak:3
+poly 66,38 68,39 67,42 63,48 64,42 peak:3
+poly 72,30 74,31 73,34 69,40 70,34 peak:3
+poly 104,58 106,59 105,62 101,68 102,62 peak:3
+--- drape the snow
+poly 79,17 83,19 86,23 82,22 80,27 77,24 73,28 70,30 74,22 snow:1
+poly 88,12 93,16 99,17 105,23 100,22 97,26 94,21 91,25 88,19 85,24 83,20 snow:1
+poly 88,12 93,16 99,17 105,23 100,20 96,20 92,18 snow:0
+poly 104,22 114,28 122,34 126,36 119,34 113,31 107,28 snow:0
+--- fill the valley with haze
+@set layer=vale
+poly 120,72 134,62 146,66 158,56 170,60 182,48 192,46 192,128 120,128 vale:1
+poly 134,62 146,66 158,56 164,58 156,64 150,72 140,74 128,72 vale:2
+poly 144,78 152,74 160,80 165,86 171,80 178,72 192,64 192,128 144,128 vale:0
+poly 152,74 160,80 165,86 163,90 156,84 150,80 vale:1
+poly 165,86 171,80 178,72 177,80 171,88 166,92 vale:1
+poly 146,96 154,92 162,100 168,102 176,94 184,96 184,128 146,128 leaf:0
+--- roll out the far hills
+poly 0,42 8,41 18,46 30,54 42,60 56,64 76,70 76,110 0,110 vale:1
+poly 0,42 8,41 18,46 30,54 42,60 50,63 40,64 28,60 16,53 6,49 0,50 vale:2
+poly 0,56 14,58 28,66 44,70 60,72 60,110 0,110 vale:2
+poly 4,44 10,43 18,48 12,48 vale:3
+poly 24,54 30,55 38,60 30,59 vale:3
+ellipse 4,54 3,2 vale:0
+ellipse 3,53 1,1 vale:1
+ellipse 9,56 3,2 vale:0
+ellipse 8,55 1,1 vale:1
+ellipse 13,57 3,2 vale:0
+ellipse 12,56 1,1 vale:1
+ellipse 33,62 3,2 vale:0
+ellipse 32,61 1,1 vale:1
+ellipse 37,64 3,2 vale:0
+ellipse 36,63 1,1 vale:1
+ellipse 41,65 3,2 vale:0
+ellipse 40,64 1,1 vale:1
+ellipse 47,66 3,2 vale:0
+ellipse 46,65 1,1 vale:1
+ellipse 52,67 3,2 vale:0
+ellipse 51,66 1,1 vale:1
+ellipse 20,60 3,2 vale:0
+ellipse 19,59 1,1 vale:1
+ellipse 26,63 3,2 vale:0
+ellipse 25,62 1,1 vale:1
+rect 13,41 4,6 stone:2
+rect 16,41 1,6 stone:1
+rect 12,40 6,1 roof:2
+rect 13,39 4,1 roof:1
+px 14,43 window
+rect 26,48 4,5 stone:2
+rect 29,48 1,5 stone:1
+rect 25,47 6,1 roof:2
+rect 26,46 4,1 roof:1
+px 27,50 window
+rect 3,37 4,5 stone:2
+rect 6,37 1,5 stone:1
+rect 2,36 6,1 roof:2
+rect 3,35 4,1 roof:1
+px 4,39 window

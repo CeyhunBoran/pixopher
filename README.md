@@ -3,6 +3,19 @@
 A pixel art CLI that AI agents can draw with, while you watch the drawing
 come together live in your terminal or browser.
 
+![A medieval castle on a cliff in pixel art: snowy peaks behind it, a windmill on a hill, and a stone bridge over a river. The sails, the river, the banner and the birds move](docs/media/castle.gif)
+
+*192x128, 8 frames, drawn only with `pxo` commands: seven batch scripts in
+[`docs/media/castle`](docs/media/castle). [Watch it being
+drawn](docs/media/castle-timelapse.gif), as `export --timelapse` recorded it,
+or run [`draw.sh --live`](docs/media/castle/draw.sh) to see it in your
+browser.*
+
+![The same castle at night: lit windows, stars and a crescent moon](docs/media/castle-night.gif)
+
+*The same pixels at night: a [recolor variant](docs/palettes.md#variants-done)
+swaps the palette, and `export --variant night` writes it.*
+
 ![An agent draws a character with pxo run in the left pane while pxo watch updates in the right pane](docs/media/watch-live.gif)
 
 *Left: an agent runs batch scripts. Right: `pxo watch`, in the same terminal
