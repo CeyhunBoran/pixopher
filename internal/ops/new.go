@@ -5,6 +5,7 @@ import (
 
 	"github.com/CeyhunBoran/pixopher/internal/doc"
 	"github.com/CeyhunBoran/pixopher/internal/errs"
+	"github.com/CeyhunBoran/pixopher/internal/importer"
 	"github.com/CeyhunBoran/pixopher/palettes"
 )
 
@@ -20,9 +21,9 @@ func (newOp) Spec() Spec {
 			{Name: "file", Kind: KindString, Required: true, Help: "path of the new document, ending in .pxo"},
 			{Name: "size", Kind: KindSize, Flag: true, Default: "32x32", Help: "canvas size, up to 1024x1024"},
 			{Name: "bg", Kind: KindColor, Flag: true, Help: "fill the canvas with this color (a #hex color adds an entry)"},
-			{Name: "palette", Kind: KindString, Flag: true, Default: palettes.Default, Help: "built-in palette to start with (" + paletteChoices() + " for an empty palette)"},
+			{Name: "palette", Kind: KindString, Flag: true, Default: palettes.Default, Help: "palette to start with: a built-in one (" + paletteChoices() + " for an empty palette), a file ending in " + importer.PaletteFormats + ", or a list such as '#1a1c2c=ink,#b13e53'"},
 		},
-		Examples: []string{"new hero.pxo", "new icon.pxo --size 16x16 --bg ink", "new blank.pxo --palette none --bg '#1a1c2c'"},
+		Examples: []string{"new hero.pxo", "new icon.pxo --size 16x16 --bg ink", "new blank.pxo --palette none --bg '#1a1c2c'", "new hero.pxo --palette pico-8.hex"},
 	}
 }
 
@@ -36,28 +37,28 @@ func paletteChoices() string {
 	return strings.Join(names[:len(names)-1], ", ") + " or " + PaletteNone
 }
 
-// Create returns the empty document: one layer, one frame, and the palette
-// and ramps of the built-in palette named by --palette, or only "." for
-// none.
+func (newOp) paletteArg() string { return "palette" }
+
+// Create returns the empty document: one layer, one frame, and the palette of
+// --palette (with its ramps, for a built-in one), or only "." for none.
 func (newOp) Create(args Args) (*doc.Doc, error) {
 	if f := args.String("file"); !strings.HasSuffix(f, Ext) || f == Ext {
 		return nil, errs.New(errs.Usage, "document %q must end in %s", f, Ext).
 			WithHint("use a name like hero%s", Ext).WithArg("file")
 	}
-	var pal *doc.Doc
-	if name := args.String("palette"); name != PaletteNone {
-		var ok bool
-		if pal, ok = palettes.Load(name); !ok {
-			return nil, errs.New(errs.Usage, "no built-in palette %q", name).
-				WithHint("use %s", paletteChoices()).WithArg("palette")
-		}
-	}
 	s := args.Size("size")
 	d, err := doc.New(s.W, s.H)
-	if err != nil || pal == nil {
+	name := args.String("palette")
+	if err != nil || name == PaletteNone {
 		return d, err
 	}
-	d.Palette, d.Ramps = pal.Palette, pal.Ramps
+	src, err := paletteSource("palette", name)
+	if err != nil {
+		return nil, err
+	}
+	if err := src.newPalette(d); err != nil {
+		return nil, withArg(err, "palette")
+	}
 	return d, nil
 }
 

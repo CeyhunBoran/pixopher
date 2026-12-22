@@ -2,6 +2,7 @@ package color
 
 import (
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -91,6 +92,9 @@ func resolve(d *doc.Doc, s string) (Resolved, error) {
 			WithHint("use a palette key or name, a ramp (skin, skin:0, skin+1), #rrggbb, or transparent")
 	}
 	cands := append(nameCandidates(p), rampCandidates(d)...)
+	if _, ok := p.ByKey(s + s); ok {
+		cands = append(cands, s+s)
+	}
 	return Resolved{}, unknown("unknown color %q", s, cands)
 }
 
@@ -157,6 +161,9 @@ func rampCandidates(d *doc.Doc) []string { return doc.SortedKeys(d.Ramps) }
 // enough to be a likely typo (at most 2 edits, and fewer than len(s)). Ties go
 // to the earliest candidate, so the result is deterministic.
 func Closest(s string, cands []string) string {
+	if len(s) == 1 && slices.Contains(cands, s+s) {
+		return s + s // a key from before palette widen doubled it
+	}
 	best, bestD := "", 3
 	for _, c := range cands {
 		if c == s {

@@ -1,0 +1,26 @@
+$ palette widen
+changed 0  bbox 0,0 0,0  meta false
+--- document
+pixopher = 1
+size = [8, 8]
+rev = 0
+key_width = 2
+
+[palette]
+".." = ["#00000000", "transparent"]
+aa = ["#ff0000", "red"]
+bb = ["#0000ff", "blue"]
+
+[[layers]]
+name = "main"
+
+[[frames]]
+duration_ms = 100
+
+[[cels]]
+layer = "main"
+frame = 0
+origin = [1, 1]
+grid = '''
+bb..aa
+'''

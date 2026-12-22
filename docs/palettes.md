@@ -46,10 +46,10 @@ pxo palette add k '#ffcc99' skin       # key, color, name   [done]
 pxo palette set skin '#ffd0a0'         # change a color (all pixels using it change)   [done]
 pxo palette rename skin flesh          # [done]
 pxo palette rm k [--replace o]         # remove; pixels using it are remapped or the command fails   [done]
-pxo palette load endesga32             # built-in or file (.hex .gpl .pal .ase .png strip)
-pxo palette save my.gpl
-pxo palette tidy                       # merge duplicates, name auto entries, drop unused (with --unused)
-pxo palette widen                      # key width 1 → 2, doubling every key (o → oo)   [M9]
+pxo palette load pico-8.hex [--remap]  # replace the palette: a file, a built-in or a list of colors   [done]
+pxo palette save my.gpl                # .hex, .gpl, .pal or .ase   [done]
+pxo palette tidy [--unused]            # merge equal colors, name auto_ ones, drop unused with --unused   [done]
+pxo palette widen                      # key width 1 → 2, doubling every key (o → oo)   [done]
 pxo ramp add skin S s t [--base s]     # [done]
 pxo ramp gen skin '#e0a070' --steps 4 --hue-shift 12 --keys "S s t T"   # [done]
 pxo ramp rm skin                       # [done]
@@ -81,6 +81,104 @@ ramp glass  [o] g
 
 Writers quote palette keys that are not bare TOML keys. Bare keys are
 `A-Za-z0-9_-`. Every other key, `.` included, is quoted.
+
+### Tidy [done]
+
+`palette tidy` never changes how the drawing looks. It works in this order:
+
+1. **Equal colors are merged**: the same color with the same alpha, in the
+   document's palette and in every variant. Two blacks of which `night`
+   recolors one are two colors. The entry that stays is the one that is a
+   ramp step or a variant color, else the one with a real name, else the
+   earlier one; when both are steps or variant colors, both stay. Colors
+   that are only close are `lint fix`'s business (`near-duplicate-color`).
+2. With **`--unused`**, entries that no pixel or part uses go, except ramp
+   steps and variant colors. With nothing drawn that can be every color, and a
+   warning says so.
+3. **Every `auto_` entry gets a name** made from its color, used or not. That
+   is what `off-palette` in [lint](lint.md) asks for.
+
+### Generated names [done]
+
+A color without a name is named after how it looks: `red`, `dark_red`,
+`light_blue`, `brown`, `gray`. A see-through one starts with `clear_`
+(`clear_red`), and a name that an entry or a ramp has gets a number
+(`dark_red_2`), because a color argument finds an entry before a ramp.
+
+- The words are `pink`, `red`, `orange`, `yellow`, `lime`, `green`, `teal`,
+  `blue` and `purple` by hue, `brown` and `olive` for dark orange and dark
+  yellow, and `black`, `gray` and `white` for colors with next to no hue.
+- A light red is `pink`, and grays are also `dark_gray` and `light_gray`.
+- `dark_` and `light_` are measured against the plain color of that word, so
+  a plain yellow is `yellow` though it is lighter than a light blue.
+- The limits are part of the behavior: a test holds a table of colors and
+  their names.
+
+### Load [done]
+
+```
+pxo palette load <file|built-in|list> [--remap]
+```
+
+The new palette is the source's colors, in its order, with the source's
+names. A color the document has already keeps its key, and its name if the
+source has none for it. When an old color that stays has a name the source
+gives to another color, the old one gets a number (`red_2`).
+
+- **Without `--remap` the drawing looks the same.** Old colors that a pixel, a
+  part or a variant uses stay, after the new ones. The others go, and so
+  does a ramp that loses a step, even one the drawing uses: a warning names it.
+- **With `--remap` no old color is left.** Every pixel and part takes the
+  closest new color (OKLab, and alpha counts). A ramp the drawing uses goes
+  along when its steps are still different colors from dark to light, and
+  goes otherwise, with a warning. A ramp the drawing doesn't use stays only if
+  none of its colors change. Another warning lists the drawn colors that became
+  one. A variant that recolors something that would go is
+  `in_use`. Locked layers are repainted too, as `palette rm --replace` does.
+- New entries get free keys. The key of a color that goes is only used again
+  when no other is left, so an old script that says `r` fails instead of
+  drawing in another color.
+- More colors than there are keys is `palette_full`: `palette widen` first.
+- A **list** is `#hex` colors with commas, each with an optional name:
+  `'#1a1c2c=ink,#b13e53'`. A name may also be a ramp's, as `green` is in the
+  default palette; a color argument then means the entry. Colors that repeat an earlier one and fully
+  transparent ones are left out.
+- A **file** is read by the command, once, and the op gets it as a list. That
+  is what `log` shows. So the history doesn't depend on the file, and a server
+  or a script runs the same change wherever it is. The names of the file that
+  can be entry names are kept, in lowercase with `_`; the rest are generated.
+- A **built-in** palette brings its ramps.
+
+`new --palette` takes the same three, or `none`. A list or file of more than
+82 colors starts the new document at key width 2.
+
+### Palette files [done]
+
+| Extension | Format | Read | Written |
+| --- | --- | --- | --- |
+| `.hex` | one `rrggbb` per line | also `#rrggbb`, `rrggbbaa` and `;` comments | no names |
+| `.gpl` | GIMP | also with `Channels: RGBA` | names |
+| `.pal` | JASC | also with a fourth number, alpha; a Microsoft RIFF `.pal` is `unsupported_format` | no names, Windows line ends |
+| `.ase` | Adobe Swatch Exchange, or an Aseprite sprite; the first bytes tell | RGB and Gray swatches; the palette of the first frame of a sprite | Adobe swatches, names |
+| `.aseprite` | Aseprite | the same as `.ase` | not written |
+
+`palette save` writes the entries in palette order, without the transparent
+one. None of the formats has a place for alpha that other programs read, so a
+see-through color is written as solid, with a warning. Any other extension is
+`unsupported_format` for both, and an empty palette is `usage`. `--json` is that of
+`export`: `{"ok": true, "written": ["my.gpl"], "warnings": []}`. A file that
+can't be read as its format is `parse_error`, and one over 32 MB `too_large`.
+A PNG strip (one pixel per color) comes with `import` [M9].
+
+### Widen [done]
+
+One-character keys name 82 colors. `palette widen` doubles every key (`o` →
+`oo`, `.` → `..`), which makes room for 6724, at the cost of grids twice as
+wide. It is a step like any other: `undo` takes it back while nothing in the
+palette or the rest of the header has changed since. What was done before it,
+by anyone, can still be undone and redone; `diff` reports the key width and
+not every color. On a document that has two-character keys it changes nothing.
+A color argument that is the old key fails with a hint.
 
 ## Ramp generation [done]
 
@@ -207,5 +305,5 @@ choosing: the palette the user names, else tags matching the request's style
 words, else a size that fits the sprite (4-16 colors for small sprites,
 32-64 for scenes), else `default`. There is no `palette suggest`. Tags come from a fixed list kept in this doc and checked by a test, and the metadata lives in each palette's own file. A [lint](lint.md) rule flags a document that uses far more colors than its size suggests.
 
-Import formats: `.hex` (one hex per line), `.gpl` (GIMP), `.pal` (JASC),
-`.ase`/`.aseprite` palette chunk, and a PNG strip (one pixel per color).
+A built-in palette loads with `palette load <name>`, like a
+[palette file](#palette-files-done).

@@ -6,3 +6,5 @@
 *.ico binary
 *.jpg binary
 *.webp binary
+# Palette samples are compared byte for byte, and a JASC .pal has CRLF.
+internal/importer/testdata/* -text

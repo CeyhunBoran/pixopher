@@ -74,14 +74,14 @@ func TestParseSteps(t *testing.T) {
 		"--- \n" +
 		"palette add k '#ffcc99' skin\n" +
 		"---- not a step"
-	steps, err := Parse(src, ops.Default, false)
+	steps, err := Parse(src, ops.Default, nil, false)
 	if err == nil {
 		t.Fatalf("parsed ---- as a step: %q", lines(steps))
 	}
 	if e, _ := errors.AsType[*errs.Error](err); e == nil || e.Line != 12 || e.Cause != errs.Usage {
 		t.Fatalf("got %#v, want a usage script_error on line 12", err)
 	}
-	steps, err = Parse(strings.TrimSuffix(src, "---- not a step"), ops.Default, false)
+	steps, err = Parse(strings.TrimSuffix(src, "---- not a step"), ops.Default, nil, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +121,7 @@ func TestParseErrors(t *testing.T) {
 		{"@sets layer=main", `line 1: usage: unknown directive "@sets"`, "the only directive is @set layer=<name|index> frame=<index>", errs.Usage},
 	}
 	for _, tt := range tests {
-		_, err := Parse(tt.src, ops.Default, false)
+		_, err := Parse(tt.src, ops.Default, nil, false)
 		e, ok := errors.AsType[*errs.Error](err)
 		if !ok || e.Code != errs.ScriptError || e.Cause != tt.cause || e.Message != tt.msg || tt.hint != "" && e.Hint != tt.hint {
 			t.Errorf("Parse(%q): got %#v\nwant %s (hint %q)", tt.src, err, tt.msg, tt.hint)
@@ -132,7 +132,7 @@ func TestParseErrors(t *testing.T) {
 func TestParseKeepGoing(t *testing.T) {
 	// A line that can't be read becomes a call that fails with the plain
 	// error when applied; the engine adds the line.
-	steps, err := Parse("px 1,1 ink\nbogus 1\n---\nrect 1;1 2,2 ink", ops.Default, true)
+	steps, err := Parse("px 1,1 ink\nbogus 1\n---\nrect 1;1 2,2 ink", ops.Default, nil, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -156,13 +156,13 @@ func TestRoundTrip(t *testing.T) {
 			continue
 		}
 		for _, ex := range s.Examples {
-			first, err := Parse(ex, ops.Default, false)
+			first, err := Parse(ex, ops.Default, nil, false)
 			if err != nil {
 				t.Errorf("%s: %v", ex, err)
 				continue
 			}
 			c := first[0].Calls[0]
-			again, err := Parse(c.Line, ops.Default, false)
+			again, err := Parse(c.Line, ops.Default, nil, false)
 			if err != nil {
 				t.Errorf("%s: canonical %q: %v", ex, c.Line, err)
 				continue
@@ -197,7 +197,7 @@ func TestParseGridBlock(t *testing.T) {
 		"o_\n" +
 		"  >>  \n" +
 		"px 1,1 ink\n"
-	steps, err := Parse(src, ops.Default, false)
+	steps, err := Parse(src, ops.Default, nil, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -225,7 +225,7 @@ func TestParseGridBlockErrors(t *testing.T) {
 		{"grid 0,0 <<\n\n>>\n", 1, errs.Usage, "empty grid"},
 	} {
 		t.Run(tt.msg, func(t *testing.T) {
-			_, err := Parse(tt.src, ops.Default, false)
+			_, err := Parse(tt.src, ops.Default, nil, false)
 			e, _ := errors.AsType[*errs.Error](err)
 			if e == nil || e.Code != errs.ScriptError || e.Line != tt.line || e.Cause != tt.cause || !strings.Contains(e.Message, tt.msg) {
 				t.Fatalf("got %#v", err)
@@ -237,7 +237,7 @@ func TestParseGridBlockErrors(t *testing.T) {
 // TestParseGridBlockKeepGoing: a block is consumed even when its line
 // can't be read, so its rows are never read as ops.
 func TestParseGridBlockKeepGoing(t *testing.T) {
-	steps, err := Parse("grd 0,0 <<\npx 1,1 ink\n>>\npx 2,2 ink\ngrid 0,0 <<\noo\n", ops.Default, true)
+	steps, err := Parse("grd 0,0 <<\npx 1,1 ink\n>>\npx 2,2 ink\ngrid 0,0 <<\noo\n", ops.Default, nil, true)
 	if err != nil {
 		t.Fatal(err)
 	}

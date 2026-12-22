@@ -294,14 +294,15 @@
           "type": "string",
           "flag": true,
           "default": "default",
-          "help": "built-in palette to start with (default or none for an empty palette)"
+          "help": "palette to start with: a built-in one (default or none for an empty palette), a file ending in .hex, .gpl, .pal or .ase, or a list such as '#1a1c2c=ink,#b13e53'"
         }
       ],
       "common": "create",
       "examples": [
         "pxo new hero.pxo",
         "pxo new icon.pxo --size 16x16 --bg ink",
-        "pxo new blank.pxo --palette none --bg '#1a1c2c'"
+        "pxo new blank.pxo --palette none --bg '#1a1c2c'",
+        "pxo new hero.pxo --palette pico-8.hex"
       ]
     },
     {
@@ -2235,6 +2236,36 @@
       ]
     },
     {
+      "name": "palette load",
+      "group": "palette",
+      "kind": "change",
+      "script": true,
+      "summary": "Replace the palette with another one; colors the drawing uses stay, unless --remap repaints them",
+      "usage": "pxo palette load <palette>",
+      "args": [
+        {
+          "name": "palette",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "a file ending in .hex, .gpl, .pal or .ase, a built-in palette (default), or a list such as '#1a1c2c=ink,#b13e53'"
+        },
+        {
+          "name": "remap",
+          "type": "bool",
+          "flag": true,
+          "help": "repaint the drawing with the closest new colors, so that no old color is left"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo palette load pico-8.hex",
+        "pxo palette load pico-8.hex --remap",
+        "pxo palette load '#1a1c2c=ink,#b13e53,#ffcd75=gold'",
+        "pxo palette load default"
+      ]
+    },
+    {
       "name": "palette rename",
       "group": "palette",
       "kind": "change",
@@ -2291,6 +2322,28 @@
       ]
     },
     {
+      "name": "palette save",
+      "group": "palette",
+      "kind": "command",
+      "script": false,
+      "summary": "Write the palette to a file that other programs read",
+      "usage": "pxo palette save <out>",
+      "args": [
+        {
+          "name": "out",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "output file; the format comes from its extension (.hex, .gpl, .pal or .ase); replaces the file that is there"
+        }
+      ],
+      "common": "read",
+      "examples": [
+        "pxo palette save hero.gpl",
+        "pxo palette save out/hero.hex --json"
+      ]
+    },
+    {
       "name": "palette set",
       "group": "palette",
       "kind": "change",
@@ -2316,6 +2369,40 @@
       "common": "change",
       "examples": [
         "pxo palette set skin '#ffd0a0'"
+      ]
+    },
+    {
+      "name": "palette tidy",
+      "group": "palette",
+      "kind": "change",
+      "script": true,
+      "summary": "Clean up the palette without changing how the drawing looks: merge equal colors and name the auto_ ones",
+      "usage": "pxo palette tidy",
+      "args": [
+        {
+          "name": "unused",
+          "type": "bool",
+          "flag": true,
+          "help": "also remove the colors no pixel uses, except ramp steps and variant colors"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo palette tidy",
+        "pxo palette tidy --unused"
+      ]
+    },
+    {
+      "name": "palette widen",
+      "group": "palette",
+      "kind": "change",
+      "script": true,
+      "summary": "Make room for more than 82 colors: double every key (o becomes oo), so grids take two characters per pixel",
+      "usage": "pxo palette widen",
+      "args": [],
+      "common": "change",
+      "examples": [
+        "pxo palette widen"
       ]
     },
     {

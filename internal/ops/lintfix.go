@@ -46,8 +46,11 @@ func (lintFixOp) Apply(ctx *Ctx, args Args) error {
 	}
 	for _, id := range only {
 		if r, _ := lint.Lookup(id); !r.Fixable {
-			return errs.New(errs.Usage, "lint rule %q has no fix", id).
-				WithHint("the fixable rules are %s", strings.Join(fixOrder, ", ")).WithArg("rule")
+			e := errs.New(errs.Usage, "lint rule %q has no fix", id).WithArg("rule")
+			if id == "off-palette" {
+				return e.WithHint("palette tidy names the colors it finds")
+			}
+			return e.WithHint("the fixable rules are %s", strings.Join(fixOrder, ", "))
 		}
 	}
 	if args.Bool("all-frames") && args.Has(FrameArg.Name) {

@@ -82,6 +82,7 @@ func Catalog(reg *ops.Registry) *guide.Catalog {
 	exp.Args = append(append([]ops.ArgSpec{}, exp.Args...), OutFlag)
 	entries = append(entries,
 		guide.Entry{Spec: LogSpec, Kind: guide.Command, Common: string(guide.Read)},
+		guide.Entry{Spec: PaletteSaveSpec, Kind: guide.Command, Common: string(guide.Read)},
 		guide.Entry{Spec: LookSpec, Kind: guide.Command, Common: string(guide.Read)},
 		guide.Entry{Spec: exp, Kind: guide.Command, Common: string(guide.Read), Usage: ExportUsage},
 		guide.Entry{Spec: ReplaySpec, Kind: guide.Command, Common: viewFlags})

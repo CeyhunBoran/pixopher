@@ -97,7 +97,8 @@ fixed order:
    used yet, and fixing it by default would throw it away.
 
 With `--rule`, a named rule runs even if `[lint] disable` lists it; a rule
-with no fix (`jaggy-line`, `off-palette`, ...) is a `usage` error. Without
+with no fix (`jaggy-line`, `off-palette`, ...) is a `usage` error, and for
+`off-palette` the hint names `palette tidy`, which names the colors. Without
 it, every fixable rule but `unused-color` runs, except the ones in
 `[lint] disable`. On a locked layer with something to fix it fails with
 `layer_locked`, like drawing does.

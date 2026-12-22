@@ -1,0 +1,27 @@
+$ palette load #000080,#800000 --remap
+changed 2  bbox 0,0 2,1  meta true
+--- document
+pixopher = 1
+size = [8, 8]
+rev = 0
+key_width = 1
+
+[palette]
+"." = ["#00000000", "transparent"]
+a = ["#000080", "dark_blue"]
+c = ["#800000", "dark_red"]
+
+[[layers]]
+name = "main"
+locked = true
+
+[[frames]]
+duration_ms = 100
+
+[[cels]]
+layer = "main"
+frame = 0
+origin = [0, 0]
+grid = '''
+ca
+'''

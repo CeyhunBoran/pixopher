@@ -746,7 +746,8 @@ variants. A default palette with ramps lets agents shade from the first
 command.
 
 **D54: Palette-aware undo, and forced restores that reuse a key** (2026-11-26)
-*Status*: current.
+*Status*: partly overtaken by D163: `palette widen` changes the key width and
+`palette load` the order, and a step from before a widen no longer falls back.
 Supersedes D31's "the whole header is restored" consequence and the header
 part of D49's check 2. Settles the "forced header restores and reused
 palette indices" open question.
@@ -840,7 +841,7 @@ parse.
 decides what `show --composite` prints for blended pixels.
 
 **D56: No automatic key widening; `palette widen` instead** (2026-11-26)
-*Status*: current.
+*Status*: partly overtaken by D163: a palette step from before a widen can be undone past it.
 Supersedes D28's widening line and the automatic switch planned in
 file-format.md. Settles the "two-character keys" open question.
 - **Existing documents never widen on their own.** When no free key is
@@ -3168,7 +3169,7 @@ Settles two open questions on the `[lint]` table (D112, D113).
 the file" matter.
 
 **D144: `lint fix --all-frames`, and `palette tidy` in M9** (2026-12-18)
-*Status*: current. `lint fix --all-frames` is built.
+*Status*: current, both built.
 Settles the open question on D113's left-out items.
 - **`lint fix --all-frames`** walks every frame of the target layer in one
   transaction, as `lint --all-frames` does. It conflicts with `--frame`.
@@ -3701,3 +3702,36 @@ user chose all four on 2026-12-22.
   settings and never read them.
 *Why*: see each point.
 *Consequences*: `highlight` and `outline --selective` still know one light.
+
+**D163: Palette files: `load` keeps what is drawn, its line holds the colors, and names are words** (2026-12-22)
+*Status*: current.
+Builds slice 1 of M9 on D53, D56, D144 and D153. The user chose the first
+three on 2026-12-22.
+- **`palette load` replaces the palette and keeps the colors the drawing
+  uses**, so nothing changes how it looks; `--remap` repaints the drawing with
+  the closest new colors. Rejected: only adding (the 16 default colors would
+  stay in every palette), always repainting (one command visibly changes a
+  finished drawing), and refusing while the drawing uses other colors.
+  The source's names win over the document's: a palette that says `#ffcd75=gold`
+  gives you `gold`. What a load takes away unasked (a ramp drawn with, two
+  drawn colors that became one) is a warning.
+- **The logged and forwarded line holds the colors**, as a list that is also
+  a form of the argument: `palette load '#1a1c2c=ink,#b13e53'`. The command
+  reads the file. Rejected: the file's name with the colors in a second flag
+  (two things that can disagree), and only the path (a server has another
+  working directory, `mcp` has a root, and the file can change).
+- **Generated names are color words** (`dark_red`, `dark_red_2`), for `tidy`
+  and for colors that a file doesn't name. Rejected: the hex value with
+  another prefix (says nothing new, and is wrong after `palette set`), and
+  numbers (short, but you have to look each one up).
+- **`.ase` is read as Adobe swatches or as an Aseprite sprite**, by its first
+  bytes, and written as Adobe swatches, which is what palette sites offer
+  under that extension.
+- **`palette save` is not an op** (D153): it writes a file outside the
+  document. It joins `nonOpCommands`, which now lists commands in a group too.
+- **Undo reads a doubled key as the key it came from**, so steps from before
+  a `palette widen` can be undone after it. D56 gave that up for palette
+  steps; carrying the keys over costs a few lines and keeps one author's widen
+  from blocking another's undo.
+*Consequences*: `import` takes its palettes through the same argument. The
+lines of `palette load` are long, about 20 characters per named color.

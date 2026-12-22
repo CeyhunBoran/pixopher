@@ -238,6 +238,33 @@ func fixture(t testing.TB, name string) *doc.Doc {
 		d.Palette.Entries[5].Name = "liquid_mid" // frees the name "liquid"
 		d.Variants["night"].Ramps["liquid"] = d.Variants["night"].Ramps["glass"]
 		return d
+	case "twins":
+		// An 8x8 document with pairs of equal colors: an auto entry and a
+		// named one, a ramp step and a plain entry before it, two ramp steps,
+		// and two that the variant "night" tells apart. The last entry is
+		// unused.
+		d, _ := doc.New(8, 8)
+		c := func(r, g, b uint8) doc.RGBA { return doc.RGBA{R: r, G: g, B: b, A: 0xff} }
+		for i, e := range []doc.Entry{
+			{Key: "a", Name: "auto_102030", Color: c(16, 32, 48)},
+			{Key: "b", Name: "slate", Color: c(16, 32, 48)},
+			{Key: "c", Name: "gold", Color: c(255, 205, 117)},
+			{Key: "d", Name: "cloth", Color: c(255, 205, 117)},
+			{Key: "e", Name: "rust", Color: c(130, 40, 20)},
+			{Key: "f", Name: "rust_too", Color: c(130, 40, 20)},
+			{Key: "g", Name: "eye", Color: c(0, 0, 0)},
+			{Key: "h", Name: "boot", Color: c(0, 0, 0)},
+			{Key: "i", Name: "auto_00ff00", Color: c(0, 255, 0)},
+		} {
+			d.Palette.Entries = append(d.Palette.Entries, e)
+			if i < 8 {
+				d.SetPixel(0, 0, i, 0, doc.Index(i+1))
+			}
+		}
+		d.Ramps["warm"] = doc.Ramp{Steps: []doc.Index{5, 4}, Base: 0}
+		d.Ramps["cold"] = doc.Ramp{Steps: []doc.Index{6, 2}, Base: 0}
+		d.Variants["night"] = doc.Variant{Entries: map[string]doc.RGBA{"eye": c(255, 0, 0)}}
+		return d
 	case "used":
 		// An 8x8 document on a locked layer, with one pixel of entry red.
 		d, _ := doc.New(8, 8)
@@ -415,6 +442,27 @@ var builtinCases = []struct {
 	{"palette-rm-transparent", "potion", []string{"ramp rm glass", "palette rm G --replace ."}},
 	{"palette-rm-linked", "linked", []string{"ramp rm glass", "palette rm o --replace R"}},
 	{"palette-rm-locked", "used", []string{"palette rm red --replace blue"}},
+	{"palette-widen", "variants", []string{"palette widen"}},
+	{"palette-widen-allowed", "lintfix-frames", []string{"palette widen"}},
+	{"palette-widen-wide", "wide", []string{"palette widen"}},
+	{"palette-widen-draw", "potion", []string{"px 0,0 g", "palette widen", "px 1,0 gg 0,0 gg", "palette widen"}},
+	{"palette-tidy", "potion", []string{"px 0,0 #7a1f33 1,0 #7d2438 2,0 #38b765 3,0 #7a1f3380", "palette tidy"}},
+	{"palette-tidy-nothing", "potion", []string{"palette tidy"}},
+	{"palette-tidy-merge", "twins", []string{"palette tidy"}},
+	{"palette-tidy-unused", "twins", []string{"palette tidy --unused"}},
+	{"palette-load", "potion", []string{"palette load #38b764,#000000=night,#123456,#38b764=again,#00000000"}},
+	{"palette-load-drawn", "used", []string{"palette load #00ff00=red,#0000ff=sea"}},
+	{"palette-load-variants", "variants", []string{"palette load #ffffff,#000000"}},
+	{"palette-load-names", "variants", []string{"palette load #123456=shine,#f4f4f4=extra,#1a1c2c,#ff00ff=glass_light"}},
+	{"palette-load-names-variant", "clash", []string{"palette load #123456=liquid,#1a1c2c=outline"}},
+	{"palette-load-allowed", "lintfix-frames", []string{"palette load #ffffff,#000000"}},
+	{"palette-load-remap", "potion", []string{"palette load #000000,#204060,#33cc55,#aaffaa,#ff0000,#ffffff --remap"}},
+	{"palette-load-remap-few", "linked", []string{"palette load #000000,#ffffff --remap"}},
+	{"palette-load-remap-allowed", "lintfix-frames", []string{"palette load #ffcc99,#38b76480,#1a1c2c --remap"}},
+	{"palette-load-remap-locked", "used", []string{"palette load #000080,#800000 --remap"}},
+	{"palette-load-builtin", "used", []string{"palette load default"}},
+	{"palette-load-wide", "wide", []string{"palette load default --remap"}},
+	{"palette-load-full", "full", []string{"palette load #fedcba,#fedcbb"}},
 	{"ramp-add", "potion", []string{"ramp add dark o r g"}},
 	{"ramp-add-base", "potion", []string{"ramp add hot o r R w --base name:liquid"}},
 	{"ramp-rm", "potion", []string{"ramp rm glass"}},
@@ -933,6 +981,15 @@ func TestBuiltinErrors(t *testing.T) {
 		{"used", "palette rm red --replace #00ff00", errs.UnknownColor, "replace", "#00ff00 is not in the palette"},
 		{"used", "palette rm red --replace red", errs.InvalidColor, "replace", "--replace is the entry being removed"},
 		{"used", "palette rm red --replace nosuch", errs.UnknownColor, "replace", `unknown color "nosuch"`},
+		{"potion", "palette load nosuch", errs.Usage, "palette", `no built-in palette "nosuch"`},
+		{"potion", "palette load my.txt", errs.UnsupportedFormat, "palette", `can't read a palette from "my.txt": unknown format ".txt"`},
+		{"potion", "palette load my.gpl", errs.Usage, "palette", `the palette file "my.gpl" was not read`},
+		{"potion", "palette load #00000000", errs.Usage, "palette", "the palette has no visible color"},
+		{"potion", "palette load #112233,ink", errs.InvalidColor, "palette", "palette colors are #hex colors"},
+		{"potion", "palette load #112233=1x", errs.Usage, "palette", `invalid name "1x"`},
+		{"variants", "palette load #112233 --remap", errs.InUse, "remap", `ramp "glass" would go`},
+		{"twins", "palette load #112233 --remap", errs.InUse, "remap", `palette entry "eye" would go`},
+		{"wide", "px 0,0 a", errs.UnknownColor, "color", `unknown color "a"`},
 		{"potion", "ramp add glass o g", errs.AlreadyExists, "name", `ramp "glass" already exists`},
 		{"potion", "ramp add hot o ink", errs.InvalidColor, "step", `palette entry "ink" is given twice`},
 		{"potion", "ramp add hot o .", errs.InvalidColor, "step", "the transparent entry is reserved"},

@@ -490,7 +490,7 @@ func TestWebTimelapseIsTheExportGIF(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		parsed, err := script.Parse(string(src), ops.Default, false)
+		parsed, err := script.Parse(string(src), ops.Default, nil, false)
 		if err != nil {
 			t.Fatal(err)
 		}

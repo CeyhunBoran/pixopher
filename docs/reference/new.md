@@ -14,7 +14,7 @@ pxo new <file> [flags]
 
 - `--size <size>`: canvas size, up to 1024x1024 (default `32x32`)
 - `--bg <color>`: fill the canvas with this color (a #hex color adds an entry)
-- `--palette <string>`: built-in palette to start with (default or none for an empty palette) (default `default`)
+- `--palette <string>`: palette to start with: a built-in one (default or none for an empty palette), a file ending in .hex, .gpl, .pal or .ase, or a list such as '#1a1c2c=ink,#b13e53' (default `default`)
 
 ## Common flags
 
@@ -38,6 +38,7 @@ One line such as `ok rev 0  +0px`. With `--json`: `{"ok":true,"rev":0,"changed":
 pxo new hero.pxo
 pxo new icon.pxo --size 16x16 --bg ink
 pxo new blank.pxo --palette none --bg '#1a1c2c'
+pxo new hero.pxo --palette pico-8.hex
 ```
 
 Related: `clear`, `info`, `lint config`, `lint fix`

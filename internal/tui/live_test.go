@@ -48,7 +48,7 @@ func newDoc(t testing.TB) string {
 // the engine says it changed.
 func draw(t testing.TB, path, src string) engine.Result {
 	t.Helper()
-	parsed, err := script.Parse(src, ops.Default, false)
+	parsed, err := script.Parse(src, ops.Default, nil, false)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -172,9 +172,9 @@ using only MCP tools, with viewers updating live.
 - [ ] JPEG (flatten + warning), WebP lossless via nativewebp, ICO multi-size
 - [ ] `import` PNG/GIF/JPEG/WebP with `keep` / `quantize` / `doc` palettes, `--pixelate`, `--detect-scale`, `--frames`
 - [ ] Reference layers (locked, excluded from export), `--ramps auto`
-- [ ] `palette load/save` for `.hex .gpl .pal .ase`
-- [ ] `palette tidy`, which also gives `off-palette` its fix
-- [ ] `palette widen`, and width-2 keys for new documents that need over 82 colors
+- [x] `palette load/save` for `.hex .gpl .pal .ase`
+- [x] `palette tidy`, which also gives `off-palette` its fix
+- [x] `palette widen`, and width-2 keys for new documents that need over 82 colors
 
 ## M10: Libraries and helpers → release 0.6
 

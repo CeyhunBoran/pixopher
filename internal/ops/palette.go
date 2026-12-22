@@ -265,8 +265,6 @@ func (paletteRenameOp) Spec() Spec {
 	}
 }
 
-// Apply renames the entry and the variant overrides that refer to it by
-// name.
 func (paletteRenameOp) Apply(ctx *Ctx, args Args) error {
 	d := ctx.Doc
 	i, err := entryArg(d, "entry", args.String("entry"))
@@ -280,6 +278,12 @@ func (paletteRenameOp) Apply(ctx *Ctx, args Args) error {
 	if err := nameFree(d, "name", name, int(i)); err != nil {
 		return err
 	}
+	return renameEntry(d, i, name)
+}
+
+// renameEntry gives entry i a name that no other entry has, also where the
+// variants name it.
+func renameEntry(d *doc.Doc, i doc.Index, name string) error {
 	old := d.Palette.Entries[i].Name
 	if old == name {
 		return nil
@@ -362,53 +366,60 @@ func (paletteRmOp) Apply(ctx *Ctx, args Args) error {
 		return errs.New(errs.InUse, "palette entry %q is used by %d %s", e.Name, n, px).
 			WithHint("repaint them with --replace <color>, or erase them first").WithArg("entry")
 	}
-	keepsAlpha := repl != doc.Transparent && d.Palette.Entries[repl].Color.A < 255
-	if repl > k {
-		repl--
-	}
-	renumber := func(v doc.Index) doc.Index {
-		switch {
-		case v == k:
-			return repl
-		case v > k:
-			return v - 1
+	to := make([]doc.Index, d.Palette.Len())
+	for i := range to {
+		if to[i] = doc.Index(i); i > int(k) {
+			to[i]--
 		}
-		return v
 	}
+	to[k] = to[repl]
+	ctx.setPalette(slices.Delete(slices.Clone(d.Palette.Entries), int(k), int(k)+1), to)
+	return nil
+}
+
+// setPalette replaces the palette with entries and renumbers everything that
+// holds a palette index: the pixels of every cel and part, the ramps and
+// [lint] allow_alpha. to[i] is what entry i becomes: its new index, or for an
+// entry that goes, the one that takes over its pixels (transparent erases
+// them). An entry that stays keeps its key. The caller sees to it that the
+// steps of a ramp stay distinct. Locked layers are renumbered too: the
+// document would not be valid otherwise.
+func (c *Ctx) setPalette(entries []doc.Entry, to []doc.Index) {
+	d := c.Doc
+	old := d.Palette.Entries
+	stays := func(v doc.Index) bool { return entries[to[v]].Key == old[v].Key }
 	for _, ck := range d.CelKeys() {
-		c := d.Cels[ck]
-		if c.Linked {
+		cel := d.Cels[ck]
+		if cel.Linked {
 			continue // shares the pixels of an unlinked cel, renumbered once there
 		}
-		for p, v := range c.Pix {
-			if v >= k {
-				ctx.SetAt(ck.Layer, ck.Frame, p%d.W, p/d.W, renumber(v))
+		for p, v := range cel.Pix {
+			if to[v] != v || !stays(v) {
+				c.SetAt(ck.Layer, ck.Frame, p%d.W, p/d.W, to[v])
 			}
 		}
 	}
 	for _, part := range d.Parts {
 		for p, v := range part.Pix {
-			part.Pix[p] = renumber(v)
+			part.Pix[p] = to[v]
 		}
 	}
-	for name, r := range d.Ramps {
+	for _, r := range d.Ramps {
 		for s, v := range r.Steps {
-			r.Steps[s] = renumber(v)
+			r.Steps[s] = to[v]
 		}
-		d.Ramps[name] = r
 	}
 	// A permission for see-through pixels goes along with them when the color
 	// that takes them over is see-through too, or lint fix would snap them.
 	var allow []doc.Index
 	for _, v := range d.Lint.AllowAlpha {
-		if v != k || keepsAlpha {
-			allow = append(allow, renumber(v))
+		if n := to[v]; stays(v) || n != doc.Transparent && entries[n].Color.A < 255 {
+			allow = append(allow, n)
 		}
 	}
 	slices.Sort(allow)
 	d.Lint.AllowAlpha = slices.Compact(allow)
-	d.Palette.Entries = slices.Delete(d.Palette.Entries, int(k), int(k)+1)
-	return nil
+	d.Palette.Entries = entries
 }
 
 // uses counts the pixels of unlinked cels and parts that use entry k.

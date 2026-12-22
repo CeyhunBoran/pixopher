@@ -2,6 +2,7 @@ package ops
 
 import (
 	"cmp"
+	"fmt"
 	"reflect"
 	"slices"
 
@@ -22,8 +23,16 @@ type Ctx struct {
 	index  map[pixKey]int // position of a pixel's delta in pixels
 	mark   *mark          // set by Mark
 	writes []doc.Point    // pixels Set wrote during a call, while Run tracks them
+	notes  []string       // see Warn
 	mask   []bool         // W*H, row-major: the pixels --mask lets the call change; nil for no mask
 }
+
+// Warn adds a warning to the result of the command: something the op did that
+// the person asking may not expect. An op calls it last, once it can't fail.
+func (c *Ctx) Warn(format string, a ...any) { c.notes = append(c.notes, fmt.Sprintf(format, a...)) }
+
+// Warnings are what the ops run on c warned about.
+func (c *Ctx) Warnings() []string { return c.notes }
 
 // mark is the state Rollback returns to: the deltas recorded before it, the
 // header, and the After values that writes since the mark replaced.
@@ -295,7 +304,7 @@ func paletteSpan(chs []Change) (before, after [][]doc.Entry) {
 }
 
 // sameKey reports whether index v names entries with the same key in
-// palettes a and b. Nil palettes stand for one unchanged palette.
+// palettes a and b, a doubled key counting as the one it came from. Nil palettes stand for one unchanged palette.
 func sameKey(a, b []doc.Entry, v doc.Index) bool {
 	if a == nil || b == nil || v == doc.Transparent {
 		return true
@@ -303,7 +312,7 @@ func sameKey(a, b []doc.Entry, v doc.Index) bool {
 	if int(v) >= len(a) || int(v) >= len(b) {
 		return int(v) >= len(a) && int(v) >= len(b)
 	}
-	return a[v].Key == b[v].Key
+	return doc.SameKey(a[v].Key, b[v].Key)
 }
 
 // BBox returns the bounding box of deltas, or the zero Rect when there are

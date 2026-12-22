@@ -86,7 +86,7 @@ func offPalette(in *Input) []Finding {
 		}
 		out = append(out, Finding{
 			Message: fmt.Sprintf("%q (key %s) was added for a raw color and has no real name", e.Name, e.Key),
-			Hint: fmt.Sprintf("name it with `palette rename %s <name>`, or repaint it with `palette rm %s --replace <color>`",
+			Hint: fmt.Sprintf("name every such color with `palette tidy`, or this one with `palette rename %s <name>`; `palette rm %s --replace <color>` repaints it",
 				e.Key, e.Key),
 		})
 	}

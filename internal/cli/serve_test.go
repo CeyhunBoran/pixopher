@@ -142,6 +142,12 @@ func watchEvents(t *testing.T, started string) (counts func() map[string]int) {
 // script, layers, refs, skipped lines, dry runs, undo and redo, and errors
 // with hints and details.
 var servedScript = []struct{ stdin, line string }{
+	{"", "palette load my.gpl"},
+	{"", "palette load missing.gpl"},
+	{"palette load my.gpl --remap\npx 0,0 blood_red\n", "run -"},
+	{"palette load missing.gpl\npx 0,0 blood_red\n", "run - --continue-on-error"},
+	{"", "undo -n 3"},
+	{"", "new made.pxo --palette my.gpl"},
 	{"", "px 1,1 ink 2,2 #ff0000 -m first"},
 	{"", "px 1,1 ink 2,2 red --json"},
 	{"", "rect 0,4 4,3 blue --as agent --expect-rev 2"},
@@ -207,6 +213,9 @@ func servedOutputIsTheSame(t *testing.T, watched bool) {
 	direct, served := newServeEnv(t), newServeEnv(t)
 	for _, e := range []serveEnv{direct, served} {
 		e.run(t, "", "new", "s.pxo", "--size", "8x8")
+		if err := os.WriteFile(filepath.Join(e.dir, "my.gpl"), []byte("GIMP Palette\n#\n150 20 30\tBlood Red\n0 0 0\tUntitled\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
 	}
 	started, stop := served.serveStarted(t, "s.pxo")
 	var counts func() map[string]int

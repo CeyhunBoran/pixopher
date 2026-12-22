@@ -16,6 +16,7 @@ func TestNewGolden(t *testing.T) {
 		{"new", "new hero.pxo --size 4x3"},
 		{"new-bg", "new hero.pxo --size 4x3 --bg ink"},
 		{"new-none-hex", "new hero.pxo --size 3x2 --palette none --bg #ff0000"},
+		{"new-list", "new hero.pxo --size 3x2 --palette #1a1c2c=ink,#b13e53,#7a1f33 --bg red"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			c, err := call(t, tt.line)

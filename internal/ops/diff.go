@@ -299,7 +299,7 @@ func changedCels(d, b *doc.Doc) []DiffCel {
 }
 
 // headerChanges describes what differs between b and d outside the pixels,
-// in one line each, in a fixed order: size, frames, layers, palette, tags,
+// in one line each, in a fixed order: size, frames, layers, key width, palette, tags,
 // then named things (ramps, regions, anchors, parts, variants), the lights,
 // symmetry and the lint settings.
 func headerChanges(b, d *doc.Doc) []string {
@@ -316,12 +316,15 @@ func headerChanges(b, d *doc.Doc) []string {
 		}
 	}
 	out = append(out, layerChanges(b, d)...)
+	if b.KeyWidth != d.KeyWidth {
+		out = append(out, fmt.Sprintf("key width %d -> %d", b.KeyWidth, d.KeyWidth))
+	}
 	out = append(out, paletteChanges(b, d)...)
 	out = append(out, tagChanges(b, d)...)
-	out = append(out, namedChanges("ramp", b.Ramps, d.Ramps)...)
+	out = append(out, namedChanges("ramp", keyedRamps(b), keyedRamps(d))...)
 	out = append(out, namedChanges("region", b.Regions, d.Regions)...)
 	out = append(out, namedChanges("anchor", b.Anchors, d.Anchors)...)
-	out = append(out, namedChanges("part", b.Parts, d.Parts)...)
+	out = append(out, namedChanges("part", keyedParts(b), keyedParts(d))...)
 	out = append(out, namedChanges("variant", b.Variants, d.Variants)...)
 	if b.Meta.Light != d.Meta.Light {
 		out = append(out, fmt.Sprintf("light %s -> %s", orNone(b.Meta.Light), orNone(d.Meta.Light)))
@@ -346,7 +349,8 @@ func sameLint(b, d *doc.Doc) bool {
 		l := d.Lint
 		var keys []string
 		for _, k := range l.AllowAlpha {
-			keys = append(keys, d.Palette.Entries[k].Key)
+			key, _ := doc.KeyAt(d.Palette.Entries[k].Key, 2)
+			keys = append(keys, key)
 		}
 		slices.Sort(keys)
 		l.AllowAlpha = nil
@@ -355,6 +359,42 @@ func sameLint(b, d *doc.Doc) bool {
 	bl, bk := settings(b)
 	dl, dk := settings(d)
 	return reflect.DeepEqual(bl, dl) && slices.Equal(bk, dk)
+}
+
+// keyedRamp and keyedPart hold palette keys, two characters wide, where a ramp
+// and a part hold indices, which move with the palette.
+type keyedRamp struct {
+	steps []string
+	base  int
+}
+
+type keyedPart struct {
+	w, h int
+	pix  []string
+}
+
+func wideKeys(d *doc.Doc, at []doc.Index) []string {
+	keys := make([]string, len(at))
+	for i, v := range at {
+		keys[i], _ = doc.KeyAt(d.Palette.Entries[v].Key, 2)
+	}
+	return keys
+}
+
+func keyedRamps(d *doc.Doc) map[string]keyedRamp {
+	out := map[string]keyedRamp{}
+	for name, r := range d.Ramps {
+		out[name] = keyedRamp{wideKeys(d, r.Steps), r.Base}
+	}
+	return out
+}
+
+func keyedParts(d *doc.Doc) map[string]keyedPart {
+	out := map[string]keyedPart{}
+	for name, p := range d.Parts {
+		out[name] = keyedPart{p.W, p.H, wideKeys(d, p.Pix)}
+	}
+	return out
 }
 
 func layerChanges(b, d *doc.Doc) []string {
@@ -404,15 +444,24 @@ func layerChanges(b, d *doc.Doc) []string {
 	return out
 }
 
+// paletteChanges compares the entries by key. When one of the documents was
+// widened, a doubled key is the key it came from.
 func paletteChanges(b, d *doc.Doc) []string {
 	var out []string
+	in := func(d *doc.Doc, key string) (doc.Index, bool) {
+		k, ok := doc.KeyAt(key, d.KeyWidth)
+		if !ok {
+			return 0, false
+		}
+		return d.Palette.ByKey(k)
+	}
 	for _, e := range b.Palette.Entries[1:] {
-		if _, ok := d.Palette.ByKey(e.Key); !ok {
+		if _, ok := in(d, e.Key); !ok {
 			out = append(out, fmt.Sprintf("palette -%s %s", e.Key, e.Name))
 		}
 	}
 	for _, e := range d.Palette.Entries[1:] {
-		i, ok := b.Palette.ByKey(e.Key)
+		i, ok := in(b, e.Key)
 		if !ok {
 			out = append(out, fmt.Sprintf("palette +%s %s %s", e.Key, e.Name, color.Hex(e.Color)))
 			continue

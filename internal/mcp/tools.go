@@ -90,6 +90,10 @@ func (s *Server) newTool() tool {
 			if err != nil {
 				return nil, err
 			}
+			call := ops.Call{Op: op.(ops.Creator), Args: args, Line: ops.Format(spec, args)}
+			if err := ops.Inline(&call, s.readFile); err != nil {
+				return nil, err
+			}
 			opt := command.Options(c, s.cfg.Author, s.cfg.Now)
 			opt.Force = c.Bool("force")
 			// Without a shell the client can't make the directory itself.
@@ -98,7 +102,7 @@ func (s *Server) newTool() tool {
 					return nil, errs.New(errs.IO, "can't make the directory of %s: %s", file, reason(err)).WithArg("file")
 				}
 			}
-			res, err := s.cfg.Backend.Create(file, ops.Call{Op: op.(ops.Creator), Args: args, Line: ops.Format(spec, args)}, opt)
+			res, err := s.cfg.Backend.Create(file, call, opt)
 			return result(res, err)
 		},
 	}
@@ -125,7 +129,7 @@ func (s *Server) runTool() tool {
 				return nil, err
 			}
 			read := func() (string, error) { return in["script"], nil }
-			return result(command.Run(s.cfg.Backend, s.cfg.Ops, file, read, args, command.Options(c, s.cfg.Author, s.cfg.Now)))
+			return result(command.Run(s.cfg.Backend, s.cfg.Ops, file, read, s.readFile, args, command.Options(c, s.cfg.Author, s.cfg.Now)))
 		},
 	}
 }
@@ -417,6 +421,16 @@ func (s *Server) exportTool() tool {
 			return jsonLine(command.ExportResult{OK: true, Written: written, Warnings: warnings})
 		},
 	}
+}
+
+// readFile reads a file that an argument of an op names, when it is inside
+// the root.
+func (s *Server) readFile(path, arg string) ([]byte, error) {
+	rel, err := s.root.file(path, arg)
+	if err != nil {
+		return nil, err
+	}
+	return command.ReadFile(rel, arg)
 }
 
 // observe runs an op that only reads.

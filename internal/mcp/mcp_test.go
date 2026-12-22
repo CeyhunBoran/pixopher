@@ -324,6 +324,25 @@ func TestRoot(t *testing.T) {
 		c.fails("history", `{"file": `+q+`, "action": "undo"}`, "outside_root")
 		c.fails("export", `{"file": `+q+`, "out": "a.png"}`, "outside_root")
 	}
+	// A palette file is read for a new document and for a line of a script.
+	for _, dir := range []string{out, "."} {
+		if err := os.WriteFile(filepath.Join(dir, "p.hex"), []byte("ff0000\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	c.ok("new", `{"file": "pal.pxo", "palette": "p.hex"}`)
+	c.ok("run", `{"file": "a.pxo", "script": "palette load p.hex\npx 1,1 red"}`)
+	c.fails("new", `{"file": "no.pxo", "palette": "../outside/p.hex"}`, "outside_root")
+	c.fails("run", `{"file": "a.pxo", "script": "palette load ../outside/p.hex"}`, "script_error")
+	if text, _, _ := c.call("run", `{"file": "a.pxo", "script": "palette load ../outside/p.hex"}`); !strings.Contains(text, `"cause":"outside_root"`) {
+		t.Errorf("a palette outside the root in a script: %s", text)
+	}
+	if text := c.ok("run", `{"file": "a.pxo", "continue_on_error": true, "script": "palette load ../outside/p.hex\npx 2,2 red"}`); !strings.Contains(text, "outside the server's root") {
+		t.Errorf("a skipped palette outside the root: %s", text)
+	}
+	if err := os.Remove(filepath.Join(out, "p.hex")); err != nil {
+		t.Fatal(err)
+	}
 	c.fails("read", `{"file": "a.pxo", "command": "diff ../outside/secret.pxo"}`, "outside_root")
 	c.fails("look", `{"file": "a.pxo", "out": "../outside/a.png"}`, "outside_root")
 	c.fails("export", `{"file": "a.pxo", "out": "../outside/a.png"}`, "outside_root")

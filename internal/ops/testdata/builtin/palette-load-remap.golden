@@ -1,0 +1,63 @@
+$ palette load #000000,#204060,#33cc55,#aaffaa,#ff0000,#ffffff --remap
+changed 20  bbox 4,0 8,5  meta true
+--- document
+pixopher = 1
+size = [16, 16]
+rev = 12
+key_width = 1
+
+[meta]
+title = "potion"
+created = 2026-11-23T18:00:00Z
+
+[palette]
+"." = ["#00000000", "transparent"]
+a = ["#000000", "black"]
+b = ["#204060", "dark_blue"]
+c = ["#33cc55", "green"]
+d = ["#aaffaa", "light_green"]
+e = ["#ff0000", "red"]
+f = ["#ffffff", "white"]
+
+[ramps]
+glass = ["b", "c", "d"]
+
+[[layers]]
+name = "body"
+
+[[layers]]
+name = "shine"
+
+[[frames]]
+duration_ms = 120
+
+[[tags]]
+name = "idle"
+from = 0
+to = 0
+
+[regions]
+flask = [3, 4, 10, 11]
+neck = [6, 1, 4, 3]
+
+[anchors]
+cork = [8, 1]
+
+[parts.bubble]
+grid = '''
+.f.
+f.f
+.f.
+'''
+
+[[cels]]
+layer = "body"
+frame = 0
+origin = [4, 0]
+grid = '''
+..bbbb..
+..bdcb..
+..bbbb..
+.b....b.
+b.cddc.b
+'''

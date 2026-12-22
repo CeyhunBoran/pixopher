@@ -28,7 +28,10 @@ type Step struct {
 // instead, so `run --continue-on-error` skips it in line order with the
 // others. Parse never reads a document: colors, layers and bounds are
 // checked when the calls apply.
-func Parse(src string, reg *ops.Registry, keepGoing bool) ([]Step, error) {
+//
+// A palette file that a line names is read with file, and the line then holds
+// its colors (ops.Inline). With a nil file such a line is left as it is.
+func Parse(src string, reg *ops.Registry, file ops.ReadFile, keepGoing bool) ([]Step, error) {
 	var (
 		steps []Step
 		cur   Step
@@ -48,6 +51,9 @@ func Parse(src string, reg *ops.Registry, keepGoing bool) ([]Step, error) {
 		tokens, block, err := lineTokens(line, lines, &i)
 		if err == nil {
 			call, err = parseCall(tokens, block, reg)
+		}
+		if err == nil && file != nil {
+			err = ops.Inline(&call, file)
 		}
 		if err != nil {
 			if !keepGoing {

@@ -31,16 +31,16 @@ var RunSpec = ops.Spec{
 // Run applies the batch script that read returns to the document at path
 // through b, with the arguments of RunSpec. opt.Message captions the steps
 // that have no `--- message`. The arguments are checked before the script is
-// read.
-func Run(b engine.Backend, reg *ops.Registry, path string, read func() (string, error), args ops.Args, opt engine.Options) (engine.Result, error) {
-	steps, err := runSteps(reg, read, args, &opt)
+// read. file reads the files that lines name (palette load).
+func Run(b engine.Backend, reg *ops.Registry, path string, read func() (string, error), file ops.ReadFile, args ops.Args, opt engine.Options) (engine.Result, error) {
+	steps, err := runSteps(reg, read, file, args, &opt)
 	if err != nil {
 		return engine.Result{}, err
 	}
 	return b.Apply(path, steps, opt)
 }
 
-func runSteps(reg *ops.Registry, read func() (string, error), args ops.Args, opt *engine.Options) ([]engine.Step, error) {
+func runSteps(reg *ops.Registry, read func() (string, error), file ops.ReadFile, args ops.Args, opt *engine.Options) ([]engine.Step, error) {
 	opt.ContinueOnError = args.Bool("continue-on-error")
 	pace, err := pace(args)
 	if err != nil {
@@ -53,7 +53,7 @@ func runSteps(reg *ops.Registry, read func() (string, error), args ops.Args, opt
 	if err != nil {
 		return nil, err
 	}
-	parsed, err := script.Parse(src, reg, opt.ContinueOnError)
+	parsed, err := script.Parse(src, reg, file, opt.ContinueOnError)
 	if err != nil {
 		return nil, err
 	}

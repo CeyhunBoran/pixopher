@@ -112,9 +112,13 @@ transforms:
 palette:
   palette add <key> <color> <name>
   palette list
+  palette load <palette> [--remap]
   palette rename <entry> <name>
   palette rm <entry> [--replace color]
+  palette save <out>
   palette set <entry> <color>
+  palette tidy [--unused]
+  palette widen
   ramp add <name> <step> [<step> ...] [--base string]
   ramp gen <name> <base> [--steps int] [--hue-shift 10] [--keys string]
   ramp rm <name>

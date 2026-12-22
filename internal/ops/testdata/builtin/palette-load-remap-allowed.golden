@@ -1,0 +1,66 @@
+$ palette load #ffcc99,#38b76480,#1a1c2c --remap
+changed 52  bbox 1,1 9,6  meta true
+--- document
+pixopher = 1
+size = [10, 7]
+rev = 0
+key_width = 1
+
+[palette]
+"." = ["#00000000", "transparent"]
+a = ["#ffcc99", "light_orange"]
+b = ["#38b76480", "clear_green"]
+c = ["#1a1c2c", "dark_blue"]
+
+[[layers]]
+name = "main"
+
+[[layers]]
+name = "top"
+
+[[frames]]
+duration_ms = 100
+
+[[frames]]
+duration_ms = 100
+
+[[frames]]
+duration_ms = 100
+
+[[frames]]
+duration_ms = 100
+
+[regions]
+head = [0, 0, 5, 4]
+
+[lint]
+allow_alpha = ["clear_green"]
+
+[[cels]]
+layer = "main"
+frame = 0
+origin = [1, 1]
+grid = '''
+aaaaaa..
+aaacaa..
+aaaaaa..
+......cc
+bbb....c
+b....c..
+'''
+
+[[cels]]
+layer = "main"
+frame = 1
+origin = [1, 1]
+grid = '''
+aaaaaa.bb
+aaaaaa...
+acaaaa...
+aaaaaa...
+'''
+
+[[cels]]
+layer = "main"
+frame = 2
+link = { frame = 1 }

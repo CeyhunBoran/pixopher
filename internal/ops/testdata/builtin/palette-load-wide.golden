@@ -1,0 +1,46 @@
+$ palette load default --remap
+changed 2  bbox 1,1 3,1  meta true
+--- document
+pixopher = 1
+size = [8, 8]
+rev = 0
+key_width = 2
+
+[palette]
+".." = ["#00000000", "transparent"]
+oo = ["#1a1c2c", "ink"]
+pp = ["#5d275d", "plum"]
+rr = ["#b13e53", "red"]
+cc = ["#ef7d57", "coral"]
+yy = ["#ffcd75", "yellow"]
+ll = ["#a7f070", "lime"]
+gg = ["#38b764", "green"]
+tt = ["#257179", "teal"]
+nn = ["#29366f", "navy"]
+ab = ["#3b5dc9", "blue"]
+ss = ["#41a6f6", "sky"]
+ii = ["#73eff7", "ice"]
+ww = ["#f4f4f4", "white"]
+ff = ["#94b0c2", "fog"]
+ac = ["#566c86", "ash"]
+dd = ["#333c57", "dusk"]
+
+[ramps]
+blue = ["nn", "ab", "ss", "ii"]
+gray = ["oo", "dd", "ac", "ff", "ww"]
+green = ["tt", "gg", "ll"]
+warm = { steps = ["pp", "rr", "cc", "yy"], base = "cc" }
+
+[[layers]]
+name = "main"
+
+[[frames]]
+duration_ms = 100
+
+[[cels]]
+layer = "main"
+frame = 0
+origin = [1, 1]
+grid = '''
+ab..cc
+'''

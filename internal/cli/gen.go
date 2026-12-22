@@ -127,6 +127,9 @@ func (st *state) runOp(cmd *cobra.Command, op ops.Op, common []ops.ArgSpec, toke
 		return st.runObserve(cmd, o, args, path)
 	}
 	call := ops.Call{Op: op.(ops.Mutator), Args: args, Line: ops.Format(spec, args)}
+	if err := ops.Inline(&call, command.ReadFile); err != nil {
+		return err
+	}
 	res, err := st.writer(c).Apply(path, []engine.Step{{Msg: c.String("message"), Calls: []ops.Call{call}}}, st.options(c))
 	return st.report(cmd, res, err)
 }
@@ -240,6 +243,9 @@ func (st *state) runCreate(cmd *cobra.Command, op ops.Creator, c ops.Args, pos [
 	}
 	opt := engine.Options{DryRun: c.Bool("dry-run"), Force: c.Bool("force"), Now: st.cfg.now}
 	call := ops.Call{Op: op, Args: args, Line: ops.Format(spec, args)}
+	if err := ops.Inline(&call, command.ReadFile); err != nil {
+		return err
+	}
 	res, err := st.writer(c).Create(args.String("file"), call, opt)
 	return st.report(cmd, res, err)
 }

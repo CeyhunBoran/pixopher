@@ -91,6 +91,7 @@ func newRoot(info BuildInfo, st *state) *cobra.Command {
 	})
 	root.AddCommand(newVersionCmd(info, st), newUseCmd(st))
 	root.AddCommand(newHistoryCmds(st)...)
+	groupCommand(root, "palette").AddCommand(newPaletteSaveCmd(st))
 	root.AddCommand(newExportCmd(st), newLookCmd(st), newRunCmd(st), newWatchCmd(st), newReplayCmd(st), newServeCmd(info, st), newMCPCmd(info, st))
 	root.AddCommand(newSchemaCmd(st), newGuideCmd(st), newDocsCmd(st))
 	root.SetHelpCommand(newHelpCmd(st))

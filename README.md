@@ -111,6 +111,9 @@ reference.
   shadows and a light per region, highlights and hue-shifted ramp generation.
 - **Transforms**: flip, quarter turns, shift with wrap for tiles, shear,
   integer scale, resize and crop, for a layer, a rect or the whole document.
+- **Palette files**: `palette load` and `new --palette` read `.hex`, `.gpl`,
+  `.pal` and `.ase` palettes, `palette save` writes them, and `palette tidy`
+  names loose colors.
 - **Recolor variants**: palette swaps stored in the document, previewed by
   `look --variants` and exported with `export --variants all`.
 - **Server mode**: `pxo serve` keeps documents in memory, and other commands

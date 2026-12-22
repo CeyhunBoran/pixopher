@@ -27,6 +27,31 @@ Commands:
   result, and that of undoing it, is larger than what `diff` shows. `diff` in turn calls the ramps
   after it changed.
 - `lint` doesn't say that rules are switched off.
+- `changed` counts a pixel whose color only moved to another place in the
+  palette, so `palette load`, `tidy` and `rm` report hundreds of pixels though
+  the drawing looks the same. Options: count a pixel when its key or color
+  differs (changes what a documented field means), add a second field, or
+  leave it. They also don't say which colors stayed, went or got which name;
+  `diff` does.
+- Generated names say `dark_green_2`, not which of two is darker. Numbering a
+  word's colors from dark to light would, but a color added later breaks the
+  order.
+- A loaded palette has no ramps, so nothing can be shaded until `ramp add`.
+  `--ramps auto` [M9] is to guess them.
+- `palette load --remap` moves each color to its closest one alone, so a ramp
+  can take a step of another hue: a navy became purple because that was a
+  little closer in lightness than the blue next to it. Options: weigh hue more
+  than lightness, match a whole ramp at once, or let the user give pairs.
+  `import --palette doc` [M9] needs the same choice.
+- Without `--remap`, a ramp the drawing uses goes when one of its steps isn't
+  drawn. Keeping every step of such a ramp would save it, but leaves colors
+  nobody sees in the new palette.
+- `ramp add` accepts steps in any order, and `lint` doesn't report a ramp that
+  isn't dark to light, so `shade` can light the wrong side.
+- With two entries of one color, `show --composite` and `lint` name the first,
+  not the one that was drawn. `ramp gen` makes such a pair when its base color
+  is in the palette already; it could use that entry.
+- The log line of `palette load` doesn't show the file's name.
 - A speck in empty space is never reported, only one inside a color.
 - `highlight` and `outline --selective` ignore the region lights, so a glint
   can land on the wrong side of a part lit by a lamp.
@@ -43,6 +68,8 @@ Commands:
 MCP:
 
 - An agent can't list the documents in the root.
+- `palette save` has no tool. `pixopher_export` could take the palette
+  extensions, or `pixopher_read` could run it, though that one writes nothing.
 - The guide shows shell commands after a table that maps them to tools, and
   command pages list flags that only the command line has. Hiding those
   flags is the first step; a guide of its own is the larger one.

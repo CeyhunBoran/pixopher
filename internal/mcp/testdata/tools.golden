@@ -407,7 +407,7 @@
      },
      "palette": {
       "default": "default",
-      "description": "built-in palette to start with (default or none for an empty palette)",
+      "description": "palette to start with: a built-in one (default or none for an empty palette), a file ending in .hex, .gpl, .pal or .ase, or a list such as '#1a1c2c=ink,#b13e53'",
       "type": "string"
      },
      "size": {

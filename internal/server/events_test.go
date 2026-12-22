@@ -92,7 +92,7 @@ func (v *viewer) expect(want ...string) []time.Time {
 // run applies a batch script through b.
 func (f *fixture) run(b engine.Backend, src string, opt engine.Options) (engine.Result, error) {
 	f.t.Helper()
-	parsed, err := script.Parse(src, ops.Default, opt.ContinueOnError)
+	parsed, err := script.Parse(src, ops.Default, nil, opt.ContinueOnError)
 	if err != nil {
 		f.t.Fatal(err)
 	}

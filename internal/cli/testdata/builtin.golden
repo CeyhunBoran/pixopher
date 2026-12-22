@@ -299,6 +299,7 @@ Examples:
   pxo new hero.pxo
   pxo new icon.pxo --size 16x16 --bg ink
   pxo new blank.pxo --palette none --bg '#1a1c2c'
+  pxo new hero.pxo --palette pico-8.hex
 
 Flags:
       --bg color         fill the canvas with this color (a #hex color adds an entry)
@@ -306,7 +307,7 @@ Flags:
       --force            replace an existing document and remove its history
   -h, --help             help for new
       --no-server        don't forward to a running serve daemon
-      --palette string   built-in palette to start with (default or none for an empty palette) (default "default")
+      --palette string   palette to start with: a built-in one (default or none for an empty palette), a file ending in .hex, .gpl, .pal or .ase, or a list such as '#1a1c2c=ink,#b13e53' (default "default")
       --size size        canvas size, up to 1024x1024 (default 32x32)
 
 Global Flags:
@@ -368,7 +369,7 @@ Global Flags:
 $ pxo new pal.pxo --size 4x4 --palette nosuch --json
 exit 1
 --- stdout
-{"ok":false,"error":{"code":"usage","message":"no built-in palette \"nosuch\"","hint":"use default or none","arg":"palette"}}
+{"ok":false,"error":{"code":"usage","message":"no built-in palette \"nosuch\"","hint":"use default, a file ending in .hex, .gpl, .pal or .ase, or a list such as '#1a1c2c=ink,#b13e53'","arg":"palette"}}
 
 $ pxo new pal.pxo --size 4x4 --bg ink --json
 exit 0
@@ -486,9 +487,13 @@ Usage:
 Available Commands:
   add         Add a palette entry at the end
   list        List the palette entries (key, color, name) and the ramps
+  load        Replace the palette with another one; colors the drawing uses stay, unless --remap repaints them
   rename      Rename a palette entry
   rm          Remove a palette entry; pixels using it need --replace
+  save        Write the palette to a file that other programs read
   set         Change a palette entry's color; every pixel using it changes
+  tidy        Clean up the palette without changing how the drawing looks: merge equal colors and name the auto_ ones
+  widen       Make room for more than 82 colors: double every key (o becomes oo), so grids take two characters per pixel
 
 Flags:
   -h, --help   help for palette

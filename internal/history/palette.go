@@ -24,13 +24,15 @@ func keyIndex(es []doc.Entry) map[string]doc.Index {
 // translator carries palette indices from one palette to another through
 // keys.
 type translator struct {
-	from []doc.Entry
-	to   map[string]doc.Index
-	same bool // the palettes are equal, so indices carry over as they are
+	from  []doc.Entry
+	to    map[string]doc.Index
+	width int  // key width of the target palette
+	same  bool // the palettes are equal, so indices carry over as they are
 }
 
 func newTranslator(from, to []doc.Entry) translator {
-	return translator{from: from, to: keyIndex(to), same: slices.Equal(from, to)}
+	pal := doc.Palette{Entries: to}
+	return translator{from: from, to: keyIndex(to), width: pal.Width(), same: slices.Equal(from, to)}
 }
 
 // identity is a translator that keeps every index.
@@ -45,7 +47,11 @@ func (tr translator) index(v doc.Index) (doc.Index, bool) {
 	if int(v) >= len(tr.from) {
 		return 0, false
 	}
-	i, ok := tr.to[tr.from[v].Key]
+	k, ok := doc.KeyAt(tr.from[v].Key, tr.width) // the palette may have been widened in between
+	if !ok {
+		return 0, false
+	}
+	i, ok := tr.to[k]
 	return i, ok
 }
 
@@ -139,6 +145,13 @@ type headerPlan struct {
 }
 
 func planHeader(want, to, cur *doc.Doc) (*headerPlan, error) {
+	// A step from before the document was widened is compared and restored
+	// as if it had been made with the doubled keys.
+	if want.KeyWidth == 1 && to.KeyWidth == 1 && cur.KeyWidth == 2 {
+		want, to = want.Header(), to.Header()
+		want.Widen()
+		to.Widen()
+	}
 	p := &headerPlan{want: want, to: to}
 	var reordered bool
 	p.touched, reordered = touchedKeys(want.Palette.Entries, to.Palette.Entries)
@@ -235,8 +248,15 @@ func (h headerHit) touches(e pxofile.Entry) bool {
 	if err != nil {
 		return true
 	}
+	// Widening renames every key but changes no entry.
+	if m.Before.KeyWidth != m.After.KeyWidth {
+		m.Before.Widen()
+		m.After.Widen()
+	}
 	keys, reordered := touchedKeys(m.Before.Palette.Entries, m.After.Palette.Entries)
-	if reordered || slices.ContainsFunc(keys, func(k string) bool { return slices.Contains(h.keys, k) }) {
+	if reordered || slices.ContainsFunc(keys, func(k string) bool {
+		return slices.ContainsFunc(h.keys, func(hk string) bool { return doc.SameKey(k, hk) })
+	}) {
 		return true
 	}
 	if h.rest {

@@ -192,6 +192,7 @@ func (b Direct) Apply(path string, steps []Step, opt Options) (Result, error) {
 			}
 		}
 		layer, frame = ctx.Layer, ctx.Frame
+		warnings = append(warnings, ctx.Warnings()...)
 		ch := ctx.Finish()
 		if ch.Empty() {
 			continue

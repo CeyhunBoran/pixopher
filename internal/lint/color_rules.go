@@ -83,6 +83,9 @@ func nearDuplicateColor(in *Input) []Finding {
 		if inRamp[p.A] || inRamp[p.B] {
 			hint = fmt.Sprintf("push them apart with `palette set %s <color>`, or lower the limit with `lint config set near_duplicate_delta_e <n>` if both are deliberate", b.Key)
 		}
+		if p.DE == 0 && a.Color == b.Color && (!inRamp[p.A] || !inRamp[p.B]) {
+			hint = "they are the same color: merge them with `palette tidy`"
+		}
 		out = append(out, Finding{
 			Message: fmt.Sprintf("%q (key %s) and %q (key %s) differ by only %.2f, under %s", a.Name, a.Key, b.Name, b.Key, p.DE, limitText(limit)),
 			Hint:    hint,

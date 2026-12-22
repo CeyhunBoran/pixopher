@@ -79,9 +79,13 @@ Read the guide first. Each command has its own page, with arguments, value synta
 
 - [palette add](palette-add.md): Add a palette entry at the end
 - [palette list](palette-list.md): List the palette entries (key, color, name) and the ramps
+- [palette load](palette-load.md): Replace the palette with another one; colors the drawing uses stay, unless --remap repaints them
 - [palette rename](palette-rename.md): Rename a palette entry
 - [palette rm](palette-rm.md): Remove a palette entry; pixels using it need --replace
+- [palette save](palette-save.md): Write the palette to a file that other programs read
 - [palette set](palette-set.md): Change a palette entry's color; every pixel using it changes
+- [palette tidy](palette-tidy.md): Clean up the palette without changing how the drawing looks: merge equal colors and name the auto_ ones
+- [palette widen](palette-widen.md): Make room for more than 82 colors: double every key (o becomes oo), so grids take two characters per pixel
 - [ramp add](ramp-add.md): Add a ramp: palette entries ordered dark to light
 - [ramp gen](ramp-gen.md): Generate a ramp from one color, with new palette entries name_0 (darkest) and up
 - [ramp rm](ramp-rm.md): Remove a ramp; its palette entries stay

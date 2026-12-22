@@ -206,7 +206,7 @@ Groups and commands. `[M#]` is the roadmap milestone that delivers the command.
 ### Document
 
 ```
-pxo new <file> [--size 32x32] [--bg <color>] [--palette default|none] [--force]   [done]  (palette files come with palette load)
+pxo new <file> [--size 32x32] [--bg <color>] [--palette default|none|<file>|<list>] [--force]   [done]
 pxo info                              size, rev, palette size, symmetry, light, layers, frames, regions, anchors   [done]
 pxo use <file>                        set current file for this directory   [done]
 pxo resize <w,h> [--anchor tl|t|tr|l|c|r|bl|b|br]  change canvas size, keeping pixels   [done]
@@ -262,10 +262,15 @@ more than one, and prints `tags` only when there are some.
 ### Palette, ramps, variants
 
 See [palettes.md](palettes.md). The `palette`, `ramp`, `variant` and
-`recolor` groups. `palette list/add/set/rename/rm` and `ramp add/rm` are
-**[done]**, and `ramp gen`, `variant add/list/rm` and `recolor`:
+`recolor` groups, all **[done]**:
 
 ```
+pxo palette list | add <key> <#hex> <name> | set <entry> <#hex> | rename <entry> <name> | rm <entry> [--replace color]
+pxo palette load <file.(hex|gpl|pal|ase|aseprite)|built-in|'#hex=name,#hex'> [--remap]
+pxo palette save <out.(hex|gpl|pal|ase)>
+pxo palette tidy [--unused]
+pxo palette widen
+pxo ramp add <name> <entry>... [--base entry] | rm <name>
 pxo ramp gen <name> <color> [--steps 4] [--hue-shift 10] [--keys "a b c d"]
 pxo variant add <name> [--ramp 'glass=#hex,...'] [--set 'entry=#hex'] [--swap 'ramp=ramp']
 pxo variant list | rm <name>
@@ -813,7 +818,7 @@ than it does now.
 | the step's deltas don't fit the canvas width, layers, frames or rows now | no |
 | the result wouldn't validate (a pixel would name a palette entry that is gone) | no |
 | a palette key or name the step brings back is taken, an entry it removes is still used, or pixels would go to a removed entry | no |
-| another author's new palette entry | never a conflict |
+| another author's new palette entry, or `palette widen` | never a conflict |
 | a later layer `mv`, `rm`, `add`, `dup` or `rename` is in effect | no |
 | a later frame `add`, `rm` or `mv` is in effect | no |
 | cels aren't linked as the step left them | no |

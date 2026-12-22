@@ -1,0 +1,288 @@
+$ pxo new s.pxo --size 6x4
+exit 0
+--- stdout
+ok rev 0  +0px
+
+$ pxo rect 1,1 4,2 green
+exit 0
+--- stdout
+ok rev 1  +8px  bbox 1,1 4,2
+
+$ pxo px 0,0 #7a1f33 5,3 #ffffff80
+exit 0
+--- stdout
+ok rev 2  +2px  bbox 0,0 6,4
+
+$ pxo palette load moon.hex
+exit 0
+--- stdout
+ok rev 3  +10px  bbox 0,0 6,4
+--- stderr
+warning: ramps that are gone though the drawing uses their colors: green; make new ones with ramp add
+
+$ pxo palette list
+exit 0
+--- stdout
+j  #0f380f    dark_green
+k  #306230    dark_green_2
+m  #8bac0f    lime
+q  #9bbc0f    lime_2
+g  #38b764    green
+e  #7a1f33    auto_7a1f33
+h  #ffffff80  auto_ffffff80
+
+$ pxo show
+exit 0
+--- stdout
+e.....
+.gggg.
+.gggg.
+.....h
+
+$ pxo undo
+exit 0
+--- stdout
+ok rev 4  +10px  bbox 0,0 6,4  undid t_0003
+
+$ pxo palette load moon.hex --remap --json
+exit 0
+--- stdout
+{"ok":true,"rev":5,"changed":10,"bbox":[0,0,6,4],"warnings":[]}
+
+$ pxo palette list --json
+exit 0
+--- stdout
+{"ok":true,"key_width":1,"entries":[{"key":"j","name":"dark_green","color":"#0f380f"},{"key":"k","name":"dark_green_2","color":"#306230"},{"key":"m","name":"lime","color":"#8bac0f"},{"key":"q","name":"lime_2","color":"#9bbc0f"}],"ramps":{"green":{"steps":["k","m","q"],"base":1}}}
+
+$ pxo undo
+exit 0
+--- stdout
+ok rev 6  +10px  bbox 0,0 6,4  undid t_0005
+
+$ pxo lint --rule off-palette
+exit 0
+--- stdout
+warn  off-palette  -  "auto_7a1f33" (key e) was added for a raw color and has no real name
+      hint: name every such color with `palette tidy`, or this one with `palette rename e <name>`; `palette rm e --replace <color>` repaints it
+warn  off-palette  -  "auto_ffffff80" (key h) was added for a raw color and has no real name
+      hint: name every such color with `palette tidy`, or this one with `palette rename h <name>`; `palette rm h --replace <color>` repaints it
+2 findings (2 warn)
+
+$ pxo lint fix --rule off-palette
+exit 1
+--- stderr
+error[usage]: lint rule "off-palette" has no fix
+hint: palette tidy names the colors it finds
+
+$ pxo palette tidy
+exit 0
+--- stdout
+ok rev 7  +0px
+
+$ pxo palette save out/s.gpl
+exit 0
+--- stdout
+out/s.gpl
+--- stderr
+warning: 1 see-through color was saved as solid: palette files hold no alpha
+
+$ pxo palette save s.hex --json
+exit 0
+--- stdout
+{"ok":true,"written":["s.hex"],"warnings":["1 see-through color was saved as solid: palette files hold no alpha"]}
+
+$ pxo palette save s.pal
+exit 0
+--- stdout
+s.pal
+--- stderr
+warning: 1 see-through color was saved as solid: palette files hold no alpha
+
+$ pxo palette save s.ase
+exit 0
+--- stdout
+s.ase
+--- stderr
+warning: 1 see-through color was saved as solid: palette files hold no alpha
+
+$ pxo palette save s.txt
+exit 2
+--- stderr
+error[unsupported_format]: can't save a palette to "s.txt": unknown format ".txt"
+hint: use .hex, .gpl, .pal or .ase
+
+$ pxo palette widen
+exit 0
+--- stdout
+ok rev 8  +0px
+
+$ pxo show --legend
+exit 0
+--- stdout
+ee..........
+..gggggggg..
+..gggggggg..
+..........hh
+legend: .. transparent  gg green #38b764  ee dark_red #7a1f33  hh clear_white #ffffff80
+
+$ pxo px 0,0 g
+exit 2
+--- stderr
+error[unknown_color]: unknown color "g"
+hint: did you mean "gg"?
+
+$ pxo px 0,0 gg
+exit 0
+--- stdout
+ok rev 9  +1px  bbox 0,0 1,1
+
+$ pxo diff 1
+exit 0
+--- stdout
+diff rev 1 -> rev 9  (layer main, frame 0)
+changed 2 px  bbox 0,0 6,4
+  0,0  . -> gg
+  5,3  . -> hh
+key width 1 -> 2
+palette +ee dark_red #7a1f33
+palette +hh clear_white #ffffff80
+
+$ pxo run tidy.pxs
+exit 0
+--- stdout
+ok rev 10  +10px  bbox 0,0 6,4
+--- stderr
+warning: ramps that are gone though the drawing uses their colors: green; make new ones with ramp add
+
+$ pxo new gpl.pxo --palette out/s.gpl --size 4x4
+exit 0
+--- stdout
+ok rev 0  +0px
+
+$ pxo palette list -f gpl.pxo
+exit 0
+--- stdout
+a  #1a1c2c  ink
+b  #5d275d  plum
+c  #b13e53  red
+d  #ef7d57  coral
+e  #ffcd75  yellow
+f  #a7f070  lime
+g  #38b764  green
+h  #257179  teal
+i  #29366f  navy
+j  #3b5dc9  blue
+k  #41a6f6  sky
+l  #73eff7  ice
+m  #f4f4f4  white
+n  #94b0c2  fog
+o  #566c86  ash
+p  #333c57  dusk
+q  #7a1f33  dark_red
+r  #ffffff  clear_white
+
+$ pxo palette load bad.gpl -f s.pxo
+exit 2
+--- stderr
+error[parse_error]: can't read the palette bad.gpl: line 2 is not "red green blue name": "1 2"
+
+$ pxo palette load missing.gpl -f s.pxo --json
+exit 4
+--- stdout
+{"ok":false,"error":{"code":"io","message":"missing.gpl does not exist","arg":"palette"}}
+
+$ pxo palette load moon.png -f s.pxo
+exit 2
+--- stderr
+error[unsupported_format]: can't read a palette from "moon.png": unknown format ".png"
+hint: use a file ending in .hex, .gpl, .pal or .ase
+
+$ pxo new none.pxo --palette none
+exit 0
+--- stdout
+ok rev 0  +0px
+
+$ pxo palette save none.hex -f none.pxo
+exit 1
+--- stderr
+error[usage]: the palette is empty, so there is nothing to save
+hint: add colors with palette add or palette load
+
+$ pxo log -f s.pxo
+exit 0
+--- stdout
+rev 10  t_0010  cli  2026-11-25T09:00:00Z  palette load #0f380f,#306230,#8bac0f,#9bbc0f; palette tidy --unused
+rev 9  t_0009  cli  2026-11-25T09:00:00Z  px 0,0 gg
+rev 8  t_0008  cli  2026-11-25T09:00:00Z  palette widen
+rev 7  t_0007  cli  2026-11-25T09:00:00Z  palette tidy
+rev 6  t_0006  cli  2026-11-25T09:00:00Z  undo rev 5
+rev 5  t_0005  cli  2026-11-25T09:00:00Z  palette load #0f380f,#306230,#8bac0f,#9bbc0f --remap  (undone)
+rev 4  t_0004  cli  2026-11-25T09:00:00Z  undo rev 3
+rev 3  t_0003  cli  2026-11-25T09:00:00Z  palette load #0f380f,#306230,#8bac0f,#9bbc0f  (undone)
+rev 2  t_0002  cli  2026-11-25T09:00:00Z  px 0,0 #7a1f33 5,3 #ffffff80
+rev 1  t_0001  cli  2026-11-25T09:00:00Z  rect 1,1,4,2 green
+
+--- out/s.gpl
+GIMP Palette
+Name: s
+Columns: 0
+#
+ 26  28  44	ink
+ 93  39  93	plum
+177  62  83	red
+239 125  87	coral
+255 205 117	yellow
+167 240 112	lime
+ 56 183 100	green
+ 37 113 121	teal
+ 41  54 111	navy
+ 59  93 201	blue
+ 65 166 246	sky
+115 239 247	ice
+244 244 244	white
+148 176 194	fog
+ 86 108 134	ash
+ 51  60  87	dusk
+122  31  51	dark_red
+255 255 255	clear_white
+--- s.hex
+1a1c2c
+5d275d
+b13e53
+ef7d57
+ffcd75
+a7f070
+38b764
+257179
+29366f
+3b5dc9
+41a6f6
+73eff7
+f4f4f4
+94b0c2
+566c86
+333c57
+7a1f33
+ffffff
+--- s.pal
+JASC-PAL\r\n
+0100\r\n
+18\r\n
+26 28 44\r\n
+93 39 93\r\n
+177 62 83\r\n
+239 125 87\r\n
+255 205 117\r\n
+167 240 112\r\n
+56 183 100\r\n
+37 113 121\r\n
+41 54 111\r\n
+59 93 201\r\n
+65 166 246\r\n
+115 239 247\r\n
+244 244 244\r\n
+148 176 194\r\n
+86 108 134\r\n
+51 60 87\r\n
+122 31 51\r\n
+255 255 255\r\n

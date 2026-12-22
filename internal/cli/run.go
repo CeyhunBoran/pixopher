@@ -20,7 +20,7 @@ func newRunCmd(st *state) *cobra.Command {
 
 func (st *state) runScript(cmd *cobra.Command, args, c ops.Args, path string) error {
 	read := func() (string, error) { return readScript(cmd, args.String("script")) }
-	res, err := command.Run(st.writer(c), st.cfg.ops, path, read, args, st.options(c))
+	res, err := command.Run(st.writer(c), st.cfg.ops, path, read, command.ReadFile, args, st.options(c))
 	return st.report(cmd, res, err)
 }
 
