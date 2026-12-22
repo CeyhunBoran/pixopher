@@ -24,6 +24,9 @@ var notWithTimelapse = []string{"rgba", "tag", "all-frames", "layer", "composite
 // export --timelapse. Like Export it writes nothing.
 func Timelapse(b engine.Backend, path string, args ops.Args) (files []File, warnings []string, err error) {
 	out := args.String("out")
+	if err := notDocument(out, "out"); err != nil {
+		return nil, nil, err
+	}
 	if f := args.String("format"); f != "" && f != "gif" || f == "" && strings.ToLower(filepath.Ext(out)) != ".gif" {
 		return nil, nil, errs.New(errs.UnsupportedFormat, "a timelapse is a gif, not %q", out).
 			WithHint("name the output .gif").WithArg("out")

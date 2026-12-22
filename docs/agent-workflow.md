@@ -289,8 +289,6 @@ the batch script language does the heavy lifting:
 - **`file` is always needed.** `pxo use` and `PIXOPHER_FILE` don't apply.
 - **`pixopher_new` makes missing directories**, because the client may have
   no other way to.
-- **`pixopher_export` never replaces a document**: an output or atlas that
-  ends in `.pxo`, `.pxo.log` or `.pxo.lock` is `unsupported_format`.
 - **`pixopher_look` writes no file** unless `out` names one. It remembers what
   it showed like `look` does, so the two share the "changes" tile.
 - **The author** of changes is `PIXOPHER_AUTHOR`, or `mcp`. `undo` acts on one

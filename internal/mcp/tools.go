@@ -13,7 +13,6 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/errs"
 	"github.com/CeyhunBoran/pixopher/internal/guide"
 	"github.com/CeyhunBoran/pixopher/internal/ops"
-	"github.com/CeyhunBoran/pixopher/internal/pxofile"
 	"github.com/CeyhunBoran/pixopher/internal/script"
 )
 
@@ -407,10 +406,6 @@ func (s *Server) exportTool() tool {
 			}
 			// Checked here, when the placeholders of the paths are filled in.
 			for i, f := range files {
-				if isDocument(f.Path) {
-					return nil, errs.New(errs.UnsupportedFormat, "an export can't replace the document %q", f.Path).
-						WithHint("undo can't bring a document back; use another file name").WithArg(f.Arg)
-				}
 				if files[i].Path, err = s.root.file(f.Path, f.Arg); err != nil {
 					return nil, err
 				}
@@ -422,18 +417,6 @@ func (s *Server) exportTool() tool {
 			return jsonLine(command.ExportResult{OK: true, Written: written, Warnings: warnings})
 		},
 	}
-}
-
-// isDocument reports whether path is named like a document, its history log
-// or its lock. An export there would skip the lock and lose the history.
-func isDocument(path string) bool {
-	path = strings.ToLower(path)
-	for _, p := range []string{ops.Ext, pxofile.LogPath(ops.Ext), engine.LockPath(ops.Ext)} {
-		if strings.HasSuffix(path, p) {
-			return true
-		}
-	}
-	return false
 }
 
 // observe runs an op that only reads.

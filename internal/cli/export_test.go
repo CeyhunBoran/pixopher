@@ -1,8 +1,10 @@
 package cli
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/CeyhunBoran/pixopher/internal/golden"
@@ -120,5 +122,54 @@ func TestExportTranscript(t *testing.T) {
 			t.Fatal(err)
 		}
 		golden.Check(t, filepath.Join(testdata, f), data)
+	}
+}
+
+// TestExportKeepsDocuments checks that no export can write over a document,
+// its log or its lock, and that a refused one writes nothing.
+func TestExportKeepsDocuments(t *testing.T) {
+	t.Chdir(t.TempDir())
+	s := &session{t: t, env: map[string]string{}, ops: ops.Default}
+	for _, line := range []string{"new a.pxo --size 8x8", "px a.pxo 1,1 ink", "new b.pxo --size 8x8", "px b.pxo 2,2 red"} {
+		if code := s.sh(line); code != 0 {
+			t.Fatalf("%s: exit %d", line, code)
+		}
+	}
+	read := func() string {
+		var all strings.Builder
+		entries, err := os.ReadDir(".")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, e := range entries {
+			data, err := os.ReadFile(e.Name())
+			if err != nil {
+				t.Fatal(err)
+			}
+			fmt.Fprintf(&all, "%s\n%s\n", e.Name(), data)
+		}
+		return all.String()
+	}
+	before := read()
+	for _, line := range []string{
+		"export a.pxo b.pxo --format png",
+		"export a.pxo a.pxo --format svg",
+		"export a.pxo b.PXO --format json",
+		"export a.pxo b.pxo/. --format png",
+		"export a.pxo b.pxo.log --format png",
+		"export a.pxo b.pxo.lock --format png",
+		"export a.pxo sheet.png --sheet row --atlas b.pxo",
+		"export a.pxo b.pxo --out {name}.pxo.log --format png",
+		"export a.pxo b.pxo --timelapse --format gif",
+	} {
+		if code := s.sh(line + " --json"); code != 2 {
+			t.Errorf("%s: exit %d, want 2", line, code)
+		}
+		if read() != before {
+			t.Fatalf("%s changed the files", line)
+		}
+	}
+	if n := strings.Count(s.out.String(), `"code":"unsupported_format"`); n != 9 {
+		t.Errorf("%d exports were refused with unsupported_format, want 9:\n%s", n, s.out.String())
 	}
 }

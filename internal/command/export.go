@@ -17,6 +17,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/errs"
 	"github.com/CeyhunBoran/pixopher/internal/export"
 	"github.com/CeyhunBoran/pixopher/internal/ops"
+	"github.com/CeyhunBoran/pixopher/internal/pxofile"
 	"github.com/CeyhunBoran/pixopher/internal/render"
 )
 
@@ -106,6 +107,20 @@ func Export(b engine.Backend, paths []string, args ops.Args) (files []File, warn
 		files, warnings = append(files, fs...), append(warnings, ws...)
 	}
 	return files, warnings, nil
+}
+
+// notDocument refuses an output that is named like a document, its history
+// log or its lock. An export there would replace the drawing without its
+// lock, and undo could not bring it back.
+func notDocument(path, arg string) error {
+	name := strings.ToLower(filepath.Clean(path))
+	for _, end := range []string{engine.Ext, pxofile.LogPath(engine.Ext), engine.LockPath(engine.Ext)} {
+		if strings.HasSuffix(name, end) {
+			return errs.New(errs.UnsupportedFormat, "an export can't replace the document file %q", path).
+				WithHint("undo can't bring a document back; use another file name").WithArg(arg)
+		}
+	}
+	return nil
 }
 
 // WriteFiles writes files, each atomically, creating their directories. It
@@ -227,6 +242,9 @@ func exportDoc(d *doc.Doc, name string, args ops.Args, seen map[string]bool) (fi
 		tagText = frames.tag
 	}
 	claim := func(path, arg string) error {
+		if err := notDocument(path, arg); err != nil {
+			return err
+		}
 		if seen[path] {
 			hint := "add {name}, {frame}, {layer} or {variant} to the path, whichever tells the files apart"
 			return errs.New(errs.Usage, "more than one file would be written to %q", path).WithHint("%s", hint).WithArg(arg)

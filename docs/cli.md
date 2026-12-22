@@ -941,7 +941,9 @@ With `--json`:
 ```
 
 Without `--json` it prints each written path on its own line (the atlas of a
-sheet after its image). Any other extension is `unsupported_format`,
+sheet after its image). Any other extension is `unsupported_format`, and so
+is an output or atlas that ends in `.pxo`, `.pxo.log` or `.pxo.lock`, whatever
+`--format` says: an export never replaces a document.
 `--scale` is 1 to 64, and an image side over 8192 px is `too_large`. A GIF
 with more than 255 colors is `too_large` too. `warnings` has what the
 format could not keep, such as GIF delays rounded to 10 ms.

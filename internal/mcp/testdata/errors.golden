@@ -104,14 +104,14 @@
 {"ok":false,"error":{"code":"lint_failed","message":"1 finding at or above warn","details":{"frame":0,"findings":[{"rule":"orphan-pixel","severity":"warn","at":[4,4],"message":"single pixel of \"red\" surrounded by \"ink\"","hint":"paint it ink to clean it up (or `lint fix`), or leave it if it is a deliberate detail such as an eye or a highlight"}],"counts":{"error":0,"warn":1,"info":0}}}}
 
 > export {"file": "a.pxo", "out": "a.pxo", "format": "png"}
-{"ok":false,"error":{"code":"unsupported_format","message":"an export can't replace the document \"a.pxo\"","hint":"undo can't bring a document back; use another file name","arg":"out"}}
+{"ok":false,"error":{"code":"unsupported_format","message":"an export can't replace the document file \"a.pxo\"","hint":"undo can't bring a document back; use another file name","arg":"out"}}
 
 > export {"file": "a.pxo", "out": "a.pxo", "format": "gif", "timelapse": true}
-{"ok":false,"error":{"code":"unsupported_format","message":"an export can't replace the document \"a.pxo\"","hint":"undo can't bring a document back; use another file name","arg":"out"}}
+{"ok":false,"error":{"code":"unsupported_format","message":"an export can't replace the document file \"a.pxo\"","hint":"undo can't bring a document back; use another file name","arg":"out"}}
 
 > export {"file": "a.pxo", "out": "s.png", "sheet": "row", "atlas": "a.PXO"}
-{"ok":false,"error":{"code":"unsupported_format","message":"an export can't replace the document \"a.PXO\"","hint":"undo can't bring a document back; use another file name","arg":"atlas"}}
+{"ok":false,"error":{"code":"unsupported_format","message":"an export can't replace the document file \"a.PXO\"","hint":"undo can't bring a document back; use another file name","arg":"atlas"}}
 
 > export {"file": "a.pxo", "out": "a.pxo.log", "format": "png"}
-{"ok":false,"error":{"code":"unsupported_format","message":"an export can't replace the document \"a.pxo.log\"","hint":"undo can't bring a document back; use another file name","arg":"out"}}
+{"ok":false,"error":{"code":"unsupported_format","message":"an export can't replace the document file \"a.pxo.log\"","hint":"undo can't bring a document back; use another file name","arg":"out"}}
 

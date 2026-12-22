@@ -12,8 +12,6 @@ when it is fixed or turned down.
 
 Bugs:
 
-- `export a.pxo b.pxo --format png` overwrites the document `b.pxo`, and so
-  can `--atlas b.pxo`; undo can't bring it back. The MCP tool refuses both.
 - `export --timelapse 'out/{name}.gif'` writes a file called `{name}.gif`:
   placeholders are not filled in for a timelapse.
 
