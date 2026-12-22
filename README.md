@@ -11,10 +11,11 @@ drawn](docs/media/castle-timelapse.gif), as `export --timelapse` recorded it,
 or run [`draw.sh --live`](docs/media/castle/draw.sh) to see it in your
 browser.*
 
-![The same castle at night: lit windows, stars and a crescent moon](docs/media/castle-night.gif)
+![The same castle at night: lit windows and lanterns shine on the walls and the river, and a crescent moon silvers the cliffs](docs/media/castle-night.gif)
 
-*The same pixels at night: a [recolor variant](docs/palettes.md#variants-done)
-swaps the palette, and `export --variant night` writes it.*
+*The same document at night: a [recolor variant](docs/palettes.md#variants-done)
+swaps the palette, and hidden layers with `add` blending hold the light.
+`export --variant night --include-hidden` turns both on.*
 
 ![An agent draws a character with pxo run in the left pane while pxo watch updates in the right pane](docs/media/watch-live.gif)
 

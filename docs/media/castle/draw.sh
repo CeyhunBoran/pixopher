@@ -38,7 +38,8 @@ pxo run "$here/6-animate.pxs"
 pxo run "$here/7-night.pxs"
 
 pxo export "$here/../castle.gif" --tag day --scale 4
-pxo export "$here/../castle-night.gif" --tag day --scale 4 --variant night
+# The light is on hidden layers, so only the night export shows it.
+pxo export "$here/../castle-night.gif" --tag day --scale 4 --variant night --include-hidden
 # From rev 2, after the palette and the layers, to the finished still.
 pxo export --timelapse "$here/../castle-timelapse.gif" --from 2 --to "$still" \
   --scale 4 --fps 2 --duration 0 --captions

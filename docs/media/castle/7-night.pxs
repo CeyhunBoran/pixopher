@@ -1,2 +1,544 @@
 --- bring on the night
-variant add night --ramp "sky=#0c1230,#131d44,#1c2b58,#29406e,#3b5a86 cloud=#1f2c50,#2d3e66,#43577f,#6d83a5 peak=#1a2747,#263659,#37496c,#50648a snow=#5f78a3,#a9bfdc vale=#10213a,#173046,#20404f,#2f5560 grass=#0f2230,#17323a,#234a46,#356055,#4d7a66 leaf=#081420,#0e2230,#17363b,#245049,#3a6a58 gold=#2e2838,#4f4148,#7a6352 pine=#060e1a,#0b1a28,#123036,#1e4848 rock=#14121f,#232035,#37324a,#524c66,#757292 stone=#25233a,#3d3b56,#5d5d7c,#8488a6 roof=#2a1729,#46253a,#63344a,#86505c path=#2c2a3f,#45425a,#625f78,#85849c water=#0a1830,#122a48,#1f4668,#4b7da0,#b4d3ea wood=#170f1c,#2c1b2a,#4a303a" --set "ink=#070812 red=#7d2a3c skin=#8d7282 window=#ffc85a star_0=#f3f0d8 star_1=#b9cbe6 moon_0=#fdf6d6 moon_1=#fdf6d6 moon_2=#fdf6d6"
+variant add night --ramp "sky=#0c1230,#131d44,#1c2b58,#29406e,#3b5a86 cloud=#1f2c50,#2d3e66,#43577f,#6d83a5 peak=#1a2747,#263659,#37496c,#50648a snow=#5f78a3,#a9bfdc vale=#10213a,#173046,#20404f,#2f5560 grass=#0f2230,#17323a,#234a46,#356055,#4d7a66 leaf=#081420,#0e2230,#17363b,#245049,#3a6a58 gold=#2e2838,#4f4148,#7a6352 pine=#060e1a,#0b1a28,#123036,#1e4848 rock=#14121f,#232035,#37324a,#524c66,#757292 stone=#25233a,#3d3b56,#5d5d7c,#8488a6 roof=#2a1729,#46253a,#63344a,#86505c path=#2c2a3f,#45425a,#625f78,#85849c water=#0a1830,#122a48,#1f4668,#4b7da0,#b4d3ea wood=#170f1c,#2c1b2a,#4a303a" --set "ink=#070812 red=#7d2a3c skin=#8d7282 window=#ffa540 star_0=#f3f0d8 star_1=#b9cbe6 moon_0=#e5d3a0 moon_1=#e5d3a0 moon_2=#e5d3a0"
+--- mix the light
+palette add '(' #1c1105 glow_0
+palette add ')' #33200b glow_1
+palette add '*' #5c3a16 glow_2
+palette add '[' #6e441a gleam_0
+palette add ']' #c98a3c gleam_1
+palette add '{' #060b17 moonlight_0
+palette add '}' #0c1529 moonlight_1
+palette add '|' #1c2a48 moonlight_2
+palette add '$' #8ea6cc moonlight_3
+layer add moonglow --above peaks
+layer blend moonglow add
+layer add warmth --above castle
+layer blend warmth add
+layer add shimmer --above flow
+layer blend shimmer add
+layer add lamplight --above boulders
+layer blend lamplight add
+--- let the moon glow
+@set layer=moonglow
+circle 168,44 21 moonlight_0
+circle 168,44 14 moonlight_1
+circle 168,44 8 moonlight_2
+--- spill warm light from the windows
+@set layer=warmth
+ellipse 100.5,40 4,5 glow_0
+ellipse 104.5,40 4,5 glow_0
+ellipse 110.5,40 4,5 glow_0
+ellipse 92.5,47 4,5 glow_0
+ellipse 80.5,57 4,5 glow_0
+ellipse 84.5,57 4,5 glow_0
+ellipse 94.5,58 4,5 glow_0
+ellipse 101.5,58 4,5 glow_0
+ellipse 105.5,58 4,5 glow_0
+ellipse 108.5,52 4,5 glow_0
+ellipse 112.5,52 4,5 glow_0
+ellipse 117.5,52 4,5 glow_0
+ellipse 119.5,41 4,5 glow_0
+ellipse 119.5,50 4,5 glow_0
+ellipse 143.5,56 4,5 glow_0
+ellipse 146.5,56 4,5 glow_0
+ellipse 143.5,61 4,5 glow_0
+ellipse 68.5,62 4,5 glow_0
+ellipse 119,31 6,7 glow_0
+ellipse 123,31 6,7 glow_0
+ellipse 14.5,43.5 3,3 glow_0
+ellipse 27.5,50.5 3,3 glow_0
+ellipse 4.5,39.5 3,3 glow_0
+ellipse 100.5,40 2,3 glow_1
+ellipse 104.5,40 2,3 glow_1
+ellipse 110.5,40 2,3 glow_1
+ellipse 92.5,47 2,3 glow_1
+ellipse 80.5,57 2,3 glow_1
+ellipse 84.5,57 2,3 glow_1
+ellipse 94.5,58 2,3 glow_1
+ellipse 101.5,58 2,3 glow_1
+ellipse 105.5,58 2,3 glow_1
+ellipse 108.5,52 2,3 glow_1
+ellipse 112.5,52 2,3 glow_1
+ellipse 117.5,52 2,3 glow_1
+ellipse 119.5,41 2,3 glow_1
+ellipse 119.5,50 2,3 glow_1
+ellipse 143.5,56 2,3 glow_1
+ellipse 146.5,56 2,3 glow_1
+ellipse 143.5,61 2,3 glow_1
+ellipse 68.5,62 2,3 glow_1
+ellipse 119,31 4,5 glow_1
+ellipse 123,31 4,5 glow_1
+ellipse 14.5,43.5 1,1 glow_1
+ellipse 27.5,50.5 1,1 glow_1
+ellipse 4.5,39.5 1,1 glow_1
+poly 96,62 101,62 109,72 88,72 glow_1
+poly 97,60 100,60 104,69 93,69 glow_2
+--- light the bridge lanterns
+@set layer=lamplight
+circle 18.5,80.5 9 glow_0
+circle 37.5,75.5 9 glow_0
+circle 59.5,68.5 9 glow_0
+circle 18.5,80.5 5 glow_1
+circle 37.5,75.5 5 glow_1
+circle 59.5,68.5 5 glow_1
+circle 18.5,80.5 2 glow_2
+circle 37.5,75.5 2 glow_2
+circle 59.5,68.5 2 glow_2
+--- silver the edges that face the moon
+polyline 151,66 152,72 151,79 150,86 151,93 152,99 150,106 moonlight_2 --mask hill
+polyline 150,66 151,72 150,79 149,86 150,93 151,99 149,106 moonlight_1 --mask hill
+line 149,51 149,63 moonlight_2 --mask castle
+line 125,27 125,55 moonlight_1 --mask castle
+polyline 189,27 186,31 184,38 182,43 179,50 178,54 179,60 180,66 177,74 175,80 176,88 177,94 173,101 moonlight_2 --mask front
+rect 163,87 5,18 moonlight_1
+cel link moonglow all 0
+cel link warmth all 0
+cel link lamplight all 0
+--- frame 1: light on the water
+@set frame=0 layer=shimmer
+line 36,101 38,101 gleam_0 --mask river
+line 36,103 40,103 gleam_0 --mask river
+line 37,103 39,103 gleam_1 --mask river
+line 36,104 40,104 gleam_0 --mask river
+line 37,104 39,104 gleam_1 --mask river
+line 35,106 39,106 gleam_0 --mask river
+line 36,106 38,106 gleam_1 --mask river
+line 37,107 41,107 gleam_0 --mask river
+line 38,107 40,107 gleam_1 --mask river
+line 57,109 63,109 gleam_0 --mask river
+line 59,109 61,109 gleam_1 --mask river
+line 58,110 62,110 gleam_0 --mask river
+line 59,110 61,110 gleam_1 --mask river
+line 57,112 61,112 gleam_0 --mask river
+line 58,112 60,112 gleam_1 --mask river
+line 58,113 64,113 gleam_0 --mask river
+line 60,113 62,113 gleam_1 --mask river
+line 60,115 62,115 gleam_0 --mask river
+line 56,116 62,116 gleam_0 --mask river
+line 58,116 60,116 gleam_1 --mask river
+line 58,119 64,119 gleam_0 --mask river
+line 60,119 62,119 gleam_1 --mask river
+line 57,120 61,120 gleam_0 --mask river
+line 70,109 74,109 gleam_0 --mask river
+line 71,109 73,109 gleam_1 --mask river
+line 71,111 73,111 gleam_0 --mask river
+line 71,112 77,112 gleam_0 --mask river
+line 73,112 75,112 gleam_1 --mask river
+line 70,115 76,115 gleam_0 --mask river
+line 72,115 74,115 gleam_1 --mask river
+line 72,116 74,116 gleam_0 --mask river
+line 70,118 74,118 gleam_0 --mask river
+line 71,118 73,118 gleam_1 --mask river
+line 72,119 76,119 gleam_0 --mask river
+line 73,119 75,119 gleam_1 --mask river
+line 83,111 87,111 gleam_0 --mask river
+line 86,112 88,112 gleam_0 --mask river
+line 85,114 89,114 gleam_0 --mask river
+line 83,115 87,115 gleam_0 --mask river
+line 84,117 86,117 gleam_0 --mask river
+line 85,118 89,118 gleam_0 --mask river
+line 45,101 47,101 gleam_0 --mask river
+line 46,103 48,103 gleam_0 --mask river
+line 44,104 46,104 gleam_0 --mask river
+line 46,107 48,107 gleam_0 --mask river
+line 161,107 167,107 moonlight_3 --mask river
+line 159,110 165,110 moonlight_3 --mask river
+line 161,112 163,112 moonlight_2 --mask river
+line 161,113 167,113 moonlight_3 --mask river
+line 162,115 166,115 moonlight_3 --mask river
+line 160,116 164,116 moonlight_2 --mask river
+--- frame 2: light on the water
+@set frame=1 layer=shimmer
+line 38,102 40,102 gleam_0 --mask river
+line 35,103 39,103 gleam_0 --mask river
+line 36,103 38,103 gleam_1 --mask river
+line 38,104 40,104 gleam_0 --mask river
+line 36,106 40,106 gleam_0 --mask river
+line 37,106 39,106 gleam_1 --mask river
+line 37,107 39,107 gleam_0 --mask river
+line 38,107 38,107 gleam_1 --mask river
+line 59,108 63,108 gleam_0 --mask river
+line 56,109 62,109 gleam_0 --mask river
+line 58,109 60,109 gleam_1 --mask river
+line 57,112 63,112 gleam_0 --mask river
+line 59,112 61,112 gleam_1 --mask river
+line 58,113 62,113 gleam_0 --mask river
+line 58,115 64,115 gleam_0 --mask river
+line 60,115 62,115 gleam_1 --mask river
+line 56,116 62,116 gleam_0 --mask river
+line 58,116 60,116 gleam_1 --mask river
+line 57,118 61,118 gleam_0 --mask river
+line 58,119 64,119 gleam_0 --mask river
+line 60,119 62,119 gleam_1 --mask river
+line 71,109 73,109 gleam_0 --mask river
+line 70,111 74,111 gleam_0 --mask river
+line 71,111 73,111 gleam_1 --mask river
+line 72,112 76,112 gleam_0 --mask river
+line 73,112 75,112 gleam_1 --mask river
+line 73,114 75,114 gleam_0 --mask river
+line 69,115 75,115 gleam_0 --mask river
+line 71,115 73,115 gleam_1 --mask river
+line 70,118 76,118 gleam_0 --mask river
+line 72,118 74,118 gleam_1 --mask river
+line 72,119 74,119 gleam_0 --mask river
+line 84,111 88,111 gleam_0 --mask river
+line 85,114 89,114 gleam_0 --mask river
+line 84,115 86,115 gleam_0 --mask river
+line 83,117 87,117 gleam_0 --mask river
+line 86,118 88,118 gleam_0 --mask river
+line 44,101 46,101 gleam_0 --mask river
+line 45,103 47,103 gleam_0 --mask river
+line 45,104 47,104 gleam_0 --mask river
+line 44,106 46,106 gleam_0 --mask river
+line 46,107 48,107 gleam_0 --mask river
+line 161,107 167,107 moonlight_3 --mask river
+line 162,109 166,109 moonlight_2 --mask river
+line 160,110 164,110 moonlight_3 --mask river
+line 160,112 166,112 moonlight_3 --mask river
+line 161,113 165,113 moonlight_2 --mask river
+line 160,115 166,115 moonlight_3 --mask river
+--- frame 3: light on the water
+@set frame=2 layer=shimmer
+line 37,102 41,102 gleam_0 --mask river
+line 38,102 40,102 gleam_1 --mask river
+line 35,103 39,103 gleam_0 --mask river
+line 36,103 38,103 gleam_1 --mask river
+line 36,105 38,105 gleam_0 --mask river
+line 37,106 41,106 gleam_0 --mask river
+line 38,106 40,106 gleam_1 --mask river
+line 58,108 64,108 gleam_0 --mask river
+line 60,108 62,108 gleam_1 --mask river
+line 57,109 61,109 gleam_0 --mask river
+line 58,109 60,109 gleam_1 --mask river
+line 57,111 61,111 gleam_0 --mask river
+line 58,111 60,111 gleam_1 --mask river
+line 58,112 64,112 gleam_0 --mask river
+line 60,112 62,112 gleam_1 --mask river
+line 60,114 62,114 gleam_0 --mask river
+line 57,115 63,115 gleam_0 --mask river
+line 59,115 61,115 gleam_1 --mask river
+line 59,116 61,116 gleam_0 --mask river
+line 56,118 62,118 gleam_0 --mask river
+line 58,118 60,118 gleam_1 --mask river
+line 59,119 63,119 gleam_0 --mask river
+line 60,119 62,119 gleam_1 --mask river
+line 72,110 74,110 gleam_0 --mask river
+line 69,111 75,111 gleam_0 --mask river
+line 71,111 73,111 gleam_1 --mask river
+line 73,112 75,112 gleam_0 --mask river
+line 72,114 76,114 gleam_0 --mask river
+line 73,114 75,114 gleam_1 --mask river
+line 70,115 74,115 gleam_0 --mask river
+line 71,115 73,115 gleam_1 --mask river
+line 70,117 74,117 gleam_0 --mask river
+line 71,117 73,117 gleam_1 --mask river
+line 72,118 76,118 gleam_0 --mask river
+line 73,118 75,118 gleam_1 --mask river
+line 72,120 74,120 gleam_0 --mask river
+line 86,111 88,111 gleam_0 --mask river
+line 85,113 87,113 gleam_0 --mask river
+line 84,114 88,114 gleam_0 --mask river
+line 86,116 88,116 gleam_0 --mask river
+line 83,117 87,117 gleam_0 --mask river
+line 86,118 88,118 gleam_0 --mask river
+line 44,103 46,103 gleam_0 --mask river
+line 46,104 48,104 gleam_0 --mask river
+line 45,106 47,106 gleam_0 --mask river
+line 45,107 47,107 gleam_0 --mask river
+line 161,107 165,107 moonlight_3 --mask river
+line 160,109 166,109 moonlight_3 --mask river
+line 162,110 164,110 moonlight_2 --mask river
+line 161,112 167,112 moonlight_3 --mask river
+line 163,114 165,114 moonlight_2 --mask river
+line 159,115 165,115 moonlight_3 --mask river
+--- frame 4: light on the water
+@set frame=3 layer=shimmer
+line 36,102 40,102 gleam_0 --mask river
+line 37,102 39,102 gleam_1 --mask river
+line 36,103 38,103 gleam_0 --mask river
+line 35,105 39,105 gleam_0 --mask river
+line 36,105 38,105 gleam_1 --mask river
+line 37,106 41,106 gleam_0 --mask river
+line 38,106 40,106 gleam_1 --mask river
+line 38,108 40,108 gleam_0 --mask river
+line 39,108 39,108 gleam_1 --mask river
+line 58,108 64,108 gleam_0 --mask river
+line 60,108 62,108 gleam_1 --mask river
+line 58,109 60,109 gleam_0 --mask river
+line 56,111 62,111 gleam_0 --mask river
+line 58,111 60,111 gleam_1 --mask river
+line 59,112 63,112 gleam_0 --mask river
+line 60,112 62,112 gleam_1 --mask river
+line 59,114 63,114 gleam_0 --mask river
+line 60,114 62,114 gleam_1 --mask river
+line 56,115 62,115 gleam_0 --mask river
+line 58,115 60,115 gleam_1 --mask river
+line 58,117 60,117 gleam_0 --mask river
+line 57,118 63,118 gleam_0 --mask river
+line 59,118 61,118 gleam_1 --mask river
+line 59,119 61,119 gleam_0 --mask river
+line 71,110 75,110 gleam_0 --mask river
+line 72,110 74,110 gleam_1 --mask river
+line 71,111 75,111 gleam_0 --mask river
+line 72,111 74,111 gleam_1 --mask river
+line 72,113 74,113 gleam_0 --mask river
+line 71,114 77,114 gleam_0 --mask river
+line 73,114 75,114 gleam_1 --mask river
+line 71,115 73,115 gleam_0 --mask river
+line 69,117 75,117 gleam_0 --mask river
+line 71,117 73,117 gleam_1 --mask river
+line 72,118 76,118 gleam_0 --mask river
+line 73,118 75,118 gleam_1 --mask river
+line 72,120 76,120 gleam_0 --mask river
+line 73,120 75,120 gleam_1 --mask river
+line 86,111 88,111 gleam_0 --mask river
+line 85,113 89,113 gleam_0 --mask river
+line 84,114 86,114 gleam_0 --mask river
+line 85,116 87,116 gleam_0 --mask river
+line 84,117 88,117 gleam_0 --mask river
+line 84,119 86,119 gleam_0 --mask river
+line 46,102 48,102 gleam_0 --mask river
+line 44,103 46,103 gleam_0 --mask river
+line 44,105 46,105 gleam_0 --mask river
+line 46,106 48,106 gleam_0 --mask river
+line 45,107 45,107 gleam_0 --mask river
+line 159,109 165,109 moonlight_3 --mask river
+line 160,111 164,111 moonlight_2 --mask river
+line 161,112 167,112 moonlight_3 --mask river
+line 162,114 166,114 moonlight_3 --mask river
+line 160,115 164,115 moonlight_2 --mask river
+--- frame 5: light on the water
+@set frame=4 layer=shimmer
+line 37,101 41,101 gleam_0 --mask river
+line 38,101 40,101 gleam_1 --mask river
+line 35,102 39,102 gleam_0 --mask river
+line 36,102 38,102 gleam_1 --mask river
+line 37,104 39,104 gleam_0 --mask river
+line 36,105 40,105 gleam_0 --mask river
+line 37,105 39,105 gleam_1 --mask river
+line 38,106 40,106 gleam_0 --mask river
+line 37,108 41,108 gleam_0 --mask river
+line 38,108 40,108 gleam_1 --mask river
+line 57,108 63,108 gleam_0 --mask river
+line 59,108 61,108 gleam_1 --mask river
+line 59,110 61,110 gleam_0 --mask river
+line 57,111 63,111 gleam_0 --mask river
+line 59,111 61,111 gleam_1 --mask river
+line 58,114 64,114 gleam_0 --mask river
+line 60,114 62,114 gleam_1 --mask river
+line 57,115 61,115 gleam_0 --mask river
+line 58,115 60,115 gleam_1 --mask river
+line 56,117 62,117 gleam_0 --mask river
+line 58,117 60,117 gleam_1 --mask river
+line 58,118 64,118 gleam_0 --mask river
+line 60,118 62,118 gleam_1 --mask river
+line 59,120 63,120 gleam_0 --mask river
+line 69,110 75,110 gleam_0 --mask river
+line 71,110 73,110 gleam_1 --mask river
+line 72,111 76,111 gleam_0 --mask river
+line 73,111 75,111 gleam_1 --mask river
+line 72,113 76,113 gleam_0 --mask river
+line 73,113 75,113 gleam_1 --mask river
+line 71,114 75,114 gleam_0 --mask river
+line 72,114 74,114 gleam_1 --mask river
+line 72,116 74,116 gleam_0 --mask river
+line 69,117 75,117 gleam_0 --mask river
+line 71,117 73,117 gleam_1 --mask river
+line 71,120 77,120 gleam_0 --mask river
+line 73,120 75,120 gleam_1 --mask river
+line 84,112 86,112 gleam_0 --mask river
+line 85,113 89,113 gleam_0 --mask river
+line 83,116 87,116 gleam_0 --mask river
+line 86,117 88,117 gleam_0 --mask river
+line 84,119 88,119 gleam_0 --mask river
+line 46,102 48,102 gleam_0 --mask river
+line 44,103 46,103 gleam_0 --mask river
+line 44,105 46,105 gleam_0 --mask river
+line 46,106 48,106 gleam_0 --mask river
+line 162,108 166,108 moonlight_2 --mask river
+line 160,109 164,109 moonlight_3 --mask river
+line 159,111 165,111 moonlight_3 --mask river
+line 162,112 166,112 moonlight_2 --mask river
+line 161,114 167,114 moonlight_3 --mask river
+--- frame 6: light on the water
+@set frame=5 layer=shimmer
+line 37,101 41,101 gleam_0 --mask river
+line 38,101 40,101 gleam_1 --mask river
+line 36,102 38,102 gleam_0 --mask river
+line 37,102 37,102 gleam_1 --mask river
+line 35,104 39,104 gleam_0 --mask river
+line 36,104 38,104 gleam_1 --mask river
+line 37,105 41,105 gleam_0 --mask river
+line 38,105 40,105 gleam_1 --mask river
+line 37,107 39,107 gleam_0 --mask river
+line 36,108 40,108 gleam_0 --mask river
+line 37,108 39,108 gleam_1 --mask river
+line 57,108 61,108 gleam_0 --mask river
+line 56,110 62,110 gleam_0 --mask river
+line 58,110 60,110 gleam_1 --mask river
+line 57,111 63,111 gleam_0 --mask river
+line 59,111 61,111 gleam_1 --mask river
+line 58,113 62,113 gleam_0 --mask river
+line 57,114 63,114 gleam_0 --mask river
+line 59,114 61,114 gleam_1 --mask river
+line 56,117 62,117 gleam_0 --mask river
+line 58,117 60,117 gleam_1 --mask river
+line 59,118 63,118 gleam_0 --mask river
+line 58,120 64,120 gleam_0 --mask river
+line 60,120 62,120 gleam_1 --mask river
+line 73,109 75,109 gleam_0 --mask river
+line 69,110 75,110 gleam_0 --mask river
+line 71,110 73,110 gleam_1 --mask river
+line 71,113 77,113 gleam_0 --mask river
+line 73,113 75,113 gleam_1 --mask river
+line 71,114 73,114 gleam_0 --mask river
+line 70,116 74,116 gleam_0 --mask river
+line 71,116 73,116 gleam_1 --mask river
+line 71,117 75,117 gleam_0 --mask river
+line 72,117 74,117 gleam_1 --mask river
+line 71,119 75,119 gleam_0 --mask river
+line 72,119 74,119 gleam_1 --mask river
+line 71,120 77,120 gleam_0 --mask river
+line 73,120 75,120 gleam_1 --mask river
+line 84,112 88,112 gleam_0 --mask river
+line 86,113 88,113 gleam_0 --mask river
+line 86,115 88,115 gleam_0 --mask river
+line 83,116 87,116 gleam_0 --mask river
+line 84,118 86,118 gleam_0 --mask river
+line 85,119 89,119 gleam_0 --mask river
+line 46,101 48,101 gleam_0 --mask river
+line 45,102 47,102 gleam_0 --mask river
+line 44,105 46,105 gleam_0 --mask river
+line 46,106 48,106 gleam_0 --mask river
+line 161,108 167,108 moonlight_3 --mask river
+line 161,109 163,109 moonlight_2 --mask river
+line 159,111 165,111 moonlight_3 --mask river
+line 162,113 164,113 moonlight_2 --mask river
+line 160,114 166,114 moonlight_3 --mask river
+line 161,116 165,116 moonlight_3 --mask river
+--- frame 7: light on the water
+@set frame=6 layer=shimmer
+line 37,101 41,101 gleam_0 --mask river
+line 38,101 40,101 gleam_1 --mask river
+line 35,104 39,104 gleam_0 --mask river
+line 36,104 38,104 gleam_1 --mask river
+line 38,105 40,105 gleam_0 --mask river
+line 37,107 41,107 gleam_0 --mask river
+line 38,107 40,107 gleam_1 --mask river
+line 35,108 39,108 gleam_0 --mask river
+line 36,108 38,108 gleam_1 --mask river
+line 56,110 62,110 gleam_0 --mask river
+line 58,110 60,110 gleam_1 --mask river
+line 60,111 62,111 gleam_0 --mask river
+line 58,113 64,113 gleam_0 --mask river
+line 60,113 62,113 gleam_1 --mask river
+line 57,114 61,114 gleam_0 --mask river
+line 58,114 60,114 gleam_1 --mask river
+line 58,116 62,116 gleam_0 --mask river
+line 59,116 61,116 gleam_1 --mask river
+line 57,117 63,117 gleam_0 --mask river
+line 59,117 61,117 gleam_1 --mask river
+line 58,119 60,119 gleam_0 --mask river
+line 58,120 64,120 gleam_0 --mask river
+line 60,120 62,120 gleam_1 --mask river
+line 71,109 75,109 gleam_0 --mask river
+line 72,109 74,109 gleam_1 --mask river
+line 71,110 75,110 gleam_0 --mask river
+line 72,110 74,110 gleam_1 --mask river
+line 70,112 74,112 gleam_0 --mask river
+line 71,112 73,112 gleam_1 --mask river
+line 71,113 77,113 gleam_0 --mask river
+line 73,113 75,113 gleam_1 --mask river
+line 73,115 75,115 gleam_0 --mask river
+line 69,116 75,116 gleam_0 --mask river
+line 71,116 73,116 gleam_1 --mask river
+line 73,117 75,117 gleam_0 --mask river
+line 72,119 76,119 gleam_0 --mask river
+line 73,119 75,119 gleam_1 --mask river
+line 71,120 75,120 gleam_0 --mask river
+line 72,120 74,120 gleam_1 --mask river
+line 84,111 86,111 gleam_0 --mask river
+line 84,112 88,112 gleam_0 --mask river
+line 85,113 87,113 gleam_0 --mask river
+line 84,115 88,115 gleam_0 --mask river
+line 84,116 86,116 gleam_0 --mask river
+line 84,118 86,118 gleam_0 --mask river
+line 85,119 89,119 gleam_0 --mask river
+line 46,101 48,101 gleam_0 --mask river
+line 44,102 46,102 gleam_0 --mask river
+line 44,104 46,104 gleam_0 --mask river
+line 45,105 47,105 gleam_0 --mask river
+line 46,107 46,107 gleam_0 --mask river
+line 160,108 166,108 moonlight_3 --mask river
+line 161,110 165,110 moonlight_2 --mask river
+line 160,111 166,111 moonlight_3 --mask river
+line 162,113 166,113 moonlight_3 --mask river
+line 160,114 164,114 moonlight_2 --mask river
+line 159,116 165,116 moonlight_3 --mask river
+--- frame 8: light on the water
+@set frame=7 layer=shimmer
+line 36,101 40,101 gleam_0 --mask river
+line 37,101 39,101 gleam_1 --mask river
+line 38,103 40,103 gleam_0 --mask river
+line 39,103 39,103 gleam_1 --mask river
+line 35,104 39,104 gleam_0 --mask river
+line 36,104 38,104 gleam_1 --mask river
+line 36,106 38,106 gleam_0 --mask river
+line 37,107 41,107 gleam_0 --mask river
+line 38,107 40,107 gleam_1 --mask river
+line 36,108 38,108 gleam_0 --mask river
+line 59,109 63,109 gleam_0 --mask river
+line 60,109 62,109 gleam_1 --mask river
+line 56,110 62,110 gleam_0 --mask river
+line 58,110 60,110 gleam_1 --mask river
+line 58,112 60,112 gleam_0 --mask river
+line 58,113 64,113 gleam_0 --mask river
+line 60,113 62,113 gleam_1 --mask river
+line 58,114 60,114 gleam_0 --mask river
+line 56,116 62,116 gleam_0 --mask river
+line 58,116 60,116 gleam_1 --mask river
+line 59,117 63,117 gleam_0 --mask river
+line 60,117 62,117 gleam_1 --mask river
+line 58,119 62,119 gleam_0 --mask river
+line 59,119 61,119 gleam_1 --mask river
+line 57,120 63,120 gleam_0 --mask river
+line 59,120 61,120 gleam_1 --mask river
+line 69,109 75,109 gleam_0 --mask river
+line 71,109 73,109 gleam_1 --mask river
+line 72,110 74,110 gleam_0 --mask river
+line 71,112 75,112 gleam_0 --mask river
+line 72,112 74,112 gleam_1 --mask river
+line 71,113 75,113 gleam_0 --mask river
+line 72,113 74,113 gleam_1 --mask river
+line 72,115 76,115 gleam_0 --mask river
+line 73,115 75,115 gleam_1 --mask river
+line 70,116 74,116 gleam_0 --mask river
+line 71,116 73,116 gleam_1 --mask river
+line 71,118 73,118 gleam_0 --mask river
+line 71,119 77,119 gleam_0 --mask river
+line 73,119 75,119 gleam_1 --mask river
+line 84,111 86,111 gleam_0 --mask river
+line 85,112 89,112 gleam_0 --mask river
+line 86,114 88,114 gleam_0 --mask river
+line 83,115 87,115 gleam_0 --mask river
+line 85,116 87,116 gleam_0 --mask river
+line 84,118 88,118 gleam_0 --mask river
+line 86,119 88,119 gleam_0 --mask river
+line 46,101 48,101 gleam_0 --mask river
+line 44,102 46,102 gleam_0 --mask river
+line 44,104 46,104 gleam_0 --mask river
+line 46,105 48,105 gleam_0 --mask river
+line 46,107 48,107 gleam_0 --mask river
+line 162,107 166,107 moonlight_2 --mask river
+line 160,108 164,108 moonlight_3 --mask river
+line 159,110 165,110 moonlight_3 --mask river
+line 163,111 165,111 moonlight_2 --mask river
+line 161,113 167,113 moonlight_3 --mask river
+line 163,115 165,115 moonlight_2 --mask river
+line 159,116 165,116 moonlight_3 --mask river
+--- hide the light until night
+layer hide moonglow
+layer hide warmth
+layer hide shimmer
+layer hide lamplight
+frame use 0

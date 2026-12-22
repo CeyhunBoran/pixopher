@@ -613,3 +613,17 @@ line 124,103 125,103 leaf:4
 line 122,98 123,98 leaf:4
 line 120,106 121,106 leaf:4
 line 122,99 123,99 leaf:4
+--- stand lanterns along the bridge
+@set layer=bridge
+line 18,81 18,88 ink
+rect 17,78 3,3 ink
+px 18,77 ink
+rect 18,79 1,2 window
+line 37,76 37,83 ink
+rect 36,73 3,3 ink
+px 37,72 ink
+rect 37,74 1,2 window
+line 59,69 59,76 ink
+rect 58,66 3,3 ink
+px 59,65 ink
+rect 59,67 1,2 window
