@@ -8,29 +8,12 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/CeyhunBoran/pixopher/internal/command"
 	"github.com/CeyhunBoran/pixopher/internal/errs"
 	"github.com/CeyhunBoran/pixopher/internal/ops"
 	"github.com/CeyhunBoran/pixopher/internal/render"
 	"github.com/CeyhunBoran/pixopher/internal/tui"
 )
-
-// replay plays the history log in the terminal viewer, rebuilt from the
-// log's deltas. It works on the history log rather than through an op's
-// Apply, so it is not a registry op.
-var replaySpec = ops.Spec{
-	Name:    "replay",
-	Group:   "history",
-	Summary: "Play the document's history in the terminal, step by step",
-	Args: []ops.ArgSpec{
-		{Name: "from", Kind: ops.KindInt, Flag: true, Help: "the first rev (default: the oldest the log reaches)"},
-		{Name: "to", Kind: ops.KindInt, Flag: true, Help: "the last rev (default: the document's)"},
-		{Name: "speed", Kind: ops.KindString, Flag: true, Default: "1x",
-			Help: "how fast: 1x shows each step for half a second, 2x for a quarter; 0.1x to 100x"},
-		{Name: "mode", Kind: ops.KindEnum, Flag: true, Enum: []string{"auto", "halfblock", "kitty", "ascii"}, Default: "auto",
-			Help: "how to draw, as for watch"},
-	},
-	Examples: []string{"replay", "replay --from 12 --speed 4x", "replay hero.pxo --mode ascii"},
-}
 
 // Replay speeds.
 const (
@@ -39,7 +22,7 @@ const (
 )
 
 func newReplayCmd(st *state) *cobra.Command {
-	cmd := historyCmd(st, replaySpec, []ops.ArgSpec{fileFlag}, func(cmd *cobra.Command, args, _ ops.Args, path string) error {
+	cmd := historyCmd(st, command.ReplaySpec, []ops.ArgSpec{command.FileFlag}, func(cmd *cobra.Command, args, _ ops.Args, path string) error {
 		every, err := replayEvery(args.String("speed"))
 		if err != nil {
 			return err

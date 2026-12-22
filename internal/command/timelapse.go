@@ -1,13 +1,10 @@
-package cli
+package command
 
 import (
-	"fmt"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
-
-	"github.com/spf13/cobra"
 
 	"github.com/CeyhunBoran/pixopher/internal/engine"
 	"github.com/CeyhunBoran/pixopher/internal/errs"
@@ -23,44 +20,32 @@ var timelapseOnly = []string{"fps", "from", "to", "per-tx", "per-pixel", "captio
 var notWithTimelapse = []string{"rgba", "tag", "all-frames", "layer", "composite", "each-layer", "include-hidden",
 	"variant", "variants", "sheet", "cols", "atlas", "atlas-format", "css-vars"}
 
-// exportTimelapse writes the history of the document at path as a GIF:
-// `export --timelapse out.gif`.
-func (st *state) exportTimelapse(cmd *cobra.Command, args ops.Args, path string) error {
+// Timelapse renders the history of the document at path as a GIF, for
+// export --timelapse. Like Export it writes nothing.
+func Timelapse(b engine.Backend, path string, args ops.Args) (files []File, warnings []string, err error) {
 	out := args.String("out")
 	if f := args.String("format"); f != "" && f != "gif" || f == "" && strings.ToLower(filepath.Ext(out)) != ".gif" {
-		return errs.New(errs.UnsupportedFormat, "a timelapse is a gif, not %q", out).
+		return nil, nil, errs.New(errs.UnsupportedFormat, "a timelapse is a gif, not %q", out).
 			WithHint("name the output .gif").WithArg("out")
 	}
 	for _, f := range notWithTimelapse {
 		if given(args, f) {
-			return errs.New(errs.Usage, "--%s doesn't go with --timelapse", f).WithArg(f)
+			return nil, nil, errs.New(errs.Usage, "--%s doesn't go with --timelapse", f).WithArg(f)
 		}
 	}
 	opt, err := timelapseOptions(args)
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
-	d, chain, err := st.cfg.backend.History(path)
+	d, chain, err := b.History(path)
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
 	data, warnings, err := engine.TimelapseGIF(d, chain, opt, args.Int("loop"))
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
-	if err := writeOutput(out, data); err != nil {
-		return err
-	}
-	if *st.json {
-		return writeJSON(cmd.OutOrStdout(), exportResult{true, []string{out}, warnings})
-	}
-	for _, w := range warnings {
-		_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "warning: %s\n", w)
-	}
-	if _, err := fmt.Fprintln(cmd.OutOrStdout(), out); err != nil {
-		return &errs.Error{Code: errs.IO, Message: err.Error()}
-	}
-	return nil
+	return []File{{out, data, "out"}}, warnings, nil
 }
 
 // timelapseOptions reads and checks the flags of a timelapse.

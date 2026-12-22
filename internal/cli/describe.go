@@ -12,10 +12,10 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/CeyhunBoran/pixopher/internal/command"
 	"github.com/CeyhunBoran/pixopher/internal/engine"
 	"github.com/CeyhunBoran/pixopher/internal/errs"
 	"github.com/CeyhunBoran/pixopher/internal/guide"
-	"github.com/CeyhunBoran/pixopher/internal/ops"
 )
 
 // schema, guide, docs and help describe pixopher itself. They read no
@@ -24,27 +24,7 @@ import (
 // guideFile is what `guide --install` writes.
 const guideFile = "pixopher.md"
 
-// catalog is every command that a spec describes: the registry's ops and
-// the commands outside it whose arguments parse like an op's.
-func (st *state) catalog() *guide.Catalog {
-	var entries []guide.Entry
-	for _, op := range st.cfg.ops.All() {
-		s := op.Spec()
-		k := guide.KindOf(s)
-		entries = append(entries, guide.Entry{Spec: s, Kind: k, Common: string(k)})
-	}
-	for _, s := range []ops.Spec{undoSpec, redoSpec, checkpointSpec, restoreSpec, runSpec} {
-		entries = append(entries, guide.Entry{Spec: s, Kind: guide.Command, Common: string(guide.Change)})
-	}
-	exp := exportSpec
-	exp.Args = append(append([]ops.ArgSpec{}, exp.Args...), outFlag)
-	entries = append(entries,
-		guide.Entry{Spec: logSpec, Kind: guide.Command, Common: string(guide.Read)},
-		guide.Entry{Spec: lookSpec, Kind: guide.Command, Common: string(guide.Read)},
-		guide.Entry{Spec: exp, Kind: guide.Command, Common: string(guide.Read), Usage: exportUsage},
-		guide.Entry{Spec: replaySpec, Kind: guide.Command, Common: viewFlags})
-	return guide.New(entries, commonFlags)
-}
+func (st *state) catalog() *guide.Catalog { return command.Catalog(st.cfg.ops) }
 
 func newSchemaCmd(st *state) *cobra.Command {
 	return &cobra.Command{

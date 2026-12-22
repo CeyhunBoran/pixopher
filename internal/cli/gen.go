@@ -10,51 +10,12 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
+	"github.com/CeyhunBoran/pixopher/internal/command"
 	"github.com/CeyhunBoran/pixopher/internal/engine"
 	"github.com/CeyhunBoran/pixopher/internal/errs"
 	"github.com/CeyhunBoran/pixopher/internal/guide"
 	"github.com/CeyhunBoran/pixopher/internal/ops"
 )
-
-// Flags every generated command takes besides its op's own
-// (docs/cli.md#common-flags-all-mutating-commands). --json is also a
-// persistent root flag, so help lists it under the global flags.
-var (
-	fileFlag = ops.ArgSpec{
-		Name: "file", Short: "f", Kind: ops.KindString, Flag: true,
-		Help: "document to act on (default: $PIXOPHER_FILE, the file set by use, or the only *.pxo here)",
-	}
-	jsonFlag    = ops.ArgSpec{Name: "json", Kind: ops.KindBool, Flag: true, Help: "machine-readable output, one line of JSON"}
-	mutateFlags = []ops.ArgSpec{
-		{Name: "message", Short: "m", Kind: ops.KindString, Flag: true, Help: "caption for this transaction"},
-		{Name: "as", Kind: ops.KindString, Flag: true, Help: "author label (default $PIXOPHER_AUTHOR or cli)"},
-		{Name: "expect-rev", Kind: ops.KindInt, Flag: true, Help: "fail with rev_conflict unless the document is at this rev"},
-		dryRunFlag,
-		noServerFlag,
-	}
-	noServerFlag = ops.ArgSpec{Name: "no-server", Kind: ops.KindBool, Flag: true, Help: "don't forward to a running serve daemon"}
-	dryRunFlag   = ops.ArgSpec{Name: "dry-run", Kind: ops.KindBool, Flag: true, Help: "report the change without writing anything"}
-	// Creating ops take no -f: the file is their own positional.
-	// They write no history entry, so -m, --as and --expect-rev don't apply.
-	createFlags = []ops.ArgSpec{
-		dryRunFlag,
-		noServerFlag,
-		{Name: "force", Kind: ops.KindBool, Flag: true, Help: "replace an existing document and remove its history"},
-	}
-)
-
-// Names of the sets in commonFlags that are not an op's guide.Kind.
-const viewFlags = "view"
-
-// commonFlags are the sets of flags that commands take besides their own,
-// by guide.Kind for ops.
-var commonFlags = map[string][]ops.ArgSpec{
-	string(guide.Change): append([]ops.ArgSpec{fileFlag, jsonFlag}, mutateFlags...),
-	// Observation ops only read: no -m, --as, --expect-rev or --dry-run.
-	string(guide.Read):   {fileFlag, jsonFlag},
-	string(guide.Create): append([]ops.ArgSpec{jsonFlag}, createFlags...),
-	viewFlags:            {fileFlag},
-}
 
 // addOpCommand adds the command generated from op's spec. A name with
 // spaces, such as "palette add", becomes a subcommand of a group command.
@@ -64,7 +25,7 @@ func addOpCommand(root *cobra.Command, op ops.Op, st *state) {
 	spec := op.Spec()
 	// ops.Registry.Register has checked that the op implements what its
 	// spec says: Mutator, Creator or Observer.
-	common := commonFlags[string(guide.KindOf(spec))]
+	common := command.CommonFlags[string(guide.KindOf(spec))]
 	reserved := map[string]bool{"help": true, "h": true}
 	for _, c := range common {
 		reserved[c.Name] = true
@@ -98,7 +59,7 @@ func addOpCommand(root *cobra.Command, op ops.Op, st *state) {
 		},
 	}
 	for _, a := range append(slices.Clone(spec.Args), common...) {
-		if a.Flag && a.Name != jsonFlag.Name {
+		if a.Flag && a.Name != command.JSONFlag.Name {
 			addHelpFlag(cmd.Flags(), a)
 		}
 	}
@@ -266,15 +227,7 @@ func (st *state) writer(c ops.Args) engine.Backend {
 // options turns the parsed common flags of a mutating command into engine
 // options.
 func (st *state) options(c ops.Args) engine.Options {
-	opt := engine.Options{Author: c.String("as"), DryRun: c.Bool("dry-run"), Message: c.String("message"), Now: st.cfg.now}
-	if opt.Author == "" {
-		opt.Author = st.cfg.getenv("PIXOPHER_AUTHOR")
-	}
-	if c.Has("expect-rev") {
-		n := c.Int("expect-rev")
-		opt.ExpectRev = &n
-	}
-	return opt
+	return command.Options(c, st.cfg.getenv("PIXOPHER_AUTHOR"), st.cfg.now)
 }
 
 // runCreate runs a creating op such as new: the document is the op's
