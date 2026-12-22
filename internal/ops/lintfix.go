@@ -114,23 +114,6 @@ func fixFrames(ctx *Ctx, args Args, rules []string) error {
 	return nil
 }
 
-// protectedEntry reports whether palette rm would refuse to remove entry k:
-// it is a step of a ramp or overridden by a variant.
-func protectedEntry(d *doc.Doc, k doc.Index) bool {
-	for _, r := range d.Ramps {
-		if slices.Contains(r.Steps, k) {
-			return true
-		}
-	}
-	name := d.Palette.Entries[k].Name
-	for _, v := range d.Variants {
-		if _, ok := v.Entries[name]; ok {
-			return true
-		}
-	}
-	return false
-}
-
 // removeEntry runs palette rm on entry k, repainting its pixels with
 // replace (or leaving it unused when replace is 0, which rm only allows for
 // an entry nobody uses).
@@ -151,7 +134,7 @@ func mergeNearDuplicates(ctx *Ctx) error {
 	for {
 		merged := false
 		for _, p := range lint.NearDuplicates(d) {
-			if protectedEntry(d, p.B) {
+			if lint.Protected(d, p.B) {
 				continue
 			}
 			if err := removeEntry(ctx, p.B, p.A); err != nil {
@@ -173,7 +156,7 @@ func removeUnused(ctx *Ctx) error {
 	d := ctx.Doc
 	unused := lint.Unused(d)
 	for _, k := range slices.Backward(unused) {
-		if protectedEntry(d, k) {
+		if lint.Protected(d, k) {
 			continue
 		}
 		if err := removeEntry(ctx, k, doc.Transparent); err != nil {

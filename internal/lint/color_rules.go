@@ -2,6 +2,7 @@ package lint
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 
 	"github.com/CeyhunBoran/pixopher/internal/color"
@@ -56,6 +57,37 @@ func Unused(d *doc.Doc) []doc.Index {
 	return out
 }
 
+// Protected reports whether palette rm would refuse to remove entry k:
+// it is a step of a ramp or overridden by a variant.
+func Protected(d *doc.Doc, k doc.Index) bool {
+	for _, r := range d.Ramps {
+		if slices.Contains(r.Steps, k) {
+			return true
+		}
+	}
+	name := d.Palette.Entries[k].Name
+	for _, v := range d.Variants {
+		if _, ok := v.Entries[name]; ok {
+			return true
+		}
+	}
+	return false
+}
+
+// SameLook reports whether entries a and b have the same color, in the
+// document's palette and in each variant.
+func SameLook(d *doc.Doc, a, b doc.Index) bool {
+	if d.Palette.Entries[a].Color != d.Palette.Entries[b].Color {
+		return false
+	}
+	for _, v := range d.Variants {
+		if es := d.WithVariant(v).Palette.Entries; es[a].Color != es[b].Color {
+			return false
+		}
+	}
+	return true
+}
+
 // PartlyTransparent reports whether e has an alpha that is neither 0 nor
 // 255, the colors stray-alpha looks for.
 func PartlyTransparent(e doc.Entry) bool { return e.Color.A != 0 && e.Color.A != 255 }
@@ -83,7 +115,7 @@ func nearDuplicateColor(in *Input) []Finding {
 		if inRamp[p.A] || inRamp[p.B] {
 			hint = fmt.Sprintf("push them apart with `palette set %s <color>`, or lower the limit with `lint config set near_duplicate_delta_e <n>` if both are deliberate", b.Key)
 		}
-		if p.DE == 0 && a.Color == b.Color && (!inRamp[p.A] || !inRamp[p.B]) {
+		if SameLook(d, p.A, p.B) && (!Protected(d, p.A) || !Protected(d, p.B)) {
 			hint = "they are the same color: merge them with `palette tidy`"
 		}
 		out = append(out, Finding{

@@ -5,6 +5,7 @@ import (
 
 	"github.com/CeyhunBoran/pixopher/internal/color"
 	"github.com/CeyhunBoran/pixopher/internal/doc"
+	"github.com/CeyhunBoran/pixopher/internal/lint"
 )
 
 func init() {
@@ -92,13 +93,13 @@ func mergeEqual(ctx *Ctx) error {
 	for i := 1; i < d.Palette.Len(); i++ {
 		for j := i + 1; j < d.Palette.Len(); j++ {
 			a, b := doc.Index(i), doc.Index(j)
-			if !sameLook(d, a, b) {
+			if !lint.SameLook(d, a, b) {
 				continue
 			}
-			if protectedEntry(d, b) || !protectedEntry(d, a) && d.Palette.Entries[a].IsAuto() && !d.Palette.Entries[b].IsAuto() {
+			if lint.Protected(d, b) || !lint.Protected(d, a) && d.Palette.Entries[a].IsAuto() && !d.Palette.Entries[b].IsAuto() {
 				a, b = b, a
 			}
-			if protectedEntry(d, b) {
+			if lint.Protected(d, b) {
 				continue
 			}
 			if err := removeEntry(ctx, b, a); err != nil {
@@ -111,20 +112,6 @@ func mergeEqual(ctx *Ctx) error {
 		}
 	}
 	return nil
-}
-
-// sameLook reports whether entries a and b have the same color, in the
-// document's palette and in each variant.
-func sameLook(d *doc.Doc, a, b doc.Index) bool {
-	if d.Palette.Entries[a].Color != d.Palette.Entries[b].Color {
-		return false
-	}
-	for _, v := range d.Variants {
-		if es := d.WithVariant(v).Palette.Entries; es[a].Color != es[b].Color {
-			return false
-		}
-	}
-	return true
 }
 
 type paletteWidenOp struct{}

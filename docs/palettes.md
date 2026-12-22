@@ -124,6 +124,8 @@ The new palette is the source's colors, in its order, with the source's
 names. A color the document has already keeps its key, and its name if the
 source has none for it. When an old color that stays has a name the source
 gives to another color, the old one gets a number (`red_2`).
+A color keeps its old name, too, when a variant recolors both it and a ramp
+called like the new name, because a variant can't hold one name twice.
 
 - **Without `--remap` the drawing looks the same.** Old colors that a pixel, a
   part or a variant uses stay, after the new ones. The others go, and so

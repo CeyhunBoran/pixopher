@@ -8,6 +8,7 @@ import (
 
 	"github.com/CeyhunBoran/pixopher/internal/doc"
 	"github.com/CeyhunBoran/pixopher/internal/errs"
+	"github.com/CeyhunBoran/pixopher/internal/lint"
 )
 
 func hexes(n int) string {
@@ -126,6 +127,7 @@ func TestPaletteWarnings(t *testing.T) {
 	for _, tc := range []struct{ fixture, line, want string }{
 		{"potion", "palette load #38b764", "ramps that are gone though the drawing uses their colors: liquid;"},
 		{"potion", "palette load #000000,#ffffff --remap", "colors that became one: "},
+		{"used", "palette load default", ""},
 		{"default", "palette load #38b764", ""},
 		{"default", "palette load default", ""},
 		{"default", "palette tidy", ""},
@@ -152,6 +154,30 @@ func TestPaletteWarnings(t *testing.T) {
 	ctx := NewCtx(d, 0, 0)
 	if err := c.Op.Apply(ctx, c.Args); err != nil || len(ctx.Warnings()) != 1 {
 		t.Errorf("emptying the palette warns %q (%v)", ctx.Warnings(), err)
+	}
+}
+
+// TestTidyHint: lint only sends you to palette tidy for a pair that it
+// merges.
+func TestTidyHint(t *testing.T) {
+	hints := func(d *doc.Doc) (n int) {
+		for _, f := range lint.Run(&lint.Input{Doc: d}, []string{"near-duplicate-color"}) {
+			if strings.Contains(f.Hint, "palette tidy") {
+				n++
+			}
+		}
+		return n
+	}
+	d := fixture(t, "twins")
+	if hints(d) == 0 {
+		t.Error("no pair of equal colors is sent to palette tidy")
+	}
+	c, _ := call(t, "palette tidy")
+	if err := c.Op.Apply(NewCtx(d, 0, 0), c.Args); err != nil {
+		t.Fatal(err)
+	}
+	if n := hints(d); n != 0 {
+		t.Errorf("%d hints for palette tidy are left after it ran", n)
 	}
 }
 

@@ -52,6 +52,17 @@ Commands:
   not the one that was drawn. `ramp gen` makes such a pair when its base color
   is in the palette already; it could use that entry.
 - The log line of `palette load` doesn't show the file's name.
+- Undoing a `palette load` compares the whole header, because it reorders the
+  palette, so a later change by anyone to the header (a tag, a region) blocks
+  it until `--force`. Matching the entries by key would let it through.
+- `palette tidy --unused` keeps the colors of ramps nobody draws with, such as
+  those of the default palette. A `--ramps` flag could drop those ramps too.
+- `palette tidy` keeps a ramp step over an equal color outside the ramps, so a
+  generated name (`gem_1`) can win over one you chose (`ruby`). The step could
+  take the chosen name.
+- Generated names avoid the names a document has, so one file without names
+  can give `blue` in one document and `blue_2` in another.
+- The hint for an unknown palette in `new` doesn't mention `none`.
 - A speck in empty space is never reported, only one inside a color.
 - `highlight` and `outline --selective` ignore the region lights, so a glint
   can land on the wrong side of a part lit by a lamp.

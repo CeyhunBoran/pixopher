@@ -365,11 +365,13 @@ func (paletteLoadOp) Apply(ctx *Ctx, args Args) error {
 			d.Variants[name] = v
 		}
 	}
-	if len(lost) > 0 {
-		ctx.Warn("ramps that are gone though the drawing uses their colors: %s; make new ones with ramp add", strings.Join(lost, ", "))
-	}
 	if merged := mergedColors(d, used, old, to); merged != "" {
 		ctx.Warn("colors that became one: %s", merged)
+	}
+	// A built-in palette may have brought a ramp of the same name.
+	lost = slices.DeleteFunc(lost, func(name string) bool { _, ok := d.Ramps[name]; return ok })
+	if len(lost) > 0 {
+		ctx.Warn("ramps that are gone though the drawing uses their colors: %s; make new ones with ramp add", strings.Join(lost, ", "))
 	}
 	return nil
 }
