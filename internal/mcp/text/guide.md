@@ -5,6 +5,7 @@ The guide below shows shell commands. You call tools instead:
 | In the guide | Tool call |
 | --- | --- |
 | `pxo new potion.pxo --size 16x16` | `pixopher_new` `{"file": "potion.pxo", "size": "16x16"}` |
+| `pxo import hero.png hero.pxo` | `pixopher_import` `{"image": "hero.png", "file": "hero.pxo"}`; `layer import` is a line of a script |
 | `pxo run -m "block in" <<'EOF' ... EOF` | `pixopher_run` `{"file": "potion.pxo", "message": "block in", "script": "..."}`: the script is the lines between the two `EOF` |
 | a drawing or editing command, such as `pxo rect 6,2 4,4 ink`, `pxo palette add ...`, `pxo lint fix` | a line of a `pixopher_run` script, without `pxo` |
 | `pxo look --critique` | `pixopher_look` `{"file": "potion.pxo", "critique": true}`: the image comes back in the result |

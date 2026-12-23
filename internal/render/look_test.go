@@ -381,3 +381,25 @@ func TestLookMarks(t *testing.T) {
 		}
 	}
 }
+
+// The silhouette is that of the art: a reference would hide its shape.
+func TestLookSilhouetteWithoutReference(t *testing.T) {
+	d := testDoc(t)
+	ref := doc.NewLayer("ref")
+	ref.Reference = true
+	d.Layers = append(d.Layers, ref)
+	d.SetPixel(0, 0, 0, 0, 1)
+	d.SetPixel(1, 0, 1, 0, 2)
+	s := Look(d, 0, nil, LookOptions{Zoom: 4})
+	for _, tile := range s.Tiles {
+		if tile.Name != "silhouette" {
+			continue
+		}
+		at := tile.Rect.Min
+		if a, b := s.Image.NRGBAAt(at.X+1, at.Y+1), s.Image.NRGBAAt(at.X+5, at.Y+1); a == b {
+			t.Errorf("the art is %v and the reference %v", a, b)
+		}
+		return
+	}
+	t.Error("no silhouette tile")
+}

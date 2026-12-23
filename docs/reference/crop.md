@@ -8,7 +8,7 @@ pxo crop <area> [flags]
 
 ## Arguments
 
-- `<area>`: rect x,y,w,h or x,y w,h, or auto; rect or %region to keep, or auto: the box around every pixel of every layer and frame
+- `<area>`: rect x,y,w,h or x,y w,h, or auto; rect or %region to keep, or auto: the box around every pixel of every layer but references, in all frames
 
 ## Common flags
 

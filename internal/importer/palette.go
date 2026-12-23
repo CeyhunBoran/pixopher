@@ -25,12 +25,11 @@ type Swatch struct {
 	Name  string // a valid entry name, or "" when the file has none
 }
 
-// MaxPaletteFile is the largest palette file that is read, in bytes. An
-// .aseprite file holds the whole sprite, so it is generous.
-const MaxPaletteFile = 32 << 20
+// MaxFile is the largest palette or image file that is read, in bytes.
+const MaxFile = 32 << 20
 
-// paletteExts are the extensions ReadPalette takes. The last one is only read.
-var paletteExts = []string{".hex", ".gpl", ".pal", ".ase", ".aseprite"}
+// paletteExts are the extensions ReadPalette takes. The last two are only read.
+var paletteExts = []string{".hex", ".gpl", ".pal", ".ase", ".aseprite", ".png"}
 
 // IsPaletteFile reports whether path has the extension of a palette file.
 func IsPaletteFile(path string) bool {
@@ -39,6 +38,9 @@ func IsPaletteFile(path string) bool {
 
 // PaletteFormats lists the extensions WritePalette takes, for messages.
 const PaletteFormats = ".hex, .gpl, .pal or .ase"
+
+// PaletteFiles lists the extensions ReadPalette takes, for messages.
+const PaletteFiles = ".hex, .gpl, .pal, .ase or .png"
 
 // ReadPalette reads the colors of a palette file, in file order. The
 // extension of path picks the format; .ase is told apart by its first bytes,
@@ -64,9 +66,11 @@ func ReadPalette(path string, data []byte) ([]Swatch, error) {
 		default:
 			err = errs.New(errs.UnsupportedFormat, "it is neither an Adobe swatch file nor an Aseprite sprite")
 		}
+	case ".png":
+		out, err = readStrip(data)
 	default:
 		return nil, errs.New(errs.UnsupportedFormat, "can't read a palette from %q", path).
-			WithHint("use a %s file", PaletteFormats)
+			WithHint("use a %s file", PaletteFiles)
 	}
 	if err == nil && len(out) == 0 {
 		err = bad("it holds no colors")
@@ -75,6 +79,35 @@ func ReadPalette(path string, data []byte) ([]Swatch, error) {
 		e.Message = fmt.Sprintf("can't read the palette %s: %s", path, e.Message)
 	}
 	return out, err
+}
+
+// maxStrip is how many colors a palette image has at most. More is a picture.
+const maxStrip = 256
+
+// readStrip reads a palette image: its colors in reading order, each once, so
+// that one pixel per color and larger squares of color both work.
+func readStrip(data []byte) ([]Swatch, error) {
+	im, err := readImage(data, false)
+	if err != nil {
+		if _, ok := errors.AsType[*errs.Error](err); !ok {
+			err = bad("%v", err)
+		}
+		return nil, err
+	}
+	var out []Swatch
+	seen := map[doc.RGBA]bool{{}: true}
+	for _, c := range im.Frames[0].Pix {
+		if seen[c] {
+			continue
+		}
+		seen[c] = true
+		out = append(out, Swatch{Color: c})
+		if len(out) > maxStrip {
+			return nil, errs.New(errs.TooLarge, "it has more than %d colors, so it is a picture and not a palette", maxStrip).
+				WithHint("make a document of it with import and --palette quantize:16, then palette save")
+		}
+	}
+	return out, nil
 }
 
 func bad(format string, a ...any) error { return errs.New(errs.ParseError, format, a...) }

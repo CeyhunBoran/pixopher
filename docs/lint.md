@@ -34,7 +34,8 @@ the first rule that needs one will add it as `[x, y, w, h]`.
 
 Flags [done]: `--rule a,b` (a comma-separated list; an unknown id is a
 `usage` error), `--layer L` (that layer's cel) or `--composite` (the visible
-layers, the default), `--frame n|tag:name` (default: the active frame), and
+layers without [references](export-import.md#reference-layers-done), the
+default), `--frame n|tag:name` (default: the active frame), and
 `--fail-on error|warn|info`.
 
 `--fail-on` has no default: lint exits 0 whatever it finds, unless you pass

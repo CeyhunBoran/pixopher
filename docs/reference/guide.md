@@ -36,6 +36,7 @@ pxo export potion.png --scale 8
 
 - **Document**: `-f file.pxo`, or the first argument after the command (`pxo info file.pxo`), or `$PIXOPHER_FILE`, or the one set by `pxo use file.pxo`, or the only `.pxo` here.
 - **Drawing** goes to the active layer and frame. `layer use` and `frame use` change them, `--layer` and `--frame` do it for one call, and `@set layer=NAME frame=N` for the lines after it in a script. `layer add` does not make the new layer active. A new document has one layer, `main`. `pxo info` lists layers and frames.
+- **Starting from an image**: `pxo import` makes a document from a picture, and `pxo layer import sketch.png sketch --reference` adds one to draw over; see `pxo guide palettes`.
 - **Reading**: `look`, `lint` and `export` see all visible layers together. `show`, `get`, `stats` and `diff` read only the active layer unless you add `--composite`, so `show` is empty when you drew on another layer.
 - **Exporting**: a `.png` holds the active frame, or `--frame N`. A `.gif` holds every frame.
 
@@ -62,10 +63,11 @@ EOF
 ```
 document:
   clear [color] *
+  import <image> <file> [--palette keep] [--pixelate size] [--detect-scale] [--frames] [--sheet size] [--ramps none|auto]
   info
   lint config <set|reset|disable|enable> <name> [value]
   lint fix [--rule string] [--all-frames] *
-  new <file> [--size 32x32] [--bg color] [--palette default]
+  new <file> [--size 32x32] [--bg color] [--palette default] [--ramps none|auto]
 draw:
   circle <center> <radius> <color> [--outline] *
   dither <area> <a> <b> [--pattern checker|bayer2|bayer4|bayer8] [--level 0.5] *
@@ -112,7 +114,7 @@ transforms:
 palette:
   palette add <key> <color> <name>
   palette list
-  palette load <palette> [--remap]
+  palette load <palette> [--remap] [--ramps none|auto]
   palette rename <entry> <name>
   palette rm <entry> [--replace color]
   palette save <out>
@@ -132,10 +134,12 @@ layers:
   layer dup <layer> [name]
   layer flatten
   layer hide <layer>
+  layer import <image> <name> [--at 0,0] [--palette doc] [--pixelate size] [--detect-scale] [--reference] [--opacity int] [--below string] [--above string]
   layer lock <layer>
   layer merge <layer> [--into string]
   layer mv <layer> <index>
   layer opacity <layer> <value>
+  layer reference <layer> [state]
   layer rename <layer> <to>
   layer rm <layer>
   layer show <layer>

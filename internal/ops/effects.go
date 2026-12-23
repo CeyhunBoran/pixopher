@@ -116,7 +116,7 @@ func (outlineOp) Apply(ctx *Ctx, a Args) error {
 	switch {
 	case a.Bool("each"):
 		for i, l := range d.Layers {
-			if !l.Visible || d.Pixels(i, ctx.Frame) == nil {
+			if !l.Art() || d.Pixels(i, ctx.Frame) == nil {
 				continue
 			}
 			ctx.Layer = i
@@ -335,7 +335,7 @@ func occluder(d *doc.Doc, frame int, v string) ([]bool, error) {
 		}
 		r, _ = clipTo(d, r)
 		for l := range d.Layers {
-			if !d.Layers[l].Visible || d.Pixels(l, frame) == nil {
+			if !d.Layers[l].Art() || d.Pixels(l, frame) == nil {
 				continue
 			}
 			for y := r.Y; y < r.Y+r.H; y++ {

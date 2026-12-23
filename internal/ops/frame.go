@@ -104,7 +104,7 @@ func (frameRmOp) Apply(ctx *Ctx, a Args) error {
 			WithHint("a document needs at least one frame; add another one first").WithArg("frame")
 	}
 	for l, layer := range d.Layers {
-		if layer.Locked && d.Pixels(l, r) != nil {
+		if layer.Locked && !layer.Reference && d.Pixels(l, r) != nil {
 			return errs.New(errs.LayerLocked, "layer %q is locked and has pixels in frame %d", layer.Name, r).
 				WithHint("unlock the layer first; removing the frame would delete them").WithArg("frame")
 		}

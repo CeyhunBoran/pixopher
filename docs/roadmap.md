@@ -170,8 +170,8 @@ using only MCP tools, with viewers updating live.
 ## M9: More formats and import → release 0.5
 
 - [ ] JPEG (flatten + warning), WebP lossless via nativewebp, ICO multi-size
-- [ ] `import` PNG/GIF/JPEG/WebP with `keep` / `quantize` / `doc` palettes, `--pixelate`, `--detect-scale`, `--frames`
-- [ ] Reference layers (locked, excluded from export), `--ramps auto`
+- [x] `import` PNG/GIF/JPEG/WebP with `keep` / `quantize` / `doc` (for `layer import`) palettes, `--pixelate`, `--detect-scale`, `--frames`
+- [x] Reference layers (locked, excluded from export), `--ramps auto`
 - [x] `palette load/save` for `.hex .gpl .pal .ase`
 - [x] `palette tidy`, which also gives `off-palette` its fix
 - [x] `palette widen`, and width-2 keys for new documents that need over 82 colors

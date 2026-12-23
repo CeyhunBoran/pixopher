@@ -184,6 +184,9 @@ func (w *writer) layers() {
 		if l.Blend != doc.DefaultBlend {
 			w.printf("blend = %s\n", quote(l.Blend))
 		}
+		if l.Reference {
+			w.printf("reference = true\n")
+		}
 	}
 }
 

@@ -336,7 +336,21 @@ func call(t testing.TB, line string) (Call, error) {
 	if err != nil {
 		return Call{}, err
 	}
-	return Call{Op: op.(Mutator), Args: args, Line: Format(op.Spec(), args)}, nil
+	c := Call{Op: op.(Mutator), Args: args, Line: Format(op.Spec(), args)}
+	if f, _ := fileOf(c); f != nil {
+		f.Data = readImage(t, f.Path)
+	}
+	return c, nil
+}
+
+// readImage reads a picture of the repository's testdata.
+func readImage(t testing.TB, name string) []byte {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join("..", "..", "testdata", "images", name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
 }
 
 // quoteFields splits line on spaces outside single quotes and drops the
@@ -636,6 +650,22 @@ var builtinCases = []struct {
 	{"onion-on", "anim", []string{"onion on"}},
 	{"onion-sides", "anim", []string{"onion on --before 2 --after 0"}},
 	{"onion-off", "anim", []string{"onion on", "onion off"}},
+	{"layer-reference", "stacked", []string{"layer reference shine"}},
+	{"layer-reference-off", "stacked", []string{"layer reference shine", "layer unlock shine", "layer reference shine off"}},
+	{"layer-import", "default", []string{"layer import gem.png gem"}},
+	{"layer-import-doc", "potion", []string{"layer import gem.png gem --at 6,10 --above body"}},
+	{"layer-import-keep", "potion", []string{"layer import soft.png gem --palette keep --opacity 200"}},
+	{"layer-import-quantize", "potion", []string{"layer import ball.png ball --pixelate 16x16 --palette quantize:5"}},
+	{"layer-import-palette", "potion", []string{"layer import gem4x.png gem --detect-scale --palette #1a1c2c=night,#41a6f6=day --below shine"}},
+	{"layer-import-reference", "anim", []string{"layer import gem.png ref --reference"}},
+	{"layer-import-frame", "anim", []string{"frame use 2", "layer import gem.png gem"}},
+	{"layer-flatten-reference", "blended", []string{"layer import gem.png ref --reference", "layer flatten"}},
+	{"resize-reference", "glyph", []string{"layer import ball.png ref --reference --pixelate 8x8", "resize 5x5"}},
+	{"flip-reference", "glyph", []string{"layer import roll.gif ref --reference", "flip h --all"}},
+	{"recolor-reference", "potion", []string{"layer import gem.png ref --reference", "recolor ink=glass"}},
+	{"frame-rm-reference", "anim", []string{"layer import gem.png ref --reference", "frame rm 0"}},
+	{"palette-load-ramps", "blank", []string{"palette load #1a1c2c,#29366f,#3b5dc9,#41a6f6,#5d275d,#b13e53,#ef7d57 --ramps auto"}},
+	{"palette-load-remap-hue", "default", []string{"px 0,0 navy 1,0 blue 2,0 sky 3,0 ice", "palette load #1d2b53,#83769c,#29adff,#c2c3c7 --remap"}},
 	{"layer-merge", "stacked", []string{"layer merge shine"}},
 	{"layer-merge-into", "anim", []string{"layer merge shine --into body"}},
 	{"layer-merge-down-into-top", "stacked", []string{"layer unlock glow", "layer show glow", "layer merge body --into glow"}},
@@ -1173,7 +1203,7 @@ func TestNewCreate(t *testing.T) {
 		t.Fatalf("line %q", c.Line)
 	}
 	cr := c.Op.(Creator)
-	d, err := cr.Create(c.Args)
+	d, _, err := cr.Create(c.Args)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1193,7 +1223,7 @@ func TestNewCreate(t *testing.T) {
 	if c.Line != "new hero.pxo --bg ink --palette none" {
 		t.Fatalf("line %q", c.Line)
 	}
-	d, err = cr.Create(c.Args)
+	d, _, err = cr.Create(c.Args)
 	if err != nil || len(d.Palette.Entries) != 1 || len(d.Ramps) != 0 {
 		t.Fatalf("--palette none: %v", err)
 	}
@@ -1210,7 +1240,7 @@ func TestNewCreate(t *testing.T) {
 	} {
 		c, err := call(t, line)
 		if err == nil {
-			_, err = c.Op.(Creator).Create(c.Args)
+			_, _, err = c.Op.(Creator).Create(c.Args)
 		}
 		if errs.CodeOf(err) != code {
 			t.Errorf("%s: %v, want %s", line, err, code)

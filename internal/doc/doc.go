@@ -207,7 +207,15 @@ type Layer struct {
 	Locked  bool
 	Opacity uint8
 	Blend   string
+
+	// Reference marks a picture to draw over. Viewers show it, but it is not
+	// part of the art: exports, lint and the composite ops read leave it out.
+	Reference bool
 }
+
+// Art reports whether the layer is a visible part of the art: not hidden, and
+// not a reference.
+func (l Layer) Art() bool { return l.Visible && !l.Reference }
 
 // NewLayer returns a visible, unlocked, opaque layer with normal blending.
 func NewLayer(name string) Layer {

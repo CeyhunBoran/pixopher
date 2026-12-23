@@ -2,6 +2,7 @@ package color
 
 import (
 	"math"
+	"strings"
 
 	"github.com/CeyhunBoran/pixopher/internal/doc"
 )
@@ -38,6 +39,17 @@ func Name(c doc.RGBA) string {
 	n := opaqueName(c)
 	if c.A < 255 {
 		return "clear_" + n
+	}
+	return n
+}
+
+// Hue is the last word of Name: the hue without dark_ or light_, or gray for
+// black, gray and white.
+func Hue(c doc.RGBA) string {
+	n := opaqueName(c)
+	n = n[strings.LastIndexByte(n, '_')+1:]
+	if n == "black" || n == "white" {
+		return "gray"
 	}
 	return n
 }

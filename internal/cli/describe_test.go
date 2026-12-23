@@ -167,6 +167,12 @@ func TestGuideCommandsRun(t *testing.T) {
 	for name, text := range texts {
 		t.Run(name, func(t *testing.T) {
 			t.Chdir(t.TempDir())
+			// The pictures that the notes import.
+			for name, from := range map[string]string{"photo.jpg": "ball.jpg", "knight@4x.png": "gem4x.png", "sketch.png": "ball.png"} {
+				if err := os.WriteFile(name, readFile(t, filepath.Join(imagesDir, from)), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
 			// Each text makes one document, so its later blocks find it.
 			s := &session{t: t, env: map[string]string{}, ops: ops.Default}
 			ran := 0

@@ -117,7 +117,7 @@ A color without a name is named after how it looks: `red`, `dark_red`,
 ### Load [done]
 
 ```
-pxo palette load <file|built-in|list> [--remap]
+pxo palette load <file|built-in|list> [--remap] [--ramps auto]
 ```
 
 The new palette is the source's colors, in its order, with the source's
@@ -131,7 +131,8 @@ called like the new name, because a variant can't hold one name twice.
   part or a variant uses stay, after the new ones. The others go, and so
   does a ramp that loses a step, even one the drawing uses: a warning names it.
 - **With `--remap` no old color is left.** Every pixel and part takes the
-  closest new color (OKLab, and alpha counts). A ramp the drawing uses goes
+  closest new color, by OKLab with lightness counting half: a blue goes to a
+  lighter blue rather than to a gray that is as dark. Alpha counts too. A ramp the drawing uses goes
   along when its steps are still different colors from dark to light, and
   goes otherwise, with a warning. A ramp the drawing doesn't use stays only if
   none of its colors change. Another warning lists the drawn colors that became
@@ -154,6 +155,20 @@ called like the new name, because a variant can't hold one name twice.
 `new --palette` takes the same three, or `none`. A list or file of more than
 82 colors starts the new document at key width 2.
 
+### Automatic ramps [done]
+
+`--ramps auto`, for `palette load`, `new` and `import`, groups the colors that
+are in no ramp into ramps, so that they can be shaded at once.
+
+- A ramp goes from dark to light through colors of a similar hue, which may
+  drift as they get lighter, as drawn ramps do, but by less than a right angle. Grays make ramps of their own.
+- A color is in one ramp at most. One with no fitting neighbor is in none, so a
+  small palette of far apart colors gets few ramps. Steps that are too close to
+  tell apart (`low_contrast_de` of [lint](lint.md)) are not put in one ramp.
+- A ramp is called after the hue of its base step, in the plural: `blues`,
+  `browns_2`. It is a guess to start from: `palette list` shows it, and
+  `ramp add` and `ramp rm` change it.
+
 ### Palette files [done]
 
 | Extension | Format | Read | Written |
@@ -163,6 +178,7 @@ called like the new name, because a variant can't hold one name twice.
 | `.pal` | JASC | also with a fourth number, alpha; a Microsoft RIFF `.pal` is `unsupported_format` | no names, Windows line ends |
 | `.ase` | Adobe Swatch Exchange, or an Aseprite sprite; the first bytes tell | RGB and Gray swatches; the palette of the first frame of a sprite | Adobe swatches, names |
 | `.aseprite` | Aseprite | the same as `.ase` | not written |
+| `.png` | a strip, one pixel per color | the image's colors in reading order, each once, so squares of color work too; over 256 is `too_large` | not written |
 
 `palette save` writes the entries in palette order, without the transparent
 one. None of the formats has a place for alpha that other programs read, so a
@@ -170,7 +186,6 @@ see-through color is written as solid, with a warning. Any other extension is
 `unsupported_format` for both, and an empty palette is `usage`. `--json` is that of
 `export`: `{"ok": true, "written": ["my.gpl"], "warnings": []}`. A file that
 can't be read as its format is `parse_error`, and one over 32 MB `too_large`.
-A PNG strip (one pixel per color) comes with `import` [M9].
 
 ### Widen [done]
 

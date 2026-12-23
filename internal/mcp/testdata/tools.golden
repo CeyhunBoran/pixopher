@@ -260,6 +260,73 @@
   },
   {
    "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   },
+   "description": "Create a .pxo document from a PNG, GIF, JPEG or WebP inside the root: pixel art as it is (detect_scale if it was enlarged), or a photo with pixelate and a quantize palette. To add an image to a document that exists, or to draw over one, put `layer import` in the script of pixopher_run.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "detect_scale": {
+      "description": "find out how many times pixel art was enlarged, and import it at its real size",
+      "type": "boolean"
+     },
+     "dry_run": {
+      "description": "report the change without writing anything",
+      "type": "boolean"
+     },
+     "file": {
+      "description": "the .pxo document, relative to the server's root",
+      "type": "string"
+     },
+     "force": {
+      "description": "replace an existing document and remove its history",
+      "type": "boolean"
+     },
+     "frames": {
+      "description": "import every frame of an animated GIF, with its timing",
+      "type": "boolean"
+     },
+     "image": {
+      "description": "a PNG, GIF, JPEG or WebP file",
+      "type": "string"
+     },
+     "palette": {
+      "default": "keep",
+      "description": "keep takes the image's own colors; quantize:16 reduces the image to that many colors; or a palette to match, as a file ending in .hex, .gpl, .pal, .ase or .png, a built-in one or a list such as '#1a1c2c=ink,#b13e53'",
+      "type": "string"
+     },
+     "pixelate": {
+      "description": "shrink a large image to fit this size, such as 32x32, keeping its proportions and crisp edges",
+      "type": "string"
+     },
+     "ramps": {
+      "default": "none",
+      "description": "auto groups the colors that are in no ramp into ramps, by hue and from dark to light, so that they can be shaded",
+      "enum": [
+       "none",
+       "auto"
+      ],
+      "type": "string"
+     },
+     "sheet": {
+      "description": "cut a sprite sheet of this many columns and rows, such as 8x1, into frames",
+      "type": "string"
+     }
+    },
+    "required": [
+     "file",
+     "image"
+    ],
+    "type": "object"
+   },
+   "name": "pixopher_import",
+   "title": "Create a document from an image"
+  },
+  {
+   "annotations": {
     "destructiveHint": false,
     "idempotentHint": false,
     "openWorldHint": false,
@@ -407,7 +474,16 @@
      },
      "palette": {
       "default": "default",
-      "description": "palette to start with: a built-in one (default or none for an empty palette), a file ending in .hex, .gpl, .pal or .ase, or a list such as '#1a1c2c=ink,#b13e53'",
+      "description": "palette to start with: a built-in one (default or none for an empty palette), a file ending in .hex, .gpl, .pal, .ase or .png, or a list such as '#1a1c2c=ink,#b13e53'",
+      "type": "string"
+     },
+     "ramps": {
+      "default": "none",
+      "description": "auto groups the colors that are in no ramp into ramps, by hue and from dark to light, so that they can be shaded",
+      "enum": [
+       "none",
+       "auto"
+      ],
       "type": "string"
      },
      "size": {
@@ -518,7 +594,7 @@
     "additionalProperties": false,
     "properties": {
      "composite": {
-      "description": "read the composite of the visible layers, as export draws it; a pixel that is no palette color shows as +",
+      "description": "read the composite of the visible layers, as export draws it, without reference layers; a pixel that is no palette color shows as +",
       "type": "boolean"
      },
      "file": {

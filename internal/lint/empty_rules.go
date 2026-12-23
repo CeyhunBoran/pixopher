@@ -21,11 +21,12 @@ func hasPixels(d *doc.Doc, layer, frame int) bool {
 	return false
 }
 
-// anyPixels reports whether anything is drawn anywhere in the document.
+// anyPixels reports whether anything is drawn anywhere in the document,
+// reference layers aside.
 func anyPixels(d *doc.Doc) bool {
-	for l := range d.Layers {
+	for l, layer := range d.Layers {
 		for f := range d.Frames {
-			if hasPixels(d, l, f) {
+			if !layer.Reference && hasPixels(d, l, f) {
 				return true
 			}
 		}
@@ -67,7 +68,7 @@ outer:
 	return []Finding{{Message: fmt.Sprintf("%s no pixels in any frame: %s", count, list), Hint: hint}}
 }
 
-// emptyFrame: a frame where no layer has pixels, in an animation (a
+// emptyFrame: a frame where no layer but a reference has pixels, in an animation (a
 // document with more than one frame) that has something drawn. One finding
 // that lists the frames.
 func emptyFrame(in *Input) []Finding {
@@ -78,8 +79,8 @@ func emptyFrame(in *Input) []Finding {
 	var frames []string
 	for f := range d.Frames {
 		empty := true
-		for l := range d.Layers {
-			if hasPixels(d, l, f) {
+		for l, layer := range d.Layers {
+			if !layer.Reference && hasPixels(d, l, f) {
 				empty = false
 				break
 			}
@@ -113,7 +114,7 @@ type bounds struct{ x0, y0, x1, y1 int }
 // compositing code. ok is false for a frame that shows nothing.
 func frameBounds(d *doc.Doc, frame int) (b bounds, ok bool) {
 	for l, layer := range d.Layers {
-		if !layer.Visible || layer.Opacity == 0 {
+		if !layer.Art() || layer.Opacity == 0 {
 			continue
 		}
 		for i, p := range d.Pixels(l, frame) {

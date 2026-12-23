@@ -47,7 +47,7 @@ func (c *Client) Apply(path string, steps []engine.Step, opt engine.Options) (en
 	for i, st := range steps {
 		req.Steps[i] = step{Msg: st.Msg, Calls: make([]call, len(st.Calls))}
 		for j, sc := range st.Calls {
-			w := call{Line: sc.Line, LineNo: sc.LineNo}
+			w := call{Line: sc.Line, LineNo: sc.LineNo, File: ops.Payload(sc)}
 			if err := script.Failure(sc); err != nil {
 				w.Failed = toWire(err)
 			}
@@ -63,7 +63,7 @@ func (c *Client) Apply(path string, steps []engine.Step, opt engine.Options) (en
 
 // Create forwards a creating op to the server of path, or runs it directly.
 func (c *Client) Create(path string, op ops.Call, opt engine.Options) (engine.Result, error) {
-	req := request{Op: opCreate, Call: &call{Op: op.Op.Spec().Name, Line: op.Line}}
+	req := request{Op: opCreate, Call: &call{Op: op.Op.Spec().Name, Line: op.Line, File: ops.Payload(op)}}
 	res, served, err := c.forward(path, req, opt)
 	if !served {
 		return c.direct.Create(path, op, opt)

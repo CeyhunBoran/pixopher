@@ -15,6 +15,7 @@ Read the guide first. Each command has its own page, with arguments, value synta
 ## Document
 
 - [clear](clear.md): Clear the target cel, or fill it with one color
+- [import](import.md): Create a document from an image
 - [info](info.md): Show the document's size, rev, palette size, symmetry, light, layers, frames, regions, anchors and lint settings
 - [lint config](lint-config.md): Set a lint threshold, allow a see-through color, or turn a lint rule off or on for this document
 - [lint fix](lint-fix.md): Fix what the fixable lint rules find: merge near-duplicate colors, absorb orphan pixels, clear doubled corners, snap stray alpha
@@ -101,10 +102,12 @@ Read the guide first. Each command has its own page, with arguments, value synta
 - [layer dup](layer-dup.md): Copy a layer, with its pixels and settings, just above it
 - [layer flatten](layer-flatten.md): Bake the visible layers of every frame into one layer, as the composite shows them
 - [layer hide](layer-hide.md): Hide a layer from the composite; its pixels stay
+- [layer import](layer-import.md): Add an image as a new layer, or as a reference to draw over
 - [layer lock](layer-lock.md): Lock a layer: drawing on it fails with layer_locked
 - [layer merge](layer-merge.md): Paint a layer onto the one below it, or --into another, and remove it
 - [layer mv](layer-mv.md): Move a layer to a stacking index (0 is the bottom)
 - [layer opacity](layer-opacity.md): Set a layer's opacity, 0 (invisible) to 255 (opaque)
+- [layer reference](layer-reference.md): Make a layer a reference to draw over, locked and left out of exports and lint, or a normal layer again
 - [layer rename](layer-rename.md): Rename a layer
 - [layer rm](layer-rm.md): Remove a layer with its pixels
 - [layer show](layer-show.md): Show a hidden layer again

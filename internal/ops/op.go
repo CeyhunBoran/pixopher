@@ -20,12 +20,12 @@ type Mutator interface {
 }
 
 // Creator is implemented by ops whose spec has Creates, such as new.
-// Create returns the new, empty document for args. The engine then runs
-// Apply on it as the creating step (new paints --bg there) and writes the
-// result at rev 0, without a history entry.
+// Create returns the new document for args, and what to warn about. The
+// engine then runs Apply on it as the creating step (new paints --bg there)
+// and writes the result at rev 0, without a history entry.
 type Creator interface {
 	Mutator
-	Create(args Args) (*doc.Doc, error)
+	Create(args Args) (d *doc.Doc, warnings []string, err error)
 }
 
 // Observer is an op that only looks at a document: info, palette
@@ -61,10 +61,11 @@ type Report interface {
 // KindString, KindEnum, KindColor and KindGrid, int for KindInt, bool for
 // KindBool, doc.Point for KindPoint, doc.Rect for KindRect and KindArea,
 // Size for KindSize, HalfPoint for KindHalfPoint and Number for
-// KindNumber, and doc.Rect (a %region) or string (a layer) for KindMask. A
-// repeated positional holds a slice of its element type. Parse leaves a Ref where a reference was written (a []any for a
-// repeated positional that has one); Run and Observe resolve them before
-// the op sees its Args.
+// KindNumber, doc.Rect (a %region) or string (a layer) for KindMask, and *File for
+// KindFile. A repeated positional holds a slice of its element type. Parse
+// leaves a Ref where a reference was written (a []any for a repeated
+// positional that has one); Run and Observe resolve them before the op sees
+// its Args.
 // Missing arguments are absent; the getters then return the zero value.
 type Args map[string]any
 

@@ -307,7 +307,8 @@ Flags:
       --force            replace an existing document and remove its history
   -h, --help             help for new
       --no-server        don't forward to a running serve daemon
-      --palette string   palette to start with: a built-in one (default or none for an empty palette), a file ending in .hex, .gpl, .pal or .ase, or a list such as '#1a1c2c=ink,#b13e53' (default "default")
+      --palette string   palette to start with: a built-in one (default or none for an empty palette), a file ending in .hex, .gpl, .pal, .ase or .png, or a list such as '#1a1c2c=ink,#b13e53' (default "default")
+      --ramps enum       auto groups the colors that are in no ramp into ramps, by hue and from dark to light, so that they can be shaded (one of: none, auto) (default none)
       --size size        canvas size, up to 1024x1024 (default 32x32)
 
 Global Flags:
@@ -351,7 +352,7 @@ Examples:
 Flags:
       --ansi           print the composite as truecolor half-block text instead of keys, for logs and agents that read color
       --bg enum        with --ansi: what shows through transparent pixels (default checker) (one of: checker, dark, light)
-      --composite      read the composite of the visible layers, as export draws it; a pixel that is no palette color shows as +
+      --composite      read the composite of the visible layers, as export draws it, without reference layers; a pixel that is no palette color shows as +
   -f, --file string    document to act on (default: $PIXOPHER_FILE, the file set by use, or the only *.pxo here)
       --frame string   read this frame (index or tag:<name>); default: the active frame
       --full           don't crop canvases over 64 px to their content
@@ -369,7 +370,7 @@ Global Flags:
 $ pxo new pal.pxo --size 4x4 --palette nosuch --json
 exit 1
 --- stdout
-{"ok":false,"error":{"code":"usage","message":"no built-in palette \"nosuch\"","hint":"use default, a file ending in .hex, .gpl, .pal or .ase, or a list such as '#1a1c2c=ink,#b13e53'","arg":"palette"}}
+{"ok":false,"error":{"code":"usage","message":"no built-in palette \"nosuch\"","hint":"use default, a file ending in .hex, .gpl, .pal, .ase or .png, or a list such as '#1a1c2c=ink,#b13e53'","arg":"palette"}}
 
 $ pxo new pal.pxo --size 4x4 --bg ink --json
 exit 0

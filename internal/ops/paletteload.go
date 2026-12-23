@@ -15,41 +15,6 @@ import (
 
 func init() { Default.Register(paletteLoadOp{}) }
 
-// ReadFile reads the file at path that the argument arg names. Each front end
-// has its own: mcp checks the path against its root.
-type ReadFile func(path, arg string) ([]byte, error)
-
-// fileArg is an op with an argument that may name a palette file.
-type fileArg interface{ paletteArg() string }
-
-// Inline replaces a palette file that c names with the list of its colors,
-// so that the call says everything itself: it can be sent to a server that
-// runs in another directory, and the history log doesn't depend on a file
-// that may change. Whoever parses a command calls it, and an op never opens a
-// file. Other calls are left alone.
-func Inline(c *Call, read ReadFile) error {
-	f, ok := c.Op.(fileArg)
-	if !ok || !c.Args.Has(f.paletteArg()) {
-		return nil
-	}
-	arg := f.paletteArg()
-	path := c.Args.String(arg)
-	if !importer.IsPaletteFile(path) {
-		return nil
-	}
-	data, err := read(path, arg)
-	if err != nil {
-		return err
-	}
-	list, err := importer.ReadPalette(path, data)
-	if err != nil {
-		return withArg(err, arg)
-	}
-	c.Args[arg] = swatchText(list)
-	c.Line = Format(c.Op.Spec(), c.Args)
-	return nil
-}
-
 // swatchText is the form of a palette in a command line:
 // #1a1c2c=ink,#5d275d.
 func swatchText(list []importer.Swatch) string {
@@ -80,10 +45,10 @@ func paletteSource(arg, text string) (source, error) {
 		if !ok {
 			if ext := filepath.Ext(text); ext != "" {
 				return source{}, errs.New(errs.UnsupportedFormat, "can't read a palette from %q: unknown format %q", text, ext).
-					WithHint("use a file ending in %s", importer.PaletteFormats).WithArg(arg)
+					WithHint("use a file ending in %s", importer.PaletteFiles).WithArg(arg)
 			}
 			return source{}, errs.New(errs.Usage, "no built-in palette %q", text).
-				WithHint("use %s, a file ending in %s, or a list such as '#1a1c2c=ink,#b13e53'", strings.Join(palettes.Names(), ", "), importer.PaletteFormats).WithArg(arg)
+				WithHint("use %s, a file ending in %s, or a list such as '#1a1c2c=ink,#b13e53'", strings.Join(palettes.Names(), ", "), importer.PaletteFiles).WithArg(arg)
 		}
 		return source{builtin: pal}, nil
 	}
@@ -284,8 +249,9 @@ func (paletteLoadOp) Spec() Spec {
 		Summary: "Replace the palette with another one; colors the drawing uses stay, unless --remap repaints them",
 		Args: []ArgSpec{
 			{Name: "palette", Kind: KindString, Required: true,
-				Help: "a file ending in " + importer.PaletteFormats + ", a built-in palette (" + strings.Join(palettes.Names(), ", ") + "), or a list such as '#1a1c2c=ink,#b13e53'"},
+				Help: "a file ending in " + importer.PaletteFiles + ", a built-in palette (" + strings.Join(palettes.Names(), ", ") + "), or a list such as '#1a1c2c=ink,#b13e53'"},
 			{Name: "remap", Kind: KindBool, Flag: true, Help: "repaint the drawing with the closest new colors, so that no old color is left"},
+			rampsArg,
 		},
 		Examples: []string{"palette load pico-8.hex", "palette load pico-8.hex --remap", "palette load '#1a1c2c=ink,#b13e53,#ffcd75=gold'", "palette load default"},
 	}
@@ -316,9 +282,10 @@ func (paletteLoadOp) Apply(ctx *Ctx, args Args) error {
 	}
 	old := d.Palette.Entries
 	if remap {
+		m := newMatcher(entries)
 		for v := 1; v < len(old); v++ {
 			if to[v] == doc.Transparent {
-				to[v] = closest(old[v].Color, entries)
+				to[v] = m.closest(old[v].Color)
 			}
 		}
 	}
@@ -370,8 +337,11 @@ func (paletteLoadOp) Apply(ctx *Ctx, args Args) error {
 	}
 	// A built-in palette may have brought a ramp of the same name.
 	lost = slices.DeleteFunc(lost, func(name string) bool { _, ok := d.Ramps[name]; return ok })
+	if args.String("ramps") == rampsAuto {
+		autoRamps(d)
+	}
 	if len(lost) > 0 {
-		ctx.Warn("ramps that are gone though the drawing uses their colors: %s; make new ones with ramp add", strings.Join(lost, ", "))
+		ctx.Warn("ramps that are gone though the drawing uses their colors: %s; make new ones with ramp add or --ramps auto", strings.Join(lost, ", "))
 	}
 	return nil
 }
@@ -427,20 +397,6 @@ func variantOf(d *doc.Doc, has func(doc.Variant) bool) string {
 		}
 	}
 	return ""
-}
-
-// closest returns the index of the entry that looks most like c. Alpha counts
-// too, so that a solid color doesn't become a see-through one.
-func closest(c doc.RGBA, entries []doc.Entry) doc.Index {
-	best, at := 0.0, doc.Transparent
-	for i := 1; i < len(entries); i++ {
-		e := entries[i].Color
-		diff := color.DeltaE(c, e) + 100*float64(max(c.A, e.A)-min(c.A, e.A))/255
-		if at == doc.Transparent || diff < best {
-			best, at = diff, doc.Index(i)
-		}
-	}
-	return at
 }
 
 // rampSurvives reports whether the steps of r are still a ramp once each of

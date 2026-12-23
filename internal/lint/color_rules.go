@@ -30,7 +30,7 @@ type Pair struct {
 // reports and what `lint fix` merges.
 func NearDuplicates(d *doc.Doc) []Pair {
 	limit := orDefault(d.Lint.NearDuplicateDE, DefaultNearDuplicateDE)
-	used := usage(d)
+	used := usage(d, false)
 	var out []Pair
 	for i := 1; i < d.Palette.Len(); i++ {
 		for j := i + 1; j < d.Palette.Len(); j++ {
@@ -49,7 +49,7 @@ func NearDuplicates(d *doc.Doc) []Pair {
 // Unused returns the palette entries no pixel uses, in palette order.
 func Unused(d *doc.Doc) []doc.Index {
 	var out []doc.Index
-	for i, n := range usage(d) {
+	for i, n := range usage(d, true) {
 		if i > 0 && n == 0 {
 			out = append(out, doc.Index(i))
 		}

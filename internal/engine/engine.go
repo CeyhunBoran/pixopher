@@ -492,7 +492,7 @@ func (b Direct) Create(path string, call ops.Call, opt Options) (Result, error) 
 	if !ok {
 		return Result{}, fmt.Errorf("engine: %s is not a creating op", call.Op.Spec().Name)
 	}
-	d, err := c.Create(call.Args)
+	d, warnings, err := c.Create(call.Args)
 	if err != nil {
 		return Result{}, err
 	}
@@ -502,10 +502,11 @@ func (b Direct) Create(path string, call ops.Call, opt Options) (Result, error) 
 	if err := c.Apply(ctx, call.Args); err != nil {
 		return Result{}, err
 	}
-	ch := ctx.Finish()
-	res := Result{OK: true, Rev: d.Rev, Changed: len(ch.Pixels), Warnings: []string{}, DryRun: opt.DryRun}
-	if len(ch.Pixels) > 0 {
-		res.BBox = rectSlice(ch.BBox)
+	ctx.Finish()
+	res := Result{OK: true, Rev: d.Rev, Warnings: append(append([]string{}, warnings...), ctx.Warnings()...), DryRun: opt.DryRun}
+	// Counted here and not from ctx: Create may have drawn already.
+	if n, box := drawn(d); n > 0 {
+		res.Changed, res.BBox = n, rectSlice(box)
 	}
 	data, err := pxofile.Serialize(d)
 	if err != nil {
@@ -543,6 +544,22 @@ func (b Direct) Create(path string, call ops.Call, opt Options) (Result, error) 
 		return Result{}, ioErr(err)
 	}
 	return res, nil
+}
+
+// drawn counts the pixels of every cel that are not transparent, and returns
+// the box around them.
+func drawn(d *doc.Doc) (n int, box doc.Rect) {
+	x0, y0, x1, y1 := d.W, d.H, 0, 0
+	for _, c := range d.Cels {
+		for i, v := range c.Pix {
+			if v != doc.Transparent {
+				x, y := i%d.W, i/d.W
+				n++
+				x0, y0, x1, y1 = min(x0, x), min(y0, y), max(x1, x+1), max(y1, y+1)
+			}
+		}
+	}
+	return n, doc.Rect{X: x0, Y: y0, W: x1 - x0, H: y1 - y0}
 }
 
 // checkCreate fails with io when the directory for path is missing, and

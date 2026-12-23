@@ -24,7 +24,7 @@ func init() {
 		layerFlagOp{name: "show", summary: "Show a hidden layer again", set: func(l *doc.Layer) { l.Visible = true }},
 		layerFlagOp{name: "lock", summary: "Lock a layer: drawing on it fails with layer_locked", set: func(l *doc.Layer) { l.Locked = true }},
 		layerFlagOp{name: "unlock", summary: "Unlock a layer", set: func(l *doc.Layer) { l.Locked = false }},
-		layerOpacityOp{}, layerBlendOp{},
+		layerOpacityOp{}, layerBlendOp{}, layerReferenceOp{},
 	} {
 		Default.Register(op)
 	}
@@ -58,14 +58,18 @@ func layerFree(d *doc.Doc, arg, name string, self int) error {
 
 type layerAddOp struct{}
 
+var (
+	belowArg = ArgSpec{Name: "below", Kind: KindString, Flag: true, Help: "put the layer just below this layer"}
+	aboveArg = ArgSpec{Name: "above", Kind: KindString, Flag: true, Help: "put the layer just above this layer"}
+)
+
 func (layerAddOp) Spec() Spec {
 	return Spec{
 		Name: "layer add", Group: "layers", Mutates: true,
 		Summary: "Add an empty layer on top, or next to another one",
 		Args: []ArgSpec{
 			{Name: "name", Kind: KindString, Required: true, Help: "new layer name"},
-			{Name: "below", Kind: KindString, Flag: true, Help: "put the layer just below this layer"},
-			{Name: "above", Kind: KindString, Flag: true, Help: "put the layer just above this layer"},
+			belowArg, aboveArg,
 		},
 		Examples: []string{"layer add shine", "layer add shadow --below body"},
 	}
@@ -80,25 +84,27 @@ func (layerAddOp) Apply(ctx *Ctx, a Args) error {
 	if err := layerFree(d, "name", name, -1); err != nil {
 		return err
 	}
-	if a.Has("below") && a.Has("above") {
-		return errs.New(errs.Usage, "--below and --above can't be used together").WithArg("above")
+	at, err := layerPlace(d, a, len(d.Layers))
+	if err != nil {
+		return err
 	}
-	at := len(d.Layers) // the new layer's index
+	return ctx.restack(insertAt(d, at, doc.NewLayer(name), -1))
+}
+
+// layerPlace is the index of a new layer: where --below or --above puts it,
+// else def.
+func layerPlace(d *doc.Doc, a Args, def int) (int, error) {
+	if a.Has("below") && a.Has("above") {
+		return 0, errs.New(errs.Usage, "--below and --above can't be used together").WithArg("above")
+	}
 	if a.Has("below") {
-		i, err := layerArg(d, "below", a.String("below"))
-		if err != nil {
-			return err
-		}
-		at = i
+		return layerArg(d, "below", a.String("below"))
 	}
 	if a.Has("above") {
 		i, err := layerArg(d, "above", a.String("above"))
-		if err != nil {
-			return err
-		}
-		at = i + 1
+		return i + 1, err
 	}
-	return ctx.restack(insertAt(d, at, doc.NewLayer(name), -1))
+	return def, nil
 }
 
 // insertAt is the restack that puts layer l at index at, with the cels of
@@ -325,6 +331,28 @@ func (o layerFlagOp) Apply(ctx *Ctx, a Args) error {
 	return nil
 }
 
+// ---- reference
+
+type layerReferenceOp struct{}
+
+func (layerReferenceOp) Spec() Spec {
+	return layerSpec("reference", "Make a layer a reference to draw over, locked and left out of exports and lint, or a normal layer again",
+		[]string{"layer reference sketch", "layer reference sketch off"},
+		ArgSpec{Name: "state", Kind: KindEnum, Enum: []string{"on", "off"}, Default: "on", Help: "on, which also locks the layer, or off, which unlocks it"})
+}
+
+func (layerReferenceOp) Apply(ctx *Ctx, a Args) error {
+	i, err := layerArg(ctx.Doc, "layer", a.String("layer"))
+	if err != nil {
+		return err
+	}
+	on := a.String("state") == "on"
+	if l := &ctx.Doc.Layers[i]; l.Reference != on {
+		l.Reference, l.Locked = on, on
+	}
+	return nil
+}
+
 // ---- opacity, blend
 
 type layerOpacityOp struct{}
@@ -340,12 +368,19 @@ func (layerOpacityOp) Apply(ctx *Ctx, a Args) error {
 	if err != nil {
 		return err
 	}
-	v := a.Int("value")
-	if v < 0 || v > 255 {
-		return errs.New(errs.Usage, "opacity %d is outside 0..255", v).WithArg("value")
+	v, err := opacityArg("value", a.Int("value"))
+	if err != nil {
+		return err
 	}
-	ctx.Doc.Layers[i].Opacity = uint8(v)
+	ctx.Doc.Layers[i].Opacity = v
 	return nil
+}
+
+func opacityArg(arg string, v int) (uint8, error) {
+	if v < 0 || v > 255 {
+		return 0, errs.New(errs.Usage, "opacity %d is outside 0..255", v).WithArg(arg)
+	}
+	return uint8(v), nil
 }
 
 type layerBlendOp struct{}
@@ -393,6 +428,13 @@ func (layerMergeOp) Apply(ctx *Ctx, a Args) error {
 			WithHint("name the layer to merge into with --into").WithArg("layer")
 	case lo == u:
 		return errs.New(errs.Usage, "can't merge layer %q into itself", up.Name).WithArg("into")
+	case up.Reference || d.Layers[lo].Reference:
+		ref := up
+		if !up.Reference {
+			ref = d.Layers[lo]
+		}
+		return errs.New(errs.Usage, "layer %q is a reference, which is not part of the art", ref.Name).
+			WithHint("make it a normal layer first: layer reference %s off", ref.Name).WithArg("layer")
 	case !up.Visible || up.Opacity != doc.DefaultOpacity || up.Blend != doc.DefaultBlend:
 		return errs.New(errs.Usage, "layer %q is hidden, translucent or blended, so its pixels have no palette colors to merge", up.Name).
 			WithHint("show it and set opacity 255 and blend normal first; flatten bakes translucent layers into colors").WithArg("layer")
@@ -451,26 +493,36 @@ func (layerFlattenOp) Spec() Spec {
 	}
 }
 
-// Apply paints the composite of each frame on the bottom layer, which keeps
-// its name, and removes the others. Hidden layers are dropped, as the
+// Apply paints the composite of each frame on the bottom layer that is no
+// reference, which keeps its name, and removes the others, except references. Hidden layers are dropped, as the
 // composite doesn't show them. A composite color that is no palette entry,
 // from a translucent or blended layer, becomes an auto entry, the
 // way a raw hex color does, and the first entry with the exact color is
 // used otherwise.
 func (layerFlattenOp) Apply(ctx *Ctx, _ Args) error {
 	d := ctx.Doc
-	for _, l := range d.Layers {
+	to := -1 // the layer to paint on
+	for i, l := range d.Layers {
+		if l.Reference {
+			continue
+		}
 		if l.Locked {
 			return errs.New(errs.LayerLocked, "layer %q is locked", l.Name).
 				WithHint("unlock it first; flattening rewrites every layer")
 		}
+		if to < 0 {
+			to = i
+		}
+	}
+	if to < 0 {
+		return nil // only references
 	}
 	imgs := make([]*image.NRGBA, len(d.Frames))
 	for f := range d.Frames {
-		imgs[f] = render.Composite(d, f)
+		imgs[f] = render.Art(d, f)
 	}
 	for f := range d.Frames {
-		ctx.unlinkCel(0, f)
+		ctx.unlinkCel(to, f)
 	}
 	pal := &d.Palette
 	known := map[doc.RGBA]doc.Index{}
@@ -478,7 +530,7 @@ func (layerFlattenOp) Apply(ctx *Ctx, _ Args) error {
 		for p := range d.W * d.H {
 			px := img.Pix[p*4 : p*4+4]
 			c := doc.RGBA{R: px[0], G: px[1], B: px[2], A: px[3]}
-			cur := d.Pixel(0, f, p%d.W, p/d.W)
+			cur := d.Pixel(to, f, p%d.W, p/d.W)
 			var idx doc.Index
 			switch i, ok := known[c]; {
 			case c.A == 0:
@@ -501,14 +553,21 @@ func (layerFlattenOp) Apply(ctx *Ctx, _ Args) error {
 				known[c] = idx
 			}
 			if idx != cur {
-				ctx.SetAt(0, f, p%d.W, p/d.W, idx)
+				ctx.SetAt(to, f, p%d.W, p/d.W, idx)
 			}
 		}
 	}
-	base := doc.NewLayer(d.Layers[0].Name)
-	rs := restack{layers: []doc.Layer{base}, src: []int{0}, keep: make([]int, len(d.Layers)), fall: 0}
-	for j := 1; j < len(rs.keep); j++ {
-		rs.keep[j] = -1
+	rs := restack{keep: make([]int, len(d.Layers))}
+	for j, l := range d.Layers {
+		switch {
+		case j == to:
+			l, rs.fall = doc.NewLayer(l.Name), len(rs.layers)
+		case !l.Reference:
+			rs.keep[j] = -1
+			continue
+		}
+		rs.keep[j] = len(rs.layers)
+		rs.layers, rs.src = append(rs.layers, l), append(rs.src, j)
 	}
 	return ctx.restack(rs)
 }

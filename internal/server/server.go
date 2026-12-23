@@ -486,6 +486,7 @@ func (s *Server) parse(c call) (ops.Call, error) {
 	}
 	// The client's line is what goes in the log.
 	parsed.Line, parsed.LineNo = c.Line, c.LineNo
+	ops.SetPayload(parsed, c.File)
 	return parsed, nil
 }
 
@@ -500,7 +501,9 @@ func (s *Server) parseCreate(c call) (ops.Call, error) {
 			if err != nil {
 				return ops.Call{}, err
 			}
-			return ops.Call{Op: m, Args: args, Line: c.Line}, nil
+			parsed := ops.Call{Op: m, Args: args, Line: c.Line}
+			ops.SetPayload(parsed, c.File)
+			return parsed, nil
 		}
 	}
 	return ops.Call{}, errs.New(errs.ServerUnavailable, "the server does not know the op %q", c.Op)

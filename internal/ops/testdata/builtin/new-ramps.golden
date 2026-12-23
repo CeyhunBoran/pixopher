@@ -1,0 +1,22 @@
+$ new hero.pxo --size 1,1 --palette #29366f,#3b5dc9,#41a6f6,#f4f4f4 --ramps auto
+--- document
+pixopher = 1
+size = [1, 1]
+rev = 0
+key_width = 1
+
+[palette]
+"." = ["#00000000", "transparent"]
+a = ["#29366f", "dark_blue"]
+b = ["#3b5dc9", "blue"]
+c = ["#41a6f6", "blue_2"]
+d = ["#f4f4f4", "white"]
+
+[ramps]
+blues = ["a", "b", "c"]
+
+[[layers]]
+name = "main"
+
+[[frames]]
+duration_ms = 100

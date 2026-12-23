@@ -20,9 +20,10 @@ const (
 	KindHalfPoint                // x,y where each number is whole or .5
 	KindNumber                   // a decimal number with at most 4 fractional digits
 	KindMask                     // a %region, or a layer name or index
+	KindFile                     // the path of a file to read (File)
 )
 
-var kindNames = [...]string{"string", "int", "bool", "enum", "point", "size", "rect", "color", "grid", "area", "halfpoint", "number", "mask"}
+var kindNames = [...]string{"string", "int", "bool", "enum", "point", "size", "rect", "color", "grid", "area", "halfpoint", "number", "mask", "file"}
 
 // String returns the kind's schema name, such as "point".
 func (k ArgKind) String() string {
@@ -57,8 +58,8 @@ type Spec struct {
 	Examples []string
 	Mutates  bool // false for observation ops such as show and get
 	// Creates marks an op that makes a new document instead of changing one.
-	// Its first positional is the required file; the op implements
-	// Creator.
+	// It has a required positional called file, the document; the op
+	// implements Creator.
 	Creates bool
 	// Sym marks a drawing op that the document's symmetry mirrors
 	// (docs/drawing.md#symmetry). The registry gives it the --no-sym flag,

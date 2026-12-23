@@ -126,7 +126,7 @@ func Look(d *doc.Doc, frame int, base *doc.Doc, o LookOptions) Sheet {
 	drawMarks(img, at, w, h, z, o.Marks)
 	drawArt(img, tile("1x", "1x", l.one, 1, l.smallW), cur, 1, lookMid)
 	drawArt(img, tile("2x", "2x", l.two, 2, l.smallW), cur, 2, lookMid)
-	drawSilhouette(img, tile("silhouette", "silhouette", l.silhouette, z, w*z), cur, z)
+	drawSilhouette(img, tile("silhouette", "silhouette", l.silhouette, z, w*z), Art(d, frame), z)
 	drawChanges(img, tile("changes", "changes", l.changes, z, w*z), cur, z, changed)
 
 	if l.stripZoom > 0 {

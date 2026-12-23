@@ -48,3 +48,13 @@ func DeltaE(a, b doc.RGBA) float64 {
 	x, y := ToLab(a), ToLab(b)
 	return 100 * math.Sqrt((x.L-y.L)*(x.L-y.L)+(x.A-y.A)*(x.A-y.A)+(x.B-y.B)*(x.B-y.B))
 }
+
+// MatchDistance is how far a color is from standing in for another when a
+// drawing or an image moves to a palette; aa and ab are the alphas of a and b.
+// It is DeltaE with lightness counting half, so that a blue becomes a lighter
+// blue sooner than a mauve of the same lightness. A difference in alpha counts
+// in full, so that a solid color doesn't become a see-through one.
+func MatchDistance(a, b Lab, aa, ab uint8) float64 {
+	dl, da, db := (a.L-b.L)/2, a.A-b.A, a.B-b.B
+	return 100*math.Sqrt(float64(dl*dl)+float64(da*da)+float64(db*db)) + 100*float64(max(aa, ab)-min(aa, ab))/255
+}

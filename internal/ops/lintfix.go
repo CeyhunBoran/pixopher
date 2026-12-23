@@ -269,7 +269,7 @@ func opensHoleIn(ctx *Ctx, frame, x, y int) bool {
 			return false
 		}
 		for l := range d.Layers {
-			if other && l == ctx.Layer || !d.Layers[l].Visible && l != ctx.Layer {
+			if other && l == ctx.Layer || !d.Layers[l].Art() && l != ctx.Layer {
 				continue
 			}
 			if d.Pixel(l, frame, x, y) != doc.Transparent {

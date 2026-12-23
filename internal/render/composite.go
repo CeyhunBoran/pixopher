@@ -14,6 +14,8 @@ type Options struct {
 	// IncludeHidden draws hidden layers too. A layer whose opacity is 0 is
 	// never drawn.
 	IncludeHidden bool
+	// NoReference leaves the reference layers out.
+	NoReference bool
 }
 
 // Composite flattens frame of d: its visible layers, bottom first, are
@@ -25,6 +27,12 @@ type Options struct {
 // always 0,0,0,0.
 func Composite(d *doc.Doc, frame int) *image.NRGBA {
 	return CompositeWith(d, frame, Options{})
+}
+
+// Art is Composite without the reference layers: what the document exports.
+// Composite is what viewers show.
+func Art(d *doc.Doc, frame int) *image.NRGBA {
+	return CompositeWith(d, frame, Options{NoReference: true})
 }
 
 // CompositeWith is Composite for the layers and visibility in opt.
@@ -41,7 +49,7 @@ func CompositeWith(d *doc.Doc, frame int, opt Options) *image.NRGBA {
 	}
 	entries := d.Palette.Entries
 	for li, l := range d.Layers {
-		if !use(li) || !l.Visible && !opt.IncludeHidden || l.Opacity == 0 {
+		if !use(li) || !l.Visible && !opt.IncludeHidden || l.Opacity == 0 || l.Reference && opt.NoReference {
 			continue
 		}
 		pix := d.Pixels(li, frame)

@@ -112,8 +112,12 @@ reference.
 - **Transforms**: flip, quarter turns, shift with wrap for tiles, shear,
   integer scale, resize and crop, for a layer, a rect or the whole document.
 - **Palette files**: `palette load` and `new --palette` read `.hex`, `.gpl`,
-  `.pal` and `.ase` palettes, `palette save` writes them, and `palette tidy`
-  names loose colors.
+  `.pal`, `.ase` and PNG strip palettes, `palette save` writes the first four,
+  `palette tidy` names loose colors, and `--ramps auto` groups them for shading.
+- **Import**: PNG, GIF, JPEG and WebP images become documents or layers, with
+  their own colors, a reduced set or a palette of yours. `--detect-scale`
+  brings enlarged pixel art in at its real size, `--pixelate` shrinks photos, and a reference layer is
+  there to draw over and left out of exports.
 - **Recolor variants**: palette swaps stored in the document, previewed by
   `look --variants` and exported with `export --variants all`.
 - **Server mode**: `pxo serve` keeps documents in memory, and other commands
@@ -123,7 +127,7 @@ reference.
 ## Planned
 
 - A built-in palette library.
-- JPEG, WebP and ICO export, and image import.
+- JPEG, WebP and ICO export.
 
 ## License
 

@@ -8,11 +8,12 @@ pxo palette load <palette> [flags]
 
 ## Arguments
 
-- `<palette>`: text; a file ending in .hex, .gpl, .pal or .ase, a built-in palette (default), or a list such as '#1a1c2c=ink,#b13e53'
+- `<palette>`: text; a file ending in .hex, .gpl, .pal, .ase or .png, a built-in palette (default), or a list such as '#1a1c2c=ink,#b13e53'
 
 ## Flags
 
 - `--remap`: repaint the drawing with the closest new colors, so that no old color is left
+- `--ramps <enum>`: one of none, auto; auto groups the colors that are in no ramp into ramps, by hue and from dark to light, so that they can be shaded (default `none`)
 
 ## Common flags
 

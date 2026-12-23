@@ -60,6 +60,7 @@ visible = true
 locked = false
 opacity = 255
 blend = "normal"
+reference = false            # true: a picture to draw over, left out of exports and lint
 
 [[layers]]
 name = "shine"

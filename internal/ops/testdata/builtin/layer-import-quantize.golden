@@ -1,0 +1,90 @@
+$ layer import ball.png ball --palette quantize:5 --pixelate 16,16
+changed 176  bbox 0,0 16,11  meta true
+--- document
+pixopher = 1
+size = [16, 16]
+rev = 12
+key_width = 1
+
+[meta]
+title = "potion"
+created = 2026-11-23T18:00:00Z
+
+[palette]
+"." = ["#00000000", "transparent"]
+o = ["#1a1c2c", "ink"]
+g = ["#38b764", "glass"]
+G = ["#a7f070", "glass_light"]
+r = ["#b13e53", "liquid_dark"]
+R = ["#ef7d57", "liquid"]
+w = ["#f4f4f4", "shine"]
+a = ["#41362f", "dark_gray"]
+b = ["#895f43", "brown"]
+c = ["#4476b4", "blue"]
+d = ["#6092b4", "blue_2"]
+e = ["#d18858", "orange"]
+
+[ramps]
+glass = ["o", "g", "G"]
+liquid = ["r", "R", "w"]
+
+[[layers]]
+name = "body"
+
+[[layers]]
+name = "shine"
+
+[[layers]]
+name = "ball"
+
+[[frames]]
+duration_ms = 120
+
+[[tags]]
+name = "idle"
+from = 0
+to = 0
+
+[regions]
+flask = [3, 4, 10, 11]
+neck = [6, 1, 4, 3]
+
+[anchors]
+cork = [8, 1]
+
+[parts.bubble]
+grid = '''
+.w.
+w.w
+.w.
+'''
+
+[[cels]]
+layer = "body"
+frame = 0
+origin = [4, 0]
+grid = '''
+..oooo..
+..oGgo..
+..oooo..
+.o....o.
+o.gGGg.o
+'''
+
+[[cels]]
+layer = "ball"
+frame = 0
+origin = [0, 0]
+grid = '''
+cccccccccccccccc
+ccccccceeccccccc
+ccccceeeebbccccc
+cccceeeeebbacccc
+ddddeeeebbaadddd
+ddddeeebbbaadddd
+ddddbbbbbaaadddd
+dddddbbaaaaddddd
+bbbbbaaaaaabbbbb
+bbbbbbbbbbbbbbbb
+bbbbbbbbbbbbbbbb
+'''

@@ -147,6 +147,13 @@ var servedScript = []struct{ stdin, line string }{
 	{"palette load my.gpl --remap\npx 0,0 blood_red\n", "run -"},
 	{"palette load missing.gpl\npx 0,0 blood_red\n", "run - --continue-on-error"},
 	{"", "undo -n 3"},
+	{"", "layer import gem.png gem --palette quantize:4"},
+	{"", "layer import nope.png gem2"},
+	{"layer import roll.gif ref --reference\npx 0,0 #123456\n", "run -"},
+	{"", "import gem.png s.pxo --force --palette strip.png --ramps auto"},
+	{"", "import roll.gif rolled.pxo --frames --json"},
+	{"", "import gem.png s.pxo"},
+	{"", "new s.pxo --size 8x8 --force"},
 	{"", "new made.pxo --palette my.gpl"},
 	{"", "px 1,1 ink 2,2 #ff0000 -m first"},
 	{"", "px 1,1 ink 2,2 red --json"},
@@ -216,6 +223,7 @@ func servedOutputIsTheSame(t *testing.T, watched bool) {
 		if err := os.WriteFile(filepath.Join(e.dir, "my.gpl"), []byte("GIMP Palette\n#\n150 20 30\tBlood Red\n0 0 0\tUntitled\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
+		copyImages(t, e.dir, "gem.png", "roll.gif", "strip.png")
 	}
 	started, stop := served.serveStarted(t, "s.pxo")
 	var counts func() map[string]int

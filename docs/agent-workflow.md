@@ -266,6 +266,7 @@ the batch script language does the heavy lifting:
 | --- | --- | --- |
 | `pixopher_guide` | `topic`; it has no `file` | the manual, a topic, or the page of a command, as Markdown |
 | `pixopher_new` | `size`, `palette`, `bg`, `force`, `dry_run` | JSON |
+| `pixopher_import` | `image`, and those of `import` | JSON |
 | `pixopher_run` | `script`, `message`, `pace`, `continue_on_error` and the common ones | JSON (rev, changed, bbox, warnings) |
 | `pixopher_look` | those of `look` | the preview sheet as an **image**, then its JSON line |
 | `pixopher_show` | `region`, `layer`, `composite`, `frame`, `full` | the grid as text, with rulers and legend |
@@ -287,7 +288,7 @@ the batch script language does the heavy lifting:
   marked as an error. `arg`, the message and the hint then name fields,
   except in a `script_error`, which is about the ops of the script.
 - **`file` is always needed.** `pxo use` and `PIXOPHER_FILE` don't apply.
-- **`pixopher_new` makes missing directories**, because the client may have
+- **`pixopher_new` and `pixopher_import` make missing directories**, because the client may have
   no other way to.
 - **`pixopher_look` writes no file** unless `out` names one. It remembers what
   it showed like `look` does, so the two share the "changes" tile.
@@ -320,8 +321,8 @@ sessions.
 
 ## Ideas [idea]
 
-- **Reference-guided drawing**: `import ref.png --as-layer ref --locked
-  --opacity 64`, then `lint --compare ref` reports where the drawing differs
+- **Reference-guided drawing**: `layer import ref.png ref --reference`
+  works today; `lint --compare ref` would be new, to report where the drawing differs
   from the reference silhouette.
 - **Style presets**: `pxo new --style "1bit"`, `--style "16x16-icon"` set the
   palette, outline mode, light and lint limits in one go.

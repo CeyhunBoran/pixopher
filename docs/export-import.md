@@ -90,25 +90,104 @@ two files with one path is `usage`. Exports are
 deterministic (byte-identical across runs and platforms), so generated assets
 don't cause noisy diffs.
 
-## Import [M9]
+## Import [done]
 
 ```
-pxo import <in.(png|gif|jpg|webp)> [new.pxo] [options]
+pxo import <image> <new.pxo> [options]            a new document from an image
+pxo layer import <image> <name> [options]         an image as a new layer; works in run scripts
 ```
 
-| Option | Meaning |
-| --- | --- |
-| `--palette keep` | every distinct color becomes a palette entry (fails if > limit) |
-| `--palette quantize:16` | reduce to N colors (median cut in OKLab, then k-means refinement) |
-| `--palette doc` / `--palette <name|file>` | map every pixel to the nearest color of an existing palette |
-| `--pixelate 32x32` | downscale a large image to pixel art size first (mode/median per block, not averaging, so edges stay crisp) |
-| `--detect-scale` | detect an upscaled pixel art image (e.g. 4x) and import it at 1x |
-| `--as-layer <name>` | import into an existing doc as a new layer |
-| `--locked --opacity 64` | typical for a **reference layer** to trace over; reference layers are excluded from export by default |
-| `--frames` | import GIF frames or a spritesheet (`--sheet 8x1`) into frames |
-| `--ramps auto` | guess ramps by clustering palette colors by hue and sorting by lightness |
+An image is a PNG, GIF, JPEG or WebP file. The first bytes tell the format,
+not the extension. A photo that its camera marked as turned is turned back.
 
-Palette file import (`.hex .gpl .pal .ase`) lives under `palette load`.
+| Option | For | Meaning |
+| --- | --- | --- |
+| `--palette keep` | both, default of `import` | every color of the image becomes a palette entry |
+| `--palette quantize:16` | both | reduce the image to that many colors, 2 to 256 |
+| `--palette <file\|built-in\|list>` | both | give every pixel the closest color of a palette, as in [`palette load`](palettes.md#load-done) |
+| `--palette doc` | `layer import`, default there | the closest color of the document's palette; no color is added |
+| `--pixelate 32x32` | both | shrink a large image to fit this size |
+| `--detect-scale` | both | find out how many times pixel art was enlarged, and import it at its real size |
+| `--frames` | `import` | every frame of an animated GIF, with its timing |
+| `--sheet 8x1` | `import` | cut a sprite sheet of 8 columns and 1 row into frames |
+| `--ramps auto` | `import` | group the colors into [ramps](palettes.md#automatic-ramps-done) |
+| `--at x,y` | `layer import` | where the image's top-left corner goes, `0,0` by default |
+| `--reference` | `layer import` | a [reference](#reference-layers-done) to draw over |
+| `--opacity`, `--below`, `--above` | `layer import` | the new layer's opacity and place |
+
+### Colors
+
+- **Closest color** is by OKLab with lightness counting half, so that a blue
+  goes to a lighter blue and not to a gray that is as dark. Alpha counts too.
+  A color that is in the palette is always kept.
+- **`quantize`** splits the colors where they differ most and then moves each
+  group to its center (k-means), all in OKLab. A color counts by the square
+  root of its pixels, so a small bright detail isn't lost to large plain areas. A group takes the color of the
+  image nearest to its center, so no new color is made up. An image with no
+  more colors than asked for stays as it is.
+- **Half see-through pixels** become solid from alpha 128 on, and clear below
+  it, with a warning. `keep` keeps them, and so does a palette that has that
+  very color.
+- New colors get [generated names](palettes.md#generated-names-done) and, in a
+  new document, go from dark to light. A given palette comes in whole and in
+  its own order into a new document; `layer import` adds only the colors the
+  image uses.
+- More colors than there are keys is `palette_full`; more than 64 kept in a
+  new document is a warning, because that is hard to edit as pixel art. A JPEG
+  of pixel art has many near-equal colors, so give it `quantize`. `import` starts at key
+  width 2 when it needs to, `layer import` never changes the width.
+
+### Size
+
+- **`--pixelate`** keeps the image's proportions, so 32x32 makes a 3:2 photo
+  32x21. It never enlarges. Each new pixel is the median of its block, by
+  channel, or rather the pixel of the block nearest to that: edges stay crisp
+  and no color is made up. A block that is more than half clear is clear. Lines and
+  details thinner than about half a block disappear.
+- **`--detect-scale`** finds the largest square block the whole image is made
+  of, from its left and top edge. It also works on a JPEG, where the blocks
+  are blurred a little; the scale is a guess then, and a warning names it and
+  the size. An image that isn't enlarged is imported as it is, with
+  a warning; and an enlarged one imported without the flag gets a warning that
+  names it. The two flags together are `usage`.
+- An image larger than 1024 pixels a side, or than the canvas for `layer
+  import`, is `too_large`, and so is one of over 67 million pixels, all its
+  frames together. What `--at` puts off the canvas is cut, with a warning.
+
+### Frames
+
+- `--frames` puts the frames of a GIF together the way a browser does. A delay
+  of 10 ms or less becomes 100 ms, which is what browsers play. Without it, the
+  first frame is imported, with a warning.
+- `--sheet` needs columns and rows that divide the image's size. Clear cells at
+  the end are left out. The frames take the default duration.
+- An animated WebP is `unsupported_format`.
+
+### Reference layers [done]
+
+`layer import sketch.png sketch --reference` adds a picture to draw over.
+It goes below every other layer (unless `--above` or `--below` says where), shows in every frame, is locked, and has
+opacity 128 unless `--opacity` says otherwise. `layer reference <layer>` makes
+any layer one and locks it, and `layer reference <layer> off` makes it a normal,
+unlocked layer again.
+
+A reference is seen by whoever draws, and is no part of the drawing:
+
+- `watch`, the web viewer, `show --ansi` and `look` show it, except in `look`'s silhouette.
+- `export` (each layer and timelapse too), `lint`, `--composite` of `show`,
+  `get`, `stats` and `diff`, and `fill --sample composite` leave it out.
+  `--layer` with its name still reads or exports it.
+- `recolor` and `layer flatten` leave it as it is, and `layer merge` with one
+  is `usage`. What changes the whole canvas (`resize`, `crop`, `flip --all`)
+  moves it along, though it is locked; `crop auto` doesn't look at it.
+- Its colors count as used, so `palette tidy --unused` keeps them.
+
+### Files
+
+The command reads the image, and a server or script gets its bytes: the log
+line has the path as it was written, but undo, redo and `restore` work from the
+pixels, so the file can go. Over 32 MB is `too_large`, a broken file
+`parse_error`, another kind of file `unsupported_format`.
 
 `[idea]` Import `.aseprite` files (layers, frames, tags, palette) for people
 coming from that editor. Export to `.aseprite` is lower priority.

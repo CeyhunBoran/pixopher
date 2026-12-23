@@ -74,6 +74,9 @@ func (recolorOp) Apply(ctx *Ctx, args Args) error {
 		if c.Linked {
 			continue // shares the pixels of an unlinked cel, repainted there
 		}
+		if d.Layers[k.Layer].Reference {
+			continue // not part of the art
+		}
 		for y := area.Y; y < area.Y+area.H; y++ {
 			for x := area.X; x < area.X+area.W; x++ {
 				from := c.Pix[y*d.W+x]

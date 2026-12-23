@@ -1,0 +1,56 @@
+$ import roll.gif roll.pxo --frames
+--- document
+pixopher = 1
+size = [8, 6]
+rev = 0
+key_width = 1
+
+[palette]
+"." = ["#00000000", "transparent"]
+a = ["#1a1c2c", "dark_blue"]
+b = ["#b13e53", "red"]
+
+[[layers]]
+name = "main"
+
+[[frames]]
+duration_ms = 100
+
+[[frames]]
+duration_ms = 80
+
+[[frames]]
+duration_ms = 200
+
+[[cels]]
+layer = "main"
+frame = 0
+origin = [0, 2]
+grid = '''
+aaaa
+abba
+abba
+aaaa
+'''
+
+[[cels]]
+layer = "main"
+frame = 1
+origin = [2, 2]
+grid = '''
+aaaa
+abba
+abba
+aaaa
+'''
+
+[[cels]]
+layer = "main"
+frame = 2
+origin = [4, 2]
+grid = '''
+aaaa
+abba
+abba
+aaaa
+'''

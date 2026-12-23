@@ -77,12 +77,12 @@ func ReadFile(path, arg string) ([]byte, error) {
 		return nil, fail(err)
 	}
 	defer func() { _ = f.Close() }()
-	data, err := io.ReadAll(io.LimitReader(f, importer.MaxPaletteFile+1))
+	data, err := io.ReadAll(io.LimitReader(f, importer.MaxFile+1))
 	if err != nil {
 		return nil, fail(err)
 	}
-	if len(data) > importer.MaxPaletteFile {
-		return nil, errs.New(errs.TooLarge, "%s is larger than %d MB", path, importer.MaxPaletteFile>>20).WithArg(arg)
+	if len(data) > importer.MaxFile {
+		return nil, errs.New(errs.TooLarge, "%s is larger than %d MB", path, importer.MaxFile>>20).WithArg(arg)
 	}
 	return data, nil
 }

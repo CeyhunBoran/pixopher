@@ -14,7 +14,7 @@ import (
 // way: the server greets, the client sends a request, the server answers
 // and closes. It is private to pixopher and not a public API.
 const (
-	protocol = 4 // 3: checkpoint and restore; 4: events
+	protocol = 5 // 3: checkpoint and restore; 4: events; 5: file contents
 	program  = "pixopher"
 )
 
@@ -70,11 +70,13 @@ type step struct {
 	Calls []call `json:"calls"`
 }
 
-// call is one op call as its canonical line, which the server parses again.
+// call is one op call as its canonical line, which the server parses again,
+// and the content of the file it names (ops.Payload).
 type call struct {
 	Op     string     `json:"op,omitempty"` // create: the op's name
 	Line   string     `json:"line"`
 	LineNo int        `json:"line_no,omitempty"`
+	File   []byte     `json:"file,omitempty"`
 	Failed *wireError `json:"failed,omitempty"` // a script line that could not be read
 }
 

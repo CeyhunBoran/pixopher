@@ -110,7 +110,7 @@ func Timelapse(d *doc.Doc, c history.Chain, opt TimelapseOptions) ([]TimelapseFr
 		if f < 0 {
 			f = w.Doc.ActiveFrame()
 		}
-		shots = append(shots, shot{render.Composite(w.Doc, f), caption})
+		shots = append(shots, shot{render.Art(w.Doc, f), caption})
 		maxW, maxH = max(maxW, w.Doc.W), max(maxH, w.Doc.H)
 	}
 	next := 0 // the next state of plan to take

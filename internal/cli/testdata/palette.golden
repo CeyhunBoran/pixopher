@@ -18,7 +18,7 @@ exit 0
 --- stdout
 ok rev 3  +10px  bbox 0,0 6,4
 --- stderr
-warning: ramps that are gone though the drawing uses their colors: green; make new ones with ramp add
+warning: ramps that are gone though the drawing uses their colors: green; make new ones with ramp add or --ramps auto
 
 $ pxo palette list
 exit 0
@@ -152,7 +152,7 @@ exit 0
 --- stdout
 ok rev 10  +10px  bbox 0,0 6,4
 --- stderr
-warning: ramps that are gone though the drawing uses their colors: green; make new ones with ramp add
+warning: ramps that are gone though the drawing uses their colors: green; make new ones with ramp add or --ramps auto
 
 $ pxo new gpl.pxo --palette out/s.gpl --size 4x4
 exit 0
@@ -192,10 +192,9 @@ exit 4
 {"ok":false,"error":{"code":"io","message":"missing.gpl does not exist","arg":"palette"}}
 
 $ pxo palette load moon.png -f s.pxo
-exit 2
+exit 4
 --- stderr
-error[unsupported_format]: can't read a palette from "moon.png": unknown format ".png"
-hint: use a file ending in .hex, .gpl, .pal or .ase
+error[io]: moon.png does not exist
 
 $ pxo new none.pxo --palette none
 exit 0

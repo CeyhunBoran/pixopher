@@ -108,6 +108,8 @@ type InfoLayer struct {
 	Opacity int    `json:"opacity"`
 	Blend   string `json:"blend"`
 	Active  bool   `json:"active"` // the layer commands draw on
+
+	Reference bool `json:"reference,omitempty"` // to draw over; not exported
 }
 
 // InfoFrame is one frame of an InfoReport.
@@ -133,7 +135,7 @@ func (infoOp) Observe(d *doc.Doc, _ Args) (Report, error) {
 		r.RegionLights = append(r.RegionLights, InfoRegionLight{Region: l.Region, Light: l.Light})
 	}
 	for i, l := range d.Layers {
-		r.Layers[i] = InfoLayer{Name: l.Name, Visible: l.Visible, Locked: l.Locked, Opacity: int(l.Opacity), Blend: l.Blend, Active: i == d.ActiveLayer()}
+		r.Layers[i] = InfoLayer{Name: l.Name, Visible: l.Visible, Locked: l.Locked, Opacity: int(l.Opacity), Blend: l.Blend, Active: i == d.ActiveLayer(), Reference: l.Reference}
 	}
 	for i, f := range d.Frames {
 		r.Frames[i] = InfoFrame{DurationMS: f.DurationMS, Active: i == d.ActiveFrame()}
@@ -195,6 +197,9 @@ func (r *InfoReport) Text() string {
 		}
 		if !l.Visible {
 			notes = append(notes, "hidden")
+		}
+		if l.Reference {
+			notes = append(notes, "reference")
 		}
 		if l.Locked {
 			notes = append(notes, "locked")

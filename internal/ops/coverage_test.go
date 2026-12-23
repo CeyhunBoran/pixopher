@@ -17,6 +17,15 @@ func TestNewGolden(t *testing.T) {
 		{"new-bg", "new hero.pxo --size 4x3 --bg ink"},
 		{"new-none-hex", "new hero.pxo --size 3x2 --palette none --bg #ff0000"},
 		{"new-list", "new hero.pxo --size 3x2 --palette #1a1c2c=ink,#b13e53,#7a1f33 --bg red"},
+		{"new-ramps", "new hero.pxo --size 1x1 --palette #29366f,#3b5dc9,#41a6f6,#f4f4f4 --ramps auto"},
+		{"import", "import gem.png gem.pxo --ramps auto"},
+		{"import-scale", "import gem4x.png gem.pxo --detect-scale"},
+		{"import-scale-jpeg", "import gem4x.jpg gem.pxo --detect-scale --palette quantize:6"},
+		{"import-quantize", "import ball.png ball.pxo --pixelate 24x24 --palette quantize:8 --ramps auto"},
+		{"import-builtin", "import ball.png ball.pxo --pixelate 24x24 --palette default"},
+		{"import-soft", "import soft.png gem.pxo"},
+		{"import-frames", "import roll.gif roll.pxo --frames"},
+		{"import-sheet", "import sheet.png roll.pxo --sheet 2x2"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			c, err := call(t, tt.line)
@@ -24,7 +33,7 @@ func TestNewGolden(t *testing.T) {
 				t.Fatal(err)
 			}
 			cr := c.Op.(Creator)
-			d, err := cr.Create(c.Args)
+			d, _, err := cr.Create(c.Args)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -51,6 +60,7 @@ func TestNewGolden(t *testing.T) {
 func TestEveryOpHasGolden(t *testing.T) {
 	covered := map[string]string{
 		"new":          "TestNewGolden",
+		"import":       "TestNewGolden",
 		"info":         "TestInfoGolden",
 		"palette list": "TestPaletteListGolden",
 		"diff":         "TestDiffGolden",

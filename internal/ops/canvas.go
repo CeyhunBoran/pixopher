@@ -28,7 +28,7 @@ func (c *Ctx) reframe(w, h, dx, dy int, arg string) error {
 	d := c.Doc
 	for _, k := range ownCels(d) {
 		l := d.Layers[k.Layer]
-		if !l.Locked {
+		if !l.Locked || l.Reference { // a reference may lose what is off the canvas
 			continue
 		}
 		for i, v := range d.Cels[k].Pix {
@@ -101,7 +101,7 @@ func (cropOp) Spec() Spec {
 		Summary: "Cut the canvas down to a rect, or to what is drawn",
 		Args: []ArgSpec{
 			{Name: "area", Kind: KindRect, Required: true, Enum: []string{cropAuto},
-				Help: "rect or %region to keep, or auto: the box around every pixel of every layer and frame"},
+				Help: "rect or %region to keep, or auto: the box around every pixel of every layer but references, in all frames"},
 		},
 		Examples: []string{"crop auto", "crop 2,2 12,12", "crop %head"},
 	}
@@ -126,11 +126,14 @@ func (cropOp) Apply(ctx *Ctx, a Args) error {
 	return ctx.reframe(r.W, r.H, -r.X, -r.Y, "area")
 }
 
-// contentBox returns the box around the pixels of every cel, and false when
-// there are none.
+// contentBox returns the box around the pixels of every cel, reference layers
+// aside, and false when there are none.
 func contentBox(d *doc.Doc) (doc.Rect, bool) {
 	x0, y0, x1, y1 := d.W, d.H, 0, 0
 	for _, k := range ownCels(d) {
+		if d.Layers[k.Layer].Reference {
+			continue
+		}
 		for i, v := range d.Cels[k].Pix {
 			if v == doc.Transparent {
 				continue

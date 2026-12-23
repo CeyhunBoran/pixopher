@@ -103,7 +103,7 @@ func (s *Spec) check() error {
 			return fmt.Errorf("ops: %s: argument %d has no name", s.Name, i)
 		case seen[a.Name]:
 			return fmt.Errorf("ops: %s: duplicate argument %q", s.Name, a.Name)
-		case a.Kind < KindString || a.Kind > KindMask:
+		case a.Kind < KindString || a.Kind > KindFile:
 			return fmt.Errorf("ops: %s: argument %q has an unknown kind", s.Name, a.Name)
 		case a.Kind == KindEnum && len(a.Enum) == 0:
 			return fmt.Errorf("ops: %s: enum argument %q has no values", s.Name, a.Name)
@@ -174,8 +174,9 @@ func (s *Spec) checkGroup() error {
 	}
 	if s.Creates {
 		pos := s.positionals()
-		if !s.Mutates || len(pos) == 0 || pos[0].Name != "file" || pos[0].Kind != KindString || !pos[0].Required || pos[0].Repeat {
-			return fmt.Errorf("ops: %s: a creating op mutates and takes a required string positional \"file\" first", s.Name)
+		i := slices.IndexFunc(pos, func(a ArgSpec) bool { return a.Name == "file" })
+		if !s.Mutates || i < 0 || pos[i].Kind != KindString || !pos[i].Required || pos[i].Repeat {
+			return fmt.Errorf("ops: %s: a creating op mutates and takes a required string positional \"file\"", s.Name)
 		}
 	}
 	return nil

@@ -12,6 +12,26 @@ when it is fixed or turned down.
 
 Commands:
 
+- `import` needs the new document's name. It could default to the image's
+  (`hero.png` makes `hero.pxo`), at the cost of a surprise file.
+- `layer import` takes one frame. An animated reference to draw over frame by
+  frame would need `--frames` there, and a rule for frames the document lacks.
+- `import --frames` doesn't link frames that are equal, so a long GIF makes a
+  large file.
+- `--detect-scale` needs whole blocks from the left and top edge. A screenshot
+  with a margin, or art enlarged 2.5 times, isn't found. Options: search for
+  an offset too, or `--scale N --offset x,y` by hand.
+- The log line of an import has the path as it was typed, which can name a
+  folder of the user's in a file they share. It could keep the file name only.
+- Color profiles in images are ignored, so a wide-gamut photo comes in a
+  little dull.
+- `palette save` doesn't write the PNG strip that `palette load` reads.
+- `import` doesn't report the new canvas size, the scale found or the number
+  of colors; `info` does. Options: a `size` field in its JSON (a new public
+  shape), a line in the text output only, or leave it.
+- `--pixelate` drops lines thinner than half a block and can leave specks of
+  them, depending on how they fall on the blocks. Options: favor thin
+  high-contrast lines, remove lone specks, or leave it to cleaning by hand.
 - `diff` doesn't take the name of a checkpoint, while `restore` does.
 - `ramp gen` doesn't say which step is the base, so `gold+2` can be off the
   ramp.
@@ -36,13 +56,14 @@ Commands:
 - Generated names say `dark_green_2`, not which of two is darker. Numbering a
   word's colors from dark to light would, but a color added later breaks the
   order.
-- A loaded palette has no ramps, so nothing can be shaded until `ramp add`.
-  `--ramps auto` [M9] is to guess them.
-- `palette load --remap` moves each color to its closest one alone, so a ramp
-  can take a step of another hue: a navy became purple because that was a
-  little closer in lightness than the blue next to it. Options: weigh hue more
-  than lightness, match a whole ramp at once, or let the user give pairs.
-  `import --palette doc` [M9] needs the same choice.
+- `palette load --remap` moves each color to its closest one alone. With hue
+  counting more than lightness, two shades of one ramp can become one color
+  more often. Matching a whole ramp at once would keep its steps apart, and
+  letting the user give pairs would settle the rest.
+- `--ramps auto` looks at the colors only, so it can join two materials of one
+  hue, and leaves out colors with no neighbor (the greens of a small palette
+  can be too far apart). Options: also read which colors touch in the drawing,
+  or offer looser limits.
 - Without `--remap`, a ramp the drawing uses goes when one of its steps isn't
   drawn. Keeping every step of such a ramp would save it, but leaves colors
   nobody sees in the new palette.

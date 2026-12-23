@@ -580,3 +580,18 @@ func TestAllowAlpha(t *testing.T) {
 		}
 	}
 }
+
+func TestReferenceLayer(t *testing.T) {
+	const src = "pixopher = 1\nsize = [2, 2]\nrev = 0\nkey_width = 1\n\n[palette]\n\".\" = [\"#00000000\", \"transparent\"]\n\n[[layers]]\nname = \"sketch\"\nlocked = true\nopacity = 128\nreference = true\n\n[[layers]]\nname = \"ink\"\n\n[[frames]]\nduration_ms = 100\n"
+	d := mustParse(t, []byte(src))
+	if !d.Layers[0].Reference || d.Layers[1].Reference {
+		t.Fatalf("layers %+v", d.Layers)
+	}
+	if out := mustSerialize(t, d); string(out) != src {
+		t.Errorf("written as:\n%s", out)
+	}
+	off := strings.Replace(src, "reference = true", "reference = false", 1)
+	if d := mustParse(t, []byte(off)); d.Layers[0].Reference || strings.Contains(string(mustSerialize(t, d)), "reference") {
+		t.Error("reference = false is not the default")
+	}
+}

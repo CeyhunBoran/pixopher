@@ -125,7 +125,7 @@ func viewColors(d *doc.Doc, layer string, composite bool, frame, w, h int) []rgb
 		return out
 	}
 	if composite {
-		img := render.Composite(d, frame)
+		img := render.Art(d, frame)
 		for y := range min(h, d.H) {
 			for x := range min(w, d.W) {
 				out[y*w+x] = nrgba(img, x, y)
@@ -430,6 +430,12 @@ func layerChanges(b, d *doc.Doc) []string {
 		}
 		if o.Blend != l.Blend {
 			out = append(out, fmt.Sprintf("layer %s blend %s -> %s", l.Name, o.Blend, l.Blend))
+		}
+		switch {
+		case o.Reference != l.Reference && l.Reference:
+			out = append(out, fmt.Sprintf("layer %s is a reference now", l.Name))
+		case o.Reference != l.Reference:
+			out = append(out, fmt.Sprintf("layer %s is no reference any more", l.Name))
 		}
 	}
 	var before []string // the same layers in b's order

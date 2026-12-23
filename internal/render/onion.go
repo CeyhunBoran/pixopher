@@ -24,6 +24,8 @@ const onionAlpha = 110
 // are skipped; nothing wraps around.
 func Onion(d *doc.Doc, frame, before, after int, opt Options) *image.NRGBA {
 	img := image.NewNRGBA(image.Rect(0, 0, d.W, d.H))
+	ghosts := opt
+	ghosts.NoReference = true // a reference doesn't move
 	for n := max(before, after); n >= 1; n-- {
 		for _, g := range []struct {
 			f    int
@@ -36,7 +38,7 @@ func Onion(d *doc.Doc, frame, before, after int, opt Options) *image.NRGBA {
 			if !g.ok || g.f < 0 || g.f >= len(d.Frames) {
 				continue
 			}
-			ghost := CompositeWith(d, g.f, opt)
+			ghost := CompositeWith(d, g.f, ghosts)
 			for i := 0; i < len(ghost.Pix); i += 4 {
 				if a := uint32(ghost.Pix[i+3]); a != 0 {
 					over(img.Pix[i:i+4:i+4], g.tint, uint8((a*onionAlpha/255+uint32(n)/2)/uint32(n)))

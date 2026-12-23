@@ -1,0 +1,36 @@
+$ import gem4x.jpg gem.pxo --palette quantize:6 --detect-scale
+--- document
+pixopher = 1
+size = [8, 8]
+rev = 0
+key_width = 1
+
+[palette]
+"." = ["#00000000", "transparent"]
+a = ["#151d26", "dark_gray"]
+b = ["#181b30", "dark_blue"]
+c = ["#2e326d", "dark_blue_2"]
+d = ["#3e5ec3", "blue"]
+e = ["#43a4f3", "blue_2"]
+f = ["#f4f4f4", "white"]
+
+[[layers]]
+name = "main"
+
+[[frames]]
+duration_ms = 100
+
+[[cels]]
+layer = "main"
+frame = 0
+origin = [0, 0]
+grid = '''
+ffbaabff
+fbeefdaf
+aeefedcb
+aeeeddca
+aeeddccb
+faddccbf
+ffbccbff
+fffbbfff
+'''

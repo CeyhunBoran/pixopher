@@ -200,3 +200,20 @@ func TestOnion(t *testing.T) {
 		t.Errorf("a ghost two frames away: %v", got)
 	}
 }
+
+// A reference shows to whoever draws, and is no part of the art.
+func TestReference(t *testing.T) {
+	d := blendDoc(t, "normal", 255)
+	d.Layers[1].Reference = true
+	want := color.NRGBA{R: 200, G: 100, B: 50, A: 255}
+	if got := Composite(d, 0).NRGBAAt(0, 0); got == want {
+		t.Error("a viewer doesn't show the reference")
+	}
+	if got := Art(d, 0).NRGBAAt(0, 0); got != want {
+		t.Errorf("the art has %v, want %v", got, want)
+	}
+	d.Frames = append(d.Frames, doc.Frame{DurationMS: 100})
+	if got := Onion(d, 1, 1, 0, Options{Layers: []int{1}}).NRGBAAt(0, 0); got.A != 0 {
+		t.Errorf("a ghost of the reference: %v", got)
+	}
+}

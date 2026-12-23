@@ -26,7 +26,8 @@ func create(t *testing.T, palette string) (*doc.Doc, error) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return c.Op.(Creator).Create(c.Args)
+	d, _, err := c.Op.(Creator).Create(c.Args)
+	return d, err
 }
 
 // TestNewKeyWidth: a new document starts with one-character keys as long as

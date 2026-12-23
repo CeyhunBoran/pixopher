@@ -62,6 +62,8 @@ type (
 		Locked  bool    `toml:"locked"`
 		Opacity *int    `toml:"opacity"`
 		Blend   *string `toml:"blend"`
+
+		Reference bool `toml:"reference"`
 	}
 	rawFrame struct {
 		DurationMS *int             `toml:"duration_ms"`
@@ -366,7 +368,7 @@ func buildLayers(d *doc.Doc, layers []rawLayer) error {
 		if rl.Visible != nil {
 			l.Visible = *rl.Visible
 		}
-		l.Locked = rl.Locked
+		l.Locked, l.Reference = rl.Locked, rl.Reference
 		if rl.Opacity != nil {
 			if *rl.Opacity < 0 || *rl.Opacity > 255 {
 				return invalid("layer %d opacity %d is outside 0..255", i, *rl.Opacity)

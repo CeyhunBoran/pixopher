@@ -1,0 +1,285 @@
+$ pxo import gem.png gem.pxo
+exit 0
+--- stdout
+ok rev 0  +46px  bbox 0,0 8,8
+
+$ pxo show -f gem.pxo
+exit 0
+--- stdout
+..aaaa..
+.addeca.
+addedcba
+adddccba
+addccbba
+.accbba.
+..abba..
+...aa...
+
+$ pxo palette list -f gem.pxo
+exit 0
+--- stdout
+a  #1a1c2c  dark_blue
+b  #29366f  dark_blue_2
+c  #3b5dc9  blue
+d  #41a6f6  blue_2
+e  #f4f4f4  white
+
+$ pxo import gem.png gem.pxo
+exit 2
+--- stderr
+error[file_exists]: gem.pxo already exists
+hint: pass --force to replace it (its history is removed too)
+
+$ pxo import gem4x.png gem.pxo --force --json
+exit 0
+--- stdout
+{"ok":true,"rev":0,"changed":736,"bbox":[0,0,32,32],"warnings":["the image looks like pixel art enlarged 4 times; --detect-scale imports it at 8x8"]}
+
+$ pxo import gem4x.png gem.pxo --force --detect-scale --ramps auto --json
+exit 0
+--- stdout
+{"ok":true,"rev":0,"changed":46,"bbox":[0,0,8,8],"warnings":[]}
+
+$ pxo import gem4x.jpg jpg.pxo --detect-scale --palette quantize:6 --dry-run
+exit 0
+--- stdout
+ok rev 0  +64px  bbox 0,0 8,8  (dry run)
+--- stderr
+warning: the image is not sharp, so its scale is a guess: 4 times, which makes it 8x8; if that is wrong, use --pixelate with the right size
+
+$ pxo import lossless.webp webp.pxo --palette strip.png --ramps auto
+exit 0
+--- stdout
+ok rev 0  +46px  bbox 0,0 8,8
+
+$ pxo palette list -f webp.pxo
+exit 0
+--- stdout
+a  #1a1c2c  dark_blue
+b  #29366f  dark_blue_2
+c  #3b5dc9  blue
+d  #41a6f6  blue_2
+e  #f4f4f4  white
+ramp blues  b [c] d
+
+$ pxo import lossy.webp lossy.pxo --detect-scale --palette quantize:6
+exit 0
+--- stdout
+ok rev 0  +64px  bbox 0,0 8,8
+--- stderr
+warning: the image is not sharp, so its scale is a guess: 4 times, which makes it 8x8; if that is wrong, use --pixelate with the right size
+
+$ pxo show -f lossy.pxo
+exit 0
+--- stdout
+ffbbabff
+fbeefdaf
+beefedca
+beeeddca
+beeddcca
+fbddccaf
+ffaccaff
+fffaafff
+
+$ pxo import roll.gif roll.pxo --frames
+exit 0
+--- stdout
+ok rev 0  +48px  bbox 0,2 8,4
+
+$ pxo info -f roll.pxo
+exit 0
+--- stdout
+size     8x6
+rev      0
+palette  2 colors, key width 1
+symmetry off
+layers   main
+frames   3 (100, 80, 200 ms), active 0
+regions  none
+anchors  none
+
+$ pxo import sheet.png roll.pxo --sheet 2x2 --force
+exit 0
+--- stdout
+ok rev 0  +48px  bbox 0,2 8,4
+
+$ pxo import nope.png x.pxo
+exit 4
+--- stderr
+error[io]: nope.png does not exist
+
+$ pxo import draw.pxs x.pxo --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unsupported_format","message":"can't read the image draw.pxs: it is not a PNG, GIF, JPEG or WebP file","arg":"image"}}
+
+$ pxo import soft.png x.pxo --palette nope
+exit 1
+--- stderr
+error[usage]: no built-in palette "nope"
+hint: use keep or quantize:16, or a palette: default, a file ending in .hex, .gpl, .pal, .ase or .png, or a list such as '#1a1c2c=ink,#b13e53'
+
+$ pxo new art.pxo --size 16x16
+exit 0
+--- stdout
+ok rev 0  +0px
+
+$ pxo run draw.pxs -f art.pxo
+exit 0
+--- stdout
+ok rev 1  +298px  bbox 0,0 16,11
+
+$ pxo info -f art.pxo
+exit 0
+--- stdout
+size     16x16
+rev      1
+palette  16 colors, key width 1
+symmetry off
+layers   ref (reference, locked, opacity 128), main (active)
+frames   1 (100 ms)
+regions  none
+anchors  none
+
+$ pxo info -f art.pxo --json
+exit 0
+--- stdout
+{"ok":true,"rev":1,"size":[16,16],"key_width":1,"palette":16,"symmetry":{"mode":"off","axis_x":8,"axis_y":8},"layers":[{"name":"ref","visible":true,"locked":true,"opacity":128,"blend":"normal","active":false,"reference":true},{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal","active":true}],"frames":[{"duration_ms":100,"active":true}],"tags":[],"regions":{},"anchors":{}}
+
+$ pxo show -f art.pxo --composite
+exit 0
+--- stdout
+...cccccccc.....
+..cccccccccc....
+.cccccccccccc...
+cccccccccccccc..
+cccccccccccccc..
+cccccccccccccc..
+cccccccccccccc..
+.cccccccccccc...
+..cccccccccc....
+...cccccccc.....
+....cccccc......
+................
+................
+................
+................
+................
+
+$ pxo show -f art.pxo --layer ref
+exit 0
+--- stdout
+bbbabbbbbbbbbbbb
+aaaabbafcabbaaaa
+aaaaacccccaaaaaa
+aaaafcccccadaaaa
+aaaacccccrdoaaaa
+aaaaccccradoaaaa
+fffarcrradooffff
+fffffaaddoofffff
+tttttdooooottttt
+tttttttttttttttt
+tttttttttttttttt
+................
+................
+................
+................
+................
+
+$ pxo px 0,0 ink --layer ref -f art.pxo
+exit 2
+--- stderr
+error[layer_locked]: layer "ref" is locked
+hint: unlock the layer, or draw on another one
+
+$ pxo stats -f art.pxo
+exit 0
+--- stdout
+size     16x16
+filled   122 of 256 px (47.66%)
+bbox     0,0 14,11
+colors   1
+  122  c  #ef7d57  coral
+
+$ pxo export art.png -f art.pxo
+exit 0
+--- stdout
+art.png
+
+$ pxo layer rm ref -f art.pxo --dry-run
+exit 2
+--- stderr
+error[layer_locked]: layer "ref" is locked
+hint: unlock the layer first; removing it would delete its pixels
+
+$ pxo diff 0 -f art.pxo --json
+exit 0
+--- stdout
+{"ok":true,"from":"rev 0","to":"rev 1","frame":0,"layer":"main","changed":122,"bbox":[0,0,14,11],"cells":[{"x":3,"y":0,"before":".","after":"c"},{"x":4,"y":0,"before":".","after":"c"},{"x":5,"y":0,"before":".","after":"c"},{"x":6,"y":0,"before":".","after":"c"},{"x":7,"y":0,"before":".","after":"c"},{"x":8,"y":0,"before":".","after":"c"},{"x":9,"y":0,"before":".","after":"c"},{"x":10,"y":0,"before":".","after":"c"},{"x":2,"y":1,"before":".","after":"c"},{"x":3,"y":1,"before":".","after":"c"},{"x":4,"y":1,"before":".","after":"c"},{"x":5,"y":1,"before":".","after":"c"},{"x":6,"y":1,"before":".","after":"c"},{"x":7,"y":1,"before":".","after":"c"},{"x":8,"y":1,"before":".","after":"c"},{"x":9,"y":1,"before":".","after":"c"},{"x":10,"y":1,"before":".","after":"c"},{"x":11,"y":1,"before":".","after":"c"},{"x":1,"y":2,"before":".","after":"c"},{"x":2,"y":2,"before":".","after":"c"},{"x":3,"y":2,"before":".","after":"c"},{"x":4,"y":2,"before":".","after":"c"},{"x":5,"y":2,"before":".","after":"c"},{"x":6,"y":2,"before":".","after":"c"},{"x":7,"y":2,"before":".","after":"c"},{"x":8,"y":2,"before":".","after":"c"},{"x":9,"y":2,"before":".","after":"c"},{"x":10,"y":2,"before":".","after":"c"},{"x":11,"y":2,"before":".","after":"c"},{"x":12,"y":2,"before":".","after":"c"},{"x":0,"y":3,"before":".","after":"c"},{"x":1,"y":3,"before":".","after":"c"},{"x":2,"y":3,"before":".","after":"c"},{"x":3,"y":3,"before":".","after":"c"},{"x":4,"y":3,"before":".","after":"c"},{"x":5,"y":3,"before":".","after":"c"},{"x":6,"y":3,"before":".","after":"c"},{"x":7,"y":3,"before":".","after":"c"},{"x":8,"y":3,"before":".","after":"c"},{"x":9,"y":3,"before":".","after":"c"},{"x":10,"y":3,"before":".","after":"c"},{"x":11,"y":3,"before":".","after":"c"},{"x":12,"y":3,"before":".","after":"c"},{"x":13,"y":3,"before":".","after":"c"},{"x":0,"y":4,"before":".","after":"c"},{"x":1,"y":4,"before":".","after":"c"},{"x":2,"y":4,"before":".","after":"c"},{"x":3,"y":4,"before":".","after":"c"},{"x":4,"y":4,"before":".","after":"c"},{"x":5,"y":4,"before":".","after":"c"},{"x":6,"y":4,"before":".","after":"c"},{"x":7,"y":4,"before":".","after":"c"},{"x":8,"y":4,"before":".","after":"c"},{"x":9,"y":4,"before":".","after":"c"},{"x":10,"y":4,"before":".","after":"c"},{"x":11,"y":4,"before":".","after":"c"},{"x":12,"y":4,"before":".","after":"c"},{"x":13,"y":4,"before":".","after":"c"},{"x":0,"y":5,"before":".","after":"c"},{"x":1,"y":5,"before":".","after":"c"},{"x":2,"y":5,"before":".","after":"c"},{"x":3,"y":5,"before":".","after":"c"},{"x":4,"y":5,"before":".","after":"c"},{"x":5,"y":5,"before":".","after":"c"}],"more":58,"cels":[{"layer":"ref","frame":0,"changed":176},{"layer":"main","frame":0,"changed":122}],"header":["layer +ref"]}
+
+$ pxo layer reference ref off -f art.pxo
+exit 0
+--- stdout
+ok rev 2  +0px
+
+$ pxo diff -f art.pxo
+exit 0
+--- stdout
+diff rev 1 -> rev 2  (layer main, frame 0)
+no pixels changed
+layer ref unlocked
+layer ref is no reference any more
+
+$ pxo undo 2 -f art.pxo
+exit 0
+--- stdout
+ok rev 4  +298px  bbox 0,0 16,11  undid t_0002, t_0001
+
+$ pxo redo 2 -f art.pxo
+exit 0
+--- stdout
+ok rev 6  +298px  bbox 0,0 16,11  redid t_0001, t_0002
+
+$ pxo layer import soft.png gem --at 4,4 --palette keep -f art.pxo --json
+exit 0
+--- stdout
+{"ok":true,"rev":7,"changed":48,"bbox":[4,4,8,8],"warnings":[]}
+
+$ pxo palette load strip.png --remap -f art.pxo
+exit 0
+--- stdout
+ok rev 8  +317px  bbox 0,0 16,11
+--- stderr
+warning: colors that became one: red and teal and navy and ash and dusk and clear_red and clear_red_2 -> navy; sky and fog -> sky; coral and white -> white
+warning: ramps that are gone though the drawing uses their colors: gray, green, warm; make new ones with ramp add or --ramps auto
+
+$ pxo run missing.pxs -f art.pxo --continue-on-error
+exit 0
+--- stdout
+ok rev 9  +2px  bbox 0,0 2,2
+--- stderr
+warning: line 2 skipped: io: nope.png does not exist
+
+$ pxo log -f art.pxo
+exit 0
+--- stdout
+rev 9  t_0009  cli  2026-11-25T09:00:00Z  px 0,0 ink; px 1,1 ink
+rev 8  t_0008  cli  2026-11-25T09:00:00Z  palette load #1a1c2c,#29366f,#3b5dc9,#41a6f6,#f4f4f4 --remap
+rev 7  t_0007  cli  2026-11-25T09:00:00Z  layer import soft.png gem --at 4,4 --palette keep
+rev 6  t_0005  cli  2026-11-25T09:00:00Z  redo rev 2
+rev 5  t_0005  cli  2026-11-25T09:00:00Z  redo rev 1
+rev 4  t_0003  cli  2026-11-25T09:00:00Z  undo rev 1
+rev 3  t_0003  cli  2026-11-25T09:00:00Z  undo rev 2
+rev 2  t_0002  cli  2026-11-25T09:00:00Z  layer reference ref off
+rev 1  t_0001  cli  2026-11-25T09:00:00Z  layer import ball.jpg ref --pixelate 16,16 --reference; ellipse 7,5 7,6 coral
+
+--- art.pxo.log
+{"rev":1,"tx":"t_0001","ts":"2026-11-25T09:00:00Z","author":"cli","ops":["layer import ball.jpg ref --pixelate 16,16 --reference","ellipse 7,5 7,6 coral"],"bbox":[0,0,16,11],"undo":{"pixels":"AQAAEC4AAwAKAAEADwAMAAoABAAPAAIACgABAA8AAQAOAAEABAABAA8AAgAKAAkADwAFAAQACgAPAAEADgAFAAQAAQAPAAEAEAAIAA8ABQAEAAEAAwABABAAAQABAAgADwAEAAQAAQADAAEADwABABAAAQABAAQADwADAA4AAQAPAAEAAwABAAQAAgADAAEADwABABAAAgABAAkADgACAA8AAgAQAAIAAQAFAA4ABQAIAAEAEAAFAAEAJQAIAQAQCwMIAAQHCgAEBQwABAMOAAQCDgAEAg4ABAIOAAQDDAAEBQoABAcIAAQJBgAE","meta":[{"before":"pixopher = 1\nsize = [16, 16]\nrev = 0\nkey_width = 1\n\n[meta]\ncreated = 2026-11-25T09:00:00Z\n\n[palette]\n\".\" = [\"#00000000\", \"transparent\"]\no = [\"#1a1c2c\", \"ink\"]\np = [\"#5d275d\", \"plum\"]\nr = [\"#b13e53\", \"red\"]\nc = [\"#ef7d57\", \"coral\"]\ny = [\"#ffcd75\", \"yellow\"]\nl = [\"#a7f070\", \"lime\"]\ng = [\"#38b764\", \"green\"]\nt = [\"#257179\", \"teal\"]\nn = [\"#29366f\", \"navy\"]\nb = [\"#3b5dc9\", \"blue\"]\ns = [\"#41a6f6\", \"sky\"]\ni = [\"#73eff7\", \"ice\"]\nw = [\"#f4f4f4\", \"white\"]\nf = [\"#94b0c2\", \"fog\"]\na = [\"#566c86\", \"ash\"]\nd = [\"#333c57\", \"dusk\"]\n\n[ramps]\nblue = [\"n\", \"b\", \"s\", \"i\"]\ngray = [\"o\", \"d\", \"a\", \"f\", \"w\"]\ngreen = [\"t\", \"g\", \"l\"]\nwarm = { steps = [\"p\", \"r\", \"c\", \"y\"], base = \"c\" }\n\n[[layers]]\nname = \"main\"\n\n[[frames]]\nduration_ms = 100\n","after":"pixopher = 1\nsize = [16, 16]\nrev = 0\nkey_width = 1\n\n[meta]\ncreated = 2026-11-25T09:00:00Z\nactive_layer = \"main\"\n\n[palette]\n\".\" = [\"#00000000\", \"transparent\"]\no = [\"#1a1c2c\", \"ink\"]\np = [\"#5d275d\", \"plum\"]\nr = [\"#b13e53\", \"red\"]\nc = [\"#ef7d57\", \"coral\"]\ny = [\"#ffcd75\", \"yellow\"]\nl = [\"#a7f070\", \"lime\"]\ng = [\"#38b764\", \"green\"]\nt = [\"#257179\", \"teal\"]\nn = [\"#29366f\", \"navy\"]\nb = [\"#3b5dc9\", \"blue\"]\ns = [\"#41a6f6\", \"sky\"]\ni = [\"#73eff7\", \"ice\"]\nw = [\"#f4f4f4\", \"white\"]\nf = [\"#94b0c2\", \"fog\"]\na = [\"#566c86\", \"ash\"]\nd = [\"#333c57\", \"dusk\"]\n\n[ramps]\nblue = [\"n\", \"b\", \"s\", \"i\"]\ngray = [\"o\", \"d\", \"a\", \"f\", \"w\"]\ngreen = [\"t\", \"g\", \"l\"]\nwarm = { steps = [\"p\", \"r\", \"c\", \"y\"], base = \"c\" }\n\n[[layers]]\nname = \"ref\"\nlocked = true\nopacity = 128\nreference = true\n\n[[layers]]\nname = \"main\"\n\n[[frames]]\nduration_ms = 100\n"}],"shifted":[0,2,0,0]}}
+{"rev":2,"tx":"t_0002","ts":"2026-11-25T09:00:00Z","author":"cli","ops":["layer reference ref off"],"undo":{"pixels":"","meta":[{"before":"pixopher = 1\nsize = [16, 16]\nrev = 0\nkey_width = 1\n\n[meta]\ncreated = 2026-11-25T09:00:00Z\nactive_layer = \"main\"\n\n[palette]\n\".\" = [\"#00000000\", \"transparent\"]\no = [\"#1a1c2c\", \"ink\"]\np = [\"#5d275d\", \"plum\"]\nr = [\"#b13e53\", \"red\"]\nc = [\"#ef7d57\", \"coral\"]\ny = [\"#ffcd75\", \"yellow\"]\nl = [\"#a7f070\", \"lime\"]\ng = [\"#38b764\", \"green\"]\nt = [\"#257179\", \"teal\"]\nn = [\"#29366f\", \"navy\"]\nb = [\"#3b5dc9\", \"blue\"]\ns = [\"#41a6f6\", \"sky\"]\ni = [\"#73eff7\", \"ice\"]\nw = [\"#f4f4f4\", \"white\"]\nf = [\"#94b0c2\", \"fog\"]\na = [\"#566c86\", \"ash\"]\nd = [\"#333c57\", \"dusk\"]\n\n[ramps]\nblue = [\"n\", \"b\", \"s\", \"i\"]\ngray = [\"o\", \"d\", \"a\", \"f\", \"w\"]\ngreen = [\"t\", \"g\", \"l\"]\nwarm = { steps = [\"p\", \"r\", \"c\", \"y\"], base = \"c\" }\n\n[[layers]]\nname = \"ref\"\nlocked = true\nopacity = 128\nreference = true\n\n[[layers]]\nname = \"main\"\n\n[[frames]]\nduration_ms = 100\n","after":"pixopher = 1\nsize = [16, 16]\nrev = 0\nkey_width = 1\n\n[meta]\ncreated = 2026-11-25T09:00:00Z\nactive_layer = \"main\"\n\n[palette]\n\".\" = [\"#00000000\", \"transparent\"]\no = [\"#1a1c2c\", \"ink\"]\np = [\"#5d275d\", \"plum\"]\nr = [\"#b13e53\", \"red\"]\nc = [\"#ef7d57\", \"coral\"]\ny = [\"#ffcd75\", \"yellow\"]\nl = [\"#a7f070\", \"lime\"]\ng = [\"#38b764\", \"green\"]\nt = [\"#257179\", \"teal\"]\nn = [\"#29366f\", \"navy\"]\nb = [\"#3b5dc9\", \"blue\"]\ns = [\"#41a6f6\", \"sky\"]\ni = [\"#73eff7\", \"ice\"]\nw = [\"#f4f4f4\", \"white\"]\nf = [\"#94b0c2\", \"fog\"]\na = [\"#566c86\", \"ash\"]\nd = [\"#333c57\", \"dusk\"]\n\n[ramps]\nblue = [\"n\", \"b\", \"s\", \"i\"]\ngray = [\"o\", \"d\", \"a\", \"f\", \"w\"]\ngreen = [\"t\", \"g\", \"l\"]\nwarm = { steps = [\"p\", \"r\", \"c\", \"y\"], base = \"c\" }\n\n[[layers]]\nname = \"ref\"\nopacity = 128\n\n[[layers]]\nname = \"main\"\n\n[[frames]]\nduration_ms = 100\n"}]}}
+{"rev":3,"tx":"t_0003","ts":"2026-11-25T09:00:00Z","author":"cli","kind":"undo","target":2,"ops":[],"undo":{"pixels":"","meta":[{"before":"pixopher = 1\nsize = [16, 16]\nrev = 0\nkey_width = 1\n\n[meta]\ncreated = 2026-11-25T09:00:00Z\nactive_layer = \"main\"\n\n[palette]\n\".\" = [\"#00000000\", \"transparent\"]\no = [\"#1a1c2c\", \"ink\"]\np = [\"#5d275d\", \"plum\"]\nr = [\"#b13e53\", \"red\"]\nc = [\"#ef7d57\", \"coral\"]\ny = [\"#ffcd75\", \"yellow\"]\nl = [\"#a7f070\", \"lime\"]\ng = [\"#38b764\", \"green\"]\nt = [\"#257179\", \"teal\"]\nn = [\"#29366f\", \"navy\"]\nb = [\"#3b5dc9\", \"blue\"]\ns = [\"#41a6f6\", \"sky\"]\ni = [\"#73eff7\", \"ice\"]\nw = [\"#f4f4f4\", \"white\"]\nf = [\"#94b0c2\", \"fog\"]\na = [\"#566c86\", \"ash\"]\nd = [\"#333c57\", \"dusk\"]\n\n[ramps]\nblue = [\"n\", \"b\", \"s\", \"i\"]\ngray = [\"o\", \"d\", \"a\", \"f\", \"w\"]\ngreen = [\"t\", \"g\", \"l\"]\nwarm = { steps = [\"p\", \"r\", \"c\", \"y\"], base = \"c\" }\n\n[[layers]]\nname = \"ref\"\nopacity = 128\n\n[[layers]]\nname = \"main\"\n\n[[frames]]\nduration_ms = 100\n","after":"pixopher = 1\nsize = [16, 16]\nrev = 0\nkey_width = 1\n\n[meta]\ncreated = 2026-11-25T09:00:00Z\nactive_layer = \"main\"\n\n[palette]\n\".\" = [\"#00000000\", \"transparent\"]\no = [\"#1a1c2c\", \"ink\"]\np = [\"#5d275d\", \"plum\"]\nr = [\"#b13e53\", \"red\"]\nc = [\"#ef7d57\", \"coral\"]\ny = [\"#ffcd75\", \"yellow\"]\nl = [\"#a7f070\", \"lime\"]\ng = [\"#38b764\", \"green\"]\nt = [\"#257179\", \"teal\"]\nn = [\"#29366f\", \"navy\"]\nb = [\"#3b5dc9\", \"blue\"]\ns = [\"#41a6f6\", \"sky\"]\ni = [\"#73eff7\", \"ice\"]\nw = [\"#f4f4f4\", \"white\"]\nf = [\"#94b0c2\", \"fog\"]\na = [\"#566c86\", \"ash\"]\nd = [\"#333c57\", \"dusk\"]\n\n[ramps]\nblue = [\"n\", \"b\", \"s\", \"i\"]\ngray = [\"o\", \"d\", \"a\", \"f\", \"w\"]\ngreen = [\"t\", \"g\", \"l\"]\nwarm = { steps = [\"p\", \"r\", \"c\", \"y\"], base = \"c\" }\n\n[[layers]]\nname = \"ref\"\nlocked = true\nopacity = 128\nreference = true\n\n[[layers]]\nname = \"main\"\n\n[[frames]]\nduration_ms = 100\n"}]}}
+{"rev":4,"tx":"t_0003","ts":"2026-11-25T09:00:00Z","author":"cli","kind":"undo","target":1,"ops":[],"bbox":[0,0,16,11],"undo":{"pixels":"AQAAEC4AAwoAAAEPAAAMCgAABA8AAAIKAAABDwAAAQ4AAAEEAAABDwAAAgoAAAkPAAAFBAAACg8AAAEOAAAFBAAAAQ8AAAEQAAAIDwAABQQAAAEDAAABEAAAAQEAAAgPAAAEBAAAAQMAAAEPAAABEAAAAQEAAAQPAAADDgAAAQ8AAAEDAAABBAAAAgMAAAEPAAABEAAAAgEAAAkOAAACDwAAAhAAAAIBAAAFDgAABQgAAAEQAAAFAQAAJQgAAQAQCwMIBAAHCgQABQwEAAMOBAACDgQAAg4EAAIOBAADDAQABQoEAAcIBAAJBgQA","meta":[{"before":"pixopher = 1\nsize = [16, 16]\nrev = 0\nkey_width = 1\n\n[meta]\ncreated = 2026-11-25T09:00:00Z\nactive_layer = \"main\"\n\n[palette]\n\".\" = [\"#00000000\", \"transparent\"]\no = [\"#1a1c2c\", \"ink\"]\np = [\"#5d275d\", \"plum\"]\nr = [\"#b13e53\", \"red\"]\nc = [\"#ef7d57\", \"coral\"]\ny = [\"#ffcd75\", \"yellow\"]\nl = [\"#a7f070\", \"lime\"]\ng = [\"#38b764\", \"green\"]\nt = [\"#257179\", \"teal\"]\nn = [\"#29366f\", \"navy\"]\nb = [\"#3b5dc9\", \"blue\"]\ns = [\"#41a6f6\", \"sky\"]\ni = [\"#73eff7\", \"ice\"]\nw = [\"#f4f4f4\", \"white\"]\nf = [\"#94b0c2\", \"fog\"]\na = [\"#566c86\", \"ash\"]\nd = [\"#333c57\", \"dusk\"]\n\n[ramps]\nblue = [\"n\", \"b\", \"s\", \"i\"]\ngray = [\"o\", \"d\", \"a\", \"f\", \"w\"]\ngreen = [\"t\", \"g\", \"l\"]\nwarm = { steps = [\"p\", \"r\", \"c\", \"y\"], base = \"c\" }\n\n[[layers]]\nname = \"ref\"\nlocked = true\nopacity = 128\nreference = true\n\n[[layers]]\nname = \"main\"\n\n[[frames]]\nduration_ms = 100\n","after":"pixopher = 1\nsize = [16, 16]\nrev = 0\nkey_width = 1\n\n[meta]\ncreated = 2026-11-25T09:00:00Z\n\n[palette]\n\".\" = [\"#00000000\", \"transparent\"]\no = [\"#1a1c2c\", \"ink\"]\np = [\"#5d275d\", \"plum\"]\nr = [\"#b13e53\", \"red\"]\nc = [\"#ef7d57\", \"coral\"]\ny = [\"#ffcd75\", \"yellow\"]\nl = [\"#a7f070\", \"lime\"]\ng = [\"#38b764\", \"green\"]\nt = [\"#257179\", \"teal\"]\nn = [\"#29366f\", \"navy\"]\nb = [\"#3b5dc9\", \"blue\"]\ns = [\"#41a6f6\", \"sky\"]\ni = [\"#73eff7\", \"ice\"]\nw = [\"#f4f4f4\", \"white\"]\nf = [\"#94b0c2\", \"fog\"]\na = [\"#566c86\", \"ash\"]\nd = [\"#333c57\", \"dusk\"]\n\n[ramps]\nblue = [\"n\", \"b\", \"s\", \"i\"]\ngray = [\"o\", \"d\", \"a\", \"f\", \"w\"]\ngreen = [\"t\", \"g\", \"l\"]\nwarm = { steps = [\"p\", \"r\", \"c\", \"y\"], base = \"c\" }\n\n[[layers]]\nname = \"main\"\n\n[[frames]]\nduration_ms = 100\n"}]}}
+{"rev":5,"tx":"t_0005","ts":"2026-11-25T09:00:00Z","author":"cli","kind":"redo","target":1,"ops":[],"bbox":[0,0,16,11],"undo":{"pixels":"AQAAEC4AAwAKAAEADwAMAAoABAAPAAIACgABAA8AAQAOAAEABAABAA8AAgAKAAkADwAFAAQACgAPAAEADgAFAAQAAQAPAAEAEAAIAA8ABQAEAAEAAwABABAAAQABAAgADwAEAAQAAQADAAEADwABABAAAQABAAQADwADAA4AAQAPAAEAAwABAAQAAgADAAEADwABABAAAgABAAkADgACAA8AAgAQAAIAAQAFAA4ABQAIAAEAEAAFAAEAJQAIAQAQCwMIAAQHCgAEBQwABAMOAAQCDgAEAg4ABAIOAAQDDAAEBQoABAcIAAQJBgAE","meta":[{"before":"pixopher = 1\nsize = [16, 16]\nrev = 0\nkey_width = 1\n\n[meta]\ncreated = 2026-11-25T09:00:00Z\n\n[palette]\n\".\" = [\"#00000000\", \"transparent\"]\no = [\"#1a1c2c\", \"ink\"]\np = [\"#5d275d\", \"plum\"]\nr = [\"#b13e53\", \"red\"]\nc = [\"#ef7d57\", \"coral\"]\ny = [\"#ffcd75\", \"yellow\"]\nl = [\"#a7f070\", \"lime\"]\ng = [\"#38b764\", \"green\"]\nt = [\"#257179\", \"teal\"]\nn = [\"#29366f\", \"navy\"]\nb = [\"#3b5dc9\", \"blue\"]\ns = [\"#41a6f6\", \"sky\"]\ni = [\"#73eff7\", \"ice\"]\nw = [\"#f4f4f4\", \"white\"]\nf = [\"#94b0c2\", \"fog\"]\na = [\"#566c86\", \"ash\"]\nd = [\"#333c57\", \"dusk\"]\n\n[ramps]\nblue = [\"n\", \"b\", \"s\", \"i\"]\ngray = [\"o\", \"d\", \"a\", \"f\", \"w\"]\ngreen = [\"t\", \"g\", \"l\"]\nwarm = { steps = [\"p\", \"r\", \"c\", \"y\"], base = \"c\" }\n\n[[layers]]\nname = \"main\"\n\n[[frames]]\nduration_ms = 100\n","after":"pixopher = 1\nsize = [16, 16]\nrev = 0\nkey_width = 1\n\n[meta]\ncreated = 2026-11-25T09:00:00Z\nactive_layer = \"main\"\n\n[palette]\n\".\" = [\"#00000000\", \"transparent\"]\no = [\"#1a1c2c\", \"ink\"]\np = [\"#5d275d\", \"plum\"]\nr = [\"#b13e53\", \"red\"]\nc = [\"#ef7d57\", \"coral\"]\ny = [\"#ffcd75\", \"yellow\"]\nl = [\"#a7f070\", \"lime\"]\ng = [\"#38b764\", \"green\"]\nt = [\"#257179\", \"teal\"]\nn = [\"#29366f\", \"navy\"]\nb = [\"#3b5dc9\", \"blue\"]\ns = [\"#41a6f6\", \"sky\"]\ni = [\"#73eff7\", \"ice\"]\nw = [\"#f4f4f4\", \"white\"]\nf = [\"#94b0c2\", \"fog\"]\na = [\"#566c86\", \"ash\"]\nd = [\"#333c57\", \"dusk\"]\n\n[ramps]\nblue = [\"n\", \"b\", \"s\", \"i\"]\ngray = [\"o\", \"d\", \"a\", \"f\", \"w\"]\ngreen = [\"t\", \"g\", \"l\"]\nwarm = { steps = [\"p\", \"r\", \"c\", \"y\"], base = \"c\" }\n\n[[layers]]\nname = \"ref\"\nlocked = true\nopacity = 128\nreference = true\n\n[[layers]]\nname = \"main\"\n\n[[frames]]\nduration_ms = 100\n"}]}}
+{"rev":6,"tx":"t_0005","ts":"2026-11-25T09:00:00Z","author":"cli","kind":"redo","target":2,"ops":[],"undo":{"pixels":"","meta":[{"before":"pixopher = 1\nsize = [16, 16]\nrev = 0\nkey_width = 1\n\n[meta]\ncreated = 2026-11-25T09:00:00Z\nactive_layer = \"main\"\n\n[palette]\n\".\" = [\"#00000000\", \"transparent\"]\no = [\"#1a1c2c\", \"ink\"]\np = [\"#5d275d\", \"plum\"]\nr = [\"#b13e53\", \"red\"]\nc = [\"#ef7d57\", \"coral\"]\ny = [\"#ffcd75\", \"yellow\"]\nl = [\"#a7f070\", \"lime\"]\ng = [\"#38b764\", \"green\"]\nt = [\"#257179\", \"teal\"]\nn = [\"#29366f\", \"navy\"]\nb = [\"#3b5dc9\", \"blue\"]\ns = [\"#41a6f6\", \"sky\"]\ni = [\"#73eff7\", \"ice\"]\nw = [\"#f4f4f4\", \"white\"]\nf = [\"#94b0c2\", \"fog\"]\na = [\"#566c86\", \"ash\"]\nd = [\"#333c57\", \"dusk\"]\n\n[ramps]\nblue = [\"n\", \"b\", \"s\", \"i\"]\ngray = [\"o\", \"d\", \"a\", \"f\", \"w\"]\ngreen = [\"t\", \"g\", \"l\"]\nwarm = { steps = [\"p\", \"r\", \"c\", \"y\"], base = \"c\" }\n\n[[layers]]\nname = \"ref\"\nlocked = true\nopacity = 128\nreference = true\n\n[[layers]]\nname = \"main\"\n\n[[frames]]\nduration_ms = 100\n","after":"pixopher = 1\nsize = [16, 16]\nrev = 0\nkey_width = 1\n\n[meta]\ncreated = 2026-11-25T09:00:00Z\nactive_layer = \"main\"\n\n[palette]\n\".\" = [\"#00000000\", \"transparent\"]\no = [\"#1a1c2c\", \"ink\"]\np = [\"#5d275d\", \"plum\"]\nr = [\"#b13e53\", \"red\"]\nc = [\"#ef7d57\", \"coral\"]\ny = [\"#ffcd75\", \"yellow\"]\nl = [\"#a7f070\", \"lime\"]\ng = [\"#38b764\", \"green\"]\nt = [\"#257179\", \"teal\"]\nn = [\"#29366f\", \"navy\"]\nb = [\"#3b5dc9\", \"blue\"]\ns = [\"#41a6f6\", \"sky\"]\ni = [\"#73eff7\", \"ice\"]\nw = [\"#f4f4f4\", \"white\"]\nf = [\"#94b0c2\", \"fog\"]\na = [\"#566c86\", \"ash\"]\nd = [\"#333c57\", \"dusk\"]\n\n[ramps]\nblue = [\"n\", \"b\", \"s\", \"i\"]\ngray = [\"o\", \"d\", \"a\", \"f\", \"w\"]\ngreen = [\"t\", \"g\", \"l\"]\nwarm = { steps = [\"p\", \"r\", \"c\", \"y\"], base = \"c\" }\n\n[[layers]]\nname = \"ref\"\nopacity = 128\n\n[[layers]]\nname = \"main\"\n\n[[frames]]\nduration_ms = 100\n"}]}}
+{"rev":7,"tx":"t_0007","ts":"2026-11-25T09:00:00Z","author":"cli","ops":["layer import soft.png gem --at 4,4 --palette keep"],"bbox":[4,4,8,8],"undo":{"pixels":"AQIAECFEAQASAQQAAQEBABEJAQABAAIACwABAA0AAQAKAAEAAQkBAAEAAgALAAEADQABAAsAAQAKAAEACQABAAEIAQABAAMACwACAAoAAQAJAAEAAQgBAAEAAgALAAIACgACAAkAAQABCQEAAQACAAoAAgAJAAEAAQsBAAEAAgAJAAEAAQ0CAAE=","meta":[{"before":"pixopher = 1\nsize = [16, 16]\nrev = 0\nkey_width = 1\n\n[meta]\ncreated = 2026-11-25T09:00:00Z\nactive_layer = \"main\"\n\n[palette]\n\".\" = [\"#00000000\", \"transparent\"]\no = [\"#1a1c2c\", \"ink\"]\np = [\"#5d275d\", \"plum\"]\nr = [\"#b13e53\", \"red\"]\nc = [\"#ef7d57\", \"coral\"]\ny = [\"#ffcd75\", \"yellow\"]\nl = [\"#a7f070\", \"lime\"]\ng = [\"#38b764\", \"green\"]\nt = [\"#257179\", \"teal\"]\nn = [\"#29366f\", \"navy\"]\nb = [\"#3b5dc9\", \"blue\"]\ns = [\"#41a6f6\", \"sky\"]\ni = [\"#73eff7\", \"ice\"]\nw = [\"#f4f4f4\", \"white\"]\nf = [\"#94b0c2\", \"fog\"]\na = [\"#566c86\", \"ash\"]\nd = [\"#333c57\", \"dusk\"]\n\n[ramps]\nblue = [\"n\", \"b\", \"s\", \"i\"]\ngray = [\"o\", \"d\", \"a\", \"f\", \"w\"]\ngreen = [\"t\", \"g\", \"l\"]\nwarm = { steps = [\"p\", \"r\", \"c\", \"y\"], base = \"c\" }\n\n[[layers]]\nname = \"ref\"\nopacity = 128\n\n[[layers]]\nname = \"main\"\n\n[[frames]]\nduration_ms = 100\n","after":"pixopher = 1\nsize = [16, 16]\nrev = 0\nkey_width = 1\n\n[meta]\ncreated = 2026-11-25T09:00:00Z\nactive_layer = \"main\"\n\n[palette]\n\".\" = [\"#00000000\", \"transparent\"]\no = [\"#1a1c2c\", \"ink\"]\np = [\"#5d275d\", \"plum\"]\nr = [\"#b13e53\", \"red\"]\nc = [\"#ef7d57\", \"coral\"]\ny = [\"#ffcd75\", \"yellow\"]\nl = [\"#a7f070\", \"lime\"]\ng = [\"#38b764\", \"green\"]\nt = [\"#257179\", \"teal\"]\nn = [\"#29366f\", \"navy\"]\nb = [\"#3b5dc9\", \"blue\"]\ns = [\"#41a6f6\", \"sky\"]\ni = [\"#73eff7\", \"ice\"]\nw = [\"#f4f4f4\", \"white\"]\nf = [\"#94b0c2\", \"fog\"]\na = [\"#566c86\", \"ash\"]\nd = [\"#333c57\", \"dusk\"]\ne = [\"#b13e533c\", \"clear_red\"]\nh = [\"#b13e53c8\", \"clear_red_2\"]\n\n[ramps]\nblue = [\"n\", \"b\", \"s\", \"i\"]\ngray = [\"o\", \"d\", \"a\", \"f\", \"w\"]\ngreen = [\"t\", \"g\", \"l\"]\nwarm = { steps = [\"p\", \"r\", \"c\", \"y\"], base = \"c\" }\n\n[[layers]]\nname = \"ref\"\nopacity = 128\n\n[[layers]]\nname = \"main\"\n\n[[layers]]\nname = \"gem\"\n\n[[frames]]\nduration_ms = 100\n"}],"shifted":[2,3,0,0]}}
+{"rev":8,"tx":"t_0008","ts":"2026-11-25T09:00:00Z","author":"cli","ops":["palette load #1a1c2c,#29366f,#3b5dc9,#41a6f6,#f4f4f4 --remap"],"bbox":[0,0,16,11],"undo":{"pixels":"AQAAECkAAwoDAAEPAgAMCgMABA8CAAIKAwABDwIAAQ4EAAEEBQABDwIAAgoDAAkPAgAFBAUACg8CAAEOBAAFBAUAAQ8CAAEQAgAIDwIABQQFAAEDAgABEAIBCA8CAAQEBQABAwIAAQ8CAAEQAgEEDwIAAw4EAAEPAgABAwIAAQQFAAIDAgABDwIAARACAgkOBAACDwIAAhACAgUOBAAFCAIAARACBSUIAgEAEAsDCAQFBwoEBQUMBAUDDgQFAg4EBQIOBAUCDgQFAwwEBQUKBAUHCAQFCQYEBQIAEBNEARICBgERAgoCCwQAAQ0FAAEKAwsCCwQAAQ0FAAELBAABCgMAAQkCCgMLBAACCgMAAQkCCgILBAACCgMAAgkCCwIKAwACCQINAgkC","meta":[{"before":"pixopher = 1\nsize = [16, 16]\nrev = 0\nkey_width = 1\n\n[meta]\ncreated = 2026-11-25T09:00:00Z\nactive_layer = \"main\"\n\n[palette]\n\".\" = [\"#00000000\", \"transparent\"]\no = [\"#1a1c2c\", \"ink\"]\np = [\"#5d275d\", \"plum\"]\nr = [\"#b13e53\", \"red\"]\nc = [\"#ef7d57\", \"coral\"]\ny = [\"#ffcd75\", \"yellow\"]\nl = [\"#a7f070\", \"lime\"]\ng = [\"#38b764\", \"green\"]\nt = [\"#257179\", \"teal\"]\nn = [\"#29366f\", \"navy\"]\nb = [\"#3b5dc9\", \"blue\"]\ns = [\"#41a6f6\", \"sky\"]\ni = [\"#73eff7\", \"ice\"]\nw = [\"#f4f4f4\", \"white\"]\nf = [\"#94b0c2\", \"fog\"]\na = [\"#566c86\", \"ash\"]\nd = [\"#333c57\", \"dusk\"]\ne = [\"#b13e533c\", \"clear_red\"]\nh = [\"#b13e53c8\", \"clear_red_2\"]\n\n[ramps]\nblue = [\"n\", \"b\", \"s\", \"i\"]\ngray = [\"o\", \"d\", \"a\", \"f\", \"w\"]\ngreen = [\"t\", \"g\", \"l\"]\nwarm = { steps = [\"p\", \"r\", \"c\", \"y\"], base = \"c\" }\n\n[[layers]]\nname = \"ref\"\nopacity = 128\n\n[[layers]]\nname = \"main\"\n\n[[layers]]\nname = \"gem\"\n\n[[frames]]\nduration_ms = 100\n","after":"pixopher = 1\nsize = [16, 16]\nrev = 0\nkey_width = 1\n\n[meta]\ncreated = 2026-11-25T09:00:00Z\nactive_layer = \"main\"\n\n[palette]\n\".\" = [\"#00000000\", \"transparent\"]\no = [\"#1a1c2c\", \"ink\"]\nn = [\"#29366f\", \"navy\"]\nb = [\"#3b5dc9\", \"blue\"]\ns = [\"#41a6f6\", \"sky\"]\nw = [\"#f4f4f4\", \"white\"]\n\n[ramps]\nblue = [\"n\", \"b\", \"s\", \"w\"]\n\n[[layers]]\nname = \"ref\"\nopacity = 128\n\n[[layers]]\nname = \"main\"\n\n[[layers]]\nname = \"gem\"\n\n[[frames]]\nduration_ms = 100\n"}]}}
+{"rev":9,"tx":"t_0009","ts":"2026-11-25T09:00:00Z","author":"cli","ops":["px 0,0 ink","px 1,1 ink"],"bbox":[0,0,2,2],"undo":{"pixels":"AQEAEAIAAQABEAEAAQ==","meta":[]}}

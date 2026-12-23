@@ -236,7 +236,8 @@ are left out when there is nothing in them. `palette` counts the entries other t
 transparent, `symmetry` has the
 mode (`off`, `x`, `y` or `xy`) and both axes, kept while the mode is off,
 `layers` are bottom
-first, and exactly one has `"active": true`, the layer commands draw on.
+first, and exactly one has `"active": true`, the layer commands draw on. A
+reference has `"reference": true`, and other layers leave it out.
 `frames` have exactly one `"active": true`, `tags` is `[]` when there
 are none, and `regions` and `anchors` are `{}` when there are none. Without
 `--json` it prints one labelled line each:
@@ -409,6 +410,9 @@ pxo layer add <name> [--below L|--above L]   new empty layer, on top by default 
 pxo layer rm <layer>                         remove a layer with its pixels   [done]
 pxo layer rename <layer> <new>               [done]
 pxo layer mv <layer> <index>                 move to a stacking index, 0 is the bottom   [done]
+pxo layer import <image> <name> [--reference] [--at x,y] [--palette doc|keep|quantize:16|<palette>]
+          [--pixelate 32x32|--detect-scale] [--opacity n] [--below L|--above L]   an image as a new layer   [done]
+pxo layer reference <layer> [on|off]         a picture to draw over: locked, left out of exports and lint   [done]
 pxo layer dup <layer> [<name>]               copy just above the original, default name <layer>_copy   [done]
 pxo layer use <layer>                        make it the active layer   [done]
 pxo layer hide|show|lock|unlock <layer>      [done]
@@ -472,7 +476,7 @@ The `layer` commands are **[done]**. `<layer>` is a name or an
 index (bottom is 0), like `@set layer=`. They are ops, so they work in
 `run` scripts, where `layer use` moves the target for the lines after it.
 The commands that only set a property (`use`, `hide`, `show`, `lock`,
-`unlock`, `opacity`, `blend`, `rename`) change the document header. `rm`,
+`unlock`, `opacity`, `blend`, `reference`, `rename`) change the document header. `rm`,
 `mv`, `dup` and `add --below/--above` renumber the layers, and undo
 restores them, pixels included. Errors: `unknown_layer` (a name or index
 that doesn't exist), `already_exists` (a taken name), `layer_locked` (`rm`
@@ -579,7 +583,7 @@ colors   3
 ```
 
 `--layer <name|index>` reads that layer's cel even when it is hidden;
-`--composite` reads the composite of the visible layers, as `export` draws it
+`--composite` reads the composite of the visible layers without references, as `export` draws it
 (blend modes and opacity included), and `--frame <n|tag:name>` picks the
 frame; they can't be combined with each other (`--layer` with `--composite`
 is `usage`). With `--composite`, a pixel whose color is not exactly a palette
@@ -938,7 +942,8 @@ pxo export [doc.pxo...] <out.(png|svg|gif|json|jpg|webp|ico)> [--scale 4] [--rgb
            [--bg color] [--quality 95] [--sizes 16,32,48]
 pxo export --timelapse out.gif [--fps 12] [--from rev] [--to rev] [--per-tx|--per-pixel] [--captions]
            [--duration 20s] [--hold-last 2s] [--frame n] [--scale n] [--loop n]   [done, M7]
-pxo import <in.png> [<new.pxo>] [--palette keep|quantize:16|doc] [--as-layer ref --locked] [--pixelate 32x32]
+pxo import <image> <new.pxo> [--palette keep|quantize:16|<palette>] [--pixelate 32x32|--detect-scale]
+           [--frames|--sheet 8x1] [--ramps auto] [--force]            [done, M9]
 ```
 
 `export` is **[done]** for PNG and, since M4, for GIF, sprite
@@ -963,7 +968,8 @@ is an output or atlas that ends in `.pxo`, `.pxo.log` or `.pxo.lock`, whatever
 with more than 255 colors is `too_large` too. `warnings` has what the
 format could not keep, such as GIF delays rounded to 10 ms.
 
-Details are in [export-import.md](export-import.md).
+Details are in [export-import.md](export-import.md), and those of `import` and
+`layer import` in [its section on import](export-import.md#import-done).
 
 `export --timelapse` writes the document's history as a GIF; what it shows
 is in [live-view.md](live-view.md#replay-and-timelapse-m7). It takes

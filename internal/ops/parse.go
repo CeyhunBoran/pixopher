@@ -272,6 +272,11 @@ func parseValue(a ArgSpec, tokens []string) (any, int, error) {
 	switch a.Kind {
 	case KindString:
 		return t, 1, nil
+	case KindFile:
+		if t == "" {
+			return nil, 0, errs.New(errs.Usage, "empty path for %s", a.Name).WithArg(a.Name)
+		}
+		return &File{Path: t}, 1, nil
 	case KindMask:
 		// A layer: an index or a name. Whether it exists is checked when
 		// the call runs.

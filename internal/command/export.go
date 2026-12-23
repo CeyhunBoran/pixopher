@@ -415,7 +415,7 @@ func exportFrames(d *doc.Doc, args ops.Args, format string, sheet bool) (frameSe
 
 // exportViews picks the pictures of each frame: the composite (the default,
 // with --include-hidden for hidden layers too), one layer, or every layer on
-// its own.
+// its own. A reference layer is only exported when --layer names it.
 func exportViews(d *doc.Doc, args ops.Args) ([]view, error) {
 	hidden := args.Bool("include-hidden")
 	switch {
@@ -428,7 +428,7 @@ func exportViews(d *doc.Doc, args ops.Args) ([]view, error) {
 	case args.Bool("each-layer"):
 		var vs []view
 		for i, l := range d.Layers {
-			if l.Visible || hidden {
+			if (l.Visible || hidden) && !l.Reference {
 				vs = append(vs, view{label: l.Name, opt: render.Options{Layers: []int{i}, IncludeHidden: true}})
 			}
 		}
@@ -438,7 +438,7 @@ func exportViews(d *doc.Doc, args ops.Args) ([]view, error) {
 		}
 		return vs, nil
 	}
-	return []view{{label: "composite", opt: render.Options{IncludeHidden: hidden}}}, nil
+	return []view{{label: "composite", opt: render.Options{IncludeHidden: hidden, NoReference: true}}}, nil
 }
 
 // exportVariants picks the colorings: the document's palette, the one of

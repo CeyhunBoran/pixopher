@@ -21,7 +21,8 @@ func (newOp) Spec() Spec {
 			{Name: "file", Kind: KindString, Required: true, Help: "path of the new document, ending in .pxo"},
 			{Name: "size", Kind: KindSize, Flag: true, Default: "32x32", Help: "canvas size, up to 1024x1024"},
 			{Name: "bg", Kind: KindColor, Flag: true, Help: "fill the canvas with this color (a #hex color adds an entry)"},
-			{Name: "palette", Kind: KindString, Flag: true, Default: palettes.Default, Help: "palette to start with: a built-in one (" + paletteChoices() + " for an empty palette), a file ending in " + importer.PaletteFormats + ", or a list such as '#1a1c2c=ink,#b13e53'"},
+			{Name: "palette", Kind: KindString, Flag: true, Default: palettes.Default, Help: "palette to start with: a built-in one (" + paletteChoices() + " for an empty palette), a file ending in " + importer.PaletteFiles + ", or a list such as '#1a1c2c=ink,#b13e53'"},
+			rampsArg,
 		},
 		Examples: []string{"new hero.pxo", "new icon.pxo --size 16x16 --bg ink", "new blank.pxo --palette none --bg '#1a1c2c'", "new hero.pxo --palette pico-8.hex"},
 	}
@@ -41,25 +42,37 @@ func (newOp) paletteArg() string { return "palette" }
 
 // Create returns the empty document: one layer, one frame, and the palette of
 // --palette (with its ramps, for a built-in one), or only "." for none.
-func (newOp) Create(args Args) (*doc.Doc, error) {
-	if f := args.String("file"); !strings.HasSuffix(f, Ext) || f == Ext {
-		return nil, errs.New(errs.Usage, "document %q must end in %s", f, Ext).
-			WithHint("use a name like hero%s", Ext).WithArg("file")
+func (newOp) Create(args Args) (*doc.Doc, []string, error) {
+	if err := newFile(args); err != nil {
+		return nil, nil, err
 	}
 	s := args.Size("size")
 	d, err := doc.New(s.W, s.H)
-	name := args.String("palette")
-	if err != nil || name == PaletteNone {
-		return d, err
-	}
-	src, err := paletteSource("palette", name)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	if err := src.newPalette(d); err != nil {
-		return nil, withArg(err, "palette")
+	if name := args.String("palette"); name != PaletteNone {
+		src, err := paletteSource("palette", name)
+		if err != nil {
+			return nil, nil, err
+		}
+		if err := src.newPalette(d); err != nil {
+			return nil, nil, withArg(err, "palette")
+		}
 	}
-	return d, nil
+	if args.String("ramps") == rampsAuto {
+		autoRamps(d)
+	}
+	return d, nil, nil
+}
+
+// newFile checks the name of a document to create.
+func newFile(args Args) error {
+	if f := args.String("file"); !strings.HasSuffix(f, Ext) || f == Ext {
+		return errs.New(errs.Usage, "document %q must end in %s", f, Ext).
+			WithHint("use a name like hero%s", Ext).WithArg("file")
+	}
+	return nil
 }
 
 // Apply paints the background, if one is given.

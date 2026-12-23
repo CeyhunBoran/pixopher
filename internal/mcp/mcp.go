@@ -180,7 +180,7 @@ func failure(err error, specs []ops.ArgSpec, given string) *sdk.CallToolResult {
 	case e.Code == errs.ScriptError && e.Cause == errs.Usage:
 		e.Hint = commandText.ReplaceAllStringFunc(e.Hint, func(c string) string {
 			name := commandText.FindStringSubmatch(c)[1]
-			if name == "new" || slices.Contains(ownTool, name) {
+			if name == "new" || name == "import" || slices.Contains(ownTool, name) {
 				return "pixopher_" + name
 			}
 			return "pixopher_read with `" + name + "`"

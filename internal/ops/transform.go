@@ -88,10 +88,10 @@ func celRoot(d *doc.Doc, layer, frame int) int {
 }
 
 // unlocked fails when a locked layer has pixels, for changes to the whole
-// document.
+// document. A reference layer goes along, so that it still fits the drawing.
 func unlocked(d *doc.Doc) error {
 	for _, k := range ownCels(d) {
-		if l := d.Layers[k.Layer]; l.Locked && !d.Cels[k].Empty() {
+		if l := d.Layers[k.Layer]; l.Locked && !l.Reference && !d.Cels[k].Empty() {
 			return errs.New(errs.LayerLocked, "layer %q is locked and has pixels", l.Name).
 				WithHint("unlock it first with layer unlock %s", l.Name)
 		}

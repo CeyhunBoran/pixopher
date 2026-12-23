@@ -39,7 +39,7 @@ var (
 
 // tools lists the tools in the order an agent needs them.
 func (s *Server) tools() []tool {
-	return []tool{s.guideTool(), s.newTool(), s.runTool(), s.lookTool(), s.showTool(), s.lintTool(), s.infoTool(), s.readTool(), s.historyTool(), s.exportTool()}
+	return []tool{s.guideTool(), s.newTool(), s.importTool(), s.runTool(), s.lookTool(), s.showTool(), s.lintTool(), s.infoTool(), s.readTool(), s.historyTool(), s.exportTool()}
 }
 
 func (s *Server) guideTool() tool {
@@ -73,12 +73,24 @@ func (s *Server) guideTool() tool {
 }
 
 func (s *Server) newTool() tool {
-	op, _ := s.cfg.Ops.Lookup("new")
+	return s.createTool("new", "Create a document",
+		"Create a .pxo document. It starts with one layer (main), one frame and a palette; missing directories are made.")
+}
+
+func (s *Server) importTool() tool {
+	return s.createTool("import", "Create a document from an image",
+		"Create a .pxo document from a PNG, GIF, JPEG or WebP inside the root: pixel art as it is (detect_scale if it was enlarged), or a photo with pixelate and a quantize palette. "+
+			"To add an image to a document that exists, or to draw over one, put `layer import` in the script of pixopher_run.")
+}
+
+// createTool is the tool of the creating op called name.
+func (s *Server) createTool(name, title, desc string) tool {
+	op, _ := s.cfg.Ops.Lookup(name)
 	spec := op.Spec()
 	common := fieldsOf(command.CommonFlags[string(guide.Create)], "json", "no-server")
 	return tool{
-		name: "new", title: "Create a document", destructive: true,
-		desc:   "Create a .pxo document. It starts with one layer (main), one frame and a palette; missing directories are made.",
+		name: name, title: title, destructive: true,
+		desc:   desc,
 		fields: append(fieldsOf(spec.Args, "file"), common...),
 		run: func(file string, in input) ([]sdk.Content, error) {
 			args, err := in.args(spec.Args)
@@ -296,7 +308,7 @@ func (s *Server) reader(line string, names []string) (ops.Op, []string, error) {
 		WithHint("use one of: %s", strings.Join(names, ", ")).WithArg("command")
 	switch {
 	case ok && op.Spec().Creates:
-		e = e.WithHint("use pixopher_new")
+		e = e.WithHint("use pixopher_%s", name)
 	case ok:
 		e = e.WithHint("put it in the script of pixopher_run")
 	case name == "look" || name == "export" || name == "run":

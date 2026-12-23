@@ -3644,7 +3644,7 @@ Builds slice 1 of M8 on D5, D42, D96, D142 and D153.
 test of the whole schema also guards every op's defaults (D42).
 
 **D161: The MCP server: ten tools, typed fields, and `outside_root`** (2026-12-22)
-*Status*: current.
+*Status*: partly overtaken by D164: `pixopher_import` is an eleventh tool.
 Builds slice 2 of M8 on D13, D50, D58, D116 and D160.
 - **Ten tools**: the eight planned, `pixopher_read` and `pixopher_guide`.
   With eight, an agent could not list the palette or run `diff`, and the
@@ -3704,7 +3704,7 @@ user chose all four on 2026-12-22.
 *Consequences*: `highlight` and `outline --selective` still know one light.
 
 **D163: Palette files: `load` keeps what is drawn, its line holds the colors, and names are words** (2026-12-22)
-*Status*: current.
+*Status*: partly overtaken by D164: how `--remap` finds the closest color.
 Builds slice 1 of M9 on D53, D56, D144 and D153. The user chose the first
 three on 2026-12-22.
 - **`palette load` replaces the palette and keeps the colors the drawing
@@ -3735,3 +3735,37 @@ three on 2026-12-22.
   from blocking another's undo.
 *Consequences*: `import` takes its palettes through the same argument. The
 lines of `palette load` are long, about 20 characters per named color.
+
+**D164: Import: two commands, references as a layer field, and a match that favors hue** (2026-12-23)
+*Status*: current.
+Builds slice 2 of M9 on D153 and D163. The user chose the first four on
+2026-12-23.
+- **The closest color counts lightness half** in OKLab, for `palette load
+  --remap` and every import with a given palette. Plain OKLab turned a blue
+  into a purple gray because that was as dark. Rejected: plain distance, and
+  matching ramp to ramp (needs ramps on both sides, which an image doesn't
+  have). *Cost*: two shades of one hue become one color a little more often.
+- **`--pixelate` takes the median of each block**, keeps the proportions and
+  fits inside the size given. Rejected: the most frequent color (noise in
+  photos), and the average (blurs edges and makes up colors). The pixel of the
+  block nearest to the median is used, so no color is made up here either.
+- **A reference is a layer field**, `reference = true`, set by `layer import
+  --reference` and `layer reference`. It also locks the layer. Rejected: a
+  locked layer left out of export (would drop finished layers people lock), and
+  a naming rule. Viewers show it; exports, lint and `--composite` don't, so
+  what an agent measures is what is exported.
+- **Two commands**: `import` creates a document, `layer import` adds a layer
+  and works in scripts. Rejected: one `import --as-layer`, which is two
+  commands in one with flags that exclude each other. MCP gets one new tool,
+  `pixopher_import`.
+- **The logged line holds the image's path, not its content**, unlike
+  `palette load`: an image is too large for a line. The bytes go to a server
+  beside the line, which takes the socket protocol to 5. No logged line is run
+  again, so nothing needs the file later.
+- **`import` takes the document's name as a required argument.** A default can
+  be added later without breaking anyone; taking one away could not.
+- **Defaults differ**: `import` keeps the image's colors, `layer import`
+  matches the document's palette, so adding a layer never grows a palette
+  unasked.
+*Consequences*: `Creator.Create` returns warnings. `ops.File` is the kind of
+argument for anything else that is read from disk and too large to log.

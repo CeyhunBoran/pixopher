@@ -5,6 +5,7 @@
     "bool": "a flag without a value; --name=false turns it off",
     "color": "a palette key (o), a palette name (ink), a ramp's base step (green), a step counted from dark (green:0) or from light (green:-1), a step next to the base (green+1 is lighter), #rgb, #rrggbb or #rrggbbaa (quote it in a shell), or . for transparent",
     "enum": "one of the listed words",
+    "file": "the path of a file to read",
     "grid": "rows of palette keys, joined by commas as one token (.oo.,oRRo,.oo.), on stdin, or in a script between a line ending in << and a line >>",
     "halfpoint": "x,y where each number is whole or .5 and names pixel edges: pixel x spans x..x+1, so 8.5,8.5 is the center of pixel 8,8 and 8,8 is the corner between four pixels; also @anchor and %region.center",
     "int": "a whole number",
@@ -155,6 +156,80 @@
       ]
     },
     {
+      "name": "import",
+      "group": "document",
+      "kind": "create",
+      "script": false,
+      "summary": "Create a document from an image",
+      "usage": "pxo import <image> <file>",
+      "args": [
+        {
+          "name": "image",
+          "type": "file",
+          "flag": false,
+          "required": true,
+          "help": "a PNG, GIF, JPEG or WebP file"
+        },
+        {
+          "name": "file",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "path of the new document, ending in .pxo"
+        },
+        {
+          "name": "palette",
+          "type": "string",
+          "flag": true,
+          "default": "keep",
+          "help": "keep takes the image's own colors; quantize:16 reduces the image to that many colors; or a palette to match, as a file ending in .hex, .gpl, .pal, .ase or .png, a built-in one or a list such as '#1a1c2c=ink,#b13e53'"
+        },
+        {
+          "name": "pixelate",
+          "type": "size",
+          "flag": true,
+          "help": "shrink a large image to fit this size, such as 32x32, keeping its proportions and crisp edges"
+        },
+        {
+          "name": "detect-scale",
+          "type": "bool",
+          "flag": true,
+          "help": "find out how many times pixel art was enlarged, and import it at its real size"
+        },
+        {
+          "name": "frames",
+          "type": "bool",
+          "flag": true,
+          "help": "import every frame of an animated GIF, with its timing"
+        },
+        {
+          "name": "sheet",
+          "type": "size",
+          "flag": true,
+          "help": "cut a sprite sheet of this many columns and rows, such as 8x1, into frames"
+        },
+        {
+          "name": "ramps",
+          "type": "enum",
+          "flag": true,
+          "default": "none",
+          "enum": [
+            "none",
+            "auto"
+          ],
+          "help": "auto groups the colors that are in no ramp into ramps, by hue and from dark to light, so that they can be shaded"
+        }
+      ],
+      "common": "create",
+      "examples": [
+        "pxo import hero.png hero.pxo",
+        "pxo import hero@4x.png hero.pxo --detect-scale --ramps auto",
+        "pxo import photo.jpg photo.pxo --pixelate 64x64 --palette quantize:16",
+        "pxo import walk.gif walk.pxo --frames",
+        "pxo import walk.png walk.pxo --sheet 8x1 --palette pico-8.hex"
+      ]
+    },
+    {
       "name": "info",
       "group": "document",
       "kind": "read",
@@ -294,7 +369,18 @@
           "type": "string",
           "flag": true,
           "default": "default",
-          "help": "palette to start with: a built-in one (default or none for an empty palette), a file ending in .hex, .gpl, .pal or .ase, or a list such as '#1a1c2c=ink,#b13e53'"
+          "help": "palette to start with: a built-in one (default or none for an empty palette), a file ending in .hex, .gpl, .pal, .ase or .png, or a list such as '#1a1c2c=ink,#b13e53'"
+        },
+        {
+          "name": "ramps",
+          "type": "enum",
+          "flag": true,
+          "default": "none",
+          "enum": [
+            "none",
+            "auto"
+          ],
+          "help": "auto groups the colors that are in no ramp into ramps, by hue and from dark to light, so that they can be shaded"
         }
       ],
       "common": "create",
@@ -1805,7 +1891,7 @@
           "words": [
             "auto"
           ],
-          "help": "rect or %region to keep, or auto: the box around every pixel of every layer and frame"
+          "help": "rect or %region to keep, or auto: the box around every pixel of every layer but references, in all frames"
         }
       ],
       "common": "change",
@@ -2248,13 +2334,24 @@
           "type": "string",
           "flag": false,
           "required": true,
-          "help": "a file ending in .hex, .gpl, .pal or .ase, a built-in palette (default), or a list such as '#1a1c2c=ink,#b13e53'"
+          "help": "a file ending in .hex, .gpl, .pal, .ase or .png, a built-in palette (default), or a list such as '#1a1c2c=ink,#b13e53'"
         },
         {
           "name": "remap",
           "type": "bool",
           "flag": true,
           "help": "repaint the drawing with the closest new colors, so that no old color is left"
+        },
+        {
+          "name": "ramps",
+          "type": "enum",
+          "flag": true,
+          "default": "none",
+          "enum": [
+            "none",
+            "auto"
+          ],
+          "help": "auto groups the colors that are in no ramp into ramps, by hue and from dark to light, so that they can be shaded"
         }
       ],
       "common": "change",
@@ -2753,6 +2850,86 @@
       ]
     },
     {
+      "name": "layer import",
+      "group": "layers",
+      "kind": "change",
+      "script": true,
+      "summary": "Add an image as a new layer, or as a reference to draw over",
+      "usage": "pxo layer import <image> <name>",
+      "args": [
+        {
+          "name": "image",
+          "type": "file",
+          "flag": false,
+          "required": true,
+          "help": "a PNG, GIF, JPEG or WebP file"
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "new layer name"
+        },
+        {
+          "name": "at",
+          "type": "point",
+          "flag": true,
+          "default": "0,0",
+          "help": "where the image's top-left corner goes"
+        },
+        {
+          "name": "palette",
+          "type": "string",
+          "flag": true,
+          "default": "doc",
+          "help": "doc matches the document's palette and adds no color; keep adds the image's own colors; quantize:16 reduces the image to that many colors; or a palette to match, as a file ending in .hex, .gpl, .pal, .ase or .png, a built-in one or a list such as '#1a1c2c=ink,#b13e53'"
+        },
+        {
+          "name": "pixelate",
+          "type": "size",
+          "flag": true,
+          "help": "shrink a large image to fit this size, such as 32x32, keeping its proportions and crisp edges"
+        },
+        {
+          "name": "detect-scale",
+          "type": "bool",
+          "flag": true,
+          "help": "find out how many times pixel art was enlarged, and import it at its real size"
+        },
+        {
+          "name": "reference",
+          "type": "bool",
+          "flag": true,
+          "help": "a picture to draw over: at the bottom, in every frame, locked, half see-through, and left out of exports and lint"
+        },
+        {
+          "name": "opacity",
+          "type": "int",
+          "flag": true,
+          "help": "0..255 (default: 255, or 128 with --reference)"
+        },
+        {
+          "name": "below",
+          "type": "string",
+          "flag": true,
+          "help": "put the layer just below this layer"
+        },
+        {
+          "name": "above",
+          "type": "string",
+          "flag": true,
+          "help": "put the layer just above this layer"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo layer import sketch.png sketch --reference --pixelate 32x32",
+        "pxo layer import hat.png hat --at 8,2",
+        "pxo layer import logo.png logo --palette keep --above body"
+      ]
+    },
+    {
       "name": "layer lock",
       "group": "layers",
       "kind": "change",
@@ -2855,6 +3032,39 @@
       "common": "change",
       "examples": [
         "pxo layer opacity shine 128"
+      ]
+    },
+    {
+      "name": "layer reference",
+      "group": "layers",
+      "kind": "change",
+      "script": true,
+      "summary": "Make a layer a reference to draw over, locked and left out of exports and lint, or a normal layer again",
+      "usage": "pxo layer reference <layer> [state]",
+      "args": [
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "layer name or index"
+        },
+        {
+          "name": "state",
+          "type": "enum",
+          "flag": false,
+          "default": "on",
+          "enum": [
+            "on",
+            "off"
+          ],
+          "help": "on, which also locks the layer, or off, which unlocks it"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo layer reference sketch",
+        "pxo layer reference sketch off"
       ]
     },
     {
@@ -3338,7 +3548,7 @@
           "name": "composite",
           "type": "bool",
           "flag": true,
-          "help": "read the composite of the visible layers, as export draws it; a pixel that is no palette color shows as +"
+          "help": "read the composite of the visible layers, as export draws it, without reference layers; a pixel that is no palette color shows as +"
         },
         {
           "name": "frame",
@@ -3381,7 +3591,7 @@
           "name": "composite",
           "type": "bool",
           "flag": true,
-          "help": "read the composite of the visible layers, as export draws it; a pixel that is no palette color shows as +"
+          "help": "read the composite of the visible layers, as export draws it, without reference layers; a pixel that is no palette color shows as +"
         },
         {
           "name": "frame",
@@ -3535,7 +3745,7 @@
           "name": "composite",
           "type": "bool",
           "flag": true,
-          "help": "read the composite of the visible layers, as export draws it; a pixel that is no palette color shows as +"
+          "help": "read the composite of the visible layers, as export draws it, without reference layers; a pixel that is no palette color shows as +"
         },
         {
           "name": "frame",
@@ -3572,7 +3782,7 @@
           "name": "composite",
           "type": "bool",
           "flag": true,
-          "help": "read the composite of the visible layers, as export draws it; a pixel that is no palette color shows as +"
+          "help": "read the composite of the visible layers, as export draws it, without reference layers; a pixel that is no palette color shows as +"
         },
         {
           "name": "frame",

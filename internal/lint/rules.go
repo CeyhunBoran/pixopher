@@ -33,7 +33,9 @@ var rules = []Rule{
 // cel of every layer (hidden ones too) and frame, and in every part. The
 // palette rules read the whole document and not the pixels being linted:
 // a color used only on a hidden layer or another frame is still used.
-func usage(d *doc.Doc) []int {
+// Reference layers count only with refs: their colors are in use, but how
+// they look is not the art's business.
+func usage(d *doc.Doc, refs bool) []int {
 	n := make([]int, d.Palette.Len())
 	add := func(pix []doc.Index) {
 		for _, v := range pix {
@@ -42,8 +44,8 @@ func usage(d *doc.Doc) []int {
 			}
 		}
 	}
-	for _, c := range d.Cels {
-		if !c.Linked {
+	for k, c := range d.Cels {
+		if !c.Linked && (refs || k.Layer >= len(d.Layers) || !d.Layers[k.Layer].Reference) {
 			add(c.Pix)
 		}
 	}
@@ -61,7 +63,7 @@ func paletteOverflow(in *Input) []Finding {
 		return nil
 	}
 	used := 0
-	for _, n := range usage(in.Doc)[1:] {
+	for _, n := range usage(in.Doc, false)[1:] {
 		if n > 0 {
 			used++
 		}
@@ -79,7 +81,7 @@ func paletteOverflow(in *Input) []Finding {
 // (docs/file-format.md#palette), named auto_rrggbb, and nobody has named.
 func offPalette(in *Input) []Finding {
 	var out []Finding
-	for i, n := range usage(in.Doc) {
+	for i, n := range usage(in.Doc, false) {
 		e := in.Doc.Palette.Entries[i]
 		if i == 0 || n == 0 || !e.IsAuto() {
 			continue
@@ -98,7 +100,7 @@ func offPalette(in *Input) []Finding {
 // one line of advice and not fifteen.
 func unusedColor(in *Input) []Finding {
 	var names []string
-	for i, n := range usage(in.Doc) {
+	for i, n := range usage(in.Doc, true) {
 		if i > 0 && n == 0 {
 			names = append(names, in.Doc.Palette.Entries[i].Name)
 		}

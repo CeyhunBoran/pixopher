@@ -34,7 +34,7 @@ func (c *Catalog) Page(e Entry) string {
 	list("Common flags", c.Common[e.Common], true)
 
 	b.WriteString("\n## Values\n\n")
-	for k := ops.KindString; k <= ops.KindMask; k++ {
+	for k := ops.KindString; k <= ops.KindFile; k++ {
 		if kinds[k] && k != ops.KindString && k != ops.KindInt && k != ops.KindBool && k != ops.KindEnum {
 			fmt.Fprintf(&b, "- `%s`: %s\n", k, escape(typeDocs[k].long))
 		}

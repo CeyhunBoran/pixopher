@@ -147,6 +147,9 @@ func formatValue(k ArgKind, v any) string {
 		r := v.(doc.Rect)
 		return strconv.Itoa(r.X) + "," + strconv.Itoa(r.Y) + "," + strconv.Itoa(r.W) + "," + strconv.Itoa(r.H)
 	}
+	if f, ok := v.(*File); ok {
+		return Quote(f.Path)
+	}
 	return Quote(v.(string))
 }
 

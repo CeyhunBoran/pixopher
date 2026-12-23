@@ -30,6 +30,7 @@ var typeDocs = map[ops.ArgKind]typeDoc{
 		"x,y where each number is whole or .5 and names pixel edges: pixel x spans x..x+1, so 8.5,8.5 is the center of pixel 8,8 and 8,8 is the corner between four pixels; also @anchor and %region.center"},
 	ops.KindNumber: {"decimal number", "a decimal number with at most 4 digits after the point, such as 0.25"},
 	ops.KindMask:   {"%region, or a layer name or index", "%region, or a layer's name or index for the pixels that layer has"},
+	ops.KindFile:   {"file path", "the path of a file to read"},
 }
 
 // TypeText is the short form of what argument a takes: its kind, the words

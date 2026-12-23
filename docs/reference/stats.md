@@ -9,7 +9,7 @@ pxo stats [flags]
 ## Flags
 
 - `--layer <string>`: read this layer's cel (name or index); default: the active layer
-- `--composite`: read the composite of the visible layers, as export draws it; a pixel that is no palette color shows as +
+- `--composite`: read the composite of the visible layers, as export draws it, without reference layers; a pixel that is no palette color shows as +
 - `--frame <string>`: read this frame (index or `tag:<name>`); default: the active frame
 
 ## Common flags

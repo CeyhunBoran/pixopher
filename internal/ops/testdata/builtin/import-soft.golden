@@ -1,0 +1,37 @@
+$ import soft.png gem.pxo
+--- document
+pixopher = 1
+size = [8, 8]
+rev = 0
+key_width = 1
+
+[palette]
+"." = ["#00000000", "transparent"]
+a = ["#1a1c2c", "dark_blue"]
+b = ["#29366f", "dark_blue_2"]
+c = ["#3b5dc9", "blue"]
+d = ["#b13e533c", "clear_red"]
+e = ["#b13e53c8", "clear_red_2"]
+f = ["#41a6f6", "blue_2"]
+g = ["#f4f4f4", "white"]
+
+[[layers]]
+name = "main"
+
+[[frames]]
+duration_ms = 100
+
+[[cels]]
+layer = "main"
+frame = 0
+origin = [0, 0]
+grid = '''
+e.aaaa.d
+.affgca.
+affgfcba
+afffccba
+affccbba
+.accbba.
+..abba..
+...aa...
+'''

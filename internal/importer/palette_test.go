@@ -144,7 +144,8 @@ func TestReadPaletteErrors(t *testing.T) {
 		{"p.ase", "hello", errs.UnsupportedFormat, "neither"},
 		{"p.ase", "ASEF\x00\x01\x00\x00\xff\xff\xff\xff", errs.ParseError, "ends early"},
 		{"p.ase", "ASEF\x00\x01\x00\x00\x00\x00\x00\x01\x00\x01\x00\x00\x00\x06\x00\x00CMYK", errs.UnsupportedFormat, `"CMYK"`},
-		{"p.png", "", errs.UnsupportedFormat, "can't read a palette from"},
+		{"p.txt", "", errs.UnsupportedFormat, "can't read a palette from"},
+		{"p.png", "", errs.UnsupportedFormat, "it is not a PNG"},
 	} {
 		_, err := ReadPalette(tt.path, []byte(tt.data))
 		if code(err) != tt.code || !strings.Contains(err.Error(), tt.msg) {

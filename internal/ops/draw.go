@@ -207,7 +207,7 @@ func (fillOp) Apply(ctx *Ctx, args Args) error {
 	}
 	read := ctx.Pixel
 	if args.String("sample") == "composite" {
-		pix := compositeIndices(ctx.Doc, render.Composite(ctx.Doc, ctx.Frame))
+		pix := compositeIndices(ctx.Doc, render.Art(ctx.Doc, ctx.Frame))
 		read = func(x, y int) doc.Index { return pix[y*ctx.Doc.W+x] }
 	}
 	seed := read(at.X, at.Y)

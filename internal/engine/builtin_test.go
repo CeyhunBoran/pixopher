@@ -31,7 +31,14 @@ func builtinCall(t testing.TB, line string) ops.Call {
 	if err != nil {
 		t.Fatalf("%s: %v", line, err)
 	}
-	return ops.Call{Op: op.(ops.Mutator), Args: args, Line: ops.Format(op.Spec(), args)}
+	c := ops.Call{Op: op.(ops.Mutator), Args: args, Line: ops.Format(op.Spec(), args)}
+	image := func(path, _ string) ([]byte, error) {
+		return os.ReadFile(filepath.Join("..", "..", "testdata", "images", path))
+	}
+	if err := ops.Inline(&c, image); err != nil {
+		t.Fatalf("%s: %v", line, err)
+	}
+	return c
 }
 
 // potionFile copies testdata/potion.pxo (16x16, palette, ramps, two layers)
@@ -147,6 +154,9 @@ var builtinUndoCases = []struct {
 	{"layer-unsolo", "potion", []string{"layer solo shine", "layer hide shine", "layer unsolo"}},
 	{"onion", "potion", []string{"frame add", "onion on --before 2"}},
 	{"onion-off", "potion", []string{"onion on", "frame add", "onion off"}},
+	{"layer-reference", "potion", []string{"layer reference shine"}},
+	{"layer-import", "potion", []string{"layer import gem.png gem --palette keep"}},
+	{"layer-import-reference", "potion", []string{"frame add --dup", "frame add", "layer import ball.jpg ref --reference --pixelate 16x16 --palette quantize:6"}},
 	{"layer-merge", "potion", []string{"layer use shine", "px 3,3 o", "layer merge shine"}},
 	{"layer-flatten", "potion", []string{"layer opacity shine 128", "layer use shine", "px 3,3 o", "layer flatten"}},
 	{"region-set", "potion", []string{"region set lip %neck.bl+0,1 4,1"}},

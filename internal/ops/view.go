@@ -16,7 +16,7 @@ const blendedIndex = doc.Index(0xFFFF)
 // layer's cel, or the composite, of a frame.
 var viewArgs = []ArgSpec{
 	{Name: "layer", Kind: KindString, Flag: true, Help: "read this layer's cel (name or index); default: the active layer"},
-	{Name: "composite", Kind: KindBool, Flag: true, Help: "read the composite of the visible layers, as export draws it; a pixel that is no palette color shows as +"},
+	{Name: "composite", Kind: KindBool, Flag: true, Help: "read the composite of the visible layers, as export draws it, without reference layers; a pixel that is no palette color shows as +"},
 	{Name: "frame", Kind: KindString, Flag: true, Help: "read this frame (index or tag:<name>); default: the active frame"},
 }
 
@@ -54,7 +54,7 @@ func readView(d *doc.Doc, args Args) (*view, error) {
 	}
 	if args.Bool("composite") {
 		v.layer, v.composite = -1, true
-		v.img = render.Composite(d, v.frame)
+		v.img = render.Art(d, v.frame)
 		v.pix = compositeIndices(d, v.img)
 		return v, nil
 	}

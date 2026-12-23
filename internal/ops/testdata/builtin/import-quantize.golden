@@ -1,0 +1,50 @@
+$ import ball.png ball.pxo --palette quantize:8 --pixelate 24,24 --ramps auto
+--- document
+pixopher = 1
+size = [24, 16]
+rev = 0
+key_width = 1
+
+[palette]
+"." = ["#00000000", "transparent"]
+a = ["#332e2b", "dark_gray"]
+b = ["#524034", "brown"]
+c = ["#7f5940", "brown_2"]
+d = ["#626c3c", "dark_lime"]
+e = ["#4577b4", "blue"]
+f = ["#aa724d", "brown_3"]
+g = ["#5d8fb4", "blue_2"]
+h = ["#dd8f5b", "orange"]
+
+[ramps]
+browns = ["c", "f", "h"]
+grays = ["a", "b"]
+
+[[layers]]
+name = "main"
+
+[[frames]]
+duration_ms = 100
+
+[[cels]]
+layer = "main"
+frame = 0
+origin = [0, 0]
+grid = '''
+eeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeeeeeeeeeee
+eeeeeeeeehhhhfceeeeeeeee
+eeeeeeeehhhhhffceeeeeeee
+eeeeeeehhhhhhffcbeeeeeee
+eeeeeehhhhhhffccbaeeeeee
+gggggghhhhhfffcbaagggggg
+ggggggfhhhfffccbaagggggg
+ggggggffffffccbaaagggggg
+ggggggcfffcccbaaaagggggg
+gggggggccccbbaaaaggggggg
+gggggggbbbbaaaaaaggggggg
+ddddddddaaaaaaaadddddddd
+dddddddddddaaddddddddddd
+dddddddddddddddddddddddd
+dddddddddddddddddddddddd
+'''

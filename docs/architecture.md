@@ -128,7 +128,7 @@ internal/
   render/     compositing (layers, opacity, blend), scaling, preview sheets, ANSI/kitty/sixel encoders
   lint/       lint rules + runner
   export/     png, svg, gif, sheet+json, jpeg, webp, ico
-  importer/   palette files (.hex .gpl .pal .ase) [done]; png/jpeg/gif → doc, quantize/pixelate [M9]
+  importer/   palette files (.hex .gpl .pal .ase, a png strip) and images (png/gif/jpeg/webp): decode, shrink, quantize
   server/     serve daemon and its client backend: socket RPC, SSE events and the web viewer's routes over HTTP
   webui/      embedded static web viewer (embed.FS), no build step required
   tui/        `watch` and `replay` terminal viewers
@@ -156,9 +156,13 @@ uses `ops` and `pxofile` (for the log entries). `render`, `export`,
 `doc` and `color`. `palettes` (the embedded built-ins) depends on `doc` and
 `pxofile`, and `ops` imports it. `ops` also imports `render`, for
 `show --ansi`; `render` needs nothing above `doc`, so there is no cycle.
-`ops` imports `importer` for the colors of a palette file, whose bytes the
+`ops` imports `importer` for palette files and images, whose bytes the
 command hands it (`ops.Inline`): an op never opens a file, because it may run
-in a server with another working directory, or behind the root of `mcp`.
+in a server with another working directory, or behind the root of `mcp`. A
+palette goes into the line as a list of colors. An image is too large for
+that, so an argument of kind `File` holds its bytes beside the line: they
+travel to a server with the call (`ops.Payload`) and are not logged, which is
+fine because a logged line is never run again.
 `ops` imports `lint` for the `lint` op: the caller computes the pixels
 (a composite needs `render`) and hands them to `lint`, which reads only `doc`.
 `tui` reads `pxofile` and `history` for the caption bar, and draws with `render` and `ops`. `engine`
@@ -180,10 +184,10 @@ type Spec struct {
     Name     string          // "rect"
     Group    string          // "draw"
     Summary  string
-    Args     []ArgSpec       // positional + flags, typed: Point, HalfPoint, Size, Rect, Area, Color, Int, Number, Enum, String, Grid
+    Args     []ArgSpec       // positional + flags, typed: Point, HalfPoint, Size, Rect, Area, Color, Int, Number, Enum, String, Grid, File
     Examples []string
     Mutates  bool            // false for show/get/lint style ops
-    Creates  bool            // new: makes the document instead of changing one
+    Creates  bool            // new, import: makes the document instead of changing one
 }
 
 type Op interface{ Spec() Spec }
@@ -191,6 +195,11 @@ type Op interface{ Spec() Spec }
 type Mutator interface { // Mutates
     Op
     Apply(ctx *Ctx, args Args) error // Ctx has doc, target layer/frame (later: selection)
+}
+
+type Creator interface { // Creates
+    Mutator
+    Create(args Args) (d *doc.Doc, warnings []string, err error) // Apply then draws on it
 }
 
 type Observer interface { // !Mutates: info, show, get, stats, lint
@@ -239,6 +248,7 @@ is all that undo and redo need. The log encoding of a `Change` is in
 | File locks | `golang.org/x/sys` (`flock`, `LockFileEx`) |
 | MCP | `github.com/modelcontextprotocol/go-sdk` |
 | PNG/GIF/JPEG | Go stdlib `image/*` |
+| WebP (decode) | `golang.org/x/image/webp` |
 | WebP (lossless encode) | `github.com/HugoSmits86/nativewebp` (MIT, pure Go) |
 | Sixel | `github.com/mattn/go-sixel` (or hand-rolled) |
 | Kitty graphics | hand-rolled (the protocol is simple) |

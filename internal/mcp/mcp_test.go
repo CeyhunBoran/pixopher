@@ -3,6 +3,7 @@ package mcp
 import (
 	"bytes"
 	"encoding/json"
+	"image"
 	"image/png"
 	"os"
 	"path/filepath"
@@ -143,6 +144,10 @@ func TestSession(t *testing.T) {
 	c.ok("history", `{"file": "art/potion.pxo", "action": "log", "limit": 3}`)
 	c.ok("export", `{"file": "art/potion.pxo", "out": "out/potion.png", "scale": 8}`)
 	c.ok("export", `{"file": "art/potion.pxo", "out": "out/{name}.gif", "timelapse": true}`)
+	c.ok("import", `{"image": "out/potion.png", "file": "art/copy.pxo", "detect_scale": true, "ramps": "auto"}`)
+	c.ok("run", `{"file": "art/potion.pxo", "script": "layer import out/potion.png ref --reference --detect-scale"}`)
+	c.fails("import", `{"image": "out/potion.png", "file": "art/copy.pxo"}`, "file_exists")
+	c.fails("import", `{"image": "out/nope.png", "file": "art/x.pxo"}`, "io")
 	for _, f := range []string{"out/potion.png", "out/potion.gif", "look.png"} {
 		if _, err := os.Stat(f); err != nil {
 			t.Errorf("%s was not written", f)
@@ -333,6 +338,26 @@ func TestRoot(t *testing.T) {
 	c.ok("new", `{"file": "pal.pxo", "palette": "p.hex"}`)
 	c.ok("run", `{"file": "a.pxo", "script": "palette load p.hex\npx 1,1 red"}`)
 	c.fails("new", `{"file": "no.pxo", "palette": "../outside/p.hex"}`, "outside_root")
+	// So is an image.
+	var pic bytes.Buffer
+	if err := png.Encode(&pic, image.NewGray(image.Rect(0, 0, 2, 2))); err != nil {
+		t.Fatal(err)
+	}
+	for _, dir := range []string{out, "."} {
+		if err := os.WriteFile(filepath.Join(dir, "p.png"), pic.Bytes(), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	c.ok("import", `{"image": "p.png", "file": "pic.pxo", "palette": "p.hex"}`)
+	c.fails("import", `{"image": "../outside/p.png", "file": "no.pxo"}`, "outside_root")
+	c.fails("import", `{"image": "p.png", "file": "no.pxo", "palette": "../outside/p.hex"}`, "outside_root")
+	c.fails("import", `{"image": "p.png", "file": "../outside/no.pxo"}`, "outside_root")
+	if text, _, _ := c.call("run", `{"file": "a.pxo", "script": "layer import ../outside/p.png x"}`); !strings.Contains(text, `"cause":"outside_root"`) {
+		t.Errorf("an image outside the root in a script: %s", text)
+	}
+	if err := os.Remove(filepath.Join(out, "p.png")); err != nil {
+		t.Fatal(err)
+	}
 	c.fails("run", `{"file": "a.pxo", "script": "palette load ../outside/p.hex"}`, "script_error")
 	if text, _, _ := c.call("run", `{"file": "a.pxo", "script": "palette load ../outside/p.hex"}`); !strings.Contains(text, `"cause":"outside_root"`) {
 		t.Errorf("a palette outside the root in a script: %s", text)
