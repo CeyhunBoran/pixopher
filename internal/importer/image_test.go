@@ -298,6 +298,46 @@ func TestFindScale(t *testing.T) {
 	}
 }
 
+// Art of real size on a grid of tiles, and a horizon, are no enlarged art, be
+// it as a PNG or a JPEG.
+func TestFindScaleOfTiles(t *testing.T) {
+	tiles, horizon := image.NewNRGBA(image.Rect(0, 0, 32, 32)), image.NewNRGBA(image.Rect(0, 0, 64, 64))
+	four := []color.NRGBA{{R: 200, G: 60, B: 40, A: 255}, {R: 40, G: 60, B: 160, A: 255}, {R: 230, G: 220, B: 180, A: 255}, {R: 30, G: 120, B: 60, A: 255}}
+	for i := range 32 * 32 {
+		x, y := i%32, i/32
+		c, n := four[(x/8*3+y/8)%4], uint8((x*7+y*13)%3*10) //nolint:gosec // 0 to 20
+		tiles.SetNRGBA(x, y, color.NRGBA{R: c.R + n, G: c.G + n, B: c.B + n, A: 255})
+	}
+	for i := range 64 * 64 {
+		x, y := uint8(i%64), uint8(i/64) //nolint:gosec // below 64
+		c := color.NRGBA{R: 60 + x, G: 120 + x/2, B: 200, A: 255}
+		if y >= 32 {
+			c = color.NRGBA{R: 40, G: 60 + x/2, B: 30, A: 255}
+		}
+		horizon.SetNRGBA(int(x), int(y), c)
+	}
+	for name, m := range map[string]image.Image{"tiles": tiles, "horizon": horizon} {
+		for _, q := range []int{0, 85, 95} {
+			var b bytes.Buffer
+			err := png.Encode(&b, m)
+			if q > 0 {
+				b.Reset()
+				err = jpeg.Encode(&b, m, &jpeg.Options{Quality: q})
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			im, err := ReadImage(name, b.Bytes(), false)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if n := im.FindScale(); n != 1 {
+				t.Errorf("%s at quality %d: %d times", name, q, n)
+			}
+		}
+	}
+}
+
 func TestShrink(t *testing.T) {
 	im := letters("aab..c", "aab...", "abb...")
 	im.Shrink(2, 1)

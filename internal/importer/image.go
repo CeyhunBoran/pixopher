@@ -25,6 +25,8 @@ type Image struct {
 	Frames []Picture
 	// Skipped is how many frames of an animation were not read.
 	Skipped int
+	// lossy means that the format changed the colors a little, as JPEG does.
+	lossy bool
 }
 
 // Picture is one frame of an Image: its pixels in reading order, and how long
@@ -66,6 +68,7 @@ func readImage(data []byte, all bool) (*Image, error) {
 	case bytes.HasPrefix(data, []byte("\xff\xd8")):
 		im, err := still(data, jpeg.DecodeConfig, jpeg.Decode)
 		if err == nil {
+			im.lossy = true
 			im.orient(orientation(data))
 		}
 		return im, err
@@ -73,7 +76,11 @@ func readImage(data []byte, all bool) (*Image, error) {
 		if string(data[12:16]) == "VP8X" && data[20]&2 != 0 {
 			return nil, errs.New(errs.UnsupportedFormat, "it is an animated WebP").WithHint("save it as a GIF, or save one frame")
 		}
-		return still(data, webp.DecodeConfig, decodeWebP)
+		im, err := still(data, webp.DecodeConfig, decodeWebP)
+		if err == nil {
+			im.lossy = !bytes.Contains(data[12:min(len(data), 64)], []byte("VP8L"))
+		}
+		return im, err
 	}
 	return nil, errs.New(errs.UnsupportedFormat, "it is not a %s file", ImageFormats)
 }

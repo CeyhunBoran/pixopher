@@ -37,20 +37,26 @@ func (im *Image) Split(cols, rows int) error {
 // How FindScale reads an image that was blurred a little by saving it, such as
 // a JPEG: a step between neighbor pixels counts as an edge from edgeStep on,
 // and edgeShare of the edges must be where the blocks meet. JPEG stores color in
-// blocks of 2x2, so finding those takes evenShare.
+// blocks of 2x2, so finding those takes evenShare. And flatShare of the pixels
+// must be about as bright as their block, within flatStep, or it is art of real
+// size with tiles or bricks, or a photo. A low quality wipes such detail out, so
+// the scale stays a guess.
 const (
 	edgeStep  = 48
 	edgeShare = 0.8
 	evenShare = 0.98
+	flatStep  = 8
+	flatShare = 0.75
 )
 
 // FindScale returns how many times pixel art was enlarged: the side of the
 // largest square blocks that the whole image is made of, or 1.
 func (im *Image) FindScale() int {
-	for _, step := range []int{1, edgeStep} {
-		if n := im.findScale(step); n > 1 {
-			return n
-		}
+	if n := im.findScale(1); n > 1 || !im.lossy {
+		return n
+	}
+	if n := im.findScale(edgeStep); n > 1 && im.flat(n) {
+		return n
 	}
 	return 1
 }
@@ -81,6 +87,9 @@ func (im *Image) findScale(step int) int {
 	if total == 0 {
 		return 1
 	}
+	if step > 1 && (used(cols) < 2 || used(rows) < 2) {
+		return 1 // a horizon, say, fits blocks of many sizes
+	}
 	for n := min(im.W, im.H); n > 1; n-- {
 		if im.W%n != 0 || im.H%n != 0 {
 			continue
@@ -101,6 +110,37 @@ func (im *Image) findScale(step int) int {
 		}
 	}
 	return 1
+}
+
+// flat reports whether blocks of n x n pixels have one color each, about.
+func (im *Image) flat(n int) bool {
+	small := Image{W: im.W, H: im.H, Frames: slices.Clone(im.Frames)}
+	small.Shrink(im.W/n, im.H/n)
+	near, all := 0, 0
+	for f, p := range im.Frames {
+		for i, c := range p.Pix {
+			d := luma(c) - luma(small.Frames[f].Pix[i/im.W/n*small.W+i%im.W/n])
+			if max(d, -d) <= flatStep {
+				near++
+			}
+		}
+		all += len(p.Pix)
+	}
+	return float64(near) >= flatShare*float64(all)
+}
+
+// luma is how bright a color is, 0 to 255.
+func luma(c doc.RGBA) int { return (299*int(c.R) + 587*int(c.G) + 114*int(c.B)) / 1000 }
+
+// used counts the lines that have an edge.
+func used(lines []int) int {
+	n := 0
+	for _, v := range lines {
+		if v > 0 {
+			n++
+		}
+	}
+	return n
 }
 
 // differ is the largest difference of a channel.
