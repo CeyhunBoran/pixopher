@@ -7,7 +7,7 @@ pxo export <out> [options]
 ```
 
 The format comes from the output extension, or from `--format` **[done]**
-(`png`, `gif`, `svg`, `json`). The output path may contain placeholders
+(`png`, `gif`, `svg`, `json`, `jpg`, `webp`, `ico`; `.jpeg` is `jpg` too). The output path may contain placeholders
 **[done]**: `{name}` (the document's file name without `.pxo`), `{frame}`
 (the frame's index in a file of one frame; `all` in a file that holds
 several), `{tag}` (the tag exported, `all` without `--tag`), `{layer}` (the
@@ -24,10 +24,10 @@ files, the path must tell them apart (`{frame}` for one file per frame,
 | Option | Meaning |
 | --- | --- |
 | `--scale n` | integer nearest-neighbor upscale (1–64) **[done]**. An image side over 8192 px is `too_large`. Also `--size 128x128` if it is an exact integer multiple. |
-| `--frame n` / `--tag name` / `--all-frames` | which frames **[done]**. A single image (png, svg) is the active frame unless told otherwise, and one file per frame with `--tag` or `--all-frames`; gif, json and sheets default to every frame. `--frame` also takes `tag:name`. At most one of the three. |
+| `--frame n` / `--tag name` / `--all-frames` | which frames **[done]**. A single image (png, svg, jpg, webp, ico) is the active frame unless told otherwise, and one file per frame with `--tag` or `--all-frames`; gif, json and sheets default to every frame. `--frame` also takes `tag:name`. At most one of the three. |
 | `--layer L` / `--composite` (default) / `--each-layer` | which layers **[done]**; hidden layers are skipped unless `--include-hidden`. `--layer` exports the named layer even when hidden. `--each-layer` writes one file per layer and needs `{layer}`. |
 | `--variant v` / `--variants all` | recolor [variants](#variants-done) **[done]** |
-| `--bg color` | flatten onto a background [not built] |
+| `--bg color` | fill what is transparent with a [solid color](#background-done) **[done]** |
 | `--crop auto` | trim transparent borders [not built] |
 | `--padding n` | transparent margin (in art pixels, before scaling) [not built] |
 
@@ -47,6 +47,15 @@ A name that isn't a variant is `unknown_variant`, one listed twice is
 `usage`, and so is `--variants all` on a document without variants, which
 also stops an export of several documents.
 
+### Background [done]
+
+`--bg` draws the picture over a solid color, in every format, so nothing in
+the file is transparent. It takes any [color](palettes.md) of the document or
+a hex value; a palette name follows the variant that is exported. On a sheet
+it fills the empty cells too. A color that is not fully opaque is `usage`. A
+JPEG can't be transparent, so there `--bg` is white unless given. A timelapse
+doesn't take it.
+
 ### Formats
 
 | Format | Milestone | Notes |
@@ -55,10 +64,29 @@ also stops an export of several documents.
 | **SVG** | M4 **[done]** | One `<rect>` per merged run. A greedy rectangle merge per color minimizes elements. `shape-rendering="crispEdges"`, `viewBox` in art pixels, and `width`/`height` from `--scale`. `--css-vars` emits palette colors as CSS custom properties, so the web can recolor at runtime. |
 | **GIF** | M4 **[done]** | Animated from frames/tags, using per-frame durations (GIF uses 10 ms units, so durations get rounded and a warning is printed). Transparency uses one reserved index. `--loop n` (0 = forever). `--timelapse` writes the history instead ([live-view.md](live-view.md#replay-and-timelapse-m7)). |
 | **Spritesheet** | M4 **[done]** | `--sheet grid --cols 8` (or `row`, `col`; `packed` is not built) PNG, plus `--atlas out.json` with frame rects, durations, tags, and anchors per frame. The atlas format is pixopher's own simple JSON. `--atlas-format aseprite` writes an Aseprite-compatible JSON array/hash for engines that already read it. |
-| **JPEG** | M9 | Lossy. It **always flattens** onto `--bg` (default white) and **always prints a warning**: "JPEG blurs pixel art; prefer PNG/WebP". `--quality` defaults to 95, and chroma subsampling is disabled when the encoder allows. It is mostly useful for previews and social posts at a large `--scale`. |
-| **WebP** | M9 | **Lossless only** (pure Go encoder). Use JPEG for lossy previews. Animated WebP is **[idea]**. |
-| **ICO** | M9 | Multi-size favicon/app icon. `--sizes 16,32,48,256` renders each size by integer scale from the source when it divides evenly. Otherwise the export fails with a hint, or uses `--resample nearest` (with a warning). The images are stored PNG-compressed inside the ICO. |
+| **JPEG** | M9 **[done]** | Lossy. It **always flattens** onto `--bg` (default white) and **always gives a warning**, once per export: "JPEG blurs pixel art; prefer PNG/WebP". `--quality` is 1 to 100, by default 95. Color is stored at full resolution (4:4:4), so it doesn't smear over the edges of the pixels. It is mostly useful for previews and social posts at a large `--scale`. |
+| **WebP** | M9 **[done]** | **Lossless only** (pure Go encoder), see-through colors included. With 256 colors or fewer it has a palette, which is smaller and many times faster to write. Use JPEG for lossy previews. Animated WebP is **[idea]**. |
+| **ICO** | M9 **[done]** | Multi-size favicon/app icon, see [icons](#icons-done). |
 | **JSON** | M4 **[done]** | `export doc.json`: a resolved, flattened RGBA dump (`{w,h,frames:[[["#rrggbbaa",...]]]}`) for tooling. |
+
+### Icons [done]
+
+`export app.ico --sizes 16,32,48,256` writes one file with an image per size,
+in that order.
+
+- `--sizes` is required, each 1 to 256 and given once. Without it, the error's
+  hint names sizes that fit the canvas. `--scale` is `usage`, and `{scale}` in
+  the path is 1.
+- A size must be a multiple of the canvas, so that every pixel becomes a square
+  of the same size: a 16x16 drawing makes 16, 32, 48 and 256, a 32x32 one only
+  32 and 256. Any other size is `usage`.
+- `--resample nearest` allows the other sizes, with a warning that names them.
+  Each pixel takes the one under its center. A larger size gets pixels of uneven
+  width; a smaller one leaves out rows and columns, so a thin line can
+  disappear, even at exactly half the size. For a good small icon, draw it small.
+- The canvas must be square, else `usage`.
+- The images are 32-bit PNGs inside the ICO, which Windows asks for.
+- Each file holds one frame, as for png.
 
 Every export prints the written paths (or JSON `{"written":[...]}`).
 
@@ -72,7 +100,7 @@ atlas is written next to the sheet with `--atlas`; its `anchors` are in
 pixels from the frame's own corner, scaled, and its tags use positions in its
 `frames` list. SVG is one `<g>` per color of `<rect>`s. `export x.json` is
 `{"w", "h", "durations_ms", "frames": [frame][row][column]}` of `#rrggbb` or
-`#rrggbbaa` strings, transparent as `#00000000`. Not built yet: `--bg`,
+`#rrggbbaa` strings, transparent as `#00000000`. Not built yet:
 `--crop`, `--padding`, `--size`, `packed` sheets.
 
 ### Build pipelines

@@ -1,6 +1,6 @@
 # export
 
-Write the document as an image, an animation, a sprite sheet, SVG or JSON.
+Write the document as an image, an animation, a sprite sheet, an icon, SVG or JSON.
 
 ```
 pxo export [doc.pxo...] <out> [flags]
@@ -8,12 +8,13 @@ pxo export [doc.pxo...] <out> [flags]
 
 ## Arguments
 
-- `<out>`: text; output file; the format comes from its extension (.png .gif .svg .json); may hold {name} {frame} {tag} {layer} {variant} {scale}
+- `<out>`: text; output file; the format comes from its extension (.png .gif .svg .json .jpg .jpeg .webp .ico); may hold {name} {frame} {tag} {layer} {variant} {scale}
 
 ## Flags
 
-- `--format <enum>`: one of png, gif, svg, json; the format, when the extension doesn't say
+- `--format <enum>`: one of png, gif, svg, json, jpg, webp, ico; the format, when the extension doesn't say
 - `--scale <int>`: integer nearest-neighbor upscale, 1 to 64 (default `1`)
+- `--bg <color>`: fill what is transparent with this solid color (default: white for jpg, nothing for the others)
 - `--rgba`: png: write truecolor even with 256 colors or fewer
 - `--frame <string>`: export this frame (index or `tag:<name>`)
 - `--tag <string>`: export the frames of this tag
@@ -30,6 +31,9 @@ pxo export [doc.pxo...] <out> [flags]
 - `--atlas-format <enum>`: one of pixopher, aseprite, aseprite-array; with --atlas: the JSON layout (default pixopher)
 - `--loop <int>`: gif: how many times it plays, 0 forever (default 0)
 - `--css-vars`: svg: write palette colors as CSS custom properties
+- `--quality <int>`: jpg: 1 to 100, higher is sharper and larger (default 95)
+- `--sizes <string>`: ico: the sizes in the icon, such as 16,32,48, each 1 to 256; needed for an ico, and in place of --scale
+- `--resample <enum>`: one of nearest; ico: allow sizes that aren't a multiple of the canvas; pixels come out uneven or get lost
 - `--timelapse`: gif: the drawing as it happened, from the history log, one frame per step
 - `--fps <int>`: with --timelapse: frames per second, 1 to 50 (default 12)
 - `--from <int>`: with --timelapse: the first rev (default: the oldest the log reaches)
@@ -46,6 +50,10 @@ pxo export [doc.pxo...] <out> [flags]
 - `-f, --file <string>`: document to act on (default: $PIXOPHER_FILE, the file set by use, or the only `*.pxo` here)
 - `--json`: machine-readable output, one line of JSON
 
+## Values
+
+- `color`: a palette key (o), a palette name (ink), a ramp's base step (green), a step counted from dark (green:0) or from light (green:-1), a step next to the base (green+1 is lighter), #rgb, #rrggbb or #rrggbbaa (quote it in a shell), or . for transparent
+
 ## Output
 
 Text for reading. With `--json`, one line of JSON that starts with `"ok":true`.
@@ -59,6 +67,8 @@ pxo export idle.gif --tag idle --scale 4
 pxo export sheet.png --sheet row --atlas sheet.json
 pxo export 'out/{name}-{frame}.svg' --all-frames
 pxo export 'out/potion-{variant}.png' --variants all
+pxo export hero.jpg --scale 8 --bg '#1a1c2c'
+pxo export favicon.ico --sizes 16,32,48,256
 pxo export a.pxo b.pxo --out 'assets/{name}.png' --scale 4
 pxo export --timelapse drawing.gif --scale 8 --captions
 ```

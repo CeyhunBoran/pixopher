@@ -2303,7 +2303,7 @@ active" is, and keeping the keys viewer-only keeps `u`/`U` the only write
 from the viewer (D99).
 
 **D110: Animation export, sheets, SVG, JSON and path templates** (2026-12-09)
-*Status*: current.
+*Status*: partly overtaken by D165: `--bg`, JPEG, WebP and ICO are built.
 Seventh slice of M4; `export` stays a plain command (D58) and grows these.
 - **Choosing what to export**: `--frame n|tag:name`, `--tag name` or
   `--all-frames` (at most one: `usage`). With none, a single image (png,
@@ -3769,3 +3769,32 @@ Builds slice 2 of M9 on D153 and D163. The user chose the first four on
   unasked.
 *Consequences*: `Creator.Create` returns warnings. `ops.File` is the kind of
 argument for anything else that is read from disk and too large to log.
+
+**D165: JPEG at full color resolution, `--bg` everywhere, and ICO sizes that must fit** (2026-12-23)
+*Status*: current.
+Slice 3 of M9, on D8 and D83. The user chose the first four on 2026-12-23.
+- **JPEG has its own encoder**, `third_party/jpeg444`: Go's `image/jpeg` with
+  the color subsampling taken out. Go's always stores color at half resolution.
+  On a noise test at quality 95 the average error was 46 of 255 at scale 1 and
+  21 at scale 3, against 1 to 2 at even scales, because an art pixel that is an
+  odd number of pixels wide shares its color with its neighbor. Rejected: Go's
+  encoder with advice to use an even scale, and refusing odd scales. *Cost*:
+  about 800 lines of copied code to keep, and larger files.
+- **`--bg` works in every format**, as one step before encoding, and must be
+  opaque. Rejected: JPEG only, and all but svg and json. A timelapse doesn't
+  take it.
+- **An ICO needs `--sizes`.** A default can be added later, not taken away.
+  Rejected: the standard sizes that fit (a 32x32 drawing would silently get no
+  16), and the canvas size alone.
+- **An ICO needs a square canvas.** Rejected: centering on a square, and
+  entries that aren't square, which viewers stretch.
+- **A size that isn't a multiple of the canvas is `usage`**, unless
+  `--resample nearest` is given, which adds a warning. The flag was in the
+  export spec but not in the grammar of cli.md.
+- **`--format` says `jpg`**; `.jpeg` works as an extension.
+- **`--scale` with an ICO is `usage`**: `--sizes` says the same thing better.
+- **The JPEG warning comes once per export**, not once per file.
+*Consequences*: nativewebp takes palette colors through premultiplied alpha and
+rounds them down, which changed 3% of half see-through colors. `export.WebP`
+hands it colors that round back to themselves, and a test checks every value
+with every alpha.

@@ -939,7 +939,7 @@ pxo export [doc.pxo...] <out.(png|svg|gif|json|jpg|webp|ico)> [--scale 4] [--rgb
            [--sheet grid|row|col --cols 8 --atlas out.json [--atlas-format aseprite|aseprite-array]]
            [--loop n] [--css-vars]                                    [done, M4]
            [--variant v|--variants all|a,b]                           [done, M6]
-           [--bg color] [--quality 95] [--sizes 16,32,48]
+           [--bg color] [--quality 95] [--sizes 16,32,48 [--resample nearest]]   [done, M9]
 pxo export --timelapse out.gif [--fps 12] [--from rev] [--to rev] [--per-tx|--per-pixel] [--captions]
            [--duration 20s] [--hold-last 2s] [--frame n] [--scale n] [--loop n]   [done, M7]
 pxo import <image> <new.pxo> [--palette keep|quantize:16|<palette>] [--pixelate 32x32|--detect-scale]
@@ -950,10 +950,11 @@ pxo import <image> <new.pxo> [--palette keep|quantize:16|<palette>] [--pixelate 
 sheets with `--atlas`, SVG and JSON, with `--frame`, `--tag`, `--all-frames`,
 `--layer`, `--each-layer`, `--include-hidden`, `--format`, `--loop`,
 `--css-vars`, the path placeholders and several documents with `--out`
-`--variant` and `--variants` (M6)
+`--variant` and `--variants` (M6), and since M9 for JPEG (`.jpg` or `.jpeg`),
+lossless WebP and ICO, with `--bg`, `--quality`, `--sizes` and `--resample`
 (see [export-import.md](export-import.md)). Options that don't go with the
-format, such as `--loop` on a png, are `usage`. JPEG, WebP, ICO, `--bg`,
-`--crop`, `--padding` and `--size` arrive with their milestones.
+format, such as `--loop` on a png, are `usage`. `--crop`, `--padding` and
+`--size` are not built.
 With `--json`:
 
 ```json
@@ -966,7 +967,8 @@ is an output or atlas that ends in `.pxo`, `.pxo.log` or `.pxo.lock`, whatever
 `--format` says: an export never replaces a document.
 `--scale` is 1 to 64, and an image side over 8192 px is `too_large`. A GIF
 with more than 255 colors is `too_large` too. `warnings` has what the
-format could not keep, such as GIF delays rounded to 10 ms.
+format could not keep, such as GIF delays rounded to 10 ms, and is never empty
+for a JPEG.
 
 Details are in [export-import.md](export-import.md), and those of `import` and
 `layer import` in [its section on import](export-import.md#import-done).
@@ -976,7 +978,8 @@ is in [live-view.md](live-view.md#replay-and-timelapse-m7). It takes
 one document and a `.gif` output. Its own flags without `--timelapse` are
 `usage`, and so are the export flags it has no use for (`--tag`,
 `--all-frames`, `--layer`, `--each-layer`, `--include-hidden`, `--variant`,
-`--variants`, `--sheet` and its flags, `--rgba`, `--css-vars`, `--out`).
+`--variants`, `--sheet` and its flags, `--rgba`, `--css-vars`, `--bg`,
+`--quality`, `--sizes`, `--resample`, `--out`).
 `--fps` is 1 to 50, `--duration` 1s to 10m or 0, `--hold-last` 0 to 1m,
 `--frame` an index. A `--from` or `--to` above the document's rev is
 `out_of_bounds`, and a `--from` the log can't reach is `no_history`. The

@@ -1,8 +1,10 @@
 package cli
 
 import (
+	"encoding/binary"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/CeyhunBoran/pixopher/internal/golden"
@@ -109,7 +111,14 @@ func TestReferenceInExports(t *testing.T) {
 		{"export t.gif --timelapse", "t.gif", false},
 		{"export sheet.png --sheet row", "sheet.png", false},
 		{"export {layer}.png --each-layer", "main.png", false},
+		{"export a.webp", "a.webp", false},
+		{"export a.jpg --bg #00ff00", "a.jpg", false},
+		{"export bg.png --bg #00ff00", "bg.png", false},
+		{"export a.ico --sizes 16,32", "a.ico", false},
 		{"export only.png --layer ref", "only.png", true},
+		{"export only.webp --layer ref", "only.webp", true},
+		{"export only.jpg --layer ref --bg #00ff00", "only.jpg", true},
+		{"export only.ico --layer ref --sizes 16,32", "only.ico", true},
 	} {
 		if code := s.sh(tt.line); code != 0 {
 			t.Fatalf("%s exited %d:\n%s", tt.line, code, s.out.String())
@@ -117,12 +126,21 @@ func TestReferenceInExports(t *testing.T) {
 		if tt.file == "" {
 			continue
 		}
-		im, err := importer.ReadImage(tt.file, readFile(t, tt.file), true)
+		data := readFile(t, tt.file)
+		if strings.HasSuffix(tt.file, ".ico") {
+			// The first image of the icon, a PNG.
+			data = data[binary.LittleEndian.Uint32(data[6+12:]):]
+		}
+		im, err := importer.ReadImage(tt.file, data, true)
 		if err != nil {
 			t.Fatal(err)
 		}
 		for i, f := range im.Frames {
-			if got := f.Pix[0].A != 0; got != tt.ref {
+			// Nothing else is drawn there: it is clear, or the green of --bg,
+			// which a JPEG keeps only nearly.
+			p := f.Pix[0]
+			green := p.G > 250 && p.R < 5 && p.B < 5
+			if got := p.A != 0 && !green; got != tt.ref {
 				t.Errorf("%s: frame %d has the reference: %v", tt.line, i, got)
 			}
 		}

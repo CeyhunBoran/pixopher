@@ -201,6 +201,68 @@ exit 0
 --- stdout
 out/by-format
 
+$ pxo export out/idle.jpg --scale 3 --json
+exit 0
+--- stdout
+{"ok":true,"written":["out/idle.jpg"],"warnings":["JPEG blurs pixel art; prefer PNG/WebP"]}
+
+$ pxo export out/{name}-{frame}.jpeg --all-frames --bg #1a1c2c --quality 60
+exit 0
+--- stdout
+out/idle-0.jpeg
+out/idle-1.jpeg
+out/idle-2.jpeg
+out/idle-3.jpeg
+--- stderr
+warning: JPEG blurs pixel art; prefer PNG/WebP
+
+$ pxo export out/idle.webp --frame 2 --scale 2 --json
+exit 0
+--- stdout
+{"ok":true,"written":["out/idle.webp"],"warnings":[]}
+
+$ pxo export out/idle.ico --sizes 8,16,256 --json
+exit 0
+--- stdout
+{"ok":true,"written":["out/idle.ico"],"warnings":[]}
+
+$ pxo export out/uneven.ico --sizes 12,16,20 --resample nearest --bg #1a1c2c --json
+exit 0
+--- stdout
+{"ok":true,"written":["out/uneven.ico"],"warnings":["icon size 12, 20 is not a multiple of the 8x8 canvas: some pixels are wider than others"]}
+
+$ pxo export out/bg.png --bg #1a1c2c
+exit 0
+--- stdout
+out/bg.png
+
+$ pxo export out/bg.gif --bg #1a1c2c --tag idle
+exit 0
+--- stdout
+out/bg.gif
+--- stderr
+warning: GIF delays are multiples of 10 ms; rounded the durations of frame 2 (85 ms to 90 ms)
+
+$ pxo export out/bg.svg --bg #1a1c2c
+exit 0
+--- stdout
+out/bg.svg
+
+$ pxo export out/bg.json --bg #1a1c2c
+exit 0
+--- stdout
+out/bg.json
+
+$ pxo export out/bg.webp --bg #1a1c2c
+exit 0
+--- stdout
+out/bg.webp
+
+$ pxo export out/bg-sheet.png --bg #1a1c2c --sheet grid --cols 3
+exit 0
+--- stdout
+out/bg-sheet.png
+
 $ pxo new other.pxo --size 2x2 --json
 exit 0
 --- stdout
@@ -294,7 +356,112 @@ exit 1
 $ pxo export idle.pxo out/x.bmp --json
 exit 2
 --- stdout
-{"ok":false,"error":{"code":"unsupported_format","message":"can't export to \"out/x.bmp\": unknown format \".bmp\"","hint":"use .png, .gif, .svg or .json, or --format","arg":"out"}}
+{"ok":false,"error":{"code":"unsupported_format","message":"can't export to \"out/x.bmp\": unknown format \".bmp\"","hint":"use .png, .gif, .svg, .json, .jpg, .webp or .ico, or --format","arg":"out"}}
+
+$ pxo export idle.pxo out/x.ico --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"an ico needs --sizes","hint":"multiples of 8 fit this canvas exactly, such as --sizes 16,32,48,256; --resample nearest allows others","arg":"sizes"}}
+
+$ pxo export idle.pxo out/x.ico --sizes 16,20 --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"icon size 20 is not a multiple of the 8x8 canvas","hint":"multiples of 8 fit this canvas exactly, such as --sizes 16,32,48,256; --resample nearest allows others","arg":"sizes"}}
+
+$ pxo export idle.pxo out/x.ico --sizes 16,16 --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"icon size 16 is given twice","hint":"see `pixopher export --help`","arg":"sizes"}}
+
+$ pxo export idle.pxo out/x.ico --sizes 16,512 --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"bad icon size \"512\"","hint":"give sizes from 1 to 256, such as 16,32,48","arg":"sizes"}}
+
+$ pxo export idle.pxo out/x.ico --sizes 16 --scale 2 --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"--scale doesn't go with ico","hint":"--sizes says how large its images are","arg":"scale"}}
+
+$ pxo export idle.pxo out/x.png --sizes 16 --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"--sizes only applies to ico","hint":"this export is png","arg":"sizes"}}
+
+$ pxo export idle.pxo out/x.ico --quality 90 --sizes 16 --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"--quality only applies to jpg","hint":"this export is ico","arg":"quality"}}
+
+$ pxo export idle.pxo out/x.jpg --quality 101 --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"quality must be 1 to 100, not 101","hint":"see `pixopher export --help`","arg":"quality"}}
+
+$ pxo export idle.pxo out/x.jpg --sheet row --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"--sheet only applies to png","hint":"this export is jpg","arg":"sheet"}}
+
+$ pxo export idle.pxo out/x.jpg --bg transparent --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"the background \"transparent\" is see-through","hint":"give a solid color, such as #1a1c2c","arg":"bg"}}
+
+$ pxo export idle.pxo out/x.jpg --bg nope --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_color","message":"unknown color \"nope\"","arg":"bg"}}
+
+$ pxo export idle.pxo out/x.gif --timelapse --bg #ffffff --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"--bg doesn't go with --timelapse","hint":"see `pixopher export --help`","arg":"bg"}}
+
+$ pxo new wide.pxo --size 24x20 --json
+exit 0
+--- stdout
+{"ok":true,"rev":0,"changed":0,"warnings":[]}
+
+$ pxo export wide.pxo out/x.ico --sizes 48 --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"an icon is square, and this canvas is 24x20","hint":"make it square first, for example with: resize 32x32 --anchor c","arg":"out"}}
+
+$ pxo new odd.pxo --size 20x20 --json
+exit 0
+--- stdout
+{"ok":true,"rev":0,"changed":0,"warnings":[]}
+
+$ pxo export odd.pxo out/x.ico --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"an ico needs --sizes","hint":"multiples of 20 fit this canvas exactly, such as --sizes 20; --resample nearest allows others","arg":"sizes"}}
+
+$ pxo new big.pxo --size 300x300 --json
+exit 0
+--- stdout
+{"ok":true,"rev":0,"changed":0,"warnings":[]}
+
+$ pxo export big.pxo out/x.ico --sizes 256 --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"icon size 256 is not a multiple of the 300x300 canvas","hint":"this canvas is larger than the largest icon, 256; --resample nearest allows smaller sizes, but drops pixels","arg":"sizes"}}
+
+$ pxo export odd.pxo out/smaller.ico --sizes 10,30 --resample nearest --json
+exit 0
+--- stdout
+{"ok":true,"written":["out/smaller.ico"],"warnings":["icon size 10 is smaller than the 20x20 canvas: rows and columns are left out, and thin lines can disappear","icon size 30 is not a multiple of the 20x20 canvas: some pixels are wider than others"]}
+
+$ pxo new tiny.pxo --size 7x7 --json
+exit 0
+--- stdout
+{"ok":true,"rev":0,"changed":0,"warnings":[]}
+
+$ pxo export tiny.pxo out/x.ico --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"an ico needs --sizes","hint":"multiples of 7 fit this canvas exactly, such as --sizes 252; --resample nearest allows others","arg":"sizes"}}
 
 $ pxo export idle.pxo other.pxo --out none/same.png --json
 exit 1

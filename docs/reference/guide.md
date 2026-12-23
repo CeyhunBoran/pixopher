@@ -38,7 +38,7 @@ pxo export potion.png --scale 8
 - **Drawing** goes to the active layer and frame. `layer use` and `frame use` change them, `--layer` and `--frame` do it for one call, and `@set layer=NAME frame=N` for the lines after it in a script. `layer add` does not make the new layer active. A new document has one layer, `main`. `pxo info` lists layers and frames.
 - **Starting from an image**: `pxo import` makes a document from a picture, and `pxo layer import sketch.png sketch --reference` adds one to draw over; see `pxo guide palettes`.
 - **Reading**: `look`, `lint` and `export` see all visible layers together. `show`, `get`, `stats` and `diff` read only the active layer unless you add `--composite`, so `show` is empty when you drew on another layer.
-- **Exporting**: a `.png` holds the active frame, or `--frame N`. A `.gif` holds every frame.
+- **Exporting**: a `.png` holds the active frame, or `--frame N`. A `.gif` holds every frame. An icon is `pxo export app.ico --sizes 16,32,48,256`, best from a 16x16 canvas; a `.jpg` blurs, so use it only when asked.
 
 ## Values
 

@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/CeyhunBoran/pixopher/internal/color"
 	"github.com/CeyhunBoran/pixopher/internal/doc"
 	"github.com/CeyhunBoran/pixopher/internal/engine"
 	"github.com/CeyhunBoran/pixopher/internal/errs"
@@ -21,17 +22,21 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/render"
 )
 
+// exportFormats are the values of --format, each also a file extension.
+var exportFormats = []string{"png", "gif", "svg", "json", "jpg", "webp", "ico"}
+
 // ExportSpec is export, which changes no document and writes files outside
 // it, so it is a plain command, not a registry op; MCP gets it as its own
 // tool. Its arguments parse like a generated command's.
 var ExportSpec = ops.Spec{
 	Name:    "export",
 	Group:   "output",
-	Summary: "Write the document as an image, an animation, a sprite sheet, SVG or JSON",
+	Summary: "Write the document as an image, an animation, a sprite sheet, an icon, SVG or JSON",
 	Args: []ops.ArgSpec{
-		{Name: "out", Kind: ops.KindString, Required: true, Help: "output file; the format comes from its extension (.png .gif .svg .json); may hold {name} {frame} {tag} {layer} {variant} {scale}"},
-		{Name: "format", Kind: ops.KindEnum, Flag: true, Enum: []string{"png", "gif", "svg", "json"}, Help: "the format, when the extension doesn't say"},
+		{Name: "out", Kind: ops.KindString, Required: true, Help: "output file; the format comes from its extension (.png .gif .svg .json .jpg .jpeg .webp .ico); may hold {name} {frame} {tag} {layer} {variant} {scale}"},
+		{Name: "format", Kind: ops.KindEnum, Flag: true, Enum: exportFormats, Help: "the format, when the extension doesn't say"},
 		{Name: "scale", Kind: ops.KindInt, Flag: true, Default: "1", Help: fmt.Sprintf("integer nearest-neighbor upscale, 1 to %d", export.MaxScale)},
+		{Name: "bg", Kind: ops.KindColor, Flag: true, Help: "fill what is transparent with this solid color (default: white for jpg, nothing for the others)"},
 		{Name: "rgba", Kind: ops.KindBool, Flag: true, Help: fmt.Sprintf("png: write truecolor even with %d colors or fewer", export.MaxIndexed)},
 		{Name: "frame", Kind: ops.KindString, Flag: true, Help: "export this frame (index or tag:<name>)"},
 		{Name: "tag", Kind: ops.KindString, Flag: true, Help: "export the frames of this tag"},
@@ -48,6 +53,9 @@ var ExportSpec = ops.Spec{
 		{Name: "atlas-format", Kind: ops.KindEnum, Flag: true, Enum: []string{export.AtlasPixopher, export.AtlasAseprite, export.AtlasAsepriteArray}, Help: "with --atlas: the JSON layout (default pixopher)"},
 		{Name: "loop", Kind: ops.KindInt, Flag: true, Help: "gif: how many times it plays, 0 forever (default 0)"},
 		{Name: "css-vars", Kind: ops.KindBool, Flag: true, Help: "svg: write palette colors as CSS custom properties"},
+		{Name: "quality", Kind: ops.KindInt, Flag: true, Help: fmt.Sprintf("jpg: 1 to 100, higher is sharper and larger (default %d)", export.DefaultQuality)},
+		{Name: "sizes", Kind: ops.KindString, Flag: true, Help: fmt.Sprintf("ico: the sizes in the icon, such as 16,32,48, each 1 to %d; needed for an ico, and in place of --scale", export.MaxIconSize)},
+		{Name: "resample", Kind: ops.KindEnum, Flag: true, Enum: []string{"nearest"}, Help: "ico: allow sizes that aren't a multiple of the canvas; pixels come out uneven or get lost"},
 		{Name: "timelapse", Kind: ops.KindBool, Flag: true, Help: "gif: the drawing as it happened, from the history log, one frame per step"},
 		{Name: "fps", Kind: ops.KindInt, Flag: true, Help: fmt.Sprintf("with --timelapse: frames per second, 1 to %d (default %d)", engine.MaxFPS, engine.DefaultFPS)},
 		{Name: "from", Kind: ops.KindInt, Flag: true, Help: "with --timelapse: the first rev (default: the oldest the log reaches)"},
@@ -65,6 +73,8 @@ var ExportSpec = ops.Spec{
 		"export sheet.png --sheet row --atlas sheet.json",
 		"export 'out/{name}-{frame}.svg' --all-frames",
 		"export 'out/potion-{variant}.png' --variants all",
+		"export hero.jpg --scale 8 --bg '#1a1c2c'",
+		"export favicon.ico --sizes 16,32,48,256",
 		"export a.pxo b.pxo --out 'assets/{name}.png' --scale 4",
 		"export --timelapse drawing.gif --scale 8 --captions",
 	},
@@ -103,7 +113,13 @@ func Export(b engine.Backend, paths []string, args ops.Args) (files []File, warn
 		if err != nil {
 			return nil, nil, err
 		}
-		files, warnings = append(files, fs...), append(warnings, ws...)
+		files = append(files, fs...)
+		for _, w := range ws {
+			// It is about the format, not the file, so once is enough.
+			if w != export.JPEGWarning || !slices.Contains(warnings, w) {
+				warnings = append(warnings, w)
+			}
+		}
 	}
 	return files, warnings, nil
 }
@@ -198,14 +214,20 @@ func exportDoc(d *doc.Doc, name string, args ops.Args, seen map[string]bool) (fi
 	format := args.String("format")
 	if format == "" {
 		switch ext := strings.ToLower(filepath.Ext(out)); ext {
-		case ".png", ".gif", ".svg", ".json":
+		case ".jpeg":
+			format = "jpg"
+		case ".png", ".gif", ".svg", ".json", ".jpg", ".webp", ".ico":
 			format = ext[1:]
 		default:
 			return nil, nil, errs.New(errs.UnsupportedFormat, "can't export to %q: unknown format %q", out, ext).
-				WithHint("use .png, .gif, .svg or .json, or --format").WithArg("out")
+				WithHint("use .png, .gif, .svg, .json, .jpg, .webp or .ico, or --format").WithArg("out")
 		}
 	}
 	if err := checkExportFlags(args, format); err != nil {
+		return nil, nil, err
+	}
+	sizes, err := iconSizes(d, args, format)
+	if err != nil {
 		return nil, nil, err
 	}
 	scale := args.Int("scale")
@@ -226,7 +248,7 @@ func exportDoc(d *doc.Doc, name string, args ops.Args, seen map[string]bool) (fi
 
 	// Which files: one per variant, view and frame, or one per variant and
 	// view for formats that hold the frames together.
-	perFrame := (format == "png" && sheet == "") || format == "svg"
+	perFrame := sheet == "" && format != "gif" && format != "json"
 	var outs []output
 	for _, variant := range variants {
 		for _, v := range views {
@@ -270,7 +292,7 @@ func exportDoc(d *doc.Doc, name string, args ops.Args, seen map[string]bool) (fi
 		if err := claim(o.path, "out"); err != nil {
 			return nil, nil, err
 		}
-		data, ws, err := renderOutput(o.variant.doc, args, format, *o)
+		data, ws, err := renderOutput(o.variant.doc, args, format, *o, sizes)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -303,7 +325,8 @@ func checkExportFlags(args ops.Args, format string) error {
 			return errs.New(errs.Usage, "--%s needs --timelapse", f).WithArg(f)
 		}
 	}
-	for _, c := range []struct{ flag, format string }{{"rgba", "png"}, {"sheet", "png"}, {"loop", "gif"}, {"css-vars", "svg"}} {
+	for _, c := range []struct{ flag, format string }{{"rgba", "png"}, {"sheet", "png"}, {"loop", "gif"}, {"css-vars", "svg"},
+		{"quality", "jpg"}, {"sizes", "ico"}, {"resample", "ico"}} {
 		if given(args, c.flag) && format != c.format {
 			return errs.New(errs.Usage, "--%s only applies to %s", c.flag, c.format).
 				WithHint("this export is %s", format).WithArg(c.flag)
@@ -323,6 +346,9 @@ func checkExportFlags(args ops.Args, format string) error {
 	if s := args.Int("scale"); s < 1 || s > export.MaxScale {
 		return errs.New(errs.Usage, "scale must be 1 to %d, not %d", export.MaxScale, s).WithArg("scale")
 	}
+	if args.Has("quality") && (args.Int("quality") < 1 || args.Int("quality") > 100) {
+		return errs.New(errs.Usage, "quality must be 1 to 100, not %d", args.Int("quality")).WithArg("quality")
+	}
 	if args.Has("loop") && args.Int("loop") < 0 {
 		return errs.New(errs.Usage, "--loop must be 0 or more, not %d", args.Int("loop")).WithArg("loop")
 	}
@@ -333,6 +359,89 @@ func checkExportFlags(args ops.Args, format string) error {
 		return errs.New(errs.Usage, "use only one of --layer, --composite and --each-layer").WithArg("layer")
 	}
 	return nil
+}
+
+// standardSizes are the icon sizes that a hint suggests.
+var standardSizes = []int{16, 32, 48, 256}
+
+// iconSizes reads --sizes for a document, and is nil for any other format
+// than ico.
+func iconSizes(d *doc.Doc, args ops.Args, format string) ([]int, error) {
+	if format != "ico" {
+		return nil, nil
+	}
+	if args.Int("scale") != 1 {
+		return nil, errs.New(errs.Usage, "--scale doesn't go with ico").
+			WithHint("--sizes says how large its images are").WithArg("scale")
+	}
+	if d.W != d.H {
+		side := max(d.W, d.H)
+		// The next standard size, when there is one, makes a useful icon.
+		if i := slices.IndexFunc(standardSizes, func(n int) bool { return n >= side }); i >= 0 {
+			side = standardSizes[i]
+		}
+		return nil, errs.New(errs.Usage, "an icon is square, and this canvas is %dx%d", d.W, d.H).
+			WithHint("make it square first, for example with: resize %dx%d --anchor c", side, side).WithArg("out")
+	}
+	var fit []string
+	if !slices.Contains(standardSizes, d.W) && d.W > standardSizes[0] {
+		fit = append(fit, strconv.Itoa(d.W))
+	}
+	for _, n := range standardSizes {
+		if n%d.W == 0 {
+			fit = append(fit, strconv.Itoa(n))
+		}
+	}
+	hint := fmt.Sprintf("multiples of %d fit this canvas exactly, such as --sizes %s; --resample nearest allows others", d.W, strings.Join(fit, ","))
+	switch {
+	case d.W > export.MaxIconSize:
+		hint = fmt.Sprintf("this canvas is larger than the largest icon, %d; --resample nearest allows smaller sizes, but drops pixels", export.MaxIconSize)
+	case len(fit) == 0:
+		hint = fmt.Sprintf("multiples of %d fit this canvas exactly, such as --sizes %d; --resample nearest allows others", d.W, export.MaxIconSize/d.W*d.W)
+	}
+	if !args.Has("sizes") {
+		return nil, errs.New(errs.Usage, "an ico needs --sizes").WithHint("%s", hint).WithArg("sizes")
+	}
+	var sizes []int
+	for t := range strings.SplitSeq(args.String("sizes"), ",") {
+		n, err := strconv.Atoi(strings.TrimSpace(t))
+		if err != nil || n < 1 || n > export.MaxIconSize {
+			return nil, errs.New(errs.Usage, "bad icon size %q", t).
+				WithHint("give sizes from 1 to %d, such as 16,32,48", export.MaxIconSize).WithArg("sizes")
+		}
+		if slices.Contains(sizes, n) {
+			return nil, errs.New(errs.Usage, "icon size %d is given twice", n).WithArg("sizes")
+		}
+		if n%d.W != 0 && !args.Has("resample") {
+			return nil, errs.New(errs.Usage, "icon size %d is not a multiple of the %dx%d canvas", n, d.W, d.H).
+				WithHint("%s", hint).WithArg("sizes")
+		}
+		sizes = append(sizes, n)
+	}
+	return sizes, nil
+}
+
+// background resolves --bg in the colors of d, which can be those of a
+// variant. It is nil when nothing is to be filled.
+func background(d *doc.Doc, args ops.Args, format string) (*doc.RGBA, error) {
+	if !args.Has("bg") {
+		if format == "jpg" {
+			return &doc.RGBA{R: 255, G: 255, B: 255, A: 255}, nil
+		}
+		return nil, nil
+	}
+	c, err := color.Resolve(d, args.String("bg"))
+	if err != nil {
+		if e, ok := errors.AsType[*errs.Error](err); ok {
+			e.Arg = "bg"
+		}
+		return nil, err
+	}
+	if c.Color.A != 255 {
+		return nil, errs.New(errs.Usage, "the background %q is see-through", args.String("bg")).
+			WithHint("give a solid color, such as #1a1c2c").WithArg("bg")
+	}
+	return &c.Color, nil
 }
 
 // boolFlags are the export flags that are switches.
@@ -489,8 +598,12 @@ func exportVariants(d *doc.Doc, name string, args ops.Args) ([]variantView, erro
 }
 
 // renderOutput makes the bytes of one output file.
-func renderOutput(d *doc.Doc, args ops.Args, format string, o output) ([]byte, []string, error) {
+func renderOutput(d *doc.Doc, args ops.Args, format string, o output, sizes []int) ([]byte, []string, error) {
 	scale := args.Int("scale")
+	bg, err := background(d, args, format)
+	if err != nil {
+		return nil, nil, err
+	}
 	imgs := make([]*image.NRGBA, len(o.frames))
 	for i, f := range o.frames {
 		imgs[i] = render.CompositeWith(d, f, o.view.opt)
@@ -501,7 +614,12 @@ func renderOutput(d *doc.Doc, args ops.Args, format string, o output) ([]byte, [
 		w, h = sheet.Rect.Dx(), sheet.Rect.Dy()
 		imgs = []*image.NRGBA{sheet}
 	}
-	if format != "svg" && format != "json" {
+	if bg != nil {
+		for i, img := range imgs {
+			imgs[i] = export.Flatten(img, *bg)
+		}
+	}
+	if format != "svg" && format != "json" && format != "ico" {
 		if side := max(w, h); side*scale > export.MaxSide {
 			what := "canvas"
 			if args.Has("sheet") {
@@ -514,14 +632,46 @@ func renderOutput(d *doc.Doc, args ops.Args, format string, o output) ([]byte, [
 	}
 	var buf bytes.Buffer
 	var warnings []string
+	prefer := make([]doc.RGBA, len(d.Palette.Entries))
+	for i, e := range d.Palette.Entries {
+		prefer[i] = e.Color
+	}
 	switch format {
 	case "png":
-		prefer := make([]doc.RGBA, len(d.Palette.Entries))
-		for i, e := range d.Palette.Entries {
-			prefer[i] = e.Color
-		}
 		if err := export.PNG(&buf, imgs[0], export.PNGOptions{Scale: scale, RGBA: args.Bool("rgba"), Palette: prefer}); err != nil {
 			return nil, nil, &errs.Error{Code: errs.IO, Message: err.Error()}
+		}
+	case "webp":
+		if err := export.WebP(&buf, imgs[0], scale, prefer); err != nil {
+			return nil, nil, &errs.Error{Code: errs.IO, Message: err.Error()}
+		}
+	case "jpg":
+		quality := export.DefaultQuality
+		if args.Has("quality") {
+			quality = args.Int("quality")
+		}
+		if err := export.JPEG(&buf, imgs[0], scale, quality); err != nil {
+			return nil, nil, &errs.Error{Code: errs.IO, Message: err.Error()}
+		}
+		warnings = []string{export.JPEGWarning}
+	case "ico":
+		if err := export.ICO(&buf, imgs[0], sizes); err != nil {
+			return nil, nil, &errs.Error{Code: errs.IO, Message: err.Error()}
+		}
+		var smaller, uneven []string
+		for _, n := range sizes {
+			switch {
+			case n < w:
+				smaller = append(smaller, strconv.Itoa(n))
+			case n%w != 0:
+				uneven = append(uneven, strconv.Itoa(n))
+			}
+		}
+		if len(smaller) > 0 {
+			warnings = append(warnings, fmt.Sprintf("icon size %s is smaller than the %dx%d canvas: rows and columns are left out, and thin lines can disappear", strings.Join(smaller, ", "), w, h))
+		}
+		if len(uneven) > 0 {
+			warnings = append(warnings, fmt.Sprintf("icon size %s is not a multiple of the %dx%d canvas: some pixels are wider than others", strings.Join(uneven, ", "), w, h))
 		}
 	case "svg":
 		opt := export.SVGOptions{Scale: scale}

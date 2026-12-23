@@ -106,7 +106,8 @@ reference.
   saves a timelapse GIF.
 - **History**: `checkpoint`, `restore`, `replay` in the terminal and
   `export --timelapse`, with captions, per step, per run or pixel by pixel.
-- **Exports**: PNG, SVG, GIF, spritesheet + JSON atlas and JSON.
+- **Exports**: PNG, lossless WebP, SVG, GIF, spritesheet + JSON atlas, JSON,
+  multi-size ICO icons, and JPEG for previews.
 - **Style helpers**: selective outline, light-direction shading with cast
   shadows and a light per region, highlights and hue-shifted ramp generation.
 - **Transforms**: flip, quarter turns, shift with wrap for tiles, shear,
@@ -127,11 +128,12 @@ reference.
 ## Planned
 
 - A built-in palette library.
-- JPEG, WebP and ICO export.
 
 ## License
 
 MIT. See [LICENSE](LICENSE).
 
 Timelapse captions use the Spleen 5x8 font by Frederic Cambus, under the BSD
-2-Clause license in [third_party/spleen/LICENSE](third_party/spleen/LICENSE).
+2-Clause license in [third_party/spleen/LICENSE](third_party/spleen/LICENSE). The JPEG encoder comes
+from the Go project, under the BSD 3-Clause license in
+[third_party/jpeg444/LICENSE](third_party/jpeg444/LICENSE).

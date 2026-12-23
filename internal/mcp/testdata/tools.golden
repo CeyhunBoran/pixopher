@@ -1,5 +1,5 @@
 {
- "instructions": "pixopher draws pixel art in .pxo documents. The loop: pixopher_new, then pixopher_run with a script of many drawing lines, pixopher_look to see the result as an image, pixopher_lint, fix with another run, and pixopher_export to PNG, GIF or SVG.\nCall pixopher_guide once before you draw: it has the script syntax, every command and the pixel art rules. pixopher_guide with a command's name (rect) or a topic (shading) goes deeper.\nEvery tool that takes a file needs its path, relative to the server's root directory. Most results are one line of JSON (pixopher_show gives a text grid); a failed call has an error with a stable code, and often a hint.\nSend many lines per pixopher_run, and look after each one: a person may be watching it live.",
+ "instructions": "pixopher draws pixel art in .pxo documents. The loop: pixopher_new, then pixopher_run with a script of many drawing lines, pixopher_look to see the result as an image, pixopher_lint, fix with another run, and pixopher_export to PNG, GIF, SVG and more.\nCall pixopher_guide once before you draw: it has the script syntax, every command and the pixel art rules. pixopher_guide with a command's name (rect) or a topic (shading) goes deeper.\nEvery tool that takes a file needs its path, relative to the server's root directory. Most results are one line of JSON (pixopher_show gives a text grid); a failed call has an error with a stable code, and often a hint.\nSend many lines per pixopher_run, and look after each one: a person may be watching it live.",
  "tools": [
   {
    "annotations": {
@@ -8,7 +8,7 @@
     "openWorldHint": false,
     "readOnlyHint": false
    },
-   "description": "Write the document as PNG, GIF, SVG, JSON, a sprite sheet, or a timelapse of how it was drawn. It replaces the file that is there and makes missing directories.",
+   "description": "Write the document as PNG, GIF, SVG, JSON, JPEG, WebP, ICO, a sprite sheet, or a timelapse of how it was drawn. It replaces the file that is there and makes missing directories.",
    "inputSchema": {
     "additionalProperties": false,
     "properties": {
@@ -27,6 +27,10 @@
        "aseprite",
        "aseprite-array"
       ],
+      "type": "string"
+     },
+     "bg": {
+      "description": "fill what is transparent with this solid color (default: white for jpg, nothing for the others)",
       "type": "string"
      },
      "captions": {
@@ -63,7 +67,10 @@
        "png",
        "gif",
        "svg",
-       "json"
+       "json",
+       "jpg",
+       "webp",
+       "ico"
       ],
       "type": "string"
      },
@@ -96,7 +103,7 @@
       "type": "integer"
      },
      "out": {
-      "description": "output file; the format comes from its extension (.png .gif .svg .json); may hold {name} {frame} {tag} {layer} {variant} {scale}",
+      "description": "output file; the format comes from its extension (.png .gif .svg .json .jpg .jpeg .webp .ico); may hold {name} {frame} {tag} {layer} {variant} {scale}",
       "type": "string"
      },
      "per_pixel": {
@@ -106,6 +113,17 @@
      "per_tx": {
       "description": "with timelapse: one frame per transaction (a whole run) instead of per step",
       "type": "boolean"
+     },
+     "quality": {
+      "description": "jpg: 1 to 100, higher is sharper and larger (default 95)",
+      "type": "integer"
+     },
+     "resample": {
+      "description": "ico: allow sizes that aren't a multiple of the canvas; pixels come out uneven or get lost",
+      "enum": [
+       "nearest"
+      ],
+      "type": "string"
      },
      "rgba": {
       "description": "png: write truecolor even with 256 colors or fewer",
@@ -123,6 +141,10 @@
        "row",
        "col"
       ],
+      "type": "string"
+     },
+     "sizes": {
+      "description": "ico: the sizes in the icon, such as 16,32,48, each 1 to 256; needed for an ico, and in place of scale",
       "type": "string"
      },
      "tag": {

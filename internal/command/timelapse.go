@@ -19,7 +19,7 @@ var timelapseOnly = []string{"fps", "from", "to", "per-tx", "per-pixel", "captio
 // notWithTimelapse are the export flags a timelapse has no use for: it is
 // always the composite of the visible layers in the document's colors.
 var notWithTimelapse = []string{"rgba", "tag", "all-frames", "layer", "composite", "each-layer", "include-hidden",
-	"variant", "variants", "sheet", "cols", "atlas", "atlas-format", "css-vars"}
+	"variant", "variants", "sheet", "cols", "atlas", "atlas-format", "css-vars", "bg", "quality", "sizes", "resample"}
 
 // Timelapse renders the history of the document at path as a GIF, for
 // export --timelapse. Like Export it writes nothing.

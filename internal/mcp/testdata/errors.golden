@@ -68,7 +68,7 @@
 {"ok":false,"error":{"code":"usage","message":"name doesn't go with action log","hint":"log takes limit","arg":"name"}}
 
 > export {"file": "a.pxo", "out": "a.bmp"}
-{"ok":false,"error":{"code":"unsupported_format","message":"can't export to \"a.bmp\": unknown format \".bmp\"","hint":"use .png, .gif, .svg or .json, or format","arg":"out"}}
+{"ok":false,"error":{"code":"unsupported_format","message":"can't export to \"a.bmp\": unknown format \".bmp\"","hint":"use .png, .gif, .svg, .json, .jpg, .webp or .ico, or format","arg":"out"}}
 
 > guide {"topic": "rectt"}
 {"ok":false,"error":{"code":"usage","message":"unknown topic or command \"rectt\"","hint":"did you mean \"rect\"?","arg":"topic"}}

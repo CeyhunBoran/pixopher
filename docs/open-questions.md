@@ -110,6 +110,25 @@ Commands:
 - `unused-color` repeats in every lint for the default palette, which nobody
   chose.
 - `diff --grid --json` gives the changed cells twice, as cells and as rows.
+- An ICO comes from one drawing, so 16x16 and 32x32 can't each have their own,
+  though small icons are best drawn by hand. Options: several documents into
+  one `.ico`, one frame per size, or leave it to other tools.
+- `--sheet` is for png only. A lossless WebP sheet is smaller and web games
+  read it; allowing it is a small change, JPEG sheets should stay out.
+- A WebP with more than 256 colors is slow at a large scale, about 35 seconds at
+  8192 px, because the encoder tries 14 filters on every block of the enlarged
+  picture. Options: a warning, a lower limit for that case, or our own encoder
+  that uses the repetition.
+- `export a.pxo b.pxo out.png` is refused as an unexpected argument, though the
+  usage line reads as if it worked; several documents need `--out`. Options:
+  take the last argument as the output, or name `--out` in the error.
+- `export x.json --scale 3` ignores the scale.
+- The help of `--variants all` doesn't say that it leaves out the document's own
+  palette.
+- When one of several documents can't be exported, the error doesn't name it.
+- `--format jpeg` is refused; only `jpg` is a format name.
+- Animated WebP: the encoder can write it, and it would keep half see-through
+  pixels, which a GIF can't.
 
 MCP:
 
@@ -119,5 +138,5 @@ MCP:
 - The guide shows shell commands after a table that maps them to tools, and
   command pages list flags that only the command line has. Hiding those
   flags is the first step; a guide of its own is the larger one.
-- `pixopher_export` has about 28 fields, the most of any tool. Splitting off
+- `pixopher_export` has 32 fields, the most of any tool. Splitting off
   the timelapse would make it smaller.

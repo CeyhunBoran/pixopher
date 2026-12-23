@@ -138,7 +138,7 @@ internal/
   cli/        cobra command tree generated from the registry + the fixed list of non-op commands
   golden/     test helper: the -update flag and golden file comparison
 palettes/     built-in palette files (embedded)
-third_party/  vendored files with their licenses: the Spleen 5x8 font of the captions and the look labels
+third_party/  vendored files with their licenses: the Spleen 5x8 font of the captions and the look labels, and the JPEG encoder
 testdata/     golden .pxo files and expected PNG/SVG outputs
 ```
 
@@ -247,7 +247,7 @@ is all that undo and redo need. The log encoding of a `Change` is in
 | File watching | `github.com/fsnotify/fsnotify` |
 | File locks | `golang.org/x/sys` (`flock`, `LockFileEx`) |
 | MCP | `github.com/modelcontextprotocol/go-sdk` |
-| PNG/GIF/JPEG | Go stdlib `image/*` |
+| PNG/GIF/JPEG | Go stdlib `image/*`; JPEG is written by `third_party/jpeg444`, the stdlib encoder with full color resolution |
 | WebP (decode) | `golang.org/x/image/webp` |
 | WebP (lossless encode) | `github.com/HugoSmits86/nativewebp` (MIT, pure Go) |
 | Sixel | `github.com/mattn/go-sixel` (or hand-rolled) |

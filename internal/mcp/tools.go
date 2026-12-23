@@ -403,7 +403,7 @@ func (s *Server) exportTool() tool {
 	specs := command.ExportSpec.Args
 	return tool{
 		name: "export", title: "Export to a file", destructive: true,
-		desc:   "Write the document as PNG, GIF, SVG, JSON, a sprite sheet, or a timelapse of how it was drawn. It replaces the file that is there and makes missing directories.",
+		desc:   "Write the document as PNG, GIF, SVG, JSON, JPEG, WebP, ICO, a sprite sheet, or a timelapse of how it was drawn. It replaces the file that is there and makes missing directories.",
 		fields: specs,
 		run: func(file string, in input) ([]sdk.Content, error) {
 			args, err := in.args(specs)

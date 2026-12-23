@@ -60,6 +60,15 @@ legend: g green #38b764  w white #f4f4f4
 > export {"file": "art/potion.pxo", "out": "out/{name}.gif", "timelapse": true}
 {"ok":true,"written":["out/potion.gif"],"warnings":[]}
 
+> export {"file": "art/potion.pxo", "out": "out/potion.jpg", "scale": 8, "bg": "#1a1c2c", "quality": 90}
+{"ok":true,"written":["out/potion.jpg"],"warnings":["JPEG blurs pixel art; prefer PNG/WebP"]}
+
+> export {"file": "art/potion.pxo", "out": "out/potion.webp", "scale": 8, "resample": "", "sizes": ""}
+{"ok":true,"written":["out/potion.webp"],"warnings":[]}
+
+> export {"file": "art/potion.pxo", "out": "out/potion.ico", "sizes": "16,48", "resample": "nearest"}
+{"ok":true,"written":["out/potion.ico"],"warnings":[]}
+
 > import {"image": "out/potion.png", "file": "art/copy.pxo", "detect_scale": true, "ramps": "auto"}
 {"ok":true,"rev":0,"changed":144,"bbox":[1,1,14,15],"warnings":[]}
 

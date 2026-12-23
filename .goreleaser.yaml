@@ -45,6 +45,8 @@ archives:
       - README.md
       - src: third_party/spleen/LICENSE
         dst: LICENSE.spleen
+      - src: third_party/jpeg444/LICENSE
+        dst: LICENSE.jpeg444
 
 checksum:
   name_template: "{{ .ProjectName }}_{{ .Version }}_checksums.txt"

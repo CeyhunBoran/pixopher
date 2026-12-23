@@ -4029,7 +4029,7 @@
       "group": "output",
       "kind": "command",
       "script": false,
-      "summary": "Write the document as an image, an animation, a sprite sheet, SVG or JSON",
+      "summary": "Write the document as an image, an animation, a sprite sheet, an icon, SVG or JSON",
       "usage": "pxo export [doc.pxo...] <out>",
       "args": [
         {
@@ -4037,7 +4037,7 @@
           "type": "string",
           "flag": false,
           "required": true,
-          "help": "output file; the format comes from its extension (.png .gif .svg .json); may hold {name} {frame} {tag} {layer} {variant} {scale}"
+          "help": "output file; the format comes from its extension (.png .gif .svg .json .jpg .jpeg .webp .ico); may hold {name} {frame} {tag} {layer} {variant} {scale}"
         },
         {
           "name": "format",
@@ -4047,7 +4047,10 @@
             "png",
             "gif",
             "svg",
-            "json"
+            "json",
+            "jpg",
+            "webp",
+            "ico"
           ],
           "help": "the format, when the extension doesn't say"
         },
@@ -4057,6 +4060,12 @@
           "flag": true,
           "default": "1",
           "help": "integer nearest-neighbor upscale, 1 to 64"
+        },
+        {
+          "name": "bg",
+          "type": "color",
+          "flag": true,
+          "help": "fill what is transparent with this solid color (default: white for jpg, nothing for the others)"
         },
         {
           "name": "rgba",
@@ -4165,6 +4174,27 @@
           "help": "svg: write palette colors as CSS custom properties"
         },
         {
+          "name": "quality",
+          "type": "int",
+          "flag": true,
+          "help": "jpg: 1 to 100, higher is sharper and larger (default 95)"
+        },
+        {
+          "name": "sizes",
+          "type": "string",
+          "flag": true,
+          "help": "ico: the sizes in the icon, such as 16,32,48, each 1 to 256; needed for an ico, and in place of --scale"
+        },
+        {
+          "name": "resample",
+          "type": "enum",
+          "flag": true,
+          "enum": [
+            "nearest"
+          ],
+          "help": "ico: allow sizes that aren't a multiple of the canvas; pixels come out uneven or get lost"
+        },
+        {
           "name": "timelapse",
           "type": "bool",
           "flag": true,
@@ -4233,6 +4263,8 @@
         "pxo export sheet.png --sheet row --atlas sheet.json",
         "pxo export 'out/{name}-{frame}.svg' --all-frames",
         "pxo export 'out/potion-{variant}.png' --variants all",
+        "pxo export hero.jpg --scale 8 --bg '#1a1c2c'",
+        "pxo export favicon.ico --sizes 16,32,48,256",
         "pxo export a.pxo b.pxo --out 'assets/{name}.png' --scale 4",
         "pxo export --timelapse drawing.gif --scale 8 --captions"
       ]
