@@ -297,6 +297,30 @@ func TestUndoVariantNames(t *testing.T) {
 	}
 }
 
+// TestUndoReusedKeyInOneStep: a step that frees a key and gives it to another
+// color is no different, whichever command freed it. One that only recolors the
+// key takes later pixels back with it.
+func TestUndoReusedKeyInOneStep(t *testing.T) {
+	for _, tc := range []struct {
+		step     []string
+		conflict bool
+	}{
+		{[]string{"palette tidy --unused", "palette add r #00ff00 grass"}, true},
+		{[]string{"ramp rm warm", "palette rm r", "palette add r #00ff00 grass"}, true},
+		{[]string{"ramp rm warm", "lint fix --rule unused-color", "palette add r #00ff00 grass", "palette set r #00ff10"}, true},
+		{[]string{"palette set r #00ff00", "px 1,0 r"}, false},
+	} {
+		path := newFile(t)
+		apply(t, path, "a", lines(t, "palette load default --remap"))
+		apply(t, path, "a", lines(t, tc.step...))
+		apply(t, path, "b", lines(t, "px 0,0 key:r"))
+		_, err := Direct{}.Undo(path, history.Request{N: 1}, Options{Author: "a"})
+		if got := errs.CodeOf(err) == errs.UndoConflict; got != tc.conflict || err != nil && !got {
+			t.Errorf("%v: undo: %v, want a conflict: %v", tc.step, err, tc.conflict)
+		}
+	}
+}
+
 // TestUndoLoadKeyInUseSince: with every key taken, a load gives the keys of old
 // colors to new ones, and what was drawn or made with them since doesn't take
 // the old color back.

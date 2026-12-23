@@ -314,9 +314,15 @@ func (p *headerPlan) palette(cur []doc.Entry) []doc.Entry {
 // another color. A key that palette set recolored isn't one: what is drawn with
 // it follows the color, also back.
 func (p *headerPlan) reusedKeys(ops []string) []string {
-	if !slices.ContainsFunc(ops, func(op string) bool {
-		return strings.HasPrefix(op, "palette load") || strings.HasPrefix(op, "palette rm") || strings.HasPrefix(op, "restore")
-	}) {
+	has := func(starts ...string) bool {
+		return slices.ContainsFunc(ops, func(op string) bool {
+			return slices.ContainsFunc(starts, func(s string) bool { return strings.HasPrefix(op, s) })
+		})
+	}
+	// A key gets another color in place, or by going and coming back. When the
+	// step has lines for both, the key counts as reused, which is the safe side.
+	if has("palette set ", "recolor --variant") &&
+		!has("palette load ", "palette rm ", "palette tidy", "lint fix", "restore ") {
 		return nil
 	}
 	return slices.DeleteFunc(slices.Clone(p.touched), func(k string) bool {

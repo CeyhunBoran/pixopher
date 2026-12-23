@@ -3869,7 +3869,8 @@ D163 and D164. The user agreed to the first seven on 2026-12-23.
 - **What was made since and names something the step moved is a conflict**: a
   variant whose ramp or entry would be another one, and pixels, ramps and parts
   with a key that a load gave to another color. Without this, an undo changed
-  colors silently.
+  colors silently. `--force` overrides it, unlike the clash of a key or a name
+  in D54: the refusal names what would change, and the document stays valid.
 - **An order of the palette is never a conflict.** It can't be seen, and a
   refusal over it could only be forced. Undo restores it while it is the one
   the step left.

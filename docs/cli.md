@@ -842,6 +842,7 @@ than it does now.
 | the step's deltas don't fit the canvas width, layers, frames or rows now | no |
 | the result wouldn't validate (a pixel would name a palette entry that is gone) | no |
 | a palette key or name the step brings back is taken, an entry it removes is still used, or pixels would go to a removed entry | no |
+| a variant, pixel, ramp or part made since would [change color](#undo-and-the-header) | overrides, changes the color |
 | another author's new palette entry, another order of the palette, or `palette widen` | never a conflict |
 | a later layer `mv`, `rm`, `add`, `dup` or `rename` is in effect | no |
 | a later frame `add`, `rm` or `mv` is in effect | no |
@@ -874,7 +875,8 @@ What was made since and would change its colors is a conflict too:
 - a variant, when the undo gives a ramp or an entry that it names to other
   colors of the drawing;
 - pixels, ramps and parts with a key that the step gave to another color, as a
-  `palette load` does when no key is free. A color that `palette set` changed
+  `palette load` does when no key is free, or a `run` that removes an entry and
+  adds another one with its key. A color that `palette set` changed
   goes back everywhere instead.
 
 `palette widen` itself, and a load that reuses keys and changes their order,
