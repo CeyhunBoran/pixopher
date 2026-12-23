@@ -156,6 +156,7 @@ var builtinUndoCases = []struct {
 	{"onion-off", "potion", []string{"onion on", "frame add", "onion off"}},
 	{"layer-reference", "potion", []string{"layer reference shine"}},
 	{"layer-import", "potion", []string{"layer import gem.png gem --palette keep"}},
+	{"frame-add-reference", "potion", []string{"layer import gem.png ref --reference", "frame add", "frame add --after 0"}},
 	{"layer-import-reference", "potion", []string{"frame add --dup", "frame add", "layer import ball.jpg ref --reference --pixelate 16x16 --palette quantize:6"}},
 	{"layer-merge", "potion", []string{"layer use shine", "px 3,3 o", "layer merge shine"}},
 	{"layer-flatten", "potion", []string{"layer opacity shine 128", "layer use shine", "px 3,3 o", "layer flatten"}},

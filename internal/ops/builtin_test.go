@@ -658,6 +658,7 @@ var builtinCases = []struct {
 	{"layer-import-quantize", "potion", []string{"layer import ball.png ball --pixelate 16x16 --palette quantize:5"}},
 	{"layer-import-palette", "potion", []string{"layer import gem4x.png gem --detect-scale --palette #1a1c2c=night,#41a6f6=day --below shine"}},
 	{"layer-import-reference", "anim", []string{"layer import gem.png ref --reference"}},
+	{"frame-add-reference", "anim", []string{"layer import gem.png ref --reference", "frame add --after 0", "frame add --dup"}},
 	{"layer-import-frame", "anim", []string{"frame use 2", "layer import gem.png gem"}},
 	{"layer-flatten-reference", "blended", []string{"layer import gem.png ref --reference", "layer flatten"}},
 	{"resize-reference", "glyph", []string{"layer import ball.png ref --reference --pixelate 8x8", "resize 5x5"}},

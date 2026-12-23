@@ -119,7 +119,7 @@ Start with the [guide](guide.md). `pxo schema --json` has the same facts for pro
 
 ## Frames
 
-- [frame add](frame-add.md): Add an empty frame at the end, or after another frame
+- [frame add](frame-add.md): Add an empty frame at the end, or after another frame; it keeps showing the references
 - [frame duration](frame-duration.md): Set how long a frame shows, in milliseconds
 - [frame mv](frame-mv.md): Move a frame to another position
 - [frame rm](frame-rm.md): Remove a frame with its pixels

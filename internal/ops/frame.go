@@ -46,7 +46,7 @@ type frameAddOp struct{}
 func (frameAddOp) Spec() Spec {
 	return Spec{
 		Name: "frame add", Group: "frames", Mutates: true,
-		Summary: "Add an empty frame at the end, or after another frame",
+		Summary: "Add an empty frame at the end, or after another frame; it keeps showing the references",
 		Args: []ArgSpec{
 			{Name: "after", Kind: KindString, Flag: true, Help: "put the frame after this frame (default: the last one)"},
 			{Name: "dup", Kind: KindBool, Flag: true, Help: "start from a copy of the frame it follows: its pixels, duration and anchors"},
@@ -84,7 +84,21 @@ func (frameAddOp) Apply(ctx *Ctx, a Args) error {
 	if at == n {
 		fr.frames, fr.src = append(fr.frames, nf), append(fr.src, from)
 	}
-	return ctx.restackFrames(fr)
+	if err := ctx.restackFrames(fr); err != nil {
+		return err
+	}
+	// A reference is there to draw every frame over.
+	for l, layer := range d.Layers {
+		if !layer.Reference || d.Pixels(l, at) != nil || d.Pixels(l, after) == nil {
+			continue
+		}
+		to := after
+		if from := d.LinkOf(l, after); from >= 0 {
+			to = from
+		}
+		ctx.SetLink(l, at, to)
+	}
+	return nil
 }
 
 type frameRmOp struct{}

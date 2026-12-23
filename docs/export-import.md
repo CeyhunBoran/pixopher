@@ -145,7 +145,7 @@ not the extension. A photo that its camera marked as turned is turned back.
   and no color is made up. A block that is more than half clear is clear. Lines and
   details thinner than about half a block disappear.
 - **`--detect-scale`** finds the largest square block the whole image is made
-  of, from its left and top edge. It also works on a JPEG, where the blocks
+  of, from its left and top edge. It also works on a JPEG or a lossy WebP, where the blocks
   are blurred a little; the scale is a guess then, and a warning names it and
   the size. An image that isn't enlarged is imported as it is, with
   a warning; and an enlarged one imported without the flag gets a warning that
@@ -166,7 +166,7 @@ not the extension. A photo that its camera marked as turned is turned back.
 ### Reference layers [done]
 
 `layer import sketch.png sketch --reference` adds a picture to draw over.
-It goes below every other layer (unless `--above` or `--below` says where), shows in every frame, is locked, and has
+It goes below every other layer (unless `--above` or `--below` says where), shows in every frame (also in those that `frame add` makes later), is locked, and has
 opacity 128 unless `--opacity` says otherwise. `layer reference <layer>` makes
 any layer one and locks it, and `layer reference <layer> off` makes it a normal,
 unlocked layer again.

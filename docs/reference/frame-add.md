@@ -1,6 +1,6 @@
 # frame add
 
-Add an empty frame at the end, or after another frame.
+Add an empty frame at the end, or after another frame; it keeps showing the references.
 
 ```
 pxo frame add [flags]

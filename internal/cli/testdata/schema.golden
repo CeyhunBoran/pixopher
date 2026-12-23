@@ -3218,7 +3218,7 @@
       "group": "frames",
       "kind": "change",
       "script": true,
-      "summary": "Add an empty frame at the end, or after another frame",
+      "summary": "Add an empty frame at the end, or after another frame; it keeps showing the references",
       "usage": "pxo frame add",
       "args": [
         {
