@@ -23,12 +23,14 @@ swaps the palette, and hidden layers with `add` blending hold the light.
 under tmux, follows the document and shows the step's caption. Recorded from a
 real terminal by [`docs/media/record.sh`](docs/media/record.sh).*
 
-> **Status: 0.4.** You can create a document, draw with primitives, symmetry,
+> **Status: 0.5.** You can create a document, draw with primitives, symmetry,
 > regions, anchors and parts on layers and animation frames, undo and redo,
 > and watch it all live with `watch` in the terminal or `serve` in the
 > browser. Agents read the work back with `show`, `get`, `stats`, `diff` and
-> the `look` preview sheet, and check it with `lint`. Export to PNG, SVG, GIF,
-> spritesheets with an atlas, or JSON. `outline`, `shade` and `highlight`
+> the `look` preview sheet, and check it with `lint`. `import` turns images
+> into documents, layers or references, and `palette load` and `palette save`
+> exchange palettes with other programs. Export to PNG, WebP, JPEG, SVG, GIF,
+> ICO, spritesheets with an atlas, or JSON. `outline`, `shade` and `highlight`
 > light a flat-colored sprite, `ramp gen` builds hue-shifted ramps and recolor
 > variants export in one go. Transforms flip, turn, shift, lean, scale, resize
 > and crop. `checkpoint` and `restore` mark and return to a point in the
@@ -113,7 +115,7 @@ reference.
 - **Transforms**: flip, quarter turns, shift with wrap for tiles, shear,
   integer scale, resize and crop, for a layer, a rect or the whole document.
 - **Palette files**: `palette load` and `new --palette` read `.hex`, `.gpl`,
-  `.pal`, `.ase` and PNG strip palettes, `palette save` writes the first four,
+  `.pal`, `.ase` and PNG strip palettes, `palette save` writes them,
   `palette tidy` names loose colors, and `--ramps auto` groups them for shading.
 - **Import**: PNG, GIF, JPEG and WebP images become documents or layers, with
   their own colors, a reduced set or a palette of yours. `--detect-scale`
