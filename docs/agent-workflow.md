@@ -265,6 +265,7 @@ the batch script language does the heavy lifting:
 | Tool | Fields besides `file` | Result |
 | --- | --- | --- |
 | `pixopher_guide` | `topic`; it has no `file` | the manual, a topic, or the page of a command, as Markdown |
+| `pixopher_list` | `dir`; it has no `file` | JSON: `{"ok":true,"documents":["art/hero.pxo"],"warnings":[]}` |
 | `pixopher_new` | `size`, `palette`, `bg`, `force`, `dry_run` | JSON |
 | `pixopher_import` | `image`, and those of `import` | JSON |
 | `pixopher_run` | `script`, `message`, `pace`, `continue_on_error` and the common ones | JSON (rev, changed, bbox, warnings) |
@@ -274,7 +275,7 @@ the batch script language does the heavy lifting:
 | `pixopher_info` | none | JSON |
 | `pixopher_read` | `command`: one command that only reads and has no tool of its own, such as `palette list` or `diff --grid` (`show`, `lint` and `info` work here too) | JSON |
 | `pixopher_history` | `action` (`log`, `undo`, `redo`, `checkpoint`, `restore`), the arguments of that command, and the common ones | JSON |
-| `pixopher_export` | those of `export` | JSON (the paths written) |
+| `pixopher_export` | those of `export`; an `out` ending in `.hex`, `.gpl`, `.pal` or `.ase` saves the palette, and takes no other field | JSON (the paths written) |
 
 - **Fields** are the arguments of the command, generated from its spec, with
   `_` for `-` (`all_frames`). The common fields of a change are `message`,
@@ -287,7 +288,15 @@ the batch script language does the heavy lifting:
   block. A call that fails has the error envelope in the same place, and is
   marked as an error. `arg`, the message and the hint then name fields,
   except in a `script_error`, which is about the ops of the script.
-- **`file` is always needed.** `pxo use` and `PIXOPHER_FILE` don't apply.
+- **`file` is always needed**, except by the guide and the list. `pxo use` and
+  `PIXOPHER_FILE` don't apply.
+- **`pixopher_list`** finds the documents in the root, or in `dir`, and in the
+  directories below. It leaves out hidden directories and links that lead out
+  of the root, and doesn't follow links to directories, unless `dir`
+  is one. A directory that can't be read gives a warning. It stops, with a
+  warning, at 500 documents or 100,000 files.
+- **`pixopher_export` with a `.png`** always writes the drawing. The palette as
+  a `.png` strip is for the command line only.
 - **`pixopher_new` and `pixopher_import` make missing directories**, because the client may have
   no other way to.
 - **`pixopher_look` writes no file** unless `out` names one. It remembers what
@@ -297,7 +306,8 @@ the batch script language does the heavy lifting:
 - Calls run one at a time, also when the client sends several at once.
 
 Resources: `pixopher://guide` (the agent guide, after a table of how its
-commands map to tools; the same text as `pixopher_guide`),
+commands map to tools; the same text as `pixopher_guide`). Its page of a
+command that is a tool lists the fields of the tool. The other resources are
 `pixopher://schema` (what `pxo schema --json` prints) and
 `pixopher://palettes` (the built-in palettes, each as `palette list` shows
 it). Many clients never show resources to the model, which is why the guide

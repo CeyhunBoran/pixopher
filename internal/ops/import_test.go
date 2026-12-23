@@ -1,7 +1,13 @@
 package ops
 
 import (
+	"bytes"
 	"errors"
+	"image"
+	"image/draw"
+	"image/png"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -17,14 +23,14 @@ func importLine(t *testing.T, line string) (*doc.Doc, []string, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	d, notes, err := c.Op.(Creator).Create(c.Args)
+	d, made, err := c.Op.(Creator).Create(c.Args)
 	if err == nil {
 		if err := d.Validate(); err != nil {
 			t.Fatalf("%s: %v", line, err)
 		}
 		roundTrip(t, serialize(t, d))
 	}
-	return d, notes, err
+	return d, made.Warnings, err
 }
 
 func TestImportErrors(t *testing.T) {
@@ -102,7 +108,7 @@ func TestImportWarnings(t *testing.T) {
 		"import gem4x.png a.pxo":                                          "enlarged 4 times; --detect-scale imports it at 8x8",
 		"import gem4x.jpg a.pxo --detect-scale":                           "its scale is a guess: 4 times, which makes it 8x8",
 		"import gem4x.jpg a.pxo --palette quantize:6":                     "enlarged 4 times",
-		"import gem.png a.pxo --detect-scale":                             "no enlarged pixels were found",
+		"import gem.png a.pxo --detect-scale":                             "no enlarged pixels of one size were found",
 		"import roll.gif a.pxo":                                           "only the first of 3 frames is imported; --frames",
 		"import soft.png a.pxo --palette quantize:4":                      "2 pixels that were partly see-through",
 		"import soft.png a.pxo --palette default":                         "2 pixels that were partly see-through",
@@ -120,6 +126,59 @@ func TestImportWarnings(t *testing.T) {
 			t.Errorf("%s: warnings %q, want %q", line, notes, want)
 		}
 	}
+}
+
+// Art of 4 times with a margin is also made of whole blocks of 2 or 1, and still
+// comes in at its real size.
+func TestImportMargins(t *testing.T) {
+	gem := testdataImage(t, "gem4x.png")
+	for _, tt := range []struct {
+		left, right int
+		scale       int
+		size        int
+		note        string
+	}{
+		{2, 2, 4, 8, "start at 2,2"},
+		{1, 0, 4, 8, "start at 1,1"},
+		{0, 3, 4, 8, "right or bottom"},
+		{4, 4, 4, 10, ""},
+		{0, 0, 4, 8, ""},
+	} {
+		side := gem.Bounds().Dx() + tt.left + tt.right
+		shot := image.NewNRGBA(image.Rect(0, 0, side, side))
+		draw.Draw(shot, gem.Bounds().Add(image.Pt(tt.left, tt.left)), gem, image.Point{}, draw.Src)
+		var b bytes.Buffer
+		if err := png.Encode(&b, shot); err != nil {
+			t.Fatal(err)
+		}
+		c, err := call(t, "import gem.png a.pxo --detect-scale")
+		if err != nil {
+			t.Fatal(err)
+		}
+		SetPayload(c, b.Bytes())
+		_, made, err := c.Op.(Creator).Create(c.Args)
+		if err != nil {
+			t.Fatal(err)
+		}
+		notes := strings.Join(made.Warnings, "; ")
+		if im := made.Imported; im.Scale != tt.scale || im.Size[0] != tt.size || im.Size[1] != tt.size ||
+			(notes == "") != (tt.note == "") || !strings.Contains(notes, tt.note) {
+			t.Errorf("margins of %d and %d: %+v, %q", tt.left, tt.right, *im, notes)
+		}
+	}
+}
+
+func testdataImage(t *testing.T, name string) image.Image {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join("..", "..", "testdata", "images", name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	im, err := png.Decode(bytes.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return im
 }
 
 // The layer has the image, matched, in the frame it was imported in.

@@ -34,7 +34,7 @@ pxo import <image> <file> [flags]
 
 ## Output
 
-One line such as `ok rev 0  +0px`. With `--json`: `{"ok":true,"rev":0,"changed":0,"warnings":[]}`.
+One line such as `ok rev 0  +46px  bbox 0,0 8,8  size 8x8  scale 4  colors 5`. With `--json`: `{"ok":true,"rev":0,"changed":46,"bbox":[0,0,8,8],"size":[8,8],"scale":4,"colors":5,"warnings":[]}`. The scale is there with `--detect-scale`.
 
 ## Examples
 

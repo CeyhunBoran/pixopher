@@ -25,6 +25,9 @@ func newExportCmd(st *state) *cobra.Command {
 			return err
 		}
 		if !c.Has("out") {
+			if err := oneDocument(pos, flags["timelapse"] == "true"); err != nil {
+				return err
+			}
 			args, path, err := st.resolve(command.ExportSpec.Args, c, pos, flags)
 			if err != nil {
 				return err
@@ -65,6 +68,25 @@ func newExportCmd(st *state) *cobra.Command {
 		return st.exportDocs(cmd, args, paths)
 	}
 	return cmd
+}
+
+// oneDocument refuses `export a.pxo b.pxo out.png`: only --out takes several
+// documents.
+func oneDocument(pos []string, timelapse bool) error {
+	docs := 0
+	for _, p := range pos {
+		if strings.HasSuffix(p, engine.Ext) {
+			docs++
+		}
+	}
+	if docs < 2 || len(pos) == 2 { // two may be a document and a bad output
+		return nil
+	}
+	if timelapse {
+		return errs.New(errs.Usage, "--timelapse takes one document").WithHint("run it once for each").WithArg("timelapse")
+	}
+	return errs.New(errs.Usage, "several documents need --out").
+		WithHint("give the output as a path for each, such as --out 'out/{name}.png'").WithArg("out")
 }
 
 // exportDocs exports every document in paths with the same arguments and

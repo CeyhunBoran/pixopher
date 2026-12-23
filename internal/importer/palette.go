@@ -7,6 +7,9 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"image"
+	imgcolor "image/color"
+	"image/png"
 	"math"
 	"path/filepath"
 	"slices"
@@ -37,7 +40,7 @@ func IsPaletteFile(path string) bool {
 }
 
 // PaletteFormats lists the extensions WritePalette takes, for messages.
-const PaletteFormats = ".hex, .gpl, .pal or .ase"
+const PaletteFormats = PaletteFiles
 
 // PaletteFiles lists the extensions ReadPalette takes, for messages.
 const PaletteFiles = ".hex, .gpl, .pal, .ase or .png"
@@ -409,9 +412,19 @@ func EntryName(s string) string {
 	return n
 }
 
+// KeepsAlpha reports whether the palette file at path holds see-through colors.
+// Of the formats, only the image has a place for alpha that other programs read.
+func KeepsAlpha(path string) bool { return strings.ToLower(filepath.Ext(path)) == ".png" }
+
+// IsPaletteOutput reports whether path can only be meant as a palette, and not
+// as a picture, which .png can be too.
+func IsPaletteOutput(path string) bool {
+	return slices.Contains([]string{".hex", ".gpl", ".pal", ".ase"}, strings.ToLower(filepath.Ext(path)))
+}
+
 // WritePalette writes colors as the format that path's extension names. The
-// name is the title of formats that have one. Alpha is lost: none of the
-// formats has a place for it that other programs read.
+// name is the title of formats that have one. Alpha is lost, except where
+// KeepsAlpha.
 func WritePalette(path, name string, colors []Swatch) ([]byte, error) {
 	var b bytes.Buffer
 	switch ext := strings.ToLower(filepath.Ext(path)); ext {
@@ -449,6 +462,18 @@ func WritePalette(path, name string, colors []Swatch) ([]byte, error) {
 			out = be.AppendUint16(out, 2) // a normal color, not a global or spot one
 		}
 		return out, nil
+	case ".png":
+		if len(colors) > maxStrip {
+			return nil, errs.New(errs.TooLarge, "a palette image has at most %d colors, not %d", maxStrip, len(colors)).
+				WithHint("use .hex, .gpl, .pal or .ase")
+		}
+		strip := image.NewNRGBA(image.Rect(0, 0, len(colors), 1))
+		for i, s := range colors {
+			strip.SetNRGBA(i, 0, imgcolor.NRGBA(s.Color))
+		}
+		if err := png.Encode(&b, strip); err != nil {
+			return nil, &errs.Error{Code: errs.IO, Message: err.Error()}
+		}
 	default:
 		return nil, errs.New(errs.UnsupportedFormat, "can't save a palette to %q: unknown format %q", path, ext).
 			WithHint("use %s", PaletteFormats)

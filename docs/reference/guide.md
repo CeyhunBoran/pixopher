@@ -177,7 +177,7 @@ history:
   restore <to>
   undo [n] [--step] [--any] [--force]
 output:
-  export [doc.pxo...] <out> [flags: pxo help export]
+  export [doc.pxo] <out> [flags: pxo help export]
   look [-o string] [--zoom int] [--frame string] [--critique] [--variants] [--no-labels]
 ```
 

@@ -64,9 +64,122 @@ func (im *Image) FindScale() int {
 // ExactScale is FindScale for an image that was not blurred at all.
 func (im *Image) ExactScale() int { return im.findScale(1) }
 
-func (im *Image) findScale(step int) int {
-	// Edges before each column and row, over all frames.
-	cols, rows := make([]int, im.W), make([]int, im.H)
+// Blocks says where the blocks of enlarged pixel art are: N pixels a side, with
+// the first whole one at X,Y, both less than N.
+type Blocks struct{ N, X, Y int }
+
+// FindBlocks finds the largest blocks that the whole image is made of when
+// they don't start at its corner, as in a screenshot with a margin. Blocks
+// that the image's sides cut are allowed. N is 1 when there are none. An image
+// that was blurred by saving it has none: its edges fit too many places.
+func (im *Image) FindBlocks() Blocks {
+	none := Blocks{N: 1}
+	if im.lossy {
+		return none
+	}
+	cols, rows := im.edges(1)
+	x, stepX, manyX := lattice(cols)
+	y, stepY, manyY := lattice(rows)
+	// Two edges are only the sides of a shape, and any shape has those.
+	if !manyX || !manyY {
+		return none
+	}
+	n := gcd(stepX, stepY)
+	if n < 2 {
+		return none
+	}
+	return Blocks{N: n, X: x % n, Y: y % n}
+}
+
+// lattice returns the first line with an edge and the largest step that leads
+// from it to all others, and whether there are more than two.
+func lattice(lines []int) (first, step int, many bool) {
+	n := 0
+	for i, v := range lines {
+		if v == 0 {
+			continue
+		}
+		if n == 0 {
+			first = i
+		}
+		step = gcd(step, i-first)
+		n++
+	}
+	return first, step, n > 2
+}
+
+func gcd(a, b int) int {
+	for b != 0 {
+		a, b = b, a%b
+	}
+	return a
+}
+
+// ShrinkBlocks makes one pixel of each block. A block that a side of the image
+// cuts becomes one too, unless that whole side has one color: then it is the
+// rest of a margin, and goes.
+func (im *Image) ShrinkBlocks(b Blocks) {
+	xs, ys := starts(im.W, b.N, b.X), starts(im.H, b.N, b.Y)
+	// Each strip is judged on the whole image, before any is cut.
+	x0, x1, y0, y1 := 0, len(xs), 0, len(ys)
+	if b.X > 0 && im.plain(0, 0, b.X, im.H) {
+		x0++
+	}
+	if from := xs[len(xs)-1]; im.W-from < b.N && im.plain(from, 0, im.W, im.H) {
+		x1--
+	}
+	if b.Y > 0 && im.plain(0, 0, im.W, b.Y) {
+		y0++
+	}
+	if from := ys[len(ys)-1]; im.H-from < b.N && im.plain(0, from, im.W, im.H) {
+		y1--
+	}
+	xs, ys = xs[x0:x1], ys[y0:y1]
+	for f, p := range im.Frames {
+		out := make([]doc.RGBA, 0, len(xs)*len(ys))
+		for _, y := range ys {
+			for _, x := range xs {
+				out = append(out, p.Pix[y*im.W+x])
+			}
+		}
+		im.Frames[f].Pix = out
+	}
+	im.W, im.H = len(xs), len(ys)
+}
+
+// starts lists where the blocks along a side of the given length start, with
+// a cut one at 0 when the first whole one is further in.
+func starts(side, n, first int) []int {
+	var out []int
+	if first > 0 {
+		out = append(out, 0)
+	}
+	for v := first; v < side; v += n {
+		out = append(out, v)
+	}
+	return out
+}
+
+// plain reports whether the pixels from x0,y0 up to x1,y1 have one color, the
+// same in every frame.
+func (im *Image) plain(x0, y0, x1, y1 int) bool {
+	c := im.Frames[0].Pix[y0*im.W+x0]
+	for _, p := range im.Frames {
+		for y := y0; y < y1; y++ {
+			for x := x0; x < x1; x++ {
+				if p.Pix[y*im.W+x] != c {
+					return false
+				}
+			}
+		}
+	}
+	return true
+}
+
+// edges counts the steps in color, of at least step, before each column and
+// row, over all frames.
+func (im *Image) edges(step int) (cols, rows []int) {
+	cols, rows = make([]int, im.W), make([]int, im.H)
 	for _, p := range im.Frames {
 		for y := range im.H {
 			for x := range im.W {
@@ -80,6 +193,11 @@ func (im *Image) findScale(step int) int {
 			}
 		}
 	}
+	return cols, rows
+}
+
+func (im *Image) findScale(step int) int {
+	cols, rows := im.edges(step)
 	total := 0
 	for _, n := range append(slices.Clone(cols), rows...) {
 		total += n

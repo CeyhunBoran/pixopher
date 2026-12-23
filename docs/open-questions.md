@@ -24,47 +24,9 @@ little from.
 
 Found while building or trying things out, and not fixed yet. Delete a line
 when it is fixed or turned down. **Agreed** is the verdict of 2026-12-23. The
-work comes in three slices: 1 is export, import and MCP, 2 palettes and ramps,
-3 the rest.
+work comes in slices: 1, export, import and MCP, is done; 2 is palettes and
+ramps, 3 the rest.
 
-Commands:
-
-- `import` needs the new document's name. It could default to the image's
-  (`hero.png` makes `hero.pxo`), at the cost of a surprise file.
-  **Agreed:** turn down (slice 1). Saves typing, but creates a file nobody
-  named.
-- `layer import` takes one frame. An animated reference to draw over frame by
-  frame would need `--frames` there, and a rule for frames the document lacks.
-  **Agreed:** plan for M10, with the animation helpers.
-- `import --frames` doesn't link frames that are equal, so a long GIF makes a
-  large file.
-  **Agreed:** turn down (slice 1). Drawing on one linked frame changes them
-  all, which would surprise after an import.
-- `--detect-scale` needs whole blocks from the left and top edge. A screenshot
-  with a margin, or art enlarged 2.5 times, isn't found. Options: search for
-  an offset too, or `--scale N --offset x,y` by hand.
-  **Agreed:** fix the margin (slice 1): with `--detect-scale`, also look for
-  blocks that start further in. Turn down 2.5 times: `--pixelate` with the
-  real size gets nearly every pixel right.
-- The log line of an import has the path as it was typed, which can name a
-  folder of the user's in a file they share. It could keep the file name only.
-  **Agreed:** fix (slice 1): `layer import` logs the file name only. `import`
-  logs nothing.
-- Color profiles in images are ignored, so a wide-gamut photo comes in a
-  little dull.
-  **Agreed:** turn down (slice 1). Only wide-gamut photos are affected.
-- `palette save` doesn't write the PNG strip that `palette load` reads.
-  **Agreed:** fix (slice 1): `palette save` writes `.png`.
-- `import` doesn't report the new canvas size, the scale found or the number
-  of colors; `info` does. Options: a `size` field in its JSON (a new public
-  shape), a line in the text output only, or leave it.
-  **Agreed:** fix (slice 1): `"size":[32,32],"scale":4,"colors":12` in the
-  JSON, and the same in the text.
-- `--pixelate` drops lines thinner than half a block and can leave specks of
-  them, depending on how they fall on the blocks. Options: favor thin
-  high-contrast lines, remove lone specks, or leave it to cleaning by hand.
-  **Agreed:** turn down (slice 1). Favoring thin lines keeps the noise of
-  photos too.
 - `diff` doesn't take the name of a checkpoint, while `restore` does.
   **Agreed:** fix (slice 3): a checkpoint's name works as in `restore`.
 - `ramp gen` doesn't say which step is the base, so `gold+2` can be off the
@@ -184,53 +146,3 @@ Commands:
 - `diff --grid --json` gives the changed cells twice, as cells and as rows.
   **Agreed:** turn down (slice 3). The cells have both keys, the rows only the
   new one.
-- An ICO comes from one drawing, so 16x16 and 32x32 can't each have their own,
-  though small icons are best drawn by hand. Options: several documents into
-  one `.ico`, one frame per size, or leave it to other tools.
-  **Agreed:** plan for after 1.0.
-- `--sheet` is for png only. A lossless WebP sheet is smaller and web games
-  read it; allowing it is a small change, JPEG sheets should stay out.
-  **Agreed:** fix (slice 1).
-- A WebP with more than 256 colors is slow at a large scale, about 35 seconds at
-  8192 px, because the encoder tries 14 filters on every block of the enlarged
-  picture. Options: a warning, a lower limit for that case, or our own encoder
-  that uses the repetition.
-  **Agreed:** turn down (slice 1). It takes noise at the largest size; a
-  drawing of flat colors is fast.
-- `export a.pxo b.pxo out.png` is refused as an unexpected argument, though the
-  usage line reads as if it worked; several documents need `--out`. Options:
-  take the last argument as the output, or name `--out` in the error.
-  **Agreed:** fix (slice 1): name `--out` in the error, and correct the usage
-  line. The last argument as the output can still be added later.
-- `export x.json --scale 3` ignores the scale.
-  **Agreed:** fix (slice 1): refuse it, as for an ico.
-- The help of `--variants all` doesn't say that it leaves out the document's own
-  palette.
-  **Agreed:** fix (slice 1).
-- When one of several documents can't be exported, the error doesn't name it.
-  **Agreed:** fix (slice 1).
-- `--format jpeg` is refused; only `jpg` is a format name.
-  **Agreed:** fix (slice 1): `jpeg` works too.
-- The warnings of `--resample nearest` and of a GIF come once per file, so an
-  export of many files repeats them. The JPEG one comes once.
-  **Agreed:** fix (slice 1): each warning once.
-- Animated WebP: the encoder can write it, and it would keep half see-through
-  pixels, which a GIF can't.
-  **Agreed:** planned already, after 1.0.
-
-MCP:
-
-- An agent can't list the documents in the root.
-  **Agreed:** fix (slice 1): a `pixopher_list` tool.
-- `palette save` has no tool. `pixopher_export` could take the palette
-  extensions, or `pixopher_read` could run it, though that one writes nothing.
-  **Agreed:** fix (slice 1): `pixopher_export` takes the palette extensions.
-- The guide shows shell commands after a table that maps them to tools, and
-  command pages list flags that only the command line has. Hiding those
-  flags is the first step; a guide of its own is the larger one.
-  **Agreed:** fix the first step (slice 1): leave those flags out. Turn down a
-  second guide.
-- `pixopher_export` has 32 fields, the most of any tool. Splitting off
-  the timelapse would make it smaller.
-  **Agreed:** turn down (slice 1). Clients load every tool, so a split saves
-  nothing, and it breaks calls.

@@ -42,28 +42,28 @@ func (newOp) paletteArg() string { return "palette" }
 
 // Create returns the empty document: one layer, one frame, and the palette of
 // --palette (with its ramps, for a built-in one), or only "." for none.
-func (newOp) Create(args Args) (*doc.Doc, []string, error) {
+func (newOp) Create(args Args) (*doc.Doc, Made, error) {
 	if err := newFile(args); err != nil {
-		return nil, nil, err
+		return nil, Made{}, err
 	}
 	s := args.Size("size")
 	d, err := doc.New(s.W, s.H)
 	if err != nil {
-		return nil, nil, err
+		return nil, Made{}, err
 	}
 	if name := args.String("palette"); name != PaletteNone {
 		src, err := paletteSource("palette", name)
 		if err != nil {
-			return nil, nil, err
+			return nil, Made{}, err
 		}
 		if err := src.newPalette(d); err != nil {
-			return nil, nil, withArg(err, "palette")
+			return nil, Made{}, withArg(err, "palette")
 		}
 	}
 	if args.String("ramps") == rampsAuto {
 		autoRamps(d)
 	}
-	return d, nil, nil
+	return d, Made{}, nil
 }
 
 // newFile checks the name of a document to create.

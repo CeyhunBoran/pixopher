@@ -149,6 +149,10 @@ var servedScript = []struct{ stdin, line string }{
 	{"", "undo -n 3"},
 	{"", "layer import gem.png gem --palette quantize:4"},
 	{"", "layer import nope.png gem2"},
+	{"", "layer import pics/gem.png gem2"},
+	{"", "layer import pics/bad.png gem3 --json"},
+	{"", "import pics/gem.png deep.pxo --detect-scale --json"},
+	{"", "import pics/bad.png s.pxo --force"},
 	{"layer import roll.gif ref --reference\npx 0,0 #123456\n", "run -"},
 	{"", "import gem.png s.pxo --force --palette strip.png --ramps auto"},
 	{"", "import roll.gif rolled.pxo --frames --json"},
@@ -224,6 +228,13 @@ func servedOutputIsTheSame(t *testing.T, watched bool) {
 			t.Fatal(err)
 		}
 		copyImages(t, e.dir, "gem.png", "roll.gif", "strip.png")
+		if err := os.Mkdir(filepath.Join(e.dir, "pics"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		copyImages(t, filepath.Join(e.dir, "pics"), "gem.png")
+		if err := os.WriteFile(filepath.Join(e.dir, "pics", "bad.png"), []byte("\x89PNG\r\n\x1a\nbroken"), 0o644); err != nil {
+			t.Fatal(err)
+		}
 	}
 	started, stop := served.serveStarted(t, "s.pxo")
 	var counts func() map[string]int

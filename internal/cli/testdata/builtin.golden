@@ -649,7 +649,7 @@ Arguments:
   out  text; output file; the format comes from its extension (.png .gif .svg .json .jpg .jpeg .webp .ico); may hold {name} {frame} {tag} {layer} {variant} {scale}
 
 Usage:
-  pixopher export [doc.pxo...] <out> [flags]
+  pixopher export [doc.pxo] <out> [flags]
 
 Examples:
   pxo export hero.png --scale 8
@@ -675,7 +675,7 @@ Flags:
       --duration string     with --timelapse: the longest it runs before the hold, such as 30s, sped up to fit; 0 for no limit (default 20s)
       --each-layer          export every layer on its own; needs {layer} in the path
   -f, --file string         document to act on (default: $PIXOPHER_FILE, the file set by use, or the only *.pxo here)
-      --format enum         the format, when the extension doesn't say (one of: png, gif, svg, json, jpg, webp, ico)
+      --format enum         the format, when the extension doesn't say (one of: png, gif, svg, json, jpg, jpeg, webp, ico)
       --fps int             with --timelapse: frames per second, 1 to 50 (default 12)
       --frame string        export this frame (index or tag:<name>)
       --from int            with --timelapse: the first rev (default: the oldest the log reaches)
@@ -690,14 +690,14 @@ Flags:
       --quality int         jpg: 1 to 100, higher is sharper and larger (default 95)
       --resample enum       ico: allow sizes that aren't a multiple of the canvas; pixels come out uneven or get lost (one of: nearest)
       --rgba                png: write truecolor even with 256 colors or fewer
-      --scale int           integer nearest-neighbor upscale, 1 to 64 (default 1)
-      --sheet enum          png: put the frames on one sprite sheet (one of: grid, row, col)
+      --scale int           integer nearest-neighbor upscale, 1 to 64; not for json and ico (default 1)
+      --sheet enum          png, webp: put the frames on one sprite sheet (one of: grid, row, col)
       --sizes string        ico: the sizes in the icon, such as 16,32,48, each 1 to 256; needed for an ico, and in place of --scale
       --tag string          export the frames of this tag
       --timelapse           gif: the drawing as it happened, from the history log, one frame per step
       --to int              with --timelapse: the last rev (default: the document's)
       --variant string      export in the colors of this variant (default: the document's palette)
-      --variants string     export all variants, or the ones listed such as default,night; several need {variant} in the path
+      --variants string     all exports every variant but not the document's own palette, which is called default; or list them, such as default,night; several need {variant} in the path
 
 Global Flags:
       --json   machine-readable output (PIXOPHER_JSON=1 turns it on everywhere)

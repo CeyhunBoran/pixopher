@@ -122,7 +122,8 @@ func checkContract(t *testing.T, line string, args []string, env map[string]stri
 		fail(`"dry_run": true must be there exactly with --dry-run: %s`, stdout)
 	}
 	for k := range obj {
-		if !slices.Contains([]string{"ok", "rev", "changed", "bbox", "warnings", "dry_run", "undone", "redone"}, k) {
+		if !slices.Contains([]string{"ok", "rev", "changed", "bbox", "warnings", "dry_run", "undone", "redone"}, k) &&
+			(args[0] != "import" || !slices.Contains([]string{"size", "scale", "colors"}, k)) {
 			fail("unexpected key %q: %s", k, stdout)
 		}
 	}

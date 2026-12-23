@@ -92,7 +92,14 @@ func TestExportTranscript(t *testing.T) {
 	s.sh("px 0,0 #ff0000 -f other.pxo")
 	s.sh("export idle.pxo other.pxo --out multi/{name}@{scale}x.png --scale 2 --json")
 
+	s.sh("export idle.pxo other.pxo --out multi/{name}.ico --sizes 12 --resample nearest --json")
+	s.sh("export idle.pxo other.pxo --out multi/{name}.jpg --format jpeg --json")
+	s.sh("export out/sheet.webp --sheet grid --cols 2 --atlas out/webp-sheet.json --json -f idle.pxo")
+
 	// Mistakes.
+	s.sh("export idle.pxo other.pxo out/x.png --json")
+	s.sh("export idle.pxo other.pxo out/x.gif --timelapse --json")
+	s.sh("export idle.pxo out/x.json --scale 3 --json")
 	s.sh("export idle.pxo out/all-frames.png --all-frames --json")
 	s.sh("export idle.pxo out/{nope}.png --json")
 	s.sh("export idle.pxo out/layers.png --each-layer --json")

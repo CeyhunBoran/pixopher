@@ -298,6 +298,71 @@ func TestFindScale(t *testing.T) {
 	}
 }
 
+// Blocks that don't start at the corner are found, and only a margin is cut.
+func TestFindBlocks(t *testing.T) {
+	for name, tt := range map[string]struct {
+		rows []string
+		want Blocks
+		out  []string
+	}{
+		"margin": {[]string{
+			".........",
+			".aabbaa..",
+			".aabbaa..",
+			".bbaabb..",
+			".bbaabb..",
+			".aaaabb..",
+			".aaaabb..",
+			".........",
+			".........",
+		}, Blocks{2, 1, 1}, []string{"aba.", "bab.", "aab.", "...."}},
+		"cut art": {[]string{
+			"abbaabba",
+			"baabbaab",
+			"baabbaab",
+			"abbaabba",
+			"abbaabba",
+			"baabbaab",
+		}, Blocks{2, 1, 1}, []string{"ababa", "babab", "ababa", "babab"}},
+		"one square": {[]string{
+			".....",
+			".aaa.",
+			".aaa.",
+			".aaa.",
+			".....",
+		}, Blocks{N: 1}, nil},
+		"real size": {[]string{"abba", "baab", "abab", "bbaa"}, Blocks{N: 1}, nil},
+	} {
+		im := letters(tt.rows...)
+		if got := im.FindBlocks(); got != tt.want {
+			t.Errorf("%s: %+v, want %+v", name, got, tt.want)
+			continue
+		}
+		if tt.out == nil {
+			continue
+		}
+		if im.ShrinkBlocks(tt.want); !same(im, letters(tt.out...)) {
+			t.Errorf("%s: %dx%d %v, want %v", name, im.W, im.H, im.Frames, tt.out)
+		}
+	}
+	// A screenshot of the fixture comes back as the fixture.
+	big, gem := testImage(t, "gem4x.png", false), testImage(t, "gem.png", false)
+	const m = 3
+	shot := &Image{W: big.W + 2*m, H: big.H + 2*m}
+	pix := make([]doc.RGBA, shot.W*shot.H)
+	for i := range pix {
+		pix[i] = rgb(255, 0, 255)
+	}
+	for i, c := range big.Frames[0].Pix {
+		pix[(i/big.W+m)*shot.W+i%big.W+m] = c
+	}
+	shot.Frames = []Picture{{Pix: pix}}
+	b := shot.FindBlocks()
+	if shot.ShrinkBlocks(b); b != (Blocks{4, m, m}) || !same(shot, gem) {
+		t.Errorf("the screenshot has %+v and is %dx%d", b, shot.W, shot.H)
+	}
+}
+
 // Art of real size on a grid of tiles, and a horizon, are no enlarged art, be
 // it as a PNG or a JPEG.
 func TestFindScaleOfTiles(t *testing.T) {
@@ -444,8 +509,5 @@ func TestReadStrip(t *testing.T) {
 	}
 	if _, err := ReadPalette("ball.png", testFile(t, "ball.png")); code(err) != errs.TooLarge {
 		t.Errorf("a picture as a palette: %v", err)
-	}
-	if _, err := WritePalette("p.png", "", want); code(err) != errs.UnsupportedFormat {
-		t.Errorf("writing a strip: %v", err)
 	}
 }

@@ -83,9 +83,11 @@ type Result struct {
 	Redone   []Target `json:"redone,omitempty"`   // redo: the entries applied again, in order
 	Restored *int     `json:"restored,omitempty"` // restore: the rev the document is back at
 	// Checkpoint is the name of the checkpoint written.
-	Checkpoint string   `json:"checkpoint,omitempty"`
-	Warnings   []string `json:"warnings"`          // never null
-	DryRun     bool     `json:"dry_run,omitempty"` // true when nothing was written
+	Checkpoint string `json:"checkpoint,omitempty"`
+	// Imported has the fields that only import has; nil for the rest.
+	*ops.Imported
+	Warnings []string `json:"warnings"`          // never null
+	DryRun   bool     `json:"dry_run,omitempty"` // true when nothing was written
 }
 
 // Target names a history entry that undo reverted or redo applied again.
@@ -492,7 +494,7 @@ func (b Direct) Create(path string, call ops.Call, opt Options) (Result, error) 
 	if !ok {
 		return Result{}, fmt.Errorf("engine: %s is not a creating op", call.Op.Spec().Name)
 	}
-	d, warnings, err := c.Create(call.Args)
+	d, made, err := c.Create(call.Args)
 	if err != nil {
 		return Result{}, err
 	}
@@ -503,7 +505,8 @@ func (b Direct) Create(path string, call ops.Call, opt Options) (Result, error) 
 		return Result{}, err
 	}
 	ctx.Finish()
-	res := Result{OK: true, Rev: d.Rev, Warnings: append(append([]string{}, warnings...), ctx.Warnings()...), DryRun: opt.DryRun}
+	res := Result{OK: true, Rev: d.Rev, Warnings: append(append([]string{}, made.Warnings...), ctx.Warnings()...), DryRun: opt.DryRun,
+		Imported: made.Imported}
 	// Counted here and not from ctx: Create may have drawn already.
 	if n, box := drawn(d); n > 0 {
 		res.Changed, res.BBox = n, rectSlice(box)

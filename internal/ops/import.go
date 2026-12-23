@@ -3,6 +3,7 @@ package ops
 import (
 	"errors"
 	"fmt"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -52,7 +53,7 @@ func importPaletteHelp(own string) string {
 // readPicture reads the image of a call at the size it is imported at. With
 // frames it has every frame, else the first. It also returns what to warn
 // about.
-func readPicture(args Args, frames bool) (*importer.Image, []string, error) {
+func readPicture(args Args, frames bool) (*picture, []string, error) {
 	f, err := args.File("image")
 	if err != nil {
 		return nil, nil, err
@@ -61,23 +62,41 @@ func readPicture(args Args, frames bool) (*importer.Image, []string, error) {
 		return nil, nil, errs.New(errs.Usage, "--detect-scale and --pixelate can't be combined").
 			WithHint("--detect-scale is for enlarged pixel art, --pixelate for any other image").WithArg("pixelate")
 	}
-	im, err := importer.ReadImage(f.Path, f.Data, frames && !args.Has("sheet"))
+	im, err := importer.ReadImage(filepath.Base(f.Path), f.Data, frames && !args.Has("sheet"))
 	if err != nil {
 		return nil, nil, withArg(err, "image")
 	}
 	var notes []string
+	scale := 0
 	switch n := 0; {
 	case args.Bool("detect-scale"):
-		if n = im.FindScale(); n > 1 {
+		n = im.FindScale()
+		// Art with a margin also looks like smaller blocks from the corner on:
+		// 4 times with a margin of 2 is made of blocks of 2.
+		if b := im.FindBlocks(); b.N > n {
+			n = b.N
+			im.ShrinkBlocks(b)
+			where := fmt.Sprintf("the enlarged pixels start at %d,%d and not at the image's corner", b.X, b.Y)
+			if b.X == 0 && b.Y == 0 {
+				where = "the enlarged pixels don't fill the image's right or bottom side"
+			}
+			notes = append(notes, fmt.Sprintf("%s: %d times, which makes it %dx%d; if that is wrong, use --pixelate with the right size", where, n, im.W, im.H))
+		} else if n > 1 {
 			if im.ExactScale() == 1 {
 				notes = append(notes, fmt.Sprintf("the image is not sharp, so its scale is a guess: %d times, which makes it %dx%d; if that is wrong, use --pixelate with the right size", n, im.W/n, im.H/n))
 			}
 			im.Shrink(im.W/n, im.H/n)
 		} else {
-			notes = append(notes, "no enlarged pixels were found from the top-left corner on, so the image is imported at its own size; crop a margin off first, or use --pixelate")
+			notes = append(notes, "no enlarged pixels of one size were found, so the image is imported at its own size; if it is enlarged, use --pixelate with the real size")
 		}
+		scale = n
 	case !args.Has("pixelate"):
-		if n = im.FindScale(); n > 1 {
+		if n = im.FindScale(); n == 1 {
+			break
+		}
+		if b := im.FindBlocks(); b.N > n {
+			notes = append(notes, fmt.Sprintf("the image looks like pixel art enlarged %d times, with a margin; --detect-scale imports it at its real size", b.N))
+		} else {
 			notes = append(notes, fmt.Sprintf("the image looks like pixel art enlarged %d times; --detect-scale imports it at %dx%d", n, im.W/n, im.H/n))
 		}
 	}
@@ -98,7 +117,15 @@ func readPicture(args Args, frames bool) (*importer.Image, []string, error) {
 		}
 		im.Fit(s.W, s.H)
 	}
-	return im, notes, nil
+	return &picture{im, scale}, notes, nil
+}
+
+// picture is an image as it is imported.
+type picture struct {
+	*importer.Image
+	// scale is how many times --detect-scale found it enlarged, 1 for not at
+	// all, and 0 without the flag.
+	scale int
 }
 
 // quantizeTo reads quantize:N. ok is false for any other palette.
@@ -199,32 +226,33 @@ func (importOp) Spec() Spec {
 	}
 }
 
-func (importOp) Create(args Args) (*doc.Doc, []string, error) {
+func (importOp) Create(args Args) (*doc.Doc, Made, error) {
+	var none Made
 	if err := newFile(args); err != nil {
-		return nil, nil, err
+		return nil, none, err
 	}
 	if args.Bool("frames") && args.Has("sheet") {
-		return nil, nil, errs.New(errs.Usage, "--frames and --sheet can't be combined").
+		return nil, none, errs.New(errs.Usage, "--frames and --sheet can't be combined").
 			WithHint("--frames reads an animated GIF, --sheet cuts one image into frames").WithArg("sheet")
 	}
 	im, notes, err := readPicture(args, args.Bool("frames"))
 	if err != nil {
-		return nil, nil, err
+		return nil, none, err
 	}
 	if args.Bool("frames") && len(im.Frames) == 1 {
-		return nil, nil, errs.New(errs.Usage, "the image has one frame").
+		return nil, none, errs.New(errs.Usage, "the image has one frame").
 			WithHint("to cut a sprite sheet into frames, give its columns and rows: --sheet 8x1").WithArg("frames")
 	}
 	if im.Skipped > 0 {
 		notes = append(notes, fmt.Sprintf("only the first of %d frames is imported; --frames imports them all", im.Skipped+1))
 	}
 	if im.W > doc.MaxSize || im.H > doc.MaxSize {
-		return nil, nil, errs.New(errs.TooLarge, "the image is %dx%d, and a canvas is at most %dx%d", im.W, im.H, doc.MaxSize, doc.MaxSize).
+		return nil, none, errs.New(errs.TooLarge, "the image is %dx%d, and a canvas is at most %dx%d", im.W, im.H, doc.MaxSize, doc.MaxSize).
 			WithHint("shrink it with --pixelate 64x64, or with --detect-scale when it is enlarged pixel art").WithArg("image")
 	}
 	d, err := doc.New(im.W, im.H)
 	if err != nil {
-		return nil, nil, err
+		return nil, none, err
 	}
 
 	src := source{}
@@ -232,18 +260,18 @@ func (importOp) Create(args Args) (*doc.Doc, []string, error) {
 	n, quantize, err := quantizeTo(text)
 	switch {
 	case err != nil:
-		return nil, nil, err
+		return nil, none, err
 	case text == paletteDoc:
-		return nil, nil, errs.New(errs.Usage, "a new document has no palette to match").
+		return nil, none, errs.New(errs.Usage, "a new document has no palette to match").
 			WithHint("--palette doc is for layer import; use keep, quantize:16 or a palette").WithArg("palette")
 	case quantize:
-		notes = append(notes, harden(im, nil)...)
+		notes = append(notes, harden(im.Image, nil)...)
 		im.Quantize(n)
 		fallthrough
 	case text == paletteKeep:
 		colors := im.Colors()
 		if len(colors) > doc.MaxKeys(2) {
-			return nil, nil, errs.New(errs.PaletteFull, "the image has %d colors, and a palette holds %d", len(colors), doc.MaxKeys(2)).
+			return nil, none, errs.New(errs.PaletteFull, "the image has %d colors, and a palette holds %d", len(colors), doc.MaxKeys(2)).
 				WithHint("reduce them with --palette quantize:16").WithArg("palette")
 		}
 		if len(colors) > manyColors {
@@ -254,13 +282,13 @@ func (importOp) Create(args Args) (*doc.Doc, []string, error) {
 		}
 	default:
 		if src, err = importSource(text, "keep or quantize:16"); err != nil {
-			return nil, nil, err
+			return nil, none, err
 		}
 	}
 	if err := src.newPalette(d); err != nil {
-		return nil, nil, withArg(err, "palette")
+		return nil, none, withArg(err, "palette")
 	}
-	notes = append(notes, harden(im, d.Palette.Entries)...)
+	notes = append(notes, harden(im.Image, d.Palette.Entries)...)
 
 	m := newMatcher(d.Palette.Entries)
 	d.Frames = d.Frames[:0]
@@ -280,7 +308,15 @@ func (importOp) Create(args Args) (*doc.Doc, []string, error) {
 	if args.String("ramps") == rampsAuto {
 		autoRamps(d)
 	}
-	return d, notes, nil
+	return d, Made{Warnings: notes, Imported: &Imported{Size: []int{d.W, d.H}, Scale: im.scale, Colors: d.Palette.Len() - 1}}, nil
+}
+
+// Imported is what import says of the document it made, besides what every
+// new one has.
+type Imported struct {
+	Size   []int `json:"size"`            // [width, height]
+	Scale  int   `json:"scale,omitempty"` // with --detect-scale: how many times the image was enlarged
+	Colors int   `json:"colors"`          // in the palette
 }
 
 // Apply does nothing: Create has the pixels.
@@ -364,7 +400,7 @@ func (layerImportOp) Apply(ctx *Ctx, args Args) error {
 	if im.Skipped > 0 {
 		notes = append(notes, fmt.Sprintf("only the first of %d frames is imported", im.Skipped+1))
 	}
-	pix, more, err := layerPixels(d, im, args.String("palette"))
+	pix, more, err := layerPixels(d, im.Image, args.String("palette"))
 	if err != nil {
 		return err
 	}

@@ -25,7 +25,7 @@ func TestWritePalette(t *testing.T) {
 	for _, tt := range []struct {
 		ext   string
 		names bool
-	}{{".hex", false}, {".gpl", true}, {".pal", false}, {".ase", true}} {
+	}{{".hex", false}, {".gpl", true}, {".pal", false}, {".ase", true}, {".png", false}} {
 		data, err := WritePalette("out"+tt.ext, "hero", sample)
 		if err != nil {
 			t.Fatal(err)
@@ -44,6 +44,17 @@ func TestWritePalette(t *testing.T) {
 		if !reflect.DeepEqual(got, want) {
 			t.Errorf("%s: read %v, want %v", tt.ext, got, want)
 		}
+	}
+	glass := []Swatch{{Color: doc.RGBA{R: 200, G: 100, B: 50, A: 77}}}
+	data, err := WritePalette("glass.png", "", glass)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := ReadPalette("glass.png", data); err != nil || !reflect.DeepEqual(got, glass) {
+		t.Errorf("a see-through color comes back as %v, %v", got, err)
+	}
+	if _, err := WritePalette("out.png", "", make([]Swatch, 257)); code(err) != errs.TooLarge {
+		t.Errorf("writing 257 colors as an image: %v", err)
 	}
 	if _, err := WritePalette("out.aseprite", "", sample); code(err) != errs.UnsupportedFormat {
 		t.Errorf("writing .aseprite: %v", err)

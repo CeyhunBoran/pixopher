@@ -1,7 +1,7 @@
 $ pxo import gem.png gem.pxo
 exit 0
 --- stdout
-ok rev 0  +46px  bbox 0,0 8,8
+ok rev 0  +46px  bbox 0,0 8,8  size 8x8  colors 5
 
 $ pxo show -f gem.pxo
 exit 0
@@ -33,24 +33,24 @@ hint: pass --force to replace it (its history is removed too)
 $ pxo import gem4x.png gem.pxo --force --json
 exit 0
 --- stdout
-{"ok":true,"rev":0,"changed":736,"bbox":[0,0,32,32],"warnings":["the image looks like pixel art enlarged 4 times; --detect-scale imports it at 8x8"]}
+{"ok":true,"rev":0,"changed":736,"bbox":[0,0,32,32],"size":[32,32],"colors":5,"warnings":["the image looks like pixel art enlarged 4 times; --detect-scale imports it at 8x8"]}
 
 $ pxo import gem4x.png gem.pxo --force --detect-scale --ramps auto --json
 exit 0
 --- stdout
-{"ok":true,"rev":0,"changed":46,"bbox":[0,0,8,8],"warnings":[]}
+{"ok":true,"rev":0,"changed":46,"bbox":[0,0,8,8],"size":[8,8],"scale":4,"colors":5,"warnings":[]}
 
 $ pxo import gem4x.jpg jpg.pxo --detect-scale --palette quantize:6 --dry-run
 exit 0
 --- stdout
-ok rev 0  +64px  bbox 0,0 8,8  (dry run)
+ok rev 0  +64px  bbox 0,0 8,8  size 8x8  scale 4  colors 6  (dry run)
 --- stderr
 warning: the image is not sharp, so its scale is a guess: 4 times, which makes it 8x8; if that is wrong, use --pixelate with the right size
 
 $ pxo import lossless.webp webp.pxo --palette strip.png --ramps auto
 exit 0
 --- stdout
-ok rev 0  +46px  bbox 0,0 8,8
+ok rev 0  +46px  bbox 0,0 8,8  size 8x8  colors 5
 
 $ pxo palette list -f webp.pxo
 exit 0
@@ -65,7 +65,7 @@ ramp blues  b [c] d
 $ pxo import lossy.webp lossy.pxo --detect-scale --palette quantize:6
 exit 0
 --- stdout
-ok rev 0  +64px  bbox 0,0 8,8
+ok rev 0  +64px  bbox 0,0 8,8  size 8x8  scale 4  colors 6
 --- stderr
 warning: the image is not sharp, so its scale is a guess: 4 times, which makes it 8x8; if that is wrong, use --pixelate with the right size
 
@@ -84,7 +84,7 @@ fffaafff
 $ pxo import roll.gif roll.pxo --frames
 exit 0
 --- stdout
-ok rev 0  +48px  bbox 0,2 8,4
+ok rev 0  +48px  bbox 0,2 8,4  size 8x6  colors 2
 
 $ pxo info -f roll.pxo
 exit 0
@@ -101,7 +101,7 @@ anchors  none
 $ pxo import sheet.png roll.pxo --sheet 2x2 --force
 exit 0
 --- stdout
-ok rev 0  +48px  bbox 0,2 8,4
+ok rev 0  +48px  bbox 0,2 8,4  size 8x6  colors 2
 
 $ pxo import nope.png x.pxo
 exit 4

@@ -2431,7 +2431,7 @@
           "type": "string",
           "flag": false,
           "required": true,
-          "help": "output file; the format comes from its extension (.hex, .gpl, .pal or .ase); replaces the file that is there"
+          "help": "output file; the format comes from its extension (.hex, .gpl, .pal, .ase or .png); replaces the file that is there"
         }
       ],
       "common": "read",
@@ -4030,7 +4030,7 @@
       "kind": "command",
       "script": false,
       "summary": "Write the document as an image, an animation, a sprite sheet, an icon, SVG or JSON",
-      "usage": "pxo export [doc.pxo...] <out>",
+      "usage": "pxo export [doc.pxo] <out>",
       "args": [
         {
           "name": "out",
@@ -4049,6 +4049,7 @@
             "svg",
             "json",
             "jpg",
+            "jpeg",
             "webp",
             "ico"
           ],
@@ -4059,7 +4060,7 @@
           "type": "int",
           "flag": true,
           "default": "1",
-          "help": "integer nearest-neighbor upscale, 1 to 64"
+          "help": "integer nearest-neighbor upscale, 1 to 64; not for json and ico"
         },
         {
           "name": "bg",
@@ -4125,7 +4126,7 @@
           "name": "variants",
           "type": "string",
           "flag": true,
-          "help": "export all variants, or the ones listed such as default,night; several need {variant} in the path"
+          "help": "all exports every variant but not the document's own palette, which is called default; or list them, such as default,night; several need {variant} in the path"
         },
         {
           "name": "sheet",
@@ -4136,7 +4137,7 @@
             "row",
             "col"
           ],
-          "help": "png: put the frames on one sprite sheet"
+          "help": "png, webp: put the frames on one sprite sheet"
         },
         {
           "name": "cols",

@@ -278,6 +278,36 @@ exit 0
 --- stdout
 {"ok":true,"written":["multi/idle@2x.png","multi/other@2x.png"],"warnings":[]}
 
+$ pxo export idle.pxo other.pxo --out multi/{name}.ico --sizes 12 --resample nearest --json
+exit 0
+--- stdout
+{"ok":true,"written":["multi/idle.ico","multi/other.ico"],"warnings":["icon size 12 is not a multiple of the 8x8 canvas: some pixels are wider than others"]}
+
+$ pxo export idle.pxo other.pxo --out multi/{name}.jpg --format jpeg --json
+exit 0
+--- stdout
+{"ok":true,"written":["multi/idle.jpg","multi/other.jpg"],"warnings":["JPEG blurs pixel art; prefer PNG/WebP"]}
+
+$ pxo export out/sheet.webp --sheet grid --cols 2 --atlas out/webp-sheet.json --json -f idle.pxo
+exit 0
+--- stdout
+{"ok":true,"written":["out/sheet.webp","out/webp-sheet.json"],"warnings":[]}
+
+$ pxo export idle.pxo other.pxo out/x.png --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"several documents need --out","hint":"give the output as a path for each, such as --out 'out/{name}.png'","arg":"out"}}
+
+$ pxo export idle.pxo other.pxo out/x.gif --timelapse --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"--timelapse takes one document","hint":"run it once for each","arg":"timelapse"}}
+
+$ pxo export idle.pxo out/x.json --scale 3 --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"--scale doesn't go with json","hint":"the file has one color for each pixel of the drawing","arg":"scale"}}
+
 $ pxo export idle.pxo out/all-frames.png --all-frames --json
 exit 1
 --- stdout
@@ -301,7 +331,7 @@ exit 1
 $ pxo export idle.pxo out/x.gif --sheet row --json
 exit 1
 --- stdout
-{"ok":false,"error":{"code":"usage","message":"--sheet only applies to png","hint":"this export is gif","arg":"sheet"}}
+{"ok":false,"error":{"code":"usage","message":"--sheet only applies to png and webp","hint":"this export is gif","arg":"sheet"}}
 
 $ pxo export idle.pxo out/x.png --atlas out/x.json --json
 exit 1
@@ -401,7 +431,7 @@ exit 1
 $ pxo export idle.pxo out/x.jpg --sheet row --json
 exit 1
 --- stdout
-{"ok":false,"error":{"code":"usage","message":"--sheet only applies to png","hint":"this export is jpg","arg":"sheet"}}
+{"ok":false,"error":{"code":"usage","message":"--sheet only applies to png and webp","hint":"this export is jpg","arg":"sheet"}}
 
 $ pxo export idle.pxo out/x.jpg --bg transparent --json
 exit 1
@@ -466,7 +496,7 @@ exit 1
 $ pxo export idle.pxo other.pxo --out none/same.png --json
 exit 1
 --- stdout
-{"ok":false,"error":{"code":"usage","message":"more than one file would be written to \"none/same.png\"","hint":"add {name}, {frame}, {layer} or {variant} to the path, whichever tells the files apart","arg":"out"}}
+{"ok":false,"error":{"code":"usage","message":"other.pxo: more than one file would be written to \"none/same.png\"","hint":"add {name}, {frame}, {layer} or {variant} to the path, whichever tells the files apart","arg":"out"}}
 
 $ pxo export idle.pxo --each-layer --sheet row none/{layer}.png --atlas none/a.json --json
 exit 1
@@ -481,5 +511,5 @@ exit 1
 $ pxo export idle.pxo other.pxo --out none/{name}.png --layer arm --json
 exit 2
 --- stdout
-{"ok":false,"error":{"code":"unknown_layer","message":"there is no layer \"arm\"","hint":"layers: main","arg":"layer"}}
+{"ok":false,"error":{"code":"unknown_layer","message":"other.pxo: there is no layer \"arm\"","hint":"layers: main","arg":"layer"}}
 

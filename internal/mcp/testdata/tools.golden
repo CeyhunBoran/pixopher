@@ -1,5 +1,5 @@
 {
- "instructions": "pixopher draws pixel art in .pxo documents. The loop: pixopher_new, then pixopher_run with a script of many drawing lines, pixopher_look to see the result as an image, pixopher_lint, fix with another run, and pixopher_export to PNG, GIF, SVG and more.\nCall pixopher_guide once before you draw: it has the script syntax, every command and the pixel art rules. pixopher_guide with a command's name (rect) or a topic (shading) goes deeper.\nEvery tool that takes a file needs its path, relative to the server's root directory. Most results are one line of JSON (pixopher_show gives a text grid); a failed call has an error with a stable code, and often a hint.\nSend many lines per pixopher_run, and look after each one: a person may be watching it live.",
+ "instructions": "pixopher draws pixel art in .pxo documents. The loop: pixopher_new, then pixopher_run with a script of many drawing lines, pixopher_look to see the result as an image, pixopher_lint, fix with another run, and pixopher_export to PNG, GIF, SVG and more.\nCall pixopher_guide once before you draw: it has the script syntax, every command and the pixel art rules. pixopher_guide with a command's name (rect) or a topic (shading) goes deeper.\nEvery tool that takes a file needs its path, relative to the server's root directory; pixopher_list has the documents there are. Most results are one line of JSON (pixopher_show gives a text grid); a failed call has an error with a stable code, and often a hint.\nSend many lines per pixopher_run, and look after each one: a person may be watching it live.",
  "tools": [
   {
    "annotations": {
@@ -8,7 +8,7 @@
     "openWorldHint": false,
     "readOnlyHint": false
    },
-   "description": "Write the document as PNG, GIF, SVG, JSON, JPEG, WebP, ICO, a sprite sheet, or a timelapse of how it was drawn. It replaces the file that is there and makes missing directories.",
+   "description": "Write the document as PNG, GIF, SVG, JSON, JPEG, WebP, ICO, a sprite sheet, or a timelapse of how it was drawn, or its palette as HEX, GPL, PAL or ASE. It replaces the file that is there and makes missing directories.",
    "inputSchema": {
     "additionalProperties": false,
     "properties": {
@@ -69,6 +69,7 @@
        "svg",
        "json",
        "jpg",
+       "jpeg",
        "webp",
        "ico"
       ],
@@ -103,7 +104,7 @@
       "type": "integer"
      },
      "out": {
-      "description": "output file; the format comes from its extension (.png .gif .svg .json .jpg .jpeg .webp .ico); may hold {name} {frame} {tag} {layer} {variant} {scale}",
+      "description": "output file; the format comes from its extension (.png .gif .svg .json .jpg .jpeg .webp .ico); may hold {name} {frame} {tag} {layer} {variant} {scale}; .hex, .gpl, .pal or .ase saves the palette instead, and then nothing else is given",
       "type": "string"
      },
      "per_pixel": {
@@ -131,11 +132,11 @@
      },
      "scale": {
       "default": 1,
-      "description": "integer nearest-neighbor upscale, 1 to 64",
+      "description": "integer nearest-neighbor upscale, 1 to 64; not for json and ico",
       "type": "integer"
      },
      "sheet": {
-      "description": "png: put the frames on one sprite sheet",
+      "description": "png, webp: put the frames on one sprite sheet",
       "enum": [
        "grid",
        "row",
@@ -164,7 +165,7 @@
       "type": "string"
      },
      "variants": {
-      "description": "export all variants, or the ones listed such as default,night; several need {variant} in the path",
+      "description": "all exports every variant but not the document's own palette, which is called default; or list them, such as default,night; several need {variant} in the path",
       "type": "string"
      }
     },
@@ -418,6 +419,27 @@
    },
    "name": "pixopher_lint",
    "title": "Check for mistakes"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "List the .pxo documents there are, with the paths that the other tools take as file. Hidden directories are left out.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "dir": {
+      "description": "only what is in this directory, relative to the server's root (default: the root)",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "pixopher_list",
+   "title": "List the documents"
   },
   {
    "annotations": {

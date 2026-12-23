@@ -53,6 +53,25 @@ type Catalog struct {
 	Entries []Entry
 	// Common holds the sets of common flags by name.
 	Common map[string][]ops.ArgSpec
+	// tools is set when the reader calls tools and has no command line.
+	tools map[string]Tool
+}
+
+// Tool is how a reader who calls tools runs a command that is a tool.
+type Tool struct {
+	Call    string        // the tool, in Markdown
+	Fields  []ops.ArgSpec // all it takes
+	Returns string        // a sentence or two
+}
+
+// ImportJSON is a sample of what import prints with --json.
+const ImportJSON = "`{\"ok\":true,\"rev\":0,\"changed\":46,\"bbox\":[0,0,8,8],\"size\":[8,8],\"scale\":4,\"colors\":5,\"warnings\":[]}`"
+
+// ForTools is c for a reader who has no command line and calls tools: tools
+// describes the commands that are tools, by name, and change has the common
+// fields of the ops that go in a script.
+func (c *Catalog) ForTools(tools map[string]Tool, change []ops.ArgSpec) *Catalog {
+	return &Catalog{Entries: c.Entries, Common: map[string][]ops.ArgSpec{string(Change): change}, tools: tools}
 }
 
 // groupOrder is the order groups are listed in, the way a sprite is made.

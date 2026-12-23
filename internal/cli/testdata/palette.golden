@@ -84,32 +84,32 @@ exit 0
 --- stdout
 out/s.gpl
 --- stderr
-warning: 1 see-through color was saved as solid: palette files hold no alpha
+warning: 1 see-through color was saved as solid: .gpl files hold no alpha
 
 $ pxo palette save s.hex --json
 exit 0
 --- stdout
-{"ok":true,"written":["s.hex"],"warnings":["1 see-through color was saved as solid: palette files hold no alpha"]}
+{"ok":true,"written":["s.hex"],"warnings":["1 see-through color was saved as solid: .hex files hold no alpha"]}
 
 $ pxo palette save s.pal
 exit 0
 --- stdout
 s.pal
 --- stderr
-warning: 1 see-through color was saved as solid: palette files hold no alpha
+warning: 1 see-through color was saved as solid: .pal files hold no alpha
 
 $ pxo palette save s.ase
 exit 0
 --- stdout
 s.ase
 --- stderr
-warning: 1 see-through color was saved as solid: palette files hold no alpha
+warning: 1 see-through color was saved as solid: .ase files hold no alpha
 
 $ pxo palette save s.txt
 exit 2
 --- stderr
 error[unsupported_format]: can't save a palette to "s.txt": unknown format ".txt"
-hint: use .hex, .gpl, .pal or .ase
+hint: use .hex, .gpl, .pal, .ase or .png
 
 $ pxo palette widen
 exit 0
@@ -204,7 +204,7 @@ ok rev 0  +0px
 $ pxo palette save none.hex -f none.pxo
 exit 1
 --- stderr
-error[usage]: the palette is empty, so there is nothing to save
+error[usage]: the palette has no color to save
 hint: add colors with palette add or palette load
 
 $ pxo log -f s.pxo

@@ -47,7 +47,7 @@ pxo palette set skin '#ffd0a0'         # change a color (all pixels using it cha
 pxo palette rename skin flesh          # [done]
 pxo palette rm k [--replace o]         # remove; pixels using it are remapped or the command fails   [done]
 pxo palette load pico-8.hex [--remap]  # replace the palette: a file, a built-in or a list of colors   [done]
-pxo palette save my.gpl                # .hex, .gpl, .pal or .ase   [done]
+pxo palette save my.gpl                # .hex, .gpl, .pal, .ase or .png   [done]
 pxo palette tidy [--unused]            # merge equal colors, name auto_ ones, drop unused with --unused   [done]
 pxo palette widen                      # key width 1 → 2, doubling every key (o → oo)   [done]
 pxo ramp add skin S s t [--base s]     # [done]
@@ -178,11 +178,12 @@ are in no ramp into ramps, so that they can be shaded at once.
 | `.pal` | JASC | also with a fourth number, alpha; a Microsoft RIFF `.pal` is `unsupported_format` | no names, Windows line ends |
 | `.ase` | Adobe Swatch Exchange, or an Aseprite sprite; the first bytes tell | RGB and Gray swatches; the palette of the first frame of a sprite | Adobe swatches, names |
 | `.aseprite` | Aseprite | the same as `.ase` | not written |
-| `.png` | a strip, one pixel per color | the image's colors in reading order, each once, so squares of color work too; over 256 is `too_large` | not written |
+| `.png` | a strip, one pixel per color | the image's colors in reading order, each once, so squares of color work too; over 256 is `too_large` | one row, one pixel per color, alpha too; over 256 is `too_large` |
 
 `palette save` writes the entries in palette order, without the transparent
-one. None of the formats has a place for alpha that other programs read, so a
-see-through color is written as solid, with a warning. Any other extension is
+one. Only `.png` has a place for alpha that other programs read, so elsewhere a
+see-through color is written as solid, with a warning. A fully clear color is
+left out of a `.png`, with a warning. Any other extension is
 `unsupported_format` for both, and an empty palette is `usage`. `--json` is that of
 `export`: `{"ok": true, "written": ["my.gpl"], "warnings": []}`. A file that
 can't be read as its format is `parse_error`, and one over 32 MB `too_large`.

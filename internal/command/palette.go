@@ -6,6 +6,8 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"path/filepath"
+	"strings"
 
 	"github.com/CeyhunBoran/pixopher/internal/engine"
 	"github.com/CeyhunBoran/pixopher/internal/errs"
@@ -34,14 +36,22 @@ func PaletteSave(b engine.Backend, path string, args ops.Args) ([]File, []string
 		return nil, nil, err
 	}
 	var list []importer.Swatch
-	seeThrough := 0
+	out := args.String("out")
+	seeThrough, invisible := 0, 0
 	for _, e := range d.Palette.Entries[1:] {
+		if e.Color.A == 0 && importer.KeepsAlpha(out) {
+			invisible++ // in an image that is no color
+			continue
+		}
 		if e.Color.A < 255 {
 			seeThrough++
 		}
 		list = append(list, importer.Swatch{Color: e.Color, Name: e.Name})
 	}
-	out := args.String("out")
+	if len(list) == 0 {
+		return nil, nil, errs.New(errs.Usage, "the palette has no color to save").
+			WithHint("add colors with palette add or palette load")
+	}
 	data, err := importer.WritePalette(out, docName(path), list)
 	if err != nil {
 		if e, ok := errors.AsType[*errs.Error](err); ok {
@@ -49,16 +59,15 @@ func PaletteSave(b engine.Backend, path string, args ops.Args) ([]File, []string
 		}
 		return nil, nil, err
 	}
-	if len(list) == 0 {
-		return nil, nil, errs.New(errs.Usage, "the palette is empty, so there is nothing to save").
-			WithHint("add colors with palette add or palette load")
-	}
-	if seeThrough > 0 {
+	if seeThrough > 0 && !importer.KeepsAlpha(out) {
 		what := "1 see-through color was"
 		if seeThrough > 1 {
 			what = fmt.Sprintf("%d see-through colors were", seeThrough)
 		}
-		warnings = append(warnings, what+" saved as solid: palette files hold no alpha")
+		warnings = append(warnings, fmt.Sprintf("%s saved as solid: %s files hold no alpha", what, strings.ToLower(filepath.Ext(out))))
+	}
+	if invisible > 0 {
+		warnings = append(warnings, fmt.Sprintf("%d fully clear colors were left out: in a .png palette a clear pixel is no color", invisible))
 	}
 	return []File{{Path: out, Data: data, Arg: "out"}}, warnings, nil
 }

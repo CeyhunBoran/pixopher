@@ -2,6 +2,7 @@ package ops
 
 import (
 	"fmt"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"strconv"
@@ -148,7 +149,9 @@ func formatValue(k ArgKind, v any) string {
 		return strconv.Itoa(r.X) + "," + strconv.Itoa(r.Y) + "," + strconv.Itoa(r.W) + "," + strconv.Itoa(r.H)
 	}
 	if f, ok := v.(*File); ok {
-		return Quote(f.Path)
+		// Only the name: the line goes into the history log, which people
+		// share, and the folders are nobody's business.
+		return Quote(filepath.Base(f.Path))
 	}
 	return Quote(v.(string))
 }

@@ -70,10 +70,16 @@ legend: g green #38b764  w white #f4f4f4
 {"ok":true,"written":["out/potion.ico"],"warnings":[]}
 
 > import {"image": "out/potion.png", "file": "art/copy.pxo", "detect_scale": true, "ramps": "auto"}
-{"ok":true,"rev":0,"changed":144,"bbox":[1,1,14,15],"warnings":[]}
+{"ok":true,"rev":0,"changed":144,"bbox":[1,1,14,15],"size":[16,16],"scale":8,"colors":3,"warnings":[]}
 
 > run {"file": "art/potion.pxo", "script": "layer import out/potion.png ref --reference --detect-scale"}
 {"ok":true,"rev":8,"changed":144,"bbox":[1,1,14,15],"warnings":[]}
+
+> export {"file": "art/potion.pxo", "out": "out/potion.gpl", "scale": 1, "rgba": false}
+{"ok":true,"written":["out/potion.gpl"],"warnings":[]}
+
+> list {}
+{"ok":true,"documents":["art/copy.pxo","art/potion.pxo"],"warnings":[]}
 
 > import {"image": "out/potion.png", "file": "art/copy.pxo"}
 {"ok":false,"error":{"code":"file_exists","message":"art/copy.pxo already exists","hint":"pass force to replace it (its history is removed too)","arg":"file"}}

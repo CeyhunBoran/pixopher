@@ -3,7 +3,7 @@
 Write the document as an image, an animation, a sprite sheet, an icon, SVG or JSON.
 
 ```
-pxo export [doc.pxo...] <out> [flags]
+pxo export [doc.pxo] <out> [flags]
 ```
 
 ## Arguments
@@ -12,8 +12,8 @@ pxo export [doc.pxo...] <out> [flags]
 
 ## Flags
 
-- `--format <enum>`: one of png, gif, svg, json, jpg, webp, ico; the format, when the extension doesn't say
-- `--scale <int>`: integer nearest-neighbor upscale, 1 to 64 (default `1`)
+- `--format <enum>`: one of png, gif, svg, json, jpg, jpeg, webp, ico; the format, when the extension doesn't say
+- `--scale <int>`: integer nearest-neighbor upscale, 1 to 64; not for json and ico (default `1`)
 - `--bg <color>`: fill what is transparent with this solid color (default: white for jpg, nothing for the others)
 - `--rgba`: png: write truecolor even with 256 colors or fewer
 - `--frame <string>`: export this frame (index or `tag:<name>`)
@@ -24,8 +24,8 @@ pxo export [doc.pxo...] <out> [flags]
 - `--each-layer`: export every layer on its own; needs {layer} in the path
 - `--include-hidden`: draw hidden layers too
 - `--variant <string>`: export in the colors of this variant (default: the document's palette)
-- `--variants <string>`: export all variants, or the ones listed such as default,night; several need {variant} in the path
-- `--sheet <enum>`: one of grid, row, col; png: put the frames on one sprite sheet
+- `--variants <string>`: all exports every variant but not the document's own palette, which is called default; or list them, such as default,night; several need {variant} in the path
+- `--sheet <enum>`: one of grid, row, col; png, webp: put the frames on one sprite sheet
 - `--cols <int>`: with --sheet grid: columns (default: the frames, at most 8)
 - `--atlas <string>`: with --sheet: also write the frame rects, durations, tags and anchors to this JSON file
 - `--atlas-format <enum>`: one of pixopher, aseprite, aseprite-array; with --atlas: the JSON layout (default pixopher)

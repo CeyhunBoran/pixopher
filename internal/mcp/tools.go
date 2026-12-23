@@ -1,6 +1,8 @@
 package mcp
 
 import (
+	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -12,6 +14,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/engine"
 	"github.com/CeyhunBoran/pixopher/internal/errs"
 	"github.com/CeyhunBoran/pixopher/internal/guide"
+	"github.com/CeyhunBoran/pixopher/internal/importer"
 	"github.com/CeyhunBoran/pixopher/internal/ops"
 	"github.com/CeyhunBoran/pixopher/internal/script"
 )
@@ -39,7 +42,44 @@ var (
 
 // tools lists the tools in the order an agent needs them.
 func (s *Server) tools() []tool {
-	return []tool{s.guideTool(), s.newTool(), s.importTool(), s.runTool(), s.lookTool(), s.showTool(), s.lintTool(), s.infoTool(), s.readTool(), s.historyTool(), s.exportTool()}
+	return []tool{s.guideTool(), s.listTool(), s.newTool(), s.importTool(), s.runTool(), s.lookTool(), s.showTool(), s.lintTool(), s.infoTool(), s.readTool(), s.historyTool(), s.exportTool()}
+}
+
+// manualTools is how the manual describes the commands that are tools, or
+// actions of one, with the fields that the tools really have.
+func (s *Server) manualTools() map[string]guide.Tool {
+	out := map[string]guide.Tool{}
+	returns := map[string]string{
+		"new":    "One line of JSON, such as `{\"ok\":true,\"rev\":0,\"changed\":0,\"warnings\":[]}`.",
+		"import": "One line of JSON, such as " + guide.ImportJSON + ". `scale` is there with `detect_scale`.",
+		"run":    "One line of JSON, such as `{\"ok\":true,\"rev\":13,\"changed\":24,\"bbox\":[6,1,4,3],\"warnings\":[]}`.",
+		"look":   "The sheet as an image, then one line of JSON that starts with `\"ok\":true`.",
+		"show":   "The grid as text, with rulers and a legend.",
+		"export": "One line of JSON with the paths, such as `{\"ok\":true,\"written\":[\"out/hero.png\"],\"warnings\":[]}`.",
+	}
+	const other = "One line of JSON that starts with `\"ok\":true`."
+	for _, t := range []tool{s.newTool(), s.importTool(), s.runTool(), s.lookTool(), s.showTool(), s.lintTool(), s.infoTool(), s.exportTool()} {
+		r := returns[t.name]
+		if r == "" {
+			r = other
+		}
+		out[t.name] = guide.Tool{Call: "`pixopher_" + t.name + "`", Fields: append([]ops.ArgSpec{fileField}, t.fields...), Returns: r}
+	}
+	history := s.historyTool().fields
+	for _, spec := range historyCommands {
+		fields := []ops.ArgSpec{fileField}
+		for _, f := range history {
+			if slices.ContainsFunc(spec.Args, func(a ops.ArgSpec) bool { return a.Name == f.Name }) ||
+				spec.Name != "log" && slices.ContainsFunc(changeFields, func(a ops.ArgSpec) bool { return a.Name == f.Name }) {
+				fields = append(fields, f)
+			}
+		}
+		out[spec.Name] = guide.Tool{Call: "`pixopher_history` with the `action` `" + spec.Name + "`", Fields: fields, Returns: other}
+	}
+	out["palette save"] = guide.Tool{Call: "`pixopher_export`", Returns: returns["export"], Fields: []ops.ArgSpec{fileField, {
+		Name: "out", Kind: ops.KindString, Required: true, Help: "the palette file, ending in .hex, .gpl, .pal or .ase; a .png would be the drawing",
+	}}}
+	return out
 }
 
 func (s *Server) guideTool() tool {
@@ -56,10 +96,10 @@ func (s *Server) guideTool() tool {
 			if t, ok := guide.Topic(topic); ok {
 				return textContent(t), nil
 			}
-			if e, ok := s.catalog.Lookup(topic); ok {
-				return textContent(s.catalog.Page(e)), nil
+			if e, ok := s.manual.Lookup(topic); ok {
+				return textContent(s.manual.Page(e)), nil
 			}
-			if page := s.catalog.GroupPage(topic); page != "" {
+			if page := s.manual.GroupPage(topic); page != "" {
 				return textContent(page), nil
 			}
 			e := s.catalog.Unknown(topic)
@@ -70,6 +110,99 @@ func (s *Server) guideTool() tool {
 			return nil, e.WithArg("topic")
 		},
 	}
+}
+
+// maxListed is how many documents list returns, and maxVisited how many files
+// and directories it looks at: the root can be a home directory.
+const (
+	maxListed  = 500
+	maxVisited = 100_000
+)
+
+// listing is what list returns.
+type listing struct {
+	OK        bool     `json:"ok"`
+	Documents []string `json:"documents"`
+	Warnings  []string `json:"warnings"`
+}
+
+func (s *Server) listTool() tool {
+	fields := []ops.ArgSpec{{Name: "dir", Kind: ops.KindString, Flag: true, Help: "only what is in this directory, relative to the server's root (default: the root)"}}
+	return tool{
+		name: "list", title: "List the documents", readOnly: true, noFile: true, fields: fields,
+		desc: "List the .pxo documents there are, with the paths that the other tools take as file. Hidden directories are left out.",
+		run: func(_ string, in input) ([]sdk.Content, error) {
+			dir := "."
+			if in["dir"] != "" {
+				var err error
+				if dir, err = s.root.file(in["dir"], "dir"); err != nil {
+					return nil, err
+				}
+			}
+			if fi, err := os.Stat(dir); err != nil {
+				return nil, errs.New(errs.IO, "can't list %s: %s", dir, reason(err)).WithArg("dir")
+			} else if !fi.IsDir() {
+				return nil, errs.New(errs.Usage, "%s is not a directory", dir).WithArg("dir")
+			}
+			// The walk doesn't follow links, but dir itself may be one.
+			target, err := filepath.EvalSymlinks(dir)
+			if err != nil {
+				return nil, errs.New(errs.IO, "can't list %s: %s", dir, reason(err)).WithArg("dir")
+			}
+			if f, err := os.Open(target); err != nil {
+				return nil, errs.New(errs.IO, "can't list %s: %s", dir, reason(err)).WithArg("dir")
+			} else if err := f.Close(); err != nil {
+				return nil, errs.New(errs.IO, "can't list %s: %s", dir, reason(err)).WithArg("dir")
+			}
+			return jsonLine(s.list(target, maxListed, maxVisited))
+		},
+	}
+}
+
+// list finds the documents in dir, sorted by path within each directory, up to
+// most of them and after a look at up to visits files. What leads out of the
+// root is left out, and what can't be read gives a warning.
+func (s *Server) list(dir string, most, visits int) listing {
+	res := listing{OK: true, Documents: []string{}, Warnings: []string{}}
+	seen, closed := 0, []string{}
+	_ = filepath.WalkDir(dir, func(path string, e fs.DirEntry, err error) error {
+		seen++
+		switch {
+		case err != nil:
+			if e != nil && e.IsDir() {
+				closed = append(closed, filepath.ToSlash(path))
+				return fs.SkipDir
+			}
+			return nil
+		case seen > visits:
+			res.Warnings = append(res.Warnings, fmt.Sprintf("there are more than %d files, and only those were looked at; name a directory with dir", visits))
+			return fs.SkipAll
+		case e.IsDir():
+			if path != dir && strings.HasPrefix(e.Name(), ".") {
+				return fs.SkipDir
+			}
+			return nil
+		case !strings.HasSuffix(e.Name(), ops.Ext) || e.Name() == ops.Ext:
+			return nil
+		}
+		file, err := s.root.document(path, "dir")
+		if err != nil {
+			return nil //nolint:nilerr // a link that leads out is no document here
+		}
+		if fi, err := os.Stat(file); err != nil || !fi.Mode().IsRegular() {
+			return nil //nolint:nilerr // nor is a directory
+		}
+		if len(res.Documents) == most {
+			res.Warnings = append(res.Warnings, fmt.Sprintf("only the first %d documents are listed; name a directory with dir", most))
+			return fs.SkipAll
+		}
+		res.Documents = append(res.Documents, file)
+		return nil
+	})
+	if len(closed) > 0 {
+		res.Warnings = append(res.Warnings, fmt.Sprintf("directories that can't be read were left out: %d, the first is %s", len(closed), closed[0]))
+	}
+	return res
 }
 
 func (s *Server) newTool() tool {
@@ -313,6 +446,8 @@ func (s *Server) reader(line string, names []string) (ops.Op, []string, error) {
 		e = e.WithHint("put it in the script of pixopher_run")
 	case name == "look" || name == "export" || name == "run":
 		e = e.WithHint("use pixopher_%s", name)
+	case name == "palette save":
+		e = e.WithHint("use pixopher_export with an out such as hero.gpl")
 	case slices.Contains(historyActions, name):
 		e = e.WithHint("use pixopher_history with action %s", name)
 	}
@@ -400,10 +535,12 @@ func (s *Server) historyTool() tool {
 }
 
 func (s *Server) exportTool() tool {
-	specs := command.ExportSpec.Args
+	specs := withHelp(command.ExportSpec.Args, map[string]string{
+		"out": command.ExportSpec.Args[0].Help + "; .hex, .gpl, .pal or .ase saves the palette instead, and then nothing else is given",
+	})
 	return tool{
 		name: "export", title: "Export to a file", destructive: true,
-		desc:   "Write the document as PNG, GIF, SVG, JSON, JPEG, WebP, ICO, a sprite sheet, or a timelapse of how it was drawn. It replaces the file that is there and makes missing directories.",
+		desc:   "Write the document as PNG, GIF, SVG, JSON, JPEG, WebP, ICO, a sprite sheet, or a timelapse of how it was drawn, or its palette as HEX, GPL, PAL or ASE. It replaces the file that is there and makes missing directories.",
 		fields: specs,
 		run: func(file string, in input) ([]sdk.Content, error) {
 			args, err := in.args(specs)
@@ -412,9 +549,15 @@ func (s *Server) exportTool() tool {
 			}
 			var files []command.File
 			var warnings []string
-			if args.Bool("timelapse") {
+			switch {
+			case importer.IsPaletteOutput(args.String("out")):
+				if err := onlyOut(in, specs); err != nil {
+					return nil, err
+				}
+				files, warnings, err = command.PaletteSave(s.cfg.Backend, file, args)
+			case args.Bool("timelapse"):
 				files, warnings, err = command.Timelapse(s.cfg.Backend, file, args)
-			} else {
+			default:
 				files, warnings, err = command.Export(s.cfg.Backend, []string{file}, args)
 			}
 			if err != nil {
@@ -433,6 +576,21 @@ func (s *Server) exportTool() tool {
 			return jsonLine(command.ExportResult{OK: true, Written: written, Warnings: warnings})
 		},
 	}
+}
+
+// onlyOut refuses the fields that an export has and a palette file doesn't.
+func onlyOut(in input, specs []ops.ArgSpec) error {
+	if strings.Contains(in["out"], "{") {
+		return errs.New(errs.Usage, "the path of a palette file has no placeholders").WithArg("out")
+	}
+	for _, a := range specs {
+		// Some clients fill in every default, so those pass.
+		if v, given := in[a.Name]; given && a.Name != "out" && v != a.Default && v != "false" {
+			return errs.New(errs.Usage, "%s doesn't go with a palette file", fieldName(a.Name)).
+				WithHint("a palette is saved with file and out only").WithArg(a.Name)
+		}
+	}
+	return nil
 }
 
 // readFile reads a file that an argument of an op names, when it is inside

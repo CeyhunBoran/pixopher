@@ -179,7 +179,7 @@ using only MCP tools, with viewers updating live.
 ## M10: Libraries and helpers → release 0.6
 
 - [ ] Built-in palette library with suggested ramps and attributions, and the rule for choosing one in `guide palettes`
-- [ ] Animation helpers: `tween`, `anim breathe/bob/blink`, `frame shift-layer`
+- [ ] Animation helpers: `tween`, `anim breathe/bob/blink`, `frame shift-layer`, and `layer import --frames` for an animated reference, with a rule for frames the document lacks
 - [ ] Tile mode: wrap drawing, 3x3 preview, `lint seam`, `tileset autotile`, and `guide tiles`
 
 ## M11: Distribution and 1.0
@@ -193,5 +193,5 @@ using only MCP tools, with viewers updating live.
 ## Post-1.0 ideas
 
 A named style anchor stored in `[meta]`, asset library tags and projects, export of one asset in every format from one command, parts with color slots, style presets, sprite templates, `.aseprite` import,
-animated WebP, RotSprite rotation, `lint --compare ref`, a plugin hook for
+animated WebP, several drawings in one ICO, RotSprite rotation, `lint --compare ref`, a plugin hook for
 custom lint rules.

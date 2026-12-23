@@ -9,7 +9,7 @@ import (
 // never opens it, because it may run in a server with another working
 // directory, or behind the root of mcp. Whoever parses the command reads it
 // (Inline) and hands the content over. It is too large for the command's
-// line, so the line only has the path, and the content travels beside it
+// line, so the line only has the file's name, and the content travels beside it
 // (Payload).
 type File struct {
 	Path string

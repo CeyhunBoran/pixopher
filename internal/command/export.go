@@ -22,8 +22,9 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/render"
 )
 
-// exportFormats are the values of --format, each also a file extension.
-var exportFormats = []string{"png", "gif", "svg", "json", "jpg", "webp", "ico"}
+// exportFormats are the values of --format, each also a file extension. jpeg
+// is jpg.
+var exportFormats = []string{"png", "gif", "svg", "json", "jpg", "jpeg", "webp", "ico"}
 
 // ExportSpec is export, which changes no document and writes files outside
 // it, so it is a plain command, not a registry op; MCP gets it as its own
@@ -35,7 +36,7 @@ var ExportSpec = ops.Spec{
 	Args: []ops.ArgSpec{
 		{Name: "out", Kind: ops.KindString, Required: true, Help: "output file; the format comes from its extension (.png .gif .svg .json .jpg .jpeg .webp .ico); may hold {name} {frame} {tag} {layer} {variant} {scale}"},
 		{Name: "format", Kind: ops.KindEnum, Flag: true, Enum: exportFormats, Help: "the format, when the extension doesn't say"},
-		{Name: "scale", Kind: ops.KindInt, Flag: true, Default: "1", Help: fmt.Sprintf("integer nearest-neighbor upscale, 1 to %d", export.MaxScale)},
+		{Name: "scale", Kind: ops.KindInt, Flag: true, Default: "1", Help: fmt.Sprintf("integer nearest-neighbor upscale, 1 to %d; not for json and ico", export.MaxScale)},
 		{Name: "bg", Kind: ops.KindColor, Flag: true, Help: "fill what is transparent with this solid color (default: white for jpg, nothing for the others)"},
 		{Name: "rgba", Kind: ops.KindBool, Flag: true, Help: fmt.Sprintf("png: write truecolor even with %d colors or fewer", export.MaxIndexed)},
 		{Name: "frame", Kind: ops.KindString, Flag: true, Help: "export this frame (index or tag:<name>)"},
@@ -46,8 +47,8 @@ var ExportSpec = ops.Spec{
 		{Name: "each-layer", Kind: ops.KindBool, Flag: true, Help: "export every layer on its own; needs {layer} in the path"},
 		{Name: "include-hidden", Kind: ops.KindBool, Flag: true, Help: "draw hidden layers too"},
 		{Name: "variant", Kind: ops.KindString, Flag: true, Help: "export in the colors of this variant (default: the document's palette)"},
-		{Name: "variants", Kind: ops.KindString, Flag: true, Help: "export all variants, or the ones listed such as default,night; several need {variant} in the path"},
-		{Name: "sheet", Kind: ops.KindEnum, Flag: true, Enum: []string{export.SheetGrid, export.SheetRow, export.SheetCol}, Help: "png: put the frames on one sprite sheet"},
+		{Name: "variants", Kind: ops.KindString, Flag: true, Help: "all exports every variant but not the document's own palette, which is called default; or list them, such as default,night; several need {variant} in the path"},
+		{Name: "sheet", Kind: ops.KindEnum, Flag: true, Enum: []string{export.SheetGrid, export.SheetRow, export.SheetCol}, Help: "png, webp: put the frames on one sprite sheet"},
 		{Name: "cols", Kind: ops.KindInt, Flag: true, Help: fmt.Sprintf("with --sheet grid: columns (default: the frames, at most %d)", export.DefaultSheetCols)},
 		{Name: "atlas", Kind: ops.KindString, Flag: true, Help: "with --sheet: also write the frame rects, durations, tags and anchors to this JSON file"},
 		{Name: "atlas-format", Kind: ops.KindEnum, Flag: true, Enum: []string{export.AtlasPixopher, export.AtlasAseprite, export.AtlasAsepriteArray}, Help: "with --atlas: the JSON layout (default pixopher)"},
@@ -88,8 +89,8 @@ var OutFlag = ops.ArgSpec{
 }
 
 // ExportUsage replaces the usage line made from ExportSpec, which can't
-// show that several documents go before the path.
-const ExportUsage = "export [doc.pxo...] <out>"
+// show that a document may go before the path. Several need --out.
+const ExportUsage = "export [doc.pxo] <out>"
 
 // ExportResult is the --json output of export.
 type ExportResult struct {
@@ -105,23 +106,41 @@ func Export(b engine.Backend, paths []string, args ops.Args) (files []File, warn
 	warnings = []string{}
 	seen := map[string]bool{}
 	for _, path := range paths {
-		d, err := b.Load(path)
+		fs, ws, err := exportPath(b, path, args, seen)
 		if err != nil {
-			return nil, nil, err
-		}
-		fs, ws, err := exportDoc(d, docName(path), args, seen)
-		if err != nil {
+			if len(paths) > 1 {
+				err = inDocument(path, err)
+			}
 			return nil, nil, err
 		}
 		files = append(files, fs...)
 		for _, w := range ws {
-			// It is about the format, not the file, so once is enough.
-			if w != export.JPEGWarning || !slices.Contains(warnings, w) {
+			// Files of one export tend to have the same one, so once is enough.
+			if !slices.Contains(warnings, w) {
 				warnings = append(warnings, w)
 			}
 		}
 	}
 	return files, warnings, nil
+}
+
+func exportPath(b engine.Backend, path string, args ops.Args, seen map[string]bool) ([]File, []string, error) {
+	d, err := b.Load(path)
+	if err != nil {
+		return nil, nil, err
+	}
+	return exportDoc(d, docName(path), args, seen)
+}
+
+// inDocument names the document that err is about, unless err does already.
+func inDocument(path string, err error) error {
+	e, ok := errors.AsType[*errs.Error](err)
+	if !ok || strings.Contains(e.Message, path) {
+		return err
+	}
+	named := *e
+	named.Message = path + ": " + e.Message
+	return &named
 }
 
 // docName is what {name} stands for: the document's file name without .pxo.
@@ -212,7 +231,10 @@ type File struct {
 func exportDoc(d *doc.Doc, name string, args ops.Args, seen map[string]bool) (files []File, warnings []string, err error) {
 	out := args.String("out")
 	format := args.String("format")
-	if format == "" {
+	switch format {
+	case "jpeg":
+		format = "jpg"
+	case "":
 		switch ext := strings.ToLower(filepath.Ext(out)); ext {
 		case ".jpeg":
 			format = "jpg"
@@ -325,12 +347,19 @@ func checkExportFlags(args ops.Args, format string) error {
 			return errs.New(errs.Usage, "--%s needs --timelapse", f).WithArg(f)
 		}
 	}
-	for _, c := range []struct{ flag, format string }{{"rgba", "png"}, {"sheet", "png"}, {"loop", "gif"}, {"css-vars", "svg"},
-		{"quality", "jpg"}, {"sizes", "ico"}, {"resample", "ico"}} {
-		if given(args, c.flag) && format != c.format {
-			return errs.New(errs.Usage, "--%s only applies to %s", c.flag, c.format).
+	for _, c := range []struct {
+		flag    string
+		formats []string
+	}{{"rgba", []string{"png"}}, {"sheet", []string{"png", "webp"}}, {"loop", []string{"gif"}}, {"css-vars", []string{"svg"}},
+		{"quality", []string{"jpg"}}, {"sizes", []string{"ico"}}, {"resample", []string{"ico"}}} {
+		if given(args, c.flag) && !slices.Contains(c.formats, format) {
+			return errs.New(errs.Usage, "--%s only applies to %s", c.flag, strings.Join(c.formats, " and ")).
 				WithHint("this export is %s", format).WithArg(c.flag)
 		}
+	}
+	if format == "json" && args.Int("scale") != 1 {
+		return errs.New(errs.Usage, "--scale doesn't go with json").
+			WithHint("the file has one color for each pixel of the drawing").WithArg("scale")
 	}
 	for _, f := range []string{"cols", "atlas", "atlas-format"} {
 		if args.Has(f) && !args.Has("sheet") {

@@ -59,6 +59,7 @@ type Server struct {
 	cfg     Config
 	root    root
 	catalog *guide.Catalog
+	manual  *guide.Catalog // catalog as the guide shows it
 	mcp     *sdk.Server
 	// mu makes calls run one at a time. Clients may send several at once,
 	// and the record of the last look has no lock of its own.
@@ -75,6 +76,7 @@ func New(cfg Config) (*Server, error) {
 		cfg.Author = DefaultAuthor
 	}
 	s := &Server{cfg: cfg, root: r, catalog: command.Catalog(cfg.Ops)}
+	s.manual = s.catalog.ForTools(s.manualTools(), changeFields)
 	s.mcp = sdk.NewServer(&sdk.Implementation{Name: "pixopher", Title: "pixopher", Version: cfg.Version}, &sdk.ServerOptions{
 		Instructions: strings.TrimSpace(text("instructions.md")),
 		// The tools and resources never change while it runs.
@@ -216,7 +218,7 @@ func textContent(s string) []sdk.Content {
 }
 
 // guideText is the agent manual with how its commands map to tools.
-func (s *Server) guideText() string { return strings.TrimSpace(text("guide.md") + s.catalog.Guide()) }
+func (s *Server) guideText() string { return strings.TrimSpace(text("guide.md") + s.manual.Guide()) }
 
 func (s *Server) addResources() error {
 	schema, err := jsonLine(s.catalog.Schema(s.catalog.Entries))

@@ -12,7 +12,15 @@ import (
 // it, and it is the command's page in the published reference.
 func (c *Catalog) Page(e Entry) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "# %s\n\n%s.\n\n```\npxo %s [flags]\n```\n", e.Spec.Name, escape(e.Spec.Summary), e.usage())
+	tool, isTool := c.tools[e.Spec.Name]
+	switch {
+	case isTool:
+		fmt.Fprintf(&b, "# %s\n\n%s.\n\nCall %s.\n", e.Spec.Name, escape(e.Spec.Summary), tool.Call)
+	case c.tools != nil:
+		fmt.Fprintf(&b, "# %s\n\n%s.\n\n```\n%s [flags]\n```\n", e.Spec.Name, escape(e.Spec.Summary), e.usage())
+	default:
+		fmt.Fprintf(&b, "# %s\n\n%s.\n\n```\npxo %s [flags]\n```\n", e.Spec.Name, escape(e.Spec.Summary), e.usage())
+	}
 
 	kinds := map[ops.ArgKind]bool{}
 	list := func(title string, specs []ops.ArgSpec, flag bool) {
@@ -29,9 +37,25 @@ func (c *Catalog) Page(e Entry) string {
 			b.WriteString(argLine(a))
 		}
 	}
-	list("Arguments", e.Spec.Args, false)
-	list("Flags", e.Spec.Args, true)
-	list("Common flags", c.Common[e.Common], true)
+	if isTool {
+		b.WriteString("\n## Fields\n\n")
+		for _, a := range tool.Fields {
+			kinds[a.Kind] = true
+			b.WriteString(fieldLine(a))
+		}
+	} else {
+		list("Arguments", e.Spec.Args, false)
+		list("Flags", e.Spec.Args, true)
+	}
+	switch {
+	case c.tools == nil:
+		list("Common flags", c.Common[e.Common], true)
+	case !isTool && e.Common == string(Change):
+		b.WriteString("\n## Fields of pixopher_run\n\nThese are for the whole script:\n\n")
+		for _, a := range c.Common[e.Common] {
+			b.WriteString(fieldLine(a))
+		}
+	}
 
 	b.WriteString("\n## Values\n\n")
 	for k := ops.KindString; k <= ops.KindFile; k++ {
@@ -46,8 +70,13 @@ func (c *Catalog) Page(e Entry) string {
 	}
 
 	b.WriteString("\n## Output\n\n" + c.output(e))
-	if len(e.Spec.Examples) > 0 {
-		b.WriteString("\n## Examples\n\n```sh\n" + strings.Join(e.examples(), "\n") + "\n```\n")
+	if examples := e.examples(); len(examples) > 0 && !isTool {
+		if c.tools != nil {
+			for i, l := range examples {
+				examples[i] = strings.TrimPrefix(strings.ReplaceAll(l, " --json", ""), "pxo ")
+			}
+		}
+		b.WriteString("\n## Examples\n\n```sh\n" + strings.Join(examples, "\n") + "\n```\n")
 	}
 	var related []string
 	for _, o := range c.Entries {
@@ -63,11 +92,17 @@ func (c *Catalog) Page(e Entry) string {
 
 // output says what the command prints and whether scripts can use it.
 func (c *Catalog) output(e Entry) string {
+	if c.tools != nil {
+		return c.toolOutput(e)
+	}
 	var s string
 	switch {
 	case e.Common == string(Change):
 		s = "One line such as `ok rev 13  +24px  bbox 6,1 4,3`: the new rev, how many pixels changed and the rect around them. " +
 			"With `--json`: `{\"ok\":true,\"rev\":13,\"changed\":24,\"bbox\":[6,1,4,3],\"warnings\":[]}`.\n"
+	case e.Spec.Name == "import":
+		s = "One line such as `ok rev 0  +46px  bbox 0,0 8,8  size 8x8  scale 4  colors 5`. With `--json`: " + ImportJSON +
+			". The scale is there with `--detect-scale`.\n"
 	case e.Kind == Create:
 		s = "One line such as `ok rev 0  +0px`. With `--json`: `{\"ok\":true,\"rev\":0,\"changed\":0,\"warnings\":[]}`.\n"
 	case slices.ContainsFunc(c.Common[e.Common], func(a ops.ArgSpec) bool { return a.Name == "json" }):
@@ -79,6 +114,36 @@ func (c *Catalog) output(e Entry) string {
 		s += "\nIn a `pxo run` script, write the same line without `pxo` and without the common flags.\n"
 	}
 	return s
+}
+
+// toolOutput is output for a reader who calls tools.
+func (c *Catalog) toolOutput(e Entry) string {
+	if t, ok := c.tools[e.Spec.Name]; ok {
+		return t.Returns + "\n"
+	}
+	switch e.Kind {
+	case Change:
+		return "It is a line in the script of `pixopher_run`, which returns one line of JSON: the new rev, how many pixels changed and the rect around them.\n"
+	case Read:
+		return "Give it to `pixopher_read` as its `command`. It returns one line of JSON that starts with `\"ok\":true`.\n"
+	}
+	return "It needs a terminal, so there is no tool for it.\n"
+}
+
+// fieldLine describes the field of a tool.
+func fieldLine(a ops.ArgSpec) string {
+	parts := []string{TypeText(a)}
+	if a.Required {
+		parts = append(parts, "required")
+	}
+	if a.Help != "" {
+		parts = append(parts, a.Help)
+	}
+	line := "- `" + strings.ReplaceAll(a.Name, "-", "_") + "`: " + escape(strings.Join(parts, "; "))
+	if a.Default != "" {
+		line += " (default `" + a.Default + "`)"
+	}
+	return line + "\n"
 }
 
 func argLine(a ops.ArgSpec) string {

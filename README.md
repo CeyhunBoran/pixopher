@@ -92,7 +92,7 @@ reference.
   <command>` a full page, and `pxo schema --json` everything for programs. The
   same pages are in [docs/reference](docs/reference/README.md).
 - **MCP server**: `pxo mcp --root <dir>` lets an agent application draw, look
-  (the preview sheet comes back as an image), lint and export through ten
+  (the preview sheet comes back as an image), lint and export through twelve
   tools, inside one directory
   ([setup](docs/agent-workflow.md#mcp-server-done)).
 - **Eyes for agents**: `show --grid` for text-only agents, `look` preview

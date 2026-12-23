@@ -93,6 +93,26 @@ func TestImportTranscript(t *testing.T) {
 	golden.Check(t, filepath.Join(testdata, "import.golden"), []byte(out))
 }
 
+// The history log goes along with a document, so it doesn't say in which folder
+// an image was.
+func TestImportLogNamesNoFolder(t *testing.T) {
+	t.Chdir(t.TempDir())
+	if err := os.Mkdir("private", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	copyImages(t, "private", "gem.png")
+	s := &session{t: t, env: map[string]string{}, ops: ops.Default}
+	for _, l := range []string{"import private/gem.png a.pxo", "layer import private/gem.png sketch -f a.pxo", "undo -f a.pxo", "redo -f a.pxo"} {
+		if code := s.sh(l); code != 0 {
+			t.Fatalf("%s exited %d:\n%s", l, code, s.out.String())
+		}
+	}
+	log := string(readFile(t, "a.pxo.log"))
+	if strings.Contains(log, "private") || !strings.Contains(log, "layer import gem.png sketch") {
+		t.Errorf("the log says:\n%s", log)
+	}
+}
+
 // TestReferenceInExports: a reference is in no picture that an export makes,
 // unless it is asked for by name.
 func TestReferenceInExports(t *testing.T) {

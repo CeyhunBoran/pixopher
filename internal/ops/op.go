@@ -20,12 +20,18 @@ type Mutator interface {
 }
 
 // Creator is implemented by ops whose spec has Creates, such as new.
-// Create returns the new document for args, and what to warn about. The
+// Create returns the new document for args, and what to say about it. The
 // engine then runs Apply on it as the creating step (new paints --bg there)
 // and writes the result at rev 0, without a history entry.
 type Creator interface {
 	Mutator
-	Create(args Args) (d *doc.Doc, warnings []string, err error)
+	Create(args Args) (d *doc.Doc, made Made, err error)
+}
+
+// Made is what a Creator says about the document it made.
+type Made struct {
+	Warnings []string
+	Imported *Imported // import only
 }
 
 // Observer is an op that only looks at a document: info, palette

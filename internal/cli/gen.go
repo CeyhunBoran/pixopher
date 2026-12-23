@@ -338,6 +338,13 @@ func printResult(out, errOut io.Writer, res engine.Result) error {
 	if len(res.BBox) == 4 {
 		line += fmt.Sprintf("  bbox %d,%d %d,%d", res.BBox[0], res.BBox[1], res.BBox[2], res.BBox[3])
 	}
+	if im := res.Imported; im != nil {
+		line += fmt.Sprintf("  size %dx%d", im.Size[0], im.Size[1])
+		if im.Scale > 0 {
+			line += fmt.Sprintf("  scale %d", im.Scale)
+		}
+		line += fmt.Sprintf("  colors %d", im.Colors)
+	}
 	if len(res.Undone) > 0 {
 		line += "  undid " + txList(res.Undone)
 	}

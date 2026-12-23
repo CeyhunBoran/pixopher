@@ -72,7 +72,7 @@ exit 1
 $ pxo export gem.pxo plain.pxo --out none/{name}-{variant}.png --variants all --json
 exit 1
 --- stdout
-{"ok":false,"error":{"code":"usage","message":"plain has no variants","hint":"add one with: variant add <name>","arg":"variants"}}
+{"ok":false,"error":{"code":"usage","message":"plain.pxo: plain has no variants","hint":"add one with: variant add <name>","arg":"variants"}}
 
 $ pxo look gem.pxo --variants --json
 exit 0

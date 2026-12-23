@@ -70,6 +70,30 @@
 > export {"file": "a.pxo", "out": "a.bmp"}
 {"ok":false,"error":{"code":"unsupported_format","message":"can't export to \"a.bmp\": unknown format \".bmp\"","hint":"use .png, .gif, .svg, .json, .jpg, .webp or .ico, or format","arg":"out"}}
 
+> export {"file": "a.pxo", "out": "a.gpl", "scale": 2}
+{"ok":false,"error":{"code":"usage","message":"scale doesn't go with a palette file","hint":"a palette is saved with file and out only","arg":"scale"}}
+
+> export {"file": "a.pxo", "out": "{name}.gpl"}
+{"ok":false,"error":{"code":"usage","message":"the path of a palette file has no placeholders","arg":"out"}}
+
+> export {"file": "a.pxo", "out": "a.gpl", "format": "png"}
+{"ok":false,"error":{"code":"usage","message":"format doesn't go with a palette file","hint":"a palette is saved with file and out only","arg":"format"}}
+
+> export {"file": "a.pxo", "out": "a.gpl", "format": "gif", "timelapse": true}
+{"ok":false,"error":{"code":"usage","message":"format doesn't go with a palette file","hint":"a palette is saved with file and out only","arg":"format"}}
+
+> export {"file": "a.pxo", "out": "a.json", "scale": 2}
+{"ok":false,"error":{"code":"usage","message":"scale doesn't go with json","hint":"the file has one color for each pixel of the drawing","arg":"scale"}}
+
+> read {"file": "a.pxo", "command": "palette save a.gpl"}
+{"ok":false,"error":{"code":"usage","message":"palette save is not a command that only reads","hint":"use pixopher_export with an out such as hero.gpl","arg":"command"}}
+
+> list {"dir": "nope"}
+{"ok":false,"error":{"code":"io","message":"can't list nope: it does not exist","arg":"dir"}}
+
+> list {"dir": "a.pxo"}
+{"ok":false,"error":{"code":"usage","message":"a.pxo is not a directory","arg":"dir"}}
+
 > guide {"topic": "rectt"}
 {"ok":false,"error":{"code":"usage","message":"unknown topic or command \"rectt\"","hint":"did you mean \"rect\"?","arg":"topic"}}
 

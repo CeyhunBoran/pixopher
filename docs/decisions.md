@@ -2303,7 +2303,8 @@ active" is, and keeping the keys viewer-only keeps `u`/`U` the only write
 from the viewer (D99).
 
 **D110: Animation export, sheets, SVG, JSON and path templates** (2026-12-09)
-*Status*: partly overtaken by D165: `--bg`, JPEG, WebP and ICO are built.
+*Status*: partly overtaken by D165 (`--bg`, JPEG, WebP and ICO are built) and
+D166 (`--sheet` takes WebP too).
 Seventh slice of M4; `export` stays a plain command (D58) and grows these.
 - **Choosing what to export**: `--frame n|tag:name`, `--tag name` or
   `--all-frames` (at most one: `usage`). With none, a single image (png,
@@ -3644,7 +3645,8 @@ Builds slice 1 of M8 on D5, D42, D96, D142 and D153.
 test of the whole schema also guards every op's defaults (D42).
 
 **D161: The MCP server: ten tools, typed fields, and `outside_root`** (2026-12-22)
-*Status*: partly overtaken by D164: `pixopher_import` is an eleventh tool.
+*Status*: partly overtaken by D164 (`pixopher_import` is an eleventh tool) and
+D166 (`pixopher_list` is a twelfth, and `pixopher_export` saves palettes).
 Builds slice 2 of M8 on D13, D50, D58, D116 and D160.
 - **Ten tools**: the eight planned, `pixopher_read` and `pixopher_guide`.
   With eight, an agent could not list the palette or run `diff`, and the
@@ -3737,7 +3739,8 @@ three on 2026-12-22.
 lines of `palette load` are long, about 20 characters per named color.
 
 **D164: Import: two commands, references as a layer field, and a match that favors hue** (2026-12-23)
-*Status*: current.
+*Status*: partly overtaken by D166: the logged line holds the image's name, not
+its path, and `Creator.Create` returns more than warnings.
 Builds slice 2 of M9 on D153 and D163. The user chose the first four on
 2026-12-23.
 - **The closest color counts lightness half** in OKLab, for `palette load
@@ -3771,7 +3774,8 @@ Builds slice 2 of M9 on D153 and D163. The user chose the first four on
 argument for anything else that is read from disk and too large to log.
 
 **D165: JPEG at full color resolution, `--bg` everywhere, and ICO sizes that must fit** (2026-12-23)
-*Status*: current.
+*Status*: partly overtaken by D166: `--format jpeg` works too, and every warning
+comes once per export.
 Slice 3 of M9, on D8 and D83. The user chose the first four on 2026-12-23.
 - **JPEG has its own encoder**, `internal/jpeg444`, based on Go's `image/jpeg`
   with the color subsampling taken out. It is our code to change, and keeps
@@ -3799,3 +3803,39 @@ Slice 3 of M9, on D8 and D83. The user chose the first four on 2026-12-23.
 rounds them down, which changed 3% of half see-through colors. `export.WebP`
 hands it colors that round back to themselves, and a test checks every value
 with every alpha.
+
+**D166: What import reports, listing documents, and small rules of export** (2026-12-23)
+*Status*: current.
+The first slice of clearing the open questions before 0.5, on D161, D164 and
+D165. The user agreed to all of it on 2026-12-23.
+- **`import` adds `size`, `scale` and `colors` to its JSON**, and the same to
+  its text. `scale` is there only with `--detect-scale`. Rejected: the text
+  only (agents read the JSON), and leaving it to `info` (a second call, which
+  can't tell the scale).
+- **`pixopher_list` is a tool of its own**, `{"ok", "documents", "warnings"}`.
+  Rejected: a resource (many clients never show those to the model), and a
+  command of `pixopher_read`, which needs a `file`.
+- **`pixopher_export` saves a palette** when `out` has an extension that only a
+  palette has. `.png` stays the drawing. Rejected: a tool for it, and
+  `pixopher_read`, which writes nothing.
+- **The guide over MCP is the same one**, after a table that maps commands to
+  tools; only the pages of commands differ. Rejected: a second guide, which
+  would say everything twice and drift.
+- **`pixopher_export` keeps the timelapse.** A tool of its own would save
+  nothing, because clients load every tool, and it would break calls.
+- **`palette save` writes `.png`**, one pixel per color, which `palette load`
+  already read.
+- **`--scale` with a json is `usage`**; it was ignored. An option that does
+  nothing is `usage` everywhere else.
+- **Several documents need `--out`.** Taking the last argument as the output
+  would be new grammar, and can still be added.
+- **An error about one of several documents starts with its path.**
+- **`--format jpeg` is `jpg`**, and **`--sheet` takes WebP**. A JPEG sheet
+  stays `usage`, because its blur crosses from one frame into the next.
+- **The log has an image's name without its folder.** People share the log with
+  the document. Errors about its content say the name only as well, so they are
+  the same with and without a server.
+- **`import` keeps asking for the new document's name.** Rejected: the image's
+  name, which makes a file nobody named.
+*Consequences*: `Creator.Create` returns `ops.Made`, with the warnings and what
+import reports.

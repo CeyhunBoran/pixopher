@@ -8,7 +8,7 @@ pxo palette save <out> [flags]
 
 ## Arguments
 
-- `<out>`: text; output file; the format comes from its extension (.hex, .gpl, .pal or .ase); replaces the file that is there
+- `<out>`: text; output file; the format comes from its extension (.hex, .gpl, .pal, .ase or .png); replaces the file that is there
 
 ## Common flags
 

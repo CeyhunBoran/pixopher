@@ -149,9 +149,11 @@ func TestSession(t *testing.T) {
 	c.ok("export", `{"file": "art/potion.pxo", "out": "out/potion.ico", "sizes": "16,48", "resample": "nearest"}`)
 	c.ok("import", `{"image": "out/potion.png", "file": "art/copy.pxo", "detect_scale": true, "ramps": "auto"}`)
 	c.ok("run", `{"file": "art/potion.pxo", "script": "layer import out/potion.png ref --reference --detect-scale"}`)
+	c.ok("export", `{"file": "art/potion.pxo", "out": "out/potion.gpl", "scale": 1, "rgba": false}`)
+	c.ok("list", `{}`)
 	c.fails("import", `{"image": "out/potion.png", "file": "art/copy.pxo"}`, "file_exists")
 	c.fails("import", `{"image": "out/nope.png", "file": "art/x.pxo"}`, "io")
-	for _, f := range []string{"out/potion.png", "out/potion.gif", "look.png"} {
+	for _, f := range []string{"out/potion.png", "out/potion.gif", "out/potion.gpl", "look.png"} {
 		if _, err := os.Stat(f); err != nil {
 			t.Errorf("%s was not written", f)
 		}
@@ -193,6 +195,14 @@ func TestErrors(t *testing.T) {
 	c.fails("history", `{"file": "a.pxo", "action": "restore"}`, "usage")
 	c.fails("history", `{"file": "a.pxo", "action": "log", "name": "x"}`, "usage")
 	c.fails("export", `{"file": "a.pxo", "out": "a.bmp"}`, "unsupported_format")
+	c.fails("export", `{"file": "a.pxo", "out": "a.gpl", "scale": 2}`, "usage")
+	c.fails("export", `{"file": "a.pxo", "out": "{name}.gpl"}`, "usage")
+	c.fails("export", `{"file": "a.pxo", "out": "a.gpl", "format": "png"}`, "usage")
+	c.fails("export", `{"file": "a.pxo", "out": "a.gpl", "format": "gif", "timelapse": true}`, "usage")
+	c.fails("export", `{"file": "a.pxo", "out": "a.json", "scale": 2}`, "usage")
+	c.fails("read", `{"file": "a.pxo", "command": "palette save a.gpl"}`, "usage")
+	c.fails("list", `{"dir": "nope"}`, "io")
+	c.fails("list", `{"dir": "a.pxo"}`, "usage")
 	c.fails("guide", `{"topic": "rectt"}`, "usage")
 	c.fails("info", `{"file": "b.pxo"}`, "no_file")
 	c.fails("look", `{"file": "a.pxo --critique"}`, "no_file")
@@ -241,6 +251,117 @@ func TestTools(t *testing.T) {
 		t.Fatal(err)
 	}
 	golden.Check(t, filepath.Join(testdata, "tools.golden"), b.Bytes())
+}
+
+// The pages of the manual show no flag that a tool has no field for.
+func TestManualIsForTools(t *testing.T) {
+	c := connect(t)
+	for _, topic := range []string{"rect", "new", "export", "undo", "palette list", "look"} {
+		text := c.ok("guide", `{"topic": "`+topic+`"}`)
+		for _, flag := range []string{"--json", "--no-server", "--file"} {
+			if strings.Contains(strings.Split(text, "## Examples")[0], flag) {
+				t.Errorf("the page of %s names %s:\n%s", topic, flag, text)
+			}
+		}
+		if topic == "export" && strings.Contains(text, "`--out <") {
+			t.Error("the page of export has out twice")
+		}
+	}
+	// A command that is a tool is described with the tool's own fields.
+	for topic, want := range map[string]struct{ has, not string }{
+		"run":          {"`script`: text; required; one op per line", "stdin"},
+		"look":         {"also write the sheet", ".pixopher/look.png"},
+		"undo":         {"default mcp", "PIXOPHER_AUTHOR"},
+		"rect":         {"default mcp", "PIXOPHER_AUTHOR"},
+		"export":       {".gpl", "<out>"},
+		"lint":         {"pixopher_lint", "fail"},
+		"show":         {"The grid as text", "`ansi`"},
+		"import":       {`"scale":4`, "--json"},
+		"palette save": {"pixopher_export", "--json"},
+		"palette list": {"pixopher_read", "--json"},
+	} {
+		text := c.ok("guide", `{"topic": "`+topic+`"}`)
+		if !strings.Contains(text, want.has) || strings.Contains(text, want.not) {
+			t.Errorf("the page of %s should have %q and not %q:\n%s", topic, want.has, want.not, text)
+		}
+	}
+	if text := c.ok("guide", `{"topic": "rect"}`); !strings.Contains(text, "`message`") || !strings.Contains(text, "pixopher_run") {
+		t.Errorf("the page of rect: %s", text)
+	}
+}
+
+func TestList(t *testing.T) {
+	c := connect(t)
+	if got := c.ok("list", `{}`); got != `{"ok":true,"documents":[],"warnings":[]}` {
+		t.Errorf("an empty root lists %s", got)
+	}
+	for _, f := range []string{"b.pxo", "a.pxo", "art/hero.pxo", ".hidden/x.pxo"} {
+		c.ok("new", `{"file": "`+f+`", "size": "2x2"}`)
+	}
+	if err := os.MkdirAll("dir.pxo", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile("notes.txt", nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if runtime.GOOS != "windows" { // links need a privilege there
+		out := filepath.Join("..", "secret.pxo")
+		if err := os.WriteFile(out, nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		for link, to := range map[string]string{"away.pxo": out, "gone.pxo": "nowhere.pxo", "up": ".."} {
+			if err := os.Symlink(to, link); err != nil {
+				t.Fatal(err)
+			}
+		}
+		c.fails("list", `{"dir": "up"}`, "outside_root")
+		abs, err := filepath.Abs("art")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for link, to := range map[string]string{"near": "art", "far": abs} {
+			if err := os.Symlink(to, link); err != nil {
+				t.Fatal(err)
+			}
+			if got := c.ok("list", `{"dir": "`+link+`"}`); got != `{"ok":true,"documents":["art/hero.pxo"],"warnings":[]}` {
+				t.Errorf("list of the link %s: %s", link, got)
+			}
+			if err := os.Remove(link); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if os.Geteuid() != 0 { // root reads everything
+			if err := os.Mkdir("shut", 0o000); err != nil {
+				t.Fatal(err)
+			}
+			c.fails("list", `{"dir": "shut"}`, "io")
+			if got := c.ok("list", `{}`); !strings.Contains(got, "can't be read") || !strings.Contains(got, "art/hero.pxo") {
+				t.Errorf("list with a closed directory: %s", got)
+			}
+			if err := os.Remove("shut"); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if got := c.ok("list", `{}`); got != `{"ok":true,"documents":["a.pxo","art/hero.pxo","b.pxo"],"warnings":[]}` {
+		t.Errorf("list: %s", got)
+	}
+	if got := c.ok("list", `{"dir": "art"}`); got != `{"ok":true,"documents":["art/hero.pxo"],"warnings":[]}` {
+		t.Errorf("list of art: %s", got)
+	}
+	c.fails("list", `{"dir": ".."}`, "outside_root")
+
+	root, err := openRoot(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &Server{root: root}
+	if got := s.list(".", 1, 100); len(got.Documents) != 1 || len(got.Warnings) != 1 || !strings.Contains(got.Warnings[0], "first 1 documents") {
+		t.Errorf("at most one: %+v", got)
+	}
+	if got := s.list(".", 10, 2); len(got.Documents) != 0 || len(got.Warnings) != 1 || !strings.Contains(got.Warnings[0], "more than 2 files") {
+		t.Errorf("after two files: %+v", got)
+	}
 }
 
 func TestGuideAndResources(t *testing.T) {

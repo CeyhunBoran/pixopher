@@ -120,6 +120,14 @@ and `bbox` is omitted when no pixel changed. A command that changes nothing writ
 nothing and keeps the rev. With `--dry-run`, `rev` is the rev the command
 would produce and the output adds `"dry_run": true`.
 
+`import` adds what it made: `size` and `colors`, and with `--detect-scale` how
+many times the image was enlarged. The text says the same:
+`ok rev 0  +46px  bbox 0,0 8,8  size 8x8  scale 4  colors 5`.
+
+```json
+{"ok": true, "rev": 0, "changed": 46, "bbox": [0, 0, 8, 8], "size": [8, 8], "scale": 4, "colors": 5, "warnings": []}
+```
+
 On error, with `--json`, the error envelope goes to **stdout** and nothing
 goes to stderr:
 
@@ -268,7 +276,7 @@ See [palettes.md](palettes.md). The `palette`, `ramp`, `variant` and
 ```
 pxo palette list | add <key> <#hex> <name> | set <entry> <#hex> | rename <entry> <name> | rm <entry> [--replace color]
 pxo palette load <file.(hex|gpl|pal|ase|aseprite)|built-in|'#hex=name,#hex'> [--remap]
-pxo palette save <out.(hex|gpl|pal|ase)>
+pxo palette save <out.(hex|gpl|pal|ase|png)>
 pxo palette tidy [--unused]
 pxo palette widen
 pxo ramp add <name> <entry>... [--base entry] | rm <name>
@@ -934,12 +942,13 @@ are in [agent-workflow.md](agent-workflow.md#mcp-server-done).
 ### Import and export [M1, M4, M9]
 
 ```
-pxo export [doc.pxo...] <out.(png|svg|gif|json|jpg|webp|ico)> [--scale 4] [--rgba] [--frame n|--tag idle|--all-frames]
+pxo export [doc.pxo] <out.(png|svg|gif|json|jpg|webp|ico)> [--scale 4] [--rgba] [--frame n|--tag idle|--all-frames]
            [--layer L|--composite|--each-layer] [--include-hidden] [--format f] [--out template]
            [--sheet grid|row|col --cols 8 --atlas out.json [--atlas-format aseprite|aseprite-array]]
            [--loop n] [--css-vars]                                    [done, M4]
            [--variant v|--variants all|a,b]                           [done, M6]
            [--bg color] [--quality 95] [--sizes 16,32,48 [--resample nearest]]   [done, M9]
+pxo export <doc.pxo>... --out <template> ...                       [done, M4]
 pxo export --timelapse out.gif [--fps 12] [--from rev] [--to rev] [--per-tx|--per-pixel] [--captions]
            [--duration 20s] [--hold-last 2s] [--frame n] [--scale n] [--loop n]   [done, M7]
 pxo import <image> <new.pxo> [--palette keep|quantize:16|<palette>] [--pixelate 32x32|--detect-scale]
@@ -953,7 +962,9 @@ sheets with `--atlas`, SVG and JSON, with `--frame`, `--tag`, `--all-frames`,
 `--variant` and `--variants` (M6), and since M9 for JPEG (`.jpg` or `.jpeg`),
 lossless WebP and ICO, with `--bg`, `--quality`, `--sizes` and `--resample`
 (see [export-import.md](export-import.md)). Options that don't go with the
-format, such as `--loop` on a png, are `usage`. `--crop`, `--padding` and
+format, such as `--loop` on a png or `--scale` on a json, are `usage`. Several
+documents without `--out` are `usage`, and an error about one of several
+documents starts with its path. `--format jpeg` is `jpg`. `--crop`, `--padding` and
 `--size` are not built.
 With `--json`:
 
