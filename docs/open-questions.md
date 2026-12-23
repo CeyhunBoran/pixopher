@@ -3,7 +3,21 @@
 Questions that are not decided yet. When one is resolved, move the answer to
 [decisions.md](decisions.md) and delete it here.
 
-None open.
+## Switching off one flag without deleting it
+
+Should `--/flag value` act as if the flag wasn't given? It would help a person
+trying variations of a long command, such as an image import or an export. The
+flag and its value would still be checked, so a typo in a switched-off flag
+stays an error.
+
+- For: options go on and off in place, without cutting and retyping values.
+- Against: agents write each command from scratch and gain little. It becomes
+  part of the CLI grammar, so it is hard to take back. It likely needs a step
+  before flag parsing that knows which flags take a value.
+- To settle: whether it covers short flags (`-/m`), and whether batch scripts
+  take it too.
+
+Leaning towards leaving it out until someone tuning commands by hand asks.
 
 ## Known weak spots
 
