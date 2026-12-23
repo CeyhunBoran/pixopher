@@ -7,7 +7,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/CeyhunBoran/pixopher/internal/doc"
 	"github.com/CeyhunBoran/pixopher/internal/golden"
+	"github.com/CeyhunBoran/pixopher/internal/importer"
 	"github.com/CeyhunBoran/pixopher/internal/ops"
 )
 
@@ -204,5 +206,34 @@ func TestExportKeepsDocuments(t *testing.T) {
 	}
 	if n := strings.Count(s.out.String(), `"code":"unsupported_format"`); n != 9 {
 		t.Errorf("%d exports were refused with unsupported_format, want 9:\n%s", n, s.out.String())
+	}
+}
+
+// TestExportBackgroundVariant: a palette name given to --bg has the color of
+// the variant that is exported.
+func TestExportBackgroundVariant(t *testing.T) {
+	t.Chdir(t.TempDir())
+	s := &session{t: t, env: map[string]string{}, ops: ops.Default}
+	for _, l := range []string{
+		"new a.pxo --size 4x4 --palette none",
+		"palette add s #ff0000 sky",
+		"variant add night --set sky=#0000ff",
+		"export {variant}.png --variants default,night --bg sky",
+	} {
+		if code := s.sh(l); code != 0 {
+			t.Fatalf("%s exited %d:\n%s", l, code, s.out.String())
+		}
+	}
+	for file, want := range map[string]doc.RGBA{
+		"default.png": {R: 255, A: 255},
+		"night.png":   {B: 255, A: 255},
+	} {
+		im, err := importer.ReadImage(file, readFile(t, file), true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := im.Frames[0].Pix[0]; got != want {
+			t.Errorf("%s has the background %v, want %v", file, got, want)
+		}
 	}
 }

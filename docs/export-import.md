@@ -69,6 +69,21 @@ doesn't take it.
 | **ICO** | M9 **[done]** | Multi-size favicon/app icon, see [icons](#icons-done). |
 | **JSON** | M4 **[done]** | `export doc.json`: a resolved, flattened RGBA dump (`{w,h,frames:[[["#rrggbbaa",...]]]}`) for tooling. |
 
+Every export prints the written paths (or JSON `{"written":[...]}`).
+
+The M4 formats in detail: a GIF has a global
+palette with index 0 transparent, at most 255 colors (`too_large` with more),
+no partial transparency (alpha below 128 becomes clear, the rest opaque, and
+a warning counts them), delays rounded to 10 ms (also a warning), and
+`--tag` plays the tag in its direction. `--sheet grid|row|col` lays the
+frames out without padding; `packed` and `--padding` are not built. The
+atlas is written next to the sheet with `--atlas`; its `anchors` are in
+pixels from the frame's own corner, scaled, and its tags use positions in its
+`frames` list. SVG is one `<g>` per color of `<rect>`s. `export x.json` is
+`{"w", "h", "durations_ms", "frames": [frame][row][column]}` of `#rrggbb` or
+`#rrggbbaa` strings, transparent as `#00000000`. Not built yet:
+`--crop`, `--padding`, `--size`, `packed` sheets.
+
 ### Icons [done]
 
 `export app.ico --sizes 16,32,48,256` writes one file with an image per size,
@@ -87,21 +102,6 @@ in that order.
 - The canvas must be square, else `usage`.
 - The images are 32-bit PNGs inside the ICO, which Windows asks for.
 - Each file holds one frame, as for png.
-
-Every export prints the written paths (or JSON `{"written":[...]}`).
-
-The M4 formats in detail: a GIF has a global
-palette with index 0 transparent, at most 255 colors (`too_large` with more),
-no partial transparency (alpha below 128 becomes clear, the rest opaque, and
-a warning counts them), delays rounded to 10 ms (also a warning), and
-`--tag` plays the tag in its direction. `--sheet grid|row|col` lays the
-frames out without padding; `packed` and `--padding` are not built. The
-atlas is written next to the sheet with `--atlas`; its `anchors` are in
-pixels from the frame's own corner, scaled, and its tags use positions in its
-`frames` list. SVG is one `<g>` per color of `<rect>`s. `export x.json` is
-`{"w", "h", "durations_ms", "frames": [frame][row][column]}` of `#rrggbb` or
-`#rrggbbaa` strings, transparent as `#00000000`. Not built yet:
-`--crop`, `--padding`, `--size`, `packed` sheets.
 
 ### Build pipelines
 

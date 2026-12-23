@@ -127,6 +127,8 @@ Commands:
   palette.
 - When one of several documents can't be exported, the error doesn't name it.
 - `--format jpeg` is refused; only `jpg` is a format name.
+- The warnings of `--resample nearest` and of a GIF come once per file, so an
+  export of many files repeats them. The JPEG one comes once.
 - Animated WebP: the encoder can write it, and it would keep half see-through
   pixels, which a GIF can't.
 
