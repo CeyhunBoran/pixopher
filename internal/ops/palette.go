@@ -152,6 +152,21 @@ func (r PaletteRamp) Text() string {
 	return strings.Join(steps, " ")
 }
 
+// RampReports is the report of the ramps called names that d still has, or nil
+// when it has none of them.
+func RampReports(d *doc.Doc, names []string) map[string]PaletteRamp {
+	var out map[string]PaletteRamp
+	for _, name := range names {
+		if r, ok := d.Ramps[name]; ok {
+			if out == nil {
+				out = map[string]PaletteRamp{}
+			}
+			out[name] = rampReport(d, r)
+		}
+	}
+	return out
+}
+
 // rampReport is ramp r of d as the output shows it.
 func rampReport(d *doc.Doc, r doc.Ramp) PaletteRamp {
 	steps := make([]string, len(r.Steps))

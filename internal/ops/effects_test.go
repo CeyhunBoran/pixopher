@@ -3,6 +3,7 @@ package ops
 import (
 	"bytes"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -225,5 +226,105 @@ func TestRegionLightPassesTheRule(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// TestRegionLightsOnEdges: highlight and outline --selective light the pixels of
+// a region as if its light were the only one, and the rest as if there were no
+// region. --no-region-lights is that everywhere, and keeps the lights stored.
+func TestRegionLightsOnEdges(t *testing.T) {
+	// The region is as tight around the shape as it can be, so that the outer
+	// outline lies outside it.
+	const region = "region set part 40,24 16,16"
+	draw := []string{"circle 16,32 8 coral", "circle 48,32 8 coral", region}
+	for _, op := range []string{"highlight", "outline --selective", "outline --selective --inner", "outline --selective --corners"} {
+		t.Run(op, func(t *testing.T) {
+			after := func(lines ...string) *doc.Doc {
+				d := effectDoc(t)
+				run(t, d, append(slices.Clone(draw), lines...)...)
+				return d
+			}
+			lit := func(light string) *doc.Doc { return after(op + " --light " + light) }
+			// shade on an empty layer only stores the lights.
+			store := []string{"layer add empty", "shade --light left --region-light %part=right --layer empty", "layer rm empty"}
+			got, left, right := after(append(store, op)...), lit("left"), lit("right")
+			differ := 0
+			for y := range got.H {
+				for x := range got.W {
+					want := left.Pixel(0, 0, x, y)
+					if x >= 32 {
+						want = right.Pixel(0, 0, x, y)
+					}
+					if v := got.Pixel(0, 0, x, y); v != want {
+						t.Errorf("pixel %d,%d is %d, want %d", x, y, v, want)
+					}
+					if left.Pixel(0, 0, x, y) != right.Pixel(0, 0, x, y) {
+						differ++
+					}
+				}
+			}
+			if differ == 0 {
+				t.Error("the two lights draw the same, so this checks nothing")
+			}
+			off := after(append(store, op+" --no-region-lights")...)
+			if !slices.Equal(off.Pixels(0, 0), left.Pixels(0, 0)) {
+				t.Error("--no-region-lights differs from a document without region lights")
+			}
+			if regionLightsText(off) != "%part=right" {
+				t.Errorf("region lights %q after --no-region-lights", regionLightsText(off))
+			}
+		})
+	}
+	d := effectDoc(t)
+	run(t, d, append(slices.Clone(draw), "shade --light left --region-light %part=right", "shade --no-region-lights")...)
+	if regionLightsText(d) != "%part=right" {
+		t.Errorf("region lights %q after shade --no-region-lights", regionLightsText(d))
+	}
+}
+
+// TestHighlightRegionAwayFromLight: a region that has only edges facing away
+// from its light gets no glint, and takes none from the rest of the shape.
+func TestHighlightRegionAwayFromLight(t *testing.T) {
+	glints := func(lines ...string) (out []doc.Point) {
+		d := effectDoc(t)
+		run(t, d, append([]string{"circle 32,32 12 coral", "region set side 20,24 6,16"}, lines...)...)
+		plain := effectDoc(t)
+		run(t, plain, "circle 32,32 12 coral")
+		for y := range d.H {
+			for x := range d.W {
+				if d.Pixel(0, 0, x, y) != plain.Pixel(0, 0, x, y) {
+					out = append(out, doc.Point{X: x, Y: y})
+				}
+			}
+		}
+		return out
+	}
+	store := []string{"layer add empty", "shade --light bottom --region-light %side=right --layer empty", "layer rm empty", "highlight"}
+	if got, want := glints(store...), glints("highlight --light bottom"); len(want) == 0 || !slices.Equal(got, want) {
+		t.Errorf("glints %v, want those of the light from the bottom, %v", got, want)
+	}
+}
+
+// TestHighlightWarnsOfNoGlint: when the region lights leave no highlight, the
+// result says so.
+func TestHighlightWarnsOfNoGlint(t *testing.T) {
+	for _, tt := range []struct {
+		line string
+		want int
+	}{{"highlight", 1}, {"highlight --no-region-lights", 0}} {
+		d := effectDoc(t)
+		run(t, d, "circle 12,12 9 coral", "region set eye 3,3 9,9", "layer add empty",
+			"shade --light top-left --region-light %eye=right --layer empty", "layer rm empty")
+		ctx := NewCtx(d, 0, 0)
+		c, err := call(t, tt.line)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := Run(ctx, c); err != nil {
+			t.Fatal(err)
+		}
+		if got := ctx.Warnings(); len(got) != tt.want {
+			t.Errorf("%s: warnings %q, want %d", tt.line, got, tt.want)
+		}
 	}
 }

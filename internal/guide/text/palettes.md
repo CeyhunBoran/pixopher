@@ -14,7 +14,7 @@ pxo palette list
 ```
 
 - **Plan by material.** One ramp each for skin, cloth, metal and so on, with 3 or 4 steps. Share the darkest color between ramps to save colors and tie the sprite together.
-- `ramp gen` makes the entries `ruby_0` (darkest) to `ruby_3` and the ramp `ruby`. As a command it also prints the ramp's keys; after a script, `palette list` shows them. `ramp add` makes a ramp from entries you already have, dark to light: `pxo ramp add gold plum coral yellow`.
+- `ramp gen` makes the entries `ruby_0` (darkest) to `ruby_3` and the ramp `ruby`. The result has the ramp's keys, also when a script made it. `ramp add` makes a ramp from entries you already have, dark to light: `pxo ramp add gold plum coral yellow`.
 - A ramp's **base** is the step its bare name means. `palette list` shows it in brackets: `ramp warm p r [c] y`. Fill shapes with the base, so there is room to go darker and lighter. `ramp add --base` chooses it.
 - **`shade`, `highlight` and `outline --selective` need ramps.** They move a pixel along its own ramp, and leave a color that is in no ramp alone.
 - **Neighbors on a ramp must differ clearly.** `lint` reports `low-contrast-ramp` when two steps look the same at real size.
@@ -47,7 +47,7 @@ pxo palette load '#1a1c2c=ink,#b13e53=red,#ffcd75=gold' --remap -f hero.pxo
 - Files can be `.hex`, `.gpl`, `.pal`, `.ase`, or a `.png` with one pixel per color. A list of hex colors works in their place, with a name after `=` when you want to choose it.
 - `palette load` keeps the colors you have already drawn with, so the sprite looks the same. `--remap` repaints it with the closest new colors, and keeps the steps of a ramp apart where it can. Look at it afterwards, and read the warnings: close shades can become one.
 - A palette file holds no ramps. An old ramp stays when you drew with two or more of its steps; a warning names each one that goes though you had drawn with it. With `--remap` it stays when its new colors still go from dark to light. Add `--ramps auto` to have the colors grouped by hue (`blues`, `browns`), then run `palette list` for the new keys and ramps. It is a guess: `ramp add` your own for each material, dark to light, where it is off.
-- `palette save` is only a shell command, not a script line or an MCP tool. `.gpl` and `.ase` keep the names; `.hex` and `.pal` hold just the colors; it doesn't write `.png`.
+- `palette save` is a command of its own, not a script line; over MCP it is `pixopher_export` with such a file name, where a `.png` is the drawing. `.gpl` and `.ase` keep the names; `.hex`, `.pal` and `.png` hold just the colors.
 - Over 82 colors need two-character keys: `palette widen` doubles every key (`o` becomes `oo`).
 
 ## Images

@@ -124,10 +124,18 @@ func checkContract(t *testing.T, line string, args []string, env map[string]stri
 	for k := range obj {
 		if !slices.Contains([]string{"ok", "rev", "changed", "bbox", "warnings", "dry_run", "undone", "redone"}, k) &&
 			(args[0] != "import" || !slices.Contains([]string{"size", "scale", "colors"}, k)) &&
-			(!slices.Equal(args[:min(2, len(args))], []string{"ramp", "gen"}) || k != "ramp") {
+			!slices.Contains(reports[strings.Join(args[:min(2, len(args))], " ")], k) &&
+			!slices.Contains(reports[args[0]], k) {
 			fail("unexpected key %q: %s", k, stdout)
 		}
 	}
+}
+
+// reports are the keys that only one command adds to its result.
+var reports = map[string][]string{
+	"ramp gen": {"ramp"},
+	"lint fix": {"fixed"},
+	"run":      {"ramps", "fixed"},
 }
 
 // checkEnvelope checks the error envelope {"ok": false, "error": {...}}.

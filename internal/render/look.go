@@ -90,7 +90,8 @@ func lookBand(fs int) int { return (GlyphH + 2) * fs }
 // Look draws the preview sheet of frame of d: the large tiles dark, light,
 // grid, silhouette and changes, the small ones 1x and 2x, and, with two or
 // more frames, a strip of them all. base is the document to find changes
-// against, nil for none. The large tiles are at o.Zoom, or at the largest
+// against, nil for none; a frame it doesn't have yet is compared with the one
+// before it in d. The large tiles are at o.Zoom, or at the largest
 // lower zoom at which they fit LookMaxSide.
 func Look(d *doc.Doc, frame int, base *doc.Doc, o LookOptions) Sheet {
 	w, h := d.W, d.H
@@ -108,7 +109,12 @@ func Look(d *doc.Doc, frame int, base *doc.Doc, o LookOptions) Sheet {
 	fillRect(img, img.Rect, lookGapColor)
 
 	cur := Composite(d, frame)
-	changed, n := changedPixels(cur, base, frame)
+	was, wasFrame, label := base, frame, "changes"
+	if base != nil && frame >= len(base.Frames) && frame > 0 {
+		// Against nothing, all of a new frame would be a change.
+		was, wasFrame, label = d, frame-1, fmt.Sprintf("vs frame %d", frame-1)
+	}
+	changed, n := changedPixels(cur, was, wasFrame)
 	sheet := Sheet{Image: img, Zoom: z, Changed: n, scale: fs}
 	band := lookBand(fs)
 	// tile records a tile and its label, which is cut to room pixels.
@@ -127,7 +133,7 @@ func Look(d *doc.Doc, frame int, base *doc.Doc, o LookOptions) Sheet {
 	drawArt(img, tile("1x", "1x", l.one, 1, l.smallW), cur, 1, lookMid)
 	drawArt(img, tile("2x", "2x", l.two, 2, l.smallW), cur, 2, lookMid)
 	drawSilhouette(img, tile("silhouette", "silhouette", l.silhouette, z, w*z), Art(d, frame), z)
-	drawChanges(img, tile("changes", "changes", l.changes, z, w*z), cur, z, changed)
+	drawChanges(img, tile("changes", label, l.changes, z, w*z), cur, z, changed)
 
 	if l.stripZoom > 0 {
 		s, nfs := l.stripZoom, l.stripScale
@@ -286,26 +292,18 @@ func lookLayout(w, h, z, frames, fs int) layout {
 
 // changedPixels marks the pixels of cur that differ from the composite of
 // frame in base, and counts them. Colors are compared, as diff does:
-// a frame the base doesn't have and a pixel outside its canvas are
-// transparent. A nil base has no changes.
+// a pixel outside its canvas is transparent. A nil base has no changes.
 func changedPixels(cur *image.NRGBA, base *doc.Doc, frame int) ([]bool, int) {
 	w, h := cur.Rect.Dx(), cur.Rect.Dy()
 	changed := make([]bool, w*h)
 	if base == nil {
 		return changed, 0
 	}
-	var old *image.NRGBA
-	if frame < len(base.Frames) {
-		old = Composite(base, frame)
-	}
+	old := Composite(base, frame)
 	n := 0
 	for y := range h {
 		for x := range w {
-			var was color.NRGBA
-			if old != nil {
-				was = old.NRGBAAt(x, y) // zero outside its bounds
-			}
-			if cur.NRGBAAt(x, y) != was {
+			if cur.NRGBAAt(x, y) != old.NRGBAAt(x, y) { // zero outside its bounds
 				changed[y*w+x] = true
 				n++
 			}

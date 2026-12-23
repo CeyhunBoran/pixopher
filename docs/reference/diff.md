@@ -1,6 +1,6 @@
 # diff
 
-Show what changed since a rev or another file, as changed pixels and header changes.
+Show what changed since a rev, a checkpoint or another file, as changed pixels and header changes.
 
 ```
 pxo diff [since] [flags]
@@ -8,7 +8,7 @@ pxo diff [since] [flags]
 
 ## Arguments
 
-- `<since>`: text; a rev number, or a .pxo file to compare with; default: the state before the latest transaction; optional
+- `<since>`: text; a rev number, a checkpoint's name, or a .pxo file to compare with; default: the state before the latest transaction; optional
 
 ## Flags
 
@@ -31,6 +31,7 @@ Text for reading. With `--json`, one line of JSON that starts with `"ok":true`.
 ```sh
 pxo diff
 pxo diff 12
+pxo diff 'before arms'
 pxo diff old.pxo
 pxo diff --grid
 pxo diff 12 --composite --frame 2

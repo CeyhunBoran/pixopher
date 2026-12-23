@@ -1,0 +1,167 @@
+$ pxo new hero.pxo --size 6x4
+exit 0
+--- stdout
+ok rev 0  +0px
+
+$ pxo ramp gne gem red
+exit 1
+--- stderr
+error[usage]: unknown command "gne" for "pixopher ramp"
+hint: did you mean "ramp gen"?
+
+$ pxo ramp gne --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"unknown command \"gne\" for \"pixopher ramp\"","hint":"did you mean \"ramp gen\"?"}}
+
+$ pxo rext 1,1 2,2 ink
+exit 1
+--- stderr
+error[usage]: unknown command "rext" for "pixopher"
+hint: did you mean "rect"?
+
+$ pxo palette lst
+exit 1
+--- stderr
+error[usage]: unknown command "lst" for "pixopher palette"
+hint: did you mean "palette list"?
+
+$ pxo lint fxi
+exit 1
+--- stderr
+error[usage]: unexpected argument "fxi"
+hint: did you mean "lint fix"?
+
+$ pxo lint hero.pxo fxi
+exit 1
+--- stderr
+error[usage]: unexpected argument "fxi"
+hint: see `pixopher lint --help`
+
+$ pxo lint zzz
+exit 1
+--- stderr
+error[usage]: unexpected argument "zzz"
+hint: see `pixopher lint --help`
+
+$ pxo ramp zzz
+exit 1
+--- stderr
+error[usage]: unknown command "zzz" for "pixopher ramp"
+hint: see `pixopher ramp --help`
+
+$ pxo zzz
+exit 1
+--- stderr
+error[usage]: unknown command "zzz" for "pixopher"
+hint: see `pixopher --help`
+
+$ pxo layer list
+exit 1
+--- stderr
+error[usage]: unknown command "list" for "pixopher layer"
+hint: `pxo info` lists the layers
+
+$ pxo frame ls
+exit 1
+--- stderr
+error[usage]: unknown command "ls" for "pixopher frame"
+hint: `pxo info` lists the frames
+
+$ pxo layer list --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"unknown command \"list\" for \"pixopher layer\"","hint":"`pxo info` lists the layers"}}
+
+$ pxo rect 1,1 2,2 ink --fill
+exit 1
+--- stderr
+error[usage]: unknown flag --fill
+hint: did you mean --file?
+
+$ pxo ramp gen gem red --step 3
+exit 1
+--- stderr
+error[usage]: unknown flag --step
+hint: did you mean --steps?
+
+$ pxo lint --alframes
+exit 1
+--- stderr
+error[usage]: unknown flag --alframes
+hint: did you mean --all-frames?
+
+$ pxo undo --stp
+exit 1
+--- stderr
+error[usage]: unknown flag --stp
+hint: did you mean --step?
+
+$ pxo version --jsno
+exit 1
+--- stderr
+error[usage]: unknown flag: --jsno
+hint: did you mean --json?
+
+$ pxo rect 1,1 2,2 ink -q
+exit 1
+--- stderr
+error[usage]: unknown flag -q
+hint: see `pixopher rect --help`
+
+$ pxo export a.png --scael 2
+exit 1
+--- stderr
+error[usage]: unknown flag --scael
+hint: did you mean --scale?
+
+$ pxo look -zoom 4
+exit 1
+--- stderr
+error[usage]: unknown flag -zoom
+hint: did you mean --zoom?
+
+$ pxo undo --all
+exit 1
+--- stderr
+error[usage]: unknown flag --all
+hint: see `pixopher undo --help`
+
+$ pxo undo --ayn
+exit 1
+--- stderr
+error[usage]: unknown flag --ayn
+hint: did you mean --any?
+
+$ pxo lint --fix
+exit 1
+--- stderr
+error[usage]: unknown flag --fix
+hint: `lint fix` repairs what lint finds
+
+$ pxo rect 1,1 2,2 ink --filled
+exit 1
+--- stderr
+error[usage]: unknown flag --filled
+hint: see `pixopher rect --help`
+
+$ pxo highlight --region-light %face=left
+exit 1
+--- stderr
+error[usage]: unknown flag --region-light
+hint: `shade --region-light` sets the light of a region, and this command follows it
+
+$ pxo outline --region-lights none
+exit 1
+--- stderr
+error[usage]: unknown flag --region-lights
+hint: `shade --region-light` sets the light of a region, and this command follows it
+
+$ pxo run -
+--- stdin
+ramp gen gem red --setps 3
+exit 2
+--- stderr
+error[script_error]: line 1: usage: unknown flag --setps
+hint: did you mean --steps?
+

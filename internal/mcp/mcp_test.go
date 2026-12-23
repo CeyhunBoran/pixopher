@@ -493,6 +493,9 @@ func TestRoot(t *testing.T) {
 		t.Fatal(err)
 	}
 	c.fails("read", `{"file": "a.pxo", "command": "diff ../outside/secret.pxo"}`, "outside_root")
+	// The name of a checkpoint is no path.
+	c.ok("history", `{"file": "a.pxo", "action": "checkpoint", "name": "../before"}`)
+	c.ok("read", `{"file": "a.pxo", "command": "diff ../before"}`)
 	c.fails("look", `{"file": "a.pxo", "out": "../outside/a.png"}`, "outside_root")
 	c.fails("export", `{"file": "a.pxo", "out": "../outside/a.png"}`, "outside_root")
 	c.fails("export", `{"file": "a.pxo", "out": "../outside/a.gif", "timelapse": true}`, "outside_root")

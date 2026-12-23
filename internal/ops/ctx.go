@@ -25,6 +25,9 @@ type Ctx struct {
 	writes []doc.Point    // pixels Set wrote during a call, while Run tracks them
 	notes  []string       // see Warn
 	ramp   *PaletteRamp   // see Ramp
+	ramps  []string       // see Ramps
+	fixed  []RuleCount    // see Fixed
+	left   []LeftCheck    // see Left
 	mask   []bool         // W*H, row-major: the pixels --mask lets the call change; nil for no mask
 }
 
@@ -37,6 +40,16 @@ func (c *Ctx) Warnings() []string { return c.notes }
 
 // Ramp is the ramp that the last ramp gen run on c made, or nil.
 func (c *Ctx) Ramp() *PaletteRamp { return c.ramp }
+
+// Ramps are the names of the ramps that ramp gen made on c.
+func (c *Ctx) Ramps() []string { return c.ramps }
+
+// Fixed is what lint fix changed on c, by rule: nil when it didn't run, and
+// empty when it found nothing to fix.
+func (c *Ctx) Fixed() []RuleCount { return c.fixed }
+
+// Left is where lint fix looked on c, for LeftWarnings.
+func (c *Ctx) Left() []LeftCheck { return c.left }
 
 // mark is the state Rollback returns to: the deltas recorded before it, the
 // header, and the After values that writes since the mark replaced.

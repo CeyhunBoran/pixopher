@@ -2,6 +2,7 @@ package lint
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 
@@ -55,6 +56,50 @@ func Unused(d *doc.Doc) []doc.Index {
 		}
 	}
 	return out
+}
+
+// InUse returns the entries that have a pixel, in the drawing or in a part, or
+// that a variant recolors, by itself or as a step of a ramp.
+func InUse(d *doc.Doc) map[doc.Index]bool {
+	used := map[doc.Index]bool{}
+	for i, n := range usage(d, true) {
+		if i > 0 && n > 0 {
+			used[doc.Index(i)] = true
+		}
+	}
+	for _, v := range d.Variants {
+		for name := range v.Entries {
+			if i, ok := d.Palette.ByName(name); ok {
+				used[i] = true
+			}
+		}
+		for name := range v.Ramps {
+			for _, s := range d.Ramps[name].Steps {
+				used[s] = true
+			}
+		}
+	}
+	return used
+}
+
+// UnusedRamps returns the names of the ramps that neither the drawing nor a
+// variant uses, sorted: none of their steps is in use.
+func UnusedRamps(d *doc.Doc) []string {
+	used := InUse(d)
+	return slices.DeleteFunc(doc.SortedKeys(d.Ramps), func(name string) bool {
+		return slices.ContainsFunc(d.Ramps[name].Steps, func(s doc.Index) bool { return used[s] })
+	})
+}
+
+// removable reports whether `lint fix --rule unused-color` removes the unused
+// entry k: no variant names it, and no ramp that stays has it as a step.
+func removable(d *doc.Doc, k doc.Index) bool {
+	h := *d
+	h.Ramps = maps.Clone(d.Ramps)
+	for _, name := range UnusedRamps(d) {
+		delete(h.Ramps, name)
+	}
+	return !Protected(&h, k)
 }
 
 // Protected reports whether palette rm would refuse to remove entry k:

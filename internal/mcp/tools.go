@@ -606,16 +606,8 @@ func (s *Server) readFile(path, arg string) ([]byte, error) {
 // observe runs an op that only reads.
 func (s *Server) observe(op ops.Op, file string, args ops.Args) (ops.Report, error) {
 	if cmp, ok := op.(ops.Comparer); ok {
-		since := args.String(cmp.BaseArg())
-		// Anything but a rev is a file to compare with.
-		if strings.Trim(since, "0123456789") != "" {
-			base, err := s.root.file(since, cmp.BaseArg())
-			if err != nil {
-				return nil, err
-			}
-			since = base
-		}
-		d, base, err := engine.Compare(s.cfg.Backend, file, since)
+		inRoot := func(since string) (string, error) { return s.root.file(since, cmp.BaseArg()) }
+		d, base, err := engine.Compare(s.cfg.Backend, file, args.String(cmp.BaseArg()), inRoot)
 		if err != nil {
 			return nil, err
 		}

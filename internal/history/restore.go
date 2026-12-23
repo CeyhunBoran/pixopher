@@ -71,15 +71,15 @@ func (c Chain) Resolve(to string, rev int) (int, error) {
 		return n, nil
 	}
 	e := errs.New(errs.NoHistory, "no checkpoint named %q", to).WithArg("to")
-	if names := c.checkpointNames(); len(names) > 0 {
+	if names := c.CheckpointNames(); len(names) > 0 {
 		return 0, e.WithHint("the checkpoints are %s", strings.Join(names, ", "))
 	}
 	return 0, e.WithHint("make one with `pxo checkpoint <name>`, or restore a rev from `pxo log`")
 }
 
-// checkpointNames lists the names of the chain's checkpoints, quoted, newest
+// CheckpointNames lists the names of the chain's checkpoints, quoted, newest
 // first, each once.
-func (c Chain) checkpointNames() []string {
+func (c Chain) CheckpointNames() []string {
 	var out []string
 	seen := map[string]bool{}
 	for _, e := range slices.Backward(c.Entries) {

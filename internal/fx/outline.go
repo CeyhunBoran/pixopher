@@ -19,8 +19,10 @@ type OutlineOptions struct {
 	// pixel whose color is in no ramp. The caller paints it, as it may not be
 	// in the palette yet.
 	Plain doc.RGBA
-	// Light is a canonical light direction (doc.ParseLight), for Selective.
-	Light string
+	// Lights is where the light comes from, for Selective. A pixel of the
+	// outline takes the light of the pixel it borders, because an outer one
+	// can lie just outside the region that fits the part.
+	Lights
 }
 
 // OutlinePaint is one outline pixel. Plain means it takes
@@ -39,10 +41,8 @@ func Outline(d *doc.Doc, g Grid, o OutlineOptions) []OutlinePaint {
 		around = neighbors[:]
 	}
 	var pos map[doc.Index]doc.RampPos
-	var lx, ly int
 	if o.Selective {
 		pos = d.RampPositions()
-		lx, ly = doc.LightVector(o.Light)
 	}
 	var out []OutlinePaint
 	for y := range g.H {
@@ -50,13 +50,13 @@ func Outline(d *doc.Doc, g Grid, o OutlineOptions) []OutlinePaint {
 			if g.solid(x, y) != o.Inner {
 				continue
 			}
-			var bordered []doc.Index // the content pixels this one outlines
+			var bordered []doc.Point // the content pixels this one outlines
 			for _, n := range around {
 				switch {
 				case !o.Inner && g.solid(x+n.X, y+n.Y):
-					bordered = append(bordered, g.At(x+n.X, y+n.Y))
+					bordered = append(bordered, doc.Point{X: x + n.X, Y: y + n.Y})
 				case o.Inner && !g.solid(x+n.X, y+n.Y):
-					bordered = []doc.Index{g.At(x, y)} // an inner pixel borders itself
+					bordered = []doc.Point{{X: x, Y: y}} // an inner pixel borders itself
 				}
 				if o.Inner && bordered != nil {
 					break
@@ -67,7 +67,11 @@ func Outline(d *doc.Doc, g Grid, o OutlineOptions) []OutlinePaint {
 			}
 			p := OutlinePaint{X: x, Y: y, Plain: true}
 			if o.Selective {
-				p.V, p.Plain = selective(d, pos, bordered, lit(g, x, y, o.Inner, lx, ly), o.Plain)
+				nx, ny := outward(g, x, y, o.Inner)
+				p.V, p.Plain = selective(d, g, pos, bordered, func(b doc.Point) bool {
+					lx, ly := doc.LightVector(o.at(b.X, b.Y))
+					return nx*lx+ny*ly > 0
+				}, o.Plain)
 			}
 			out = append(out, p)
 		}
@@ -75,12 +79,11 @@ func Outline(d *doc.Doc, g Grid, o OutlineOptions) []OutlinePaint {
 	return out
 }
 
-// lit reports whether the outline pixel at (x, y) is on the side that faces
-// the light (lx, ly): its outward direction points toward it. Outward is away
-// from the content for an outer pixel, and toward the empty cells for an
-// inner one, where off the canvas counts as empty.
-func lit(g Grid, x, y int, inner bool, lx, ly int) bool {
-	nx, ny := 0, 0
+// outward is the direction that the outline pixel at (x, y) faces: away from
+// the content for an outer pixel, and toward the empty cells for an inner one,
+// where off the canvas counts as empty. The pixel is on the lit side when that
+// points toward the light.
+func outward(g Grid, x, y int, inner bool) (nx, ny int) {
 	for _, n := range neighbors {
 		switch solid := g.solid(x+n.X, y+n.Y); {
 		case !inner && solid:
@@ -89,20 +92,22 @@ func lit(g Grid, x, y int, inner bool, lx, ly int) bool {
 			nx, ny = nx+n.X, ny+n.Y
 		}
 	}
-	return nx*lx+ny*ly > 0
+	return nx, ny
 }
 
 // selective returns the color of an outline pixel next to the pixels
-// bordered: the darkest of the colors each of them asks for. It reports true
+// bordered: the darkest of the colors each of them asks for, where lit says
+// whether the outline is on the lit side by the light of one. It reports true
 // when that is the plain color. Ties go to the entry that comes first in the
 // palette.
-func selective(d *doc.Doc, pos map[doc.Index]doc.RampPos, bordered []doc.Index, litSide bool, plain doc.RGBA) (doc.Index, bool) {
+func selective(d *doc.Doc, g Grid, pos map[doc.Index]doc.RampPos, bordered []doc.Point, lit func(doc.Point) bool, plain doc.RGBA) (doc.Index, bool) {
 	best, isPlain, low := doc.Transparent, false, 0
-	for i, v := range bordered {
+	for i, b := range bordered {
+		v := g.At(b.X, b.Y)
 		c, p, l := doc.Transparent, true, lightnessOf(plain)
 		if at, ok := pos[v]; ok {
 			step := 0
-			if litSide && at.Step >= 2 {
+			if at.Step >= 2 && lit(b) {
 				step = 1
 			}
 			c, p = at.Ramp.Steps[step], false

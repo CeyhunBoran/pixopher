@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 
 	"github.com/CeyhunBoran/pixopher/internal/engine"
 	"github.com/CeyhunBoran/pixopher/internal/errs"
@@ -86,8 +87,16 @@ func newRoot(info BuildInfo, st *state) *cobra.Command {
 	root.SetVersionTemplate("{{.Version}}\n")
 	root.Flags().Bool("version", false, "print the version, like the version command")
 	root.PersistentFlags().Bool("json", false, "machine-readable output (PIXOPHER_JSON=1 turns it on everywhere)")
-	root.SetFlagErrorFunc(func(_ *cobra.Command, err error) error {
-		return &errs.Error{Code: errs.Usage, Message: err.Error()}
+	// cobra would put its suggestions into the message, on lines of their own.
+	root.DisableSuggestions = true
+	root.SetFlagErrorFunc(func(c *cobra.Command, err error) error {
+		e := &errs.Error{Code: errs.Usage, Message: err.Error()}
+		if unknown, ok := errors.AsType[*pflag.NotExistError](err); ok {
+			var names []string
+			c.Flags().VisitAll(func(f *pflag.Flag) { names = append(names, f.Name) })
+			e.Hint = ops.FlagHint(unknown.GetSpecifiedName(), names)
+		}
+		return e
 	})
 	root.AddCommand(newVersionCmd(info, st), newUseCmd(st))
 	root.AddCommand(newHistoryCmds(st)...)
@@ -128,6 +137,10 @@ func execute(info BuildInfo, cfg config, args []string, stdout, stderr io.Writer
 		// Errors that are not ours come from cobra: unknown commands and
 		// wrong argument counts.
 		e = &errs.Error{Code: errs.Usage, Message: err.Error()}
+		var name string
+		if n, _ := fmt.Sscanf(e.Message, "unknown command %q", &name); n == 1 {
+			e.Hint = commandHint(root, name)
+		}
 	}
 	if e.Code == errs.Usage && e.Hint == "" && cmd != nil {
 		e.Hint = fmt.Sprintf("see `%s --help`", cmd.CommandPath())

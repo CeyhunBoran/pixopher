@@ -85,3 +85,30 @@ func TestPaletteTranscript(t *testing.T) {
 	}
 	golden.Check(t, filepath.Join(testdata, "palette.golden"), []byte(out))
 }
+
+// TestRunReports: run says which ramps its lines made and what they fixed.
+func TestRunReports(t *testing.T) {
+	testdata, err := filepath.Abs("testdata")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(t.TempDir())
+	s := &session{t: t, env: map[string]string{}, ops: ops.Default}
+	s.sh("new s.pxo --size 8x8")
+	script := "ramp gen gem #c02840 --steps 3\nramp gen moss green --steps 3\nramp gen gone blue --steps 2\nramp rm gone\n" +
+		"rect 1,1 6,6 gem\npx 3,3 ink\nlint fix --rule orphan-pixel\npx 5,5 ink\nlint fix --rule orphan-pixel\n"
+	for _, flags := range []string{" --dry-run --json", ""} {
+		s.in = script
+		s.sh("run -" + flags)
+	}
+	s.in = "px 0,0 gem\nlint fix --rule orphan-pixel\n"
+	s.sh("run - --json")
+	s.sh("lint fix --rule orphan-pixel --json")
+	// Only what is left at the end is warned about, once.
+	s.sh("layer add hat")
+	s.in = "rect 1,1 6,6 red --layer hat\npx 3,3 ink --layer hat\npx 5,5 ink --layer main\nlint fix --layer main\nlint fix --layer hat\n"
+	s.sh("run -")
+	s.in = "px 3,3 ink --layer hat\nlint fix --layer main\nlint fix --layer main\n"
+	s.sh("run -")
+	golden.Check(t, filepath.Join(testdata, "run-reports.golden"), []byte(s.out.String()))
+}

@@ -87,3 +87,53 @@ func TestDiffTranscript(t *testing.T) {
 
 	golden.Check(t, filepath.Join(testdata, "diff.golden"), []byte(s.out.String()))
 }
+
+// TestDiffCheckpoint: diff takes the name of a checkpoint, as restore does. A
+// name that ends in .pxo is the file of that name when there is one.
+func TestDiffCheckpoint(t *testing.T) {
+	testdata, err := filepath.Abs("testdata")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(t.TempDir())
+	s := &session{t: t, env: map[string]string{}, ops: ops.Default}
+	s.sh("new hero.pxo --size 6x4")
+	s.sh("diff base")
+	s.sh("px 1,1 ink")
+	s.sh("checkpoint base")
+	s.sh("checkpoint hero.pxo old.pxo")
+	s.sh("px 2,1 red")
+	s.sh("diff base")
+	s.sh("diff hero.pxo base --json")
+	s.sh("diff old.pxo")
+	s.sh("new old.pxo --size 6x4")
+	s.sh("diff hero.pxo old.pxo")
+	s.sh("checkpoint hero.pxo base") // it moves
+	s.sh("diff hero.pxo base")
+	s.sh("diff hero.pxo bsae --json")
+	golden.Check(t, filepath.Join(testdata, "diff_checkpoint.golden"), []byte(s.out.String()))
+}
+
+// TestSuggestions: a misspelled flag, command or command of a group gets a hint
+// with the closest one, on every way a command line is read.
+func TestSuggestions(t *testing.T) {
+	testdata, err := filepath.Abs("testdata")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(t.TempDir())
+	s := &session{t: t, env: map[string]string{}, ops: ops.Default}
+	s.sh("new hero.pxo --size 6x4")
+	for _, line := range []string{
+		"ramp gne gem red", "ramp gne --json", "rext 1,1 2,2 ink", "palette lst", "lint fxi", "lint hero.pxo fxi", "lint zzz", "ramp zzz", "zzz",
+		"layer list", "frame ls", "layer list --json",
+		"rect 1,1 2,2 ink --fill", "ramp gen gem red --step 3", "lint --alframes", "undo --stp", "version --jsno", "rect 1,1 2,2 ink -q",
+		"export a.png --scael 2", "look -zoom 4",
+		"undo --all", "undo --ayn", "lint --fix", "rect 1,1 2,2 ink --filled", "highlight --region-light %face=left", "outline --region-lights none",
+	} {
+		s.sh(line)
+	}
+	s.in = "ramp gen gem red --setps 3\n"
+	s.sh("run -")
+	golden.Check(t, filepath.Join(testdata, "suggestions.golden"), []byte(s.out.String()))
+}

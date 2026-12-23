@@ -14,6 +14,7 @@ pxo outline [flags]
 - `--corners`: count diagonal neighbors too
 - `--selective`: take each outline pixel's color from the ramp it borders, one step lighter on the lit side
 - `--light <string>`: side the light comes from: top-left, top, ..., or degrees clockwise from the top; default: the document's light, else top-left
+- `--no-region-lights`: use the one light everywhere, without the region lights that shade --region-light stored; they stay stored
 - `--to-layer <string>`: write the outline into this layer, replacing the frame's pixels there; it is added above the source if missing
 - `--each`: outline every visible layer on its own, so overlapping parts keep a line between them
 - `--mask <mask>`: only change pixels inside this %region, or where this layer has pixels (in the target frame)

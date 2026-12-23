@@ -263,24 +263,30 @@ func (c Chain) nothingTo(req Request, done int) error {
 	} else {
 		e = errs.New(errs.NoHistory, "only %d %s%s to %s, not %d", done, unit, who, verb, req.N)
 	}
+	latest := c.latestOther(req.Author)
 	switch {
 	case req.Redo:
 		e = e.WithHint("redo only brings back what %s undid, until %s draws again", req.Author, req.Author)
-	case !req.Any && c.othersCanUndo(req.Author):
-		e = e.WithHint("undo --any also reverts other authors' transactions")
+	case !req.Any && latest.Rev > 0 && done > 0:
+		e = e.WithHint("undo %d takes back what is yours; --any also reverts what others did, such as rev %d by %s", done, latest.Rev, latest.Author)
+	case !req.Any && latest.Rev > 0:
+		e = e.WithHint("the latest change is rev %d by %s: undo --any reverts it, whoever made it", latest.Rev, latest.Author)
 	case c.hasViewOnly():
 		e = e.WithHint("changes to the active layer or frame, solo and onion skin are skipped; run the command again to change them back")
 	}
 	return e
 }
 
-func (c Chain) othersCanUndo(author string) bool {
-	for _, e := range c.Entries {
-		if e.Kind == "" && e.Author != author && !c.undone[e.Rev] {
-			return true
+// latestOther returns the latest entry that undo --any would start with when
+// author has nothing left to undo, or a zero one: the newest that isn't undone
+// and changes more than view settings.
+func (c Chain) latestOther(author string) pxofile.Entry {
+	for _, e := range slices.Backward(c.Entries) {
+		if e.Kind == "" && e.Author != author && !c.undone[e.Rev] && !c.view[e.Rev] {
+			return e
 		}
 	}
-	return false
+	return pxofile.Entry{}
 }
 
 type pixKey struct{ layer, frame, x, y int }

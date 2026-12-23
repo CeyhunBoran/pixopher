@@ -41,13 +41,11 @@ func (paletteTidyOp) Apply(ctx *Ctx, args Args) error {
 		return err
 	}
 	if args.Bool("unused") {
-		if err := removeUnused(ctx); err != nil {
+		if _, err := removeUnused(ctx); err != nil {
 			return err
 		}
 	}
-	if had > 1 && d.Palette.Len() == 1 {
-		ctx.Warn("the palette is empty now: nothing is drawn, so every color was unused")
-	}
+	warnEmptied(ctx, had)
 	taken := takenNames(d)
 	for i := 1; i < d.Palette.Len(); i++ {
 		if e := d.Palette.Entries[i]; e.IsAuto() {
@@ -57,6 +55,13 @@ func (paletteTidyOp) Apply(ctx *Ctx, args Args) error {
 		}
 	}
 	return nil
+}
+
+// warnEmptied warns when removing unused colors left none of the had entries.
+func warnEmptied(ctx *Ctx, had int) {
+	if had > 1 && ctx.Doc.Palette.Len() == 1 {
+		ctx.Warn("the palette is empty now: nothing is drawn, so every color was unused")
+	}
 }
 
 // takenNames are the names a generated entry name must avoid: those of the
@@ -144,15 +149,14 @@ func generatedStep(d *doc.Doc, v doc.Index) bool {
 }
 
 // removeUnusedRamps removes the ramps that neither the drawing nor a variant
-// uses: no pixel or part has a color of theirs, and no variant recolors them or
-// one of their steps. Their entries stay, for removeUnused.
-func removeUnusedRamps(d *doc.Doc) {
-	used := usedEntries(d)
-	for name, r := range d.Ramps {
-		if !slices.ContainsFunc(r.Steps, func(s doc.Index) bool { return used[s] }) {
-			delete(d.Ramps, name)
-		}
+// uses (lint.UnusedRamps), and returns their names. Their entries stay, for
+// removeUnused.
+func removeUnusedRamps(d *doc.Doc) []string {
+	names := lint.UnusedRamps(d)
+	for _, name := range names {
+		delete(d.Ramps, name)
 	}
+	return names
 }
 
 type paletteWidenOp struct{}

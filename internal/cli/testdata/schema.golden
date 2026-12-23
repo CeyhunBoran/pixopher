@@ -1690,6 +1690,12 @@
           "help": "side the light comes from: top-left, top, ..., or degrees clockwise from the top; default: the document's light, else top-left"
         },
         {
+          "name": "no-region-lights",
+          "type": "bool",
+          "flag": true,
+          "help": "use the one light everywhere, without the region lights that shade --region-light stored; they stay stored"
+        },
+        {
           "name": "mask",
           "type": "mask",
           "flag": true,
@@ -1758,6 +1764,12 @@
           "type": "string",
           "flag": true,
           "help": "side the light comes from: top-left, top, ..., or degrees clockwise from the top; default: the document's light, else top-left"
+        },
+        {
+          "name": "no-region-lights",
+          "type": "bool",
+          "flag": true,
+          "help": "use the one light everywhere, without the region lights that shade --region-light stored; they stay stored"
         },
         {
           "name": "to-layer",
@@ -1836,6 +1848,12 @@
           "type": "string",
           "flag": true,
           "help": "another light inside regions: %face=top,%hat=left; the document remembers them for later calls, and none forgets them all"
+        },
+        {
+          "name": "no-region-lights",
+          "type": "bool",
+          "flag": true,
+          "help": "use the one light everywhere, without the region lights that shade --region-light stored; they stay stored"
         },
         {
           "name": "occluder",
@@ -3523,14 +3541,14 @@
       "group": "observe",
       "kind": "read",
       "script": false,
-      "summary": "Show what changed since a rev or another file, as changed pixels and header changes",
+      "summary": "Show what changed since a rev, a checkpoint or another file, as changed pixels and header changes",
       "usage": "pxo diff [since]",
       "args": [
         {
           "name": "since",
           "type": "string",
           "flag": false,
-          "help": "a rev number, or a .pxo file to compare with; default: the state before the latest transaction"
+          "help": "a rev number, a checkpoint's name, or a .pxo file to compare with; default: the state before the latest transaction"
         },
         {
           "name": "grid",
@@ -3561,6 +3579,7 @@
       "examples": [
         "pxo diff",
         "pxo diff 12",
+        "pxo diff 'before arms'",
         "pxo diff old.pxo",
         "pxo diff --grid",
         "pxo diff 12 --composite --frame 2"

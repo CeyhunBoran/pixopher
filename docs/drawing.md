@@ -152,16 +152,23 @@ region from the right, and the lint rule judges it by that light. With the
 flag, the regions it names are set, winning where regions overlap, and those
 of earlier calls stay; `--region-light none` forgets them all. `region rm`
 forgets that region's, and a flip or rotation with `--all` turns them like
-the document's light. `highlight` and `outline --selective` know only the
-document's light. The light changes along a hard edge at the region's border, on
+the document's light. `highlight` and `outline --selective` follow the stored
+region lights too. The light changes along a hard edge at the region's border, on
 every layer, so a region should fit the part it lights.
+
+`--no-region-lights`, on `shade`, `highlight` and `outline --selective`, uses the
+one light everywhere for that call, and the region lights stay stored. It is for
+a layer that reaches into a region but isn't lit by its lamp, such as a hat over
+a lit face. The lint rule doesn't know about it, and can report
+`light-inconsistency` for such a layer. A light belongs to a region and never to a
+layer: the file would need a new form that older versions couldn't open.
 
 The style effects take no symmetry, so mirroring never turns a lit side
 around. They take `--layer`, `--frame` and `--mask`.
 
 ## Outline [done]
 
-`pxo outline [--color ink|auto] [--outer|--inner] [--corners] [--selective] [--light L] [--layer L] [--to-layer L2] [--each]`
+`pxo outline [--color ink|auto] [--outer|--inner] [--corners] [--selective] [--light L] [--no-region-lights] [--layer L] [--to-layer L2] [--each]`
 
 - `--outer` (default) adds a 1-px line on transparent pixels next to the
   layer's content. `--inner` recolors the content's border pixels instead
@@ -174,7 +181,9 @@ around. They take `--layer`, `--frame` and `--mask`.
   the darkest step of the ramp of the pixel it borders. On the side facing
   the light it takes one step lighter, as long as that stays darker than the
   pixel. Between several bordered colors the darkest result wins. A color in
-  no ramp gets `--color`. This is the classic look of polished sprites.
+  no ramp gets `--color`. This is the classic look of polished sprites. The light
+  is that of the pixel it borders, so a region that fits a part also lights
+  the outer line around it, which lies just outside the region.
 - `--to-layer L2` writes the outline into a separate layer, so redrawing the
   body and re-outlining stays non-destructive. `L2` is added just above the
   source layer when it doesn't exist. Its pixels in the frame are
@@ -185,7 +194,7 @@ around. They take `--layer`, `--frame` and `--mask`.
 
 ## Shading [done]
 
-`pxo shade [--light L] [--style hard|soft|rim] [--strength 1] [--region-light %r=L,...] [--occluder %r,...] [--shadow 2]`
+`pxo shade [--light L] [--style hard|soft|rim] [--strength 1] [--region-light %r=L,...|--no-region-lights] [--occluder %r,...] [--shadow 2]`
 
 A deterministic, explainable algorithm, not magic:
 
@@ -222,11 +231,15 @@ What `shade` leaves alone:
 
 Shade a flat-colored sprite once: a second call moves the colors again.
 Outlining first (`outline --selective`, then `shade`) and shading first both
-work.
+work. With a region light, shade first: `shade --region-light` stores the light
+that `outline --selective` then follows.
 
-`pxo highlight [--light L]` adds specular highlights: in each shape, the edge
+`pxo highlight [--light L] [--no-region-lights]` adds specular highlights: in each shape, the edge
 pixels that face the light most directly take the lightest step of their
-ramp, often one or two pixels.
+ramp, often one or two pixels. Each light is judged over the whole shape and then
+lights only its own pixels: a region's light changes nothing outside the region,
+and gives no glint when the edge that faces it lies elsewhere. A warning says
+when that leaves no highlight at all.
 
 Lint catches "pillow shading" (shading that follows the outline evenly on all
 sides) and "banding"; `shade` produces neither, which its tests check over

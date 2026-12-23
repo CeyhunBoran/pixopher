@@ -1,0 +1,82 @@
+$ pxo new s.pxo --size 8x8
+exit 0
+--- stdout
+ok rev 0  +0px
+
+$ pxo run - --dry-run --json
+--- stdin
+ramp gen gem #c02840 --steps 3
+ramp gen moss green --steps 3
+ramp gen gone blue --steps 2
+ramp rm gone
+rect 1,1 6,6 gem
+px 3,3 ink
+lint fix --rule orphan-pixel
+px 5,5 ink
+lint fix --rule orphan-pixel
+exit 0
+--- stdout
+{"ok":true,"rev":1,"changed":36,"bbox":[1,1,6,6],"ramps":{"gem":{"steps":["e","h","j"],"base":1},"moss":{"steps":["k","m","q"],"base":1}},"fixed":[{"rule":"orphan-pixel","count":2}],"warnings":["palette entry green (key g) already has the base color, which is now moss_1 too; both stay, because each belongs to a ramp or a variant","palette entry blue (key b) already has the base color, which is now gone_0 too; both stay, because each belongs to a ramp or a variant"],"dry_run":true}
+
+$ pxo run -
+--- stdin
+ramp gen gem #c02840 --steps 3
+ramp gen moss green --steps 3
+ramp gen gone blue --steps 2
+ramp rm gone
+rect 1,1 6,6 gem
+px 3,3 ink
+lint fix --rule orphan-pixel
+px 5,5 ink
+lint fix --rule orphan-pixel
+exit 0
+--- stdout
+ok rev 1  +36px  bbox 1,1 6,6
+ramp gem  e [h] j
+ramp moss  k [m] q
+fixed orphan-pixel 2
+--- stderr
+warning: palette entry green (key g) already has the base color, which is now moss_1 too; both stay, because each belongs to a ramp or a variant
+warning: palette entry blue (key b) already has the base color, which is now gone_0 too; both stay, because each belongs to a ramp or a variant
+
+$ pxo run - --json
+--- stdin
+px 0,0 gem
+lint fix --rule orphan-pixel
+exit 0
+--- stdout
+{"ok":true,"rev":2,"changed":1,"bbox":[0,0,1,1],"warnings":[]}
+
+$ pxo lint fix --rule orphan-pixel --json
+exit 0
+--- stdout
+{"ok":true,"rev":2,"changed":0,"fixed":[],"warnings":[]}
+
+$ pxo layer add hat
+exit 0
+--- stdout
+ok rev 3  +0px
+
+$ pxo run -
+--- stdin
+rect 1,1 6,6 red --layer hat
+px 3,3 ink --layer hat
+px 5,5 ink --layer main
+lint fix --layer main
+lint fix --layer hat
+exit 0
+--- stdout
+ok rev 4  +36px  bbox 1,1 6,6
+fixed orphan-pixel 2
+
+$ pxo run -
+--- stdin
+px 3,3 ink --layer hat
+lint fix --layer main
+lint fix --layer main
+exit 0
+--- stdout
+ok rev 5  +1px  bbox 3,3 1,1
+--- stderr
+warning: lint still finds orphan-pixel (1) on layer hat: lint fix repairs one layer, so run `lint fix --layer hat` too
+

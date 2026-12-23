@@ -54,12 +54,13 @@ type LookResult struct {
 	Size    [2]int     `json:"size"`              // of the sheet, in pixels
 	Zoom    int        `json:"zoom"`              // of the large tiles
 	Since   *int       `json:"since,omitempty"`   // rev of the last look; absent when unknown
-	Changed *int       `json:"changed,omitempty"` // canvas pixels changed since then
+	Changed *int       `json:"changed,omitempty"` // canvas pixels changed since then, or for a new frame, that differ from the frame before it
 	Tiles   []lookTile `json:"tiles"`
 	// With --critique, what `lint` reports for the frame; findings is then
 	// written even when there are none.
 	Findings []lint.Finding  `json:"findings,omitzero"`
 	Counts   *ops.LintCounts `json:"counts,omitempty"`
+	Disabled []string        `json:"disabled,omitempty"`
 	Warnings []string        `json:"warnings"`
 }
 
@@ -141,7 +142,7 @@ func Look(b engine.Backend, reg *ops.Registry, path string, args ops.Args) (*She
 		res.Since, res.Changed = &l.Since, &sheet.Changed
 	}
 	if report != nil {
-		res.Findings, res.Counts = report.Findings, &report.Counts
+		res.Findings, res.Counts, res.Disabled = report.Findings, &report.Counts, report.Disabled
 	}
 	for _, t := range sheet.Tiles {
 		res.Tiles = append(res.Tiles, lookTile{t.Name, [4]int{t.Rect.Min.X, t.Rect.Min.Y, t.Rect.Dx(), t.Rect.Dy()}})

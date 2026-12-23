@@ -78,6 +78,7 @@ exit 0
 error palette-overflow  -  2 colors used, limit is 1
       hint: merge close colors with `palette rm <entry> --replace <color>`, or allow more with `lint config set max_colors <n>`
 1 finding (1 error)
+disabled: stray-alpha
 
 $ pxo undo
 exit 0
@@ -107,12 +108,13 @@ $ pxo lint fix --all-frames
 exit 0
 --- stdout
 ok rev 11  +2px  bbox 0,0 1,1
+fixed stray-alpha 2
 
 $ pxo lint --all-frames
 exit 0
 --- stdout
 info  unused-color  -  1 palette color has no pixels: haze
-      hint: remove the ones you won't use with `palette rm <entry>` (or `lint fix --rule unused-color`), or keep them for later
+      hint: keep them for later, or remove one with `palette rm <entry>`; `lint fix --rule unused-color` removes every color and ramp that nothing uses, the default palette's too
 1 finding (1 info)
 
 $ pxo undo

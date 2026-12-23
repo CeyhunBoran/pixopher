@@ -10,6 +10,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/doc"
 	"github.com/CeyhunBoran/pixopher/internal/errs"
 	"github.com/CeyhunBoran/pixopher/internal/lint"
+	"github.com/CeyhunBoran/pixopher/palettes"
 )
 
 func init() { Default.Register(lintOp{}) }
@@ -48,6 +49,7 @@ type LintReport struct {
 	Region   *[4]int        `json:"region,omitempty"` // with --region, the rect as [x, y, w, h], clipped to the canvas
 	Findings []lint.Finding `json:"findings"`         // most serious first (lint.Sort)
 	Counts   LintCounts     `json:"counts"`
+	Disabled []string       `json:"disabled,omitempty"` // the rules that didn't run because [lint] disable lists them; none with --rule
 	failOn   lint.Severity
 }
 
@@ -117,6 +119,10 @@ func (lintOp) Observe(d *doc.Doc, args Args) (Report, error) {
 		va["composite"] = true // the default
 	}
 	r := &LintReport{failOn: lint.Severity(args.String("fail-on"))}
+	if len(only) == 0 {
+		r.Disabled = d.Lint.Disable
+	}
+	start, _ := palettes.Load(palettes.Default)
 	if hasRegion {
 		r.Region = &[4]int{region.X, region.Y, region.W, region.H}
 	}
@@ -144,7 +150,7 @@ func (lintOp) Observe(d *doc.Doc, args Args) (Report, error) {
 				r.Frame = &view.frame
 			}
 		}
-		in := &lint.Input{Doc: d, Pix: view.pix}
+		in := &lint.Input{Doc: d, Pix: view.pix, Default: start.Palette.Entries}
 		if hasRegion {
 			in.Region = region
 		}
@@ -203,14 +209,19 @@ func plural(n int, noun string) string {
 }
 
 // Text is the human form: one line per finding with its hint on the next,
-// then a summary.
+// then a summary, and the rules that are switched off.
 //
 //	warn  orphan-pixel  12,7  single pixel of "skin_dark" surrounded by "skin"
 //	      hint: paint it skin to clean it up, or leave it ...
 //	1 finding (1 warn)
+//	disabled: banding
 func (r *LintReport) Text() string {
+	off := ""
+	if len(r.Disabled) > 0 {
+		off = "disabled: " + strings.Join(r.Disabled, ", ") + "\n"
+	}
 	if len(r.Findings) == 0 {
-		return "no findings\n"
+		return "no findings\n" + off
 	}
 	rw, aw := 0, 0
 	for _, f := range r.Findings {
@@ -233,6 +244,7 @@ func (r *LintReport) Text() string {
 		}
 	}
 	fmt.Fprintf(&b, "%s (%s)\n", plural(len(r.Findings), "finding"), strings.Join(parts, ", "))
+	b.WriteString(off)
 	return b.String()
 }
 

@@ -232,6 +232,36 @@ func TestUnusedColor(t *testing.T) {
 	}
 }
 
+// TestUnusedColorDefault: the colors that are as the default palette has them
+// are not reported, and a renamed or recolored one is.
+func TestUnusedColorDefault(t *testing.T) {
+	_, in := grid(t, "a......")
+	in.Default = slices.Clone(in.Doc.Palette.Entries)
+	if fs := only(in, "unused-color"); len(fs) != 0 {
+		t.Errorf("an untouched default palette: %+v", fs)
+	}
+	in.Doc.Widen()
+	if fs := only(in, "unused-color"); len(fs) != 0 {
+		t.Errorf("with doubled keys: %+v", fs)
+	}
+	in.Doc.Palette.Entries[3].Color.R++
+	in.Doc.Palette.Entries[4].Name = "air"
+	fs := only(in, "unused-color")
+	if len(fs) != 1 || fs[0].Message != "2 palette colors have no pixels: ink, air" || !strings.Contains(fs[0].Hint, "`lint fix --rule unused-color` removes") {
+		t.Errorf("a recolored and a renamed one: %+v", fs)
+	}
+	// Steps of a ramp in use stay, so the hint doesn't promise otherwise. Those of
+	// a ramp that nothing uses go with it.
+	in.Doc.Ramps["used"] = doc.Ramp{Steps: []doc.Index{1, 3, 4}}
+	if fs := only(in, "unused-color"); len(fs) != 1 || !strings.Contains(fs[0].Hint, "leaves them") {
+		t.Errorf("steps of a ramp in use: %+v", fs)
+	}
+	in.Doc.Ramps["used"] = doc.Ramp{Steps: []doc.Index{3, 4}}
+	if fs := only(in, "unused-color"); len(fs) != 1 || !strings.Contains(fs[0].Hint, "removes") {
+		t.Errorf("steps of an unused ramp: %+v", fs)
+	}
+}
+
 func TestRunSelectsAndOrders(t *testing.T) {
 	d, in := grid(t,
 		"aaaaa",

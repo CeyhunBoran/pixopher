@@ -1,0 +1,81 @@
+$ pxo new hero.pxo --size 6x4
+exit 0
+--- stdout
+ok rev 0  +0px
+
+$ pxo diff base
+exit 4
+--- stderr
+error[no_file]: base is no checkpoint, and no file with that name exists
+hint: pass a rev number, a checkpoint's name, or a .pxo file that exists
+
+$ pxo px 1,1 ink
+exit 0
+--- stdout
+ok rev 1  +1px  bbox 1,1 1,1
+
+$ pxo checkpoint base
+exit 0
+--- stdout
+ok rev 2  +0px  checkpoint base
+
+$ pxo checkpoint hero.pxo old.pxo
+exit 0
+--- stdout
+ok rev 3  +0px  checkpoint old.pxo
+
+$ pxo px 2,1 red
+exit 0
+--- stdout
+ok rev 4  +1px  bbox 2,1 1,1
+
+$ pxo diff base
+exit 0
+--- stdout
+diff rev 2 -> rev 4  (layer main, frame 0)
+changed 1 px  bbox 2,1 1,1
+  2,1  . -> r
+
+$ pxo diff hero.pxo base --json
+exit 0
+--- stdout
+{"ok":true,"from":"rev 2","to":"rev 4","frame":0,"layer":"main","changed":1,"bbox":[2,1,1,1],"cells":[{"x":2,"y":1,"before":".","after":"r"}],"cels":[{"layer":"main","frame":0,"changed":1}],"header":[]}
+
+$ pxo diff old.pxo
+exit 0
+--- stdout
+diff rev 3 -> rev 4  (layer main, frame 0)
+changed 1 px  bbox 2,1 1,1
+  2,1  . -> r
+
+$ pxo new old.pxo --size 6x4
+exit 0
+--- stdout
+ok rev 0  +0px
+
+$ pxo diff hero.pxo old.pxo
+exit 0
+--- stdout
+diff old.pxo -> rev 4  (layer main, frame 0)
+changed 2 px  bbox 1,1 2,1
+  1,1  . -> o
+  2,1  . -> r
+
+$ pxo checkpoint hero.pxo base
+exit 0
+--- stdout
+ok rev 5  +0px  checkpoint base
+--- stderr
+warning: checkpoint "base" moves from rev 2
+
+$ pxo diff hero.pxo base
+exit 0
+--- stdout
+diff rev 5 -> rev 5  (layer main, frame 0)
+no pixels changed
+
+$ pxo diff hero.pxo bsae --json
+exit 4
+--- stdout
+{"ok":false,"error":{"code":"no_file","message":"bsae is no checkpoint, and no file with that name exists","hint":"pass a rev number, a checkpoint's name, or a .pxo file that exists; the checkpoints are \"base\", \"old.pxo\"","arg":"since"}}
+

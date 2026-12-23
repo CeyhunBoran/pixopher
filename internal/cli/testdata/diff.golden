@@ -224,7 +224,7 @@ exit 2
 $ pxo diff missing.pxo --json
 exit 4
 --- stdout
-{"ok":false,"error":{"code":"no_file","message":"missing.pxo does not exist","hint":"pass a rev number, or a .pxo file that exists","arg":"since"}}
+{"ok":false,"error":{"code":"no_file","message":"missing.pxo is no checkpoint, and no file with that name exists","hint":"pass a rev number, a checkpoint's name, or a .pxo file that exists","arg":"since"}}
 
 $ pxo diff --layer nope --json
 exit 2

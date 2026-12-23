@@ -76,6 +76,7 @@ rect 0,0 2,2 ink --outlin
 exit 2
 --- stderr
 error[script_error]: line 2: usage: unknown flag --outlin
+hint: did you mean --outline?
 
 $ pxo run -
 --- stdin

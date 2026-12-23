@@ -4,12 +4,14 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
+	"github.com/CeyhunBoran/pixopher/internal/color"
 	"github.com/CeyhunBoran/pixopher/internal/command"
 	"github.com/CeyhunBoran/pixopher/internal/engine"
 	"github.com/CeyhunBoran/pixopher/internal/errs"
@@ -85,11 +87,44 @@ func groupCommand(parent *cobra.Command, name string) *cobra.Command {
 			return c
 		}
 	}
-	c := &cobra.Command{Use: name, Short: name + " commands", Args: cobra.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
+	c := &cobra.Command{Use: name, Short: name + " commands", Args: noSubcommand, RunE: func(c *cobra.Command, _ []string) error {
 		return c.Help()
 	}}
 	parent.AddCommand(c)
 	return c
+}
+
+// noSubcommand is the Args of a group command: any argument is a subcommand it
+// doesn't have.
+func noSubcommand(c *cobra.Command, args []string) error {
+	if len(args) == 0 {
+		return nil
+	}
+	e := errs.New(errs.Usage, "unknown command %q for %q", args[0], c.CommandPath())
+	if hint := commandHint(c, args[0]); hint != "" {
+		return e.WithHint("%s", hint)
+	}
+	return e
+}
+
+// commandHint is the hint for name, which is no subcommand of c: the one it is
+// likely a typo of, or the command that lists the layers or frames. It is "" for
+// anything else.
+func commandHint(c *cobra.Command, name string) string {
+	if g := c.Name(); (name == "list" || name == "ls") && (g == "layer" || g == "frame") {
+		return fmt.Sprintf("`pxo info` lists the %ss", g)
+	}
+	var names []string
+	for _, sub := range c.Commands() {
+		if sub.IsAvailableCommand() {
+			names = append(names, sub.Name())
+		}
+	}
+	if best := color.Closest(name, names); best != "" {
+		path := strings.TrimPrefix(c.CommandPath()+" "+best, c.Root().Name()+" ")
+		return fmt.Sprintf("did you mean %q?", path)
+	}
+	return ""
 }
 
 func (st *state) runOp(cmd *cobra.Command, op ops.Op, common []ops.ArgSpec, tokens []string) error {
@@ -100,6 +135,12 @@ func (st *state) runOp(cmd *cobra.Command, op ops.Op, common []ops.ArgSpec, toke
 	pos, flags, c, err := st.split(spec.Args, common, tokens)
 	if err != nil {
 		return err
+	}
+	// lint is a command and the group of lint fix: `lint fxi` is a typo of that.
+	if len(pos) > 0 && cmd.HasSubCommands() && !strings.HasSuffix(pos[0], engine.Ext) {
+		if hint := commandHint(cmd, pos[0]); hint != "" {
+			return errs.New(errs.Usage, "unexpected argument %q", pos[0]).WithHint("%s", hint)
+		}
 	}
 	if spec.Creates {
 		return st.runCreate(cmd, op.(ops.Creator), c, pos, flags)
@@ -182,7 +223,9 @@ func wantsHelp(tokens []string) bool {
 // flags. It returns the positionals and flags still in text form and the
 // parsed common flags, and settles whether output is JSON.
 func (st *state) split(own, common []ops.ArgSpec, tokens []string) ([]string, map[string]string, ops.Args, error) {
-	pos, flags, err := ops.Split(append(slices.Clone(common), own...), tokens)
+	// The command's own flags come first: of two that a typo is equally close
+	// to, the hint names the first.
+	pos, flags, err := ops.Split(append(slices.Clone(own), common...), tokens)
 	if err != nil {
 		return nil, nil, nil, err
 	}
@@ -271,7 +314,7 @@ func (st *state) runObserve(cmd *cobra.Command, op ops.Observer, args ops.Args, 
 // runCompare runs a Comparer (diff): like an observation op, with the
 // state of the document that its base argument names.
 func (st *state) runCompare(cmd *cobra.Command, op ops.Comparer, args ops.Args, path string) error {
-	d, base, err := engine.Compare(st.cfg.backend, path, args.String(op.BaseArg()))
+	d, base, err := engine.Compare(st.cfg.backend, path, args.String(op.BaseArg()), nil)
 	if err != nil {
 		return st.report(cmd, engine.Result{}, err)
 	}
@@ -367,13 +410,33 @@ func printResult(out, errOut io.Writer, res engine.Result) error {
 	if res.DryRun {
 		line += "  (dry run)"
 	}
+	// What the lines of a script made or fixed, or lint fix by itself.
+	lines := []string{line}
+	for _, name := range slices.Sorted(maps.Keys(res.Ramps)) {
+		lines = append(lines, fmt.Sprintf("ramp %s  %s", name, res.Ramps[name].Text()))
+	}
+	if res.Fixed != nil {
+		lines = append(lines, fixedText(res.Fixed))
+	}
 	for _, w := range res.Warnings {
 		_, _ = fmt.Fprintf(errOut, "warning: %s\n", w)
 	}
-	if _, err := fmt.Fprintln(out, line); err != nil {
+	if _, err := fmt.Fprintln(out, strings.Join(lines, "\n")); err != nil {
 		return &errs.Error{Code: errs.IO, Message: err.Error()}
 	}
 	return nil
+}
+
+// fixedText is what lint fix changed: `fixed orphan-pixel 3, doubled-line 1`.
+func fixedText(fixed []ops.RuleCount) string {
+	if len(fixed) == 0 {
+		return "fixed nothing"
+	}
+	parts := make([]string, len(fixed))
+	for i, f := range fixed {
+		parts[i] = fmt.Sprintf("%s %d", f.Rule, f.Count)
+	}
+	return "fixed " + strings.Join(parts, ", ")
 }
 
 // txList is the distinct tx ids of ts, in order, comma-separated.

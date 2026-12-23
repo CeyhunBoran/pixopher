@@ -284,7 +284,7 @@ warn  stray-alpha   1,1  2 pixels use "glass", which is only 128/255 opaque
 warn  stray-alpha   6,5  1 pixel uses "haze", which is only 40/255 opaque
       hint: make the color solid with `palette set h #ffffff`, or `lint fix` to erase them, or if see-through is deliberate allow it with `lint config set allow_alpha haze`
 info  unused-color  -    1 palette color has no pixels: sky
-      hint: remove the ones you won't use with `palette rm <entry>` (or `lint fix --rule unused-color`), or keep them for later
+      hint: keep them for later, or remove one with `palette rm <entry>`; `lint fix --rule unused-color` removes every color and ramp that nothing uses, the default palette's too
 4 findings (3 warn, 1 info)
 
 $ pxo lint --all-frames
@@ -299,7 +299,7 @@ warn  stray-alpha   f0 6,5  1 pixel uses "haze", which is only 40/255 opaque
 warn  stray-alpha   f1 0,0  1 pixel uses "glass", which is only 128/255 opaque
       hint: make the color solid with `palette set g #60a0e0`, or `lint fix` to repaint them with the solid "sky", or if see-through is deliberate allow it with `lint config set allow_alpha glass`
 info  unused-color  -       1 palette color has no pixels: sky
-      hint: remove the ones you won't use with `palette rm <entry>` (or `lint fix --rule unused-color`), or keep them for later
+      hint: keep them for later, or remove one with `palette rm <entry>`; `lint fix --rule unused-color` removes every color and ramp that nothing uses, the default palette's too
 5 findings (4 warn, 1 info)
 
 $ pxo lint --all-frames --json --rule stray-alpha,orphan-pixel
@@ -380,6 +380,7 @@ $ pxo lint fix --dry-run
 exit 0
 --- stdout
 ok rev 15  +4px  bbox 1,1 6,5  (dry run)
+fixed stray-alpha 3, orphan-pixel 1
 
 $ pxo info --json
 exit 0
@@ -390,6 +391,7 @@ $ pxo lint fix -m tidy
 exit 0
 --- stdout
 ok rev 15  +4px  bbox 1,1 6,5
+fixed stray-alpha 3, orphan-pixel 1
 
 $ pxo lint --fail-on warn --rule orphan-pixel,stray-alpha,near-duplicate-color,doubled-line
 exit 0
@@ -410,6 +412,7 @@ $ pxo lint fix
 exit 0
 --- stdout
 ok rev 15  +0px
+fixed nothing
 
 $ pxo info --json
 exit 0
@@ -445,5 +448,5 @@ warn  stray-alpha   6,5  1 pixel uses "haze", which is only 40/255 opaque
 $ pxo lint fix --rule unused-color --json
 exit 0
 --- stdout
-{"ok":true,"rev":17,"changed":0,"warnings":[]}
+{"ok":true,"rev":17,"changed":0,"fixed":[{"rule":"unused-color","count":1}],"warnings":[]}
 

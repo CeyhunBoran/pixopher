@@ -134,10 +134,29 @@ many times the image was enlarged. The text says the same:
 
 `ramp gen` adds the ramp it made, in the form `palette list` has it: `base` is
 the position of the base step, from 0. The text gets a second line,
-`ramp gem  b [c] d e`. A `run` doesn't report the ramps of its lines.
+`ramp gem  b [c] d e`.
 
 ```json
 {"ok": true, "rev": 1, "changed": 0, "ramp": {"steps": ["b", "c", "d", "e"], "base": 1}, "warnings": []}
+```
+
+`lint fix` adds what it changed, by rule, in the order it fixes them:
+[pixels, or colors for the palette rules](lint.md#fixing-done). `fixed` is `[]`
+when there was nothing to fix. The text gets a second line,
+`fixed orphan-pixel 3, doubled-line 1` or `fixed nothing`.
+
+```json
+{"ok": true, "rev": 5, "changed": 3, "bbox": [2, 2, 4, 1], "fixed": [{"rule": "orphan-pixel", "count": 3}], "warnings": []}
+```
+
+A `run` reports the same for its lines: `ramps` has the ramps that its
+`ramp gen` lines made, by name, as they are at the end of the script (one that a
+later line removed is left out), and `fixed` adds up its `lint fix` lines. Both
+are left out when there is nothing in them. The text gets a line per ramp and
+the `fixed` line.
+
+```json
+{"ok": true, "rev": 3, "changed": 40, "bbox": [2, 2, 8, 8], "ramps": {"gem": {"steps": ["b", "c", "d", "e"], "base": 1}}, "fixed": [{"rule": "orphan-pixel", "count": 1}], "warnings": []}
 ```
 
 On error, with `--json`, the error envelope goes to **stdout** and nothing
@@ -162,6 +181,13 @@ Without `--json`, stderr gets
 `error[<code>]: <message>` and, when there is one, `hint: <hint>`.
 A `usage` error
 without its own hint gets ``see `pixopher <command> --help` ``.
+A misspelled command, command of a group (`ramp gne`) or long flag gets the
+closest one (`did you mean "ramp gen"?`, `did you mean --steps?`), also in a
+script. A flag's name cut short counts as misspelled: `--all-f` is an error that
+names `--all-frames`. In a flag of up to 7 letters only one slip counts, because
+a wrong guess is worse than none. `lint --fix` is pointed at `lint fix`, and
+`--region-light` of `highlight` and `outline` at `shade`. There is no `layer list` or `frame list`, because `info`
+lists both; the hint says so.
 
 A malformed argument (`1;1` for a point, an unknown enum value, a missing
 or extra positional, an unknown flag) is a `usage` error. `arg` names the
@@ -405,20 +431,22 @@ is `unknown_frame`. The commands are in the `markers` group.
 ### Style effects
 
 ```
-pxo outline [--color ink|auto] [--outer|--inner] [--corners] [--selective] [--light L] [--to-layer L2] [--each]   [done]
-pxo shade [--light L] [--style hard|soft|rim] [--strength 1] [--region-light %r=L,...] [--occluder %r,...] [--shadow 2]   [done]
-pxo highlight [--light L]                          specular pixels on the edges facing the light   [done]
+pxo outline [--color ink|auto] [--outer|--inner] [--corners] [--selective] [--light L] [--no-region-lights] [--to-layer L2] [--each]   [done]
+pxo shade [--light L] [--style hard|soft|rim] [--strength 1] [--region-light %r=L,...|--no-region-lights] [--occluder %r,...] [--shadow 2]   [done]
+pxo highlight [--light L] [--no-region-lights]     specular pixels on the edges facing the light   [done]
 pxo aa [--layer L]                                 manual-style anti-aliasing on jaggy curves using ramp midtones (optional pass)   [planned]
 ```
 
 `L` is a [light direction](drawing.md#light-done). `outline`, `shade` and
 `highlight` take `--layer`, `--frame` and `--mask`, and no symmetry. `usage`
-errors: `--inner` with `--outer`, `--light` without `--selective`, `--each`
+errors: `--inner` with `--outer`, `--light` or `--no-region-lights` without
+`--selective`, `--region-light` with `--no-region-lights`, `--each`
 with `--layer` or `--to-layer`, `--to-layer` naming the source layer,
 `--shadow` without `--occluder`, a bad light, a `--strength` that is not
 above 0 and at most 4, and a `--region-light` or `--occluder` value that is
 not written `%region`. A missing region is `unknown_region`, naming the flag.
-`shade` remembers its region lights for later calls, and
+`shade` remembers its region lights for later calls of all three,
+`--no-region-lights` leaves them out of one call, and
 `--region-light none` forgets them ([drawing.md](drawing.md#light-done)).
 
 Details are in [drawing.md](drawing.md).
@@ -513,7 +541,7 @@ pxo show [--grid] [--rulers] [--legend] [--full]   grid of palette keys   [done]
 pxo get <x,y>                                        key, color and name at a pixel   [done]
          [--layer L|--composite] [--frame n] [done]
 pxo stats [--layer L|--composite] [--frame n]  filled count, coverage, bbox, color counts   [done]
-pxo diff [<rev>|<file>] [--grid] [--layer L|--composite] [--frame n]   what changed since rev/file   [done]
+pxo diff [<rev>|<checkpoint>|<file>] [--grid] [--layer L|--composite] [--frame n]   what changed since then   [done]
 pxo look [-o file.png] [--zoom 8] [--frame n|tag:name] [--critique] [--variants] [--no-labels]   preview sheet for multimodal agents   [done]
 pxo lint [--rule r,r] [--fail-on warn] [--layer L|--composite] [--frame n|tag:name|--all-frames] [--region rect|%r]   see lint.md   [wip]
 pxo lint fix [--rule r,r] [--layer L] [--frame n|tag:name|--all-frames] [--mask %r|layer]   repairs the target cel and palette   [done]
@@ -547,7 +575,8 @@ that path. It changes no document, but remembers the rev it showed in
 `[x,y,w,h]` on the sheet: the art only, without the label above it (the
 `frames` rect starts at the first row of frames, below its numbers). `since` (the rev of the last look) and `changed`
 (canvas pixels that differ from it) are left out when there is nothing to
-compare with, and `warnings` says why. It also says when an explicit
+compare with, and `warnings` says why. For a frame that the last look didn't
+have, `changed` counts what differs from the frame before it. It also says when an explicit
 `--zoom` had to be lowered, when the sheet is over 1024 px, when `--variants`
 finds no variant, and when this look couldn't be recorded. Without `--json` the warnings go to stderr. Errors: `usage` (`--zoom` out of
 range), `unsupported_format` (`-o` not a `.png`) and `unknown_frame`.
@@ -563,7 +592,8 @@ labels.
 `--critique` [done] adds what `lint --frame n` reports for the frame shown
 large, and boxes the findings that have a position on the grid tile.
 `--json` gets two more keys, `findings` and `counts`, with the shapes of
-[`lint --json`](lint.md); `findings` is `[]` when there are none, and both
+[`lint --json`](lint.md), and `disabled` when rules are switched off;
+`findings` is `[]` when there are none, and all
 are left out without the flag. Without `--json`, the findings follow the
 path on stdout, in `lint`'s human form (`no findings` when clean). The exit
 code is 0 whatever it finds; `lint --fail-on` is the command that fails.
@@ -618,8 +648,11 @@ area; the paint still goes on the target layer.
 `diff` [done] compares the document with an earlier state of itself, or with
 another file, and says what changed. The base is a rev (digits only: it
 is rebuilt from the history log, so a document with no log can only be
-compared with a file), a `.pxo` file, or, with no argument, the state before
+compared with a file), the name of a [checkpoint](#history-m1-m7), a `.pxo`
+file, or, with no argument, the state before
 the latest transaction (a whole `run` counts once, and so does an `undo`).
+A checkpoint wins over a file of the same name, except that a name ending in
+`.pxo` means the file when it exists.
 The document is the usual one (`-f`, `PIXOPHER_FILE`, the fallbacks); a lone
 `.pxo` argument is always the base, and `pxo diff cur.pxo old.pxo` names both.
 It compares one view by color, not palette index, so a reordered palette or
@@ -632,7 +665,7 @@ larger one. `--json` is one line:
 {"ok":true,"from":"rev 12","to":"rev 13","frame":0,"layer":"body","changed":3,"bbox":[0,0,7,2],"cells":[{"x":0,"y":0,"before":".","after":"o"}],"cels":[{"layer":"body","frame":0,"changed":3}],"header":["palette +k skin #ffcc99"]}
 ```
 
-`from` is `rev <n>` or the file path as given, and `to` is the document's rev.
+`from` is `rev <n>`, for a checkpoint too, or the file path as given, and `to` is the document's rev.
 `changed` and `bbox` are for the view compared (`bbox` is left out when
 nothing changed, and so is `layer` for the composite). `cells` lists the first
 64 changed pixels by row, with the palette key of the base and of the document
@@ -641,11 +674,13 @@ rest (left out when there are none). `cels` lists every cel of every layer and f
 count, so a change off the compared view is not missed, and `header` lists
 changes outside the pixels, one line each (size, frames and durations, layers,
 palette entries, tags, ramps, regions, anchors, parts, variants, the light,
-symmetry, lint settings). `--grid` adds `origin` and `rows`: the bbox with each changed
+symmetry, lint settings). `--grid` keeps `cells`, which have both keys of a pixel
+where a row only has the new one, and adds `origin` and `rows`: the bbox with each changed
 pixel as the document's key and spaces for the rest, and the human form draws
 it with a legend. Errors: `out_of_bounds` (a rev above the document's),
 `no_history` (the log can't reach the rev, or there is none), `no_file` (a
-base file that doesn't exist) and `unknown_layer` or `unknown_frame`, as for
+base that is neither a checkpoint nor a file that exists; the hint lists the
+checkpoints) and `unknown_layer` or `unknown_frame`, as for
 `show`.
 
 ### Describing itself [done]
@@ -746,7 +781,8 @@ before it in the same run counted as undone or redone, so `undo 3` is checked
 like three single `undo`s, and writes nothing when one is refused. The
 checks, and which of them `--force` can override, are listed under
 [Undo and redo rules](#undo-and-redo-rules).
-Nothing to undo or redo is `no_history`. `redo` brings back what the same
+Nothing to undo or redo is `no_history`; when someone else made a change that
+could be undone, the hint of `undo` names the latest one and its author. `redo` brings back what the same
 author undid, until that author draws again. The result adds the entries
 acted on, in order:
 

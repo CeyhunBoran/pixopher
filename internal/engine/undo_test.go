@@ -124,9 +124,16 @@ func TestUndoPerAuthor(t *testing.T) {
 		t.Fatalf("a's undo = %s", asJSON(t, res))
 	}
 	e := undoErr(t, path, "a", history.Request{}, errs.NoHistory)
-	if e.Message != "nothing by a to undo" || !strings.Contains(e.Hint, "--any") {
+	if e.Message != "nothing by a to undo" || !strings.Contains(e.Hint, "rev 2 by b: undo --any") {
 		t.Fatalf("no_history = %q, hint %q", e.Message, e.Hint)
 	}
+	// c has one of the two it asks for, so the latest change is its own.
+	apply(t, path, "c", step(t, "", "paint o 3,3"))
+	e = undoErr(t, path, "c", history.Request{N: 2}, errs.NoHistory)
+	if !strings.HasPrefix(e.Hint, "undo 1 takes back what is yours") {
+		t.Fatalf("hint %q", e.Hint)
+	}
+	undo(t, path, "c", history.Request{})
 	if res := undo(t, path, "c", history.Request{Any: true}); res.Undone[0].Tx != "t_0002" {
 		t.Fatalf("undo --any = %s", asJSON(t, res))
 	}

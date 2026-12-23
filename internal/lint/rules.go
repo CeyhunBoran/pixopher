@@ -2,6 +2,7 @@ package lint
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/CeyhunBoran/pixopher/internal/doc"
@@ -95,15 +96,23 @@ func offPalette(in *Input) []Finding {
 	return out
 }
 
-// unusedColor: palette entries no pixel uses, auto entries too. All of them
-// are one finding, so a fresh document, whose palette is still unused, gets
-// one line of advice and not fifteen.
+// unusedColor: palette entries no pixel uses, auto entries too, except those
+// that are as the default palette has them (Input.Default): nobody chose
+// them. All of them are one finding, so a large palette gets one line of
+// advice.
 func unusedColor(in *Input) []Finding {
+	d := in.Doc
 	var names []string
-	for i, n := range usage(in.Doc, true) {
-		if i > 0 && n == 0 {
-			names = append(names, in.Doc.Palette.Entries[i].Name)
+	goes := false // whether lint fix would remove one of them
+	for _, k := range Unused(d) {
+		e := d.Palette.Entries[k]
+		if slices.ContainsFunc(in.Default, func(o doc.Entry) bool {
+			return o.Name == e.Name && o.Color == e.Color && doc.SameKey(o.Key, e.Key)
+		}) {
+			continue
 		}
+		names = append(names, e.Name)
+		goes = goes || removable(d, k)
 	}
 	if len(names) == 0 {
 		return nil
@@ -116,10 +125,11 @@ func unusedColor(in *Input) []Finding {
 	if len(names) == 1 {
 		count = "1 palette color has"
 	}
-	return []Finding{{
-		Message: fmt.Sprintf("%s no pixels: %s", count, list),
-		Hint:    "remove the ones you won't use with `palette rm <entry>` (or `lint fix --rule unused-color`), or keep them for later",
-	}}
+	hint := "keep them for later, or remove one with `palette rm <entry>`; `lint fix --rule unused-color` removes every color and ramp that nothing uses, the default palette's too"
+	if !goes {
+		hint = "keep them: they are steps of a ramp in use or colors of a variant, so `lint fix --rule unused-color` leaves them too"
+	}
+	return []Finding{{Message: fmt.Sprintf("%s no pixels: %s", count, list), Hint: hint}}
 }
 
 // unusedListed is how many names an unused-color message lists.

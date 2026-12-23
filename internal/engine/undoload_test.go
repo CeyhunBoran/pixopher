@@ -2,6 +2,7 @@ package engine
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
@@ -10,6 +11,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/doc"
 	"github.com/CeyhunBoran/pixopher/internal/errs"
 	"github.com/CeyhunBoran/pixopher/internal/history"
+	"github.com/CeyhunBoran/pixopher/internal/ops"
 )
 
 // lines is one step of built-in ops.
@@ -308,6 +310,7 @@ func TestUndoReusedKeyInOneStep(t *testing.T) {
 		{[]string{"palette tidy --unused", "palette add r #00ff00 grass"}, true},
 		{[]string{"ramp rm warm", "palette rm r", "palette add r #00ff00 grass"}, true},
 		{[]string{"ramp rm warm", "lint fix --rule unused-color", "palette add r #00ff00 grass", "palette set r #00ff10"}, true},
+		{[]string{"lint fix --rule unused-color", "palette add r #00ff00 grass"}, true},
 		{[]string{"palette set r #00ff00", "px 1,0 r"}, false},
 	} {
 		path := newFile(t)
@@ -372,5 +375,53 @@ func TestUndoLoadKeyInUseSince(t *testing.T) {
 				t.Fatalf("undo: %v, want a conflict", err)
 			}
 		})
+	}
+}
+
+// TestScriptReports: a script reports the ramps that its ramp gen lines made and
+// that are there at the end, and what its lint fix lines changed. ramp gen and
+// lint fix by themselves report their own.
+func TestScriptReports(t *testing.T) {
+	script := func(ls ...string) Step {
+		s := lines(t, ls...)
+		for i := range s.Calls {
+			s.Calls[i].LineNo = i + 1
+		}
+		return s
+	}
+	run := func(steps ...Step) string {
+		t.Helper()
+		res, err := Direct{}.Apply(newFile(t), steps, opts())
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, err := json.Marshal(struct {
+			Ramp  *ops.PaletteRamp           `json:"ramp,omitempty"`
+			Ramps map[string]ops.PaletteRamp `json:"ramps,omitempty"`
+			Fixed []ops.RuleCount            `json:"fixed,omitzero"`
+		}{res.Ramp, res.Ramps, res.Fixed})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	speck := "rect 0,0 5,5 #c02840"
+	for _, tt := range []struct {
+		name  string
+		steps []Step
+		want  string
+	}{
+		{"ramp gen", []Step{lines(t, "ramp gen gem #c02840 --steps 2")}, `{"ramp":{"steps":["a","b"],"base":0}}`},
+		{"a script", []Step{script("ramp gen gem #c02840 --steps 2", "ramp gen sky #3b5dc9 --steps 2", "ramp rm sky"), script("ramp gen moss #38b764 --steps 2")},
+			`{"ramps":{"gem":{"steps":["a","b"],"base":0},"moss":{"steps":["e","f"],"base":0}}}`},
+		{"a script of one line", []Step{script("ramp gen gem #c02840 --steps 2")}, `{"ramps":{"gem":{"steps":["a","b"],"base":0}}}`},
+		{"a key that moved", []Step{script("ramp gen gem #c02840 --steps 2", "palette widen")}, `{"ramps":{"gem":{"steps":["aa","bb"],"base":0}}}`},
+		{"lint fix", []Step{lines(t, "lint fix")}, `{"fixed":[]}`},
+		{"a script that fixes nothing", []Step{script("lint fix")}, `{}`},
+		{"fixes in two steps", []Step{script(speck, "px 1,1 ink", "lint fix"), script("px 1,1 ink 3,3 ink", "lint fix")}, `{"fixed":[{"rule":"orphan-pixel","count":3}]}`},
+	} {
+		if got := run(tt.steps...); got != tt.want {
+			t.Errorf("%s: %s, want %s", tt.name, got, tt.want)
+		}
 	}
 }

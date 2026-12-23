@@ -247,7 +247,8 @@ names or whole degrees `0`..`359` clockwise from the top. `shade`,
 Writers store degrees on a multiple of 45 as the name; readers accept them.
 
 `meta.region_lights` lists the regions that `shade --region-light` lit from
-another side, as pairs of a region's name and a light direction. The order
+another side, as pairs of a region's name and a light direction. `shade`,
+`highlight` and `outline --selective` use them. The order
 matters: where regions overlap, the first one that holds a pixel lights it.
 Each region must exist and appear once (`parse_error` otherwise), so
 `region rm` takes the region's light with it. It is omitted when

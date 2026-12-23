@@ -57,12 +57,12 @@ func (diffOp) BaseArg() string { return "since" }
 func (diffOp) Spec() Spec {
 	return Spec{
 		Name: "diff", Group: "observe",
-		Summary: "Show what changed since a rev or another file, as changed pixels and header changes",
+		Summary: "Show what changed since a rev, a checkpoint or another file, as changed pixels and header changes",
 		Args: append([]ArgSpec{
-			{Name: "since", Kind: KindString, Help: "a rev number, or a .pxo file to compare with; default: the state before the latest transaction"},
+			{Name: "since", Kind: KindString, Help: "a rev number, a checkpoint's name, or a .pxo file to compare with; default: the state before the latest transaction"},
 			{Name: "grid", Kind: KindBool, Flag: true, Help: "draw the changed pixels as a grid of palette keys, with spaces for the rest"},
 		}, viewArgs...),
-		Examples: []string{"diff", "diff 12", "diff old.pxo", "diff --grid", "diff 12 --composite --frame 2"},
+		Examples: []string{"diff", "diff 12", "diff 'before arms'", "diff old.pxo", "diff --grid", "diff 12 --composite --frame 2"},
 	}
 }
 

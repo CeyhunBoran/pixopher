@@ -2448,7 +2448,7 @@ Second slice of M5. It records the numbers D77 asked for.
 and every number can be changed per document.
 
 **D113: `lint fix`, region and all-frames, and the alpha and symmetry rules** (2026-12-09)
-*Status*: partly overtaken: `lint fix` now leaves a doubled corner that has color outside its bend: "nothing behind it to paint" was wrong for bands of shading. D143 and D144 settle what it left out: a per-color allow list and `--all-frames` for `lint fix` are built, and `palette tidy` is in M9.
+*Status*: partly overtaken by D168: `unused-color` also removes unused ramps. Also: `lint fix` now leaves a doubled corner that has color outside its bend: "nothing behind it to paint" was wrong for bands of shading. D143 and D144 settle what it left out: a per-color allow list and `--all-frames` for `lint fix` are built, and `palette tidy` is in M9.
 Third slice of M5.
 - **`lint fix`, not `lint --fix`.** The roadmap said `--fix`, but an op is
   an Observer or a Mutator and never both (D38, D52), and `lint` is an
@@ -2655,6 +2655,7 @@ enough to check against the real documents rev by rev.
 
 **D116: The `look` preview sheet** (2026-12-10)
 *Status*: partly overtaken by D141: the "No labels" bullet; the sheet has labels by default.
+And by D168: a frame the last look didn't have is compared with the one before it.
 - **Not an op.** `look` changes no document, writes a file and needs the
   history log, which `ops` can't import. Like `export` (D58) it is a plain
   command that reads without the lock, and MCP gets it as its own tool.
@@ -3185,7 +3186,8 @@ Settles the open question on D113's left-out items.
 about how an agent runs the lint loop.
 
 **D145: Region lights are stored, and `light-inconsistency` reads them** (2026-12-18)
-*Status*: current, built as D162 says.
+*Status*: partly overtaken by D168: `highlight` and `outline --selective` follow
+the region lights. Built as D162 says.
 Settles the open question on `shade --region-light` (D114).
 - **`[meta]` stores the lights** that `shade --region-light` was given, by
   region name (the key's exact shape is settled when it is built).
@@ -3679,7 +3681,8 @@ held by a golden test. Renaming an argument of a command now also renames a
 field.
 
 **D162: `lint config`, `region_lights` and what `info` says of them** (2026-12-22)
-*Status*: current.
+*Status*: partly overtaken by D168: `highlight` and `outline --selective` follow
+the region lights.
 Builds slice 3 of M8 and settles the shapes D143 and D145 left open. The
 user chose all four on 2026-12-22.
 - **`lint config <set|reset|disable|enable> <name> [<value>]`** is one op
@@ -3845,7 +3848,7 @@ D165. The user agreed to all of it on 2026-12-23.
 import reports.
 
 **D167: `changed` is what looks different, undo by parts of the header, and ramps in loads** (2026-12-23)
-*Status*: current.
+*Status*: partly overtaken by D168: `run` reports the ramps it made.
 The second slice of clearing the open questions before 0.5, on D53, D54, D60,
 D163 and D164. The user agreed to the first seven on 2026-12-23.
 - **`changed` and `bbox` count the pixels whose color differs**, as `diff`
@@ -3879,3 +3882,40 @@ D163 and D164. The user agreed to the first seven on 2026-12-23.
 *Consequences*: the `bbox` of a log entry is the box of the undo record, and can
 be larger than the one the command printed. Undoing a load that reused the key
 of a color still compares the whole header.
+
+**D168: What `lint fix` and `run` report, checkpoints in `diff`, and one light on request** (2026-12-23)
+*Status*: current.
+The last slice of clearing the open questions before 0.5, on D113, D116, D145,
+D162 and D167. The user agreed to all of it on 2026-12-23, and chose what `run`
+reports.
+- **`lint fix` adds `"fixed": [{"rule": "orphan-pixel", "count": 3}]`**, `[]` when
+  it changed nothing. The count is of what changed (pixels, or colors for the
+  palette rules) and not of findings, because one finding of `stray-alpha` can be
+  a hundred pixels.
+- **`run` adds `"ramps": {"gem": {"steps": [keys], "base": 1}}` and `fixed`**, both
+  left out when empty. `ramps` is read from the document at the end, so its
+  keys are the ones to draw with next. A lone `ramp gen` keeps `ramp`.
+  Rejected: nothing (one more call after each script), and a list per line (the
+  largest shape to keep stable, and it would list ramps that a later line
+  removed).
+- **`lint` adds `"disabled": ["banding"]`**, left out when empty and with
+  `--rule`; `look --critique` has it too.
+- **`diff` takes a checkpoint's name.** It wins over a file of that name, unless
+  the name ends in `.pxo` and the file exists. A base that is neither stays
+  `no_file`, as before, and `from` stays `rev <n>`.
+- **`--no-region-lights`** on `shade`, `highlight` and `outline --selective` leaves
+  the stored region lights out of one call. Rejected: tying a light to a layer,
+  a new form in the file that older versions could not open.
+- **`lint fix --rule unused-color` removes unused ramps too**, as D167 decided for
+  `tidy --unused`. `unused-color` no longer reports a color that is as the default
+  palette has it, but the fix still removes it.
+- **Turned down:**
+  - `--/flag value`, to switch a flag off without deleting it: permanent grammar
+    that agents gain little from, because they write each command from scratch.
+  - `layer list`: `info` lists the layers, and the error says so.
+  - Adding or removing one color of `allow_alpha`: the list is short, and the hint
+    of `stray-alpha` spells it out.
+  - Dropping the doubled cells of `diff --grid --json`: `cells` have both keys of a
+    pixel, and `rows` only the new one.
+*Consequences*: `light-inconsistency` still judges by the stored lights, so it can
+report a layer that was lit with `--no-region-lights`.

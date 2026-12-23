@@ -255,7 +255,8 @@ func TestLookZoom(t *testing.T) {
 }
 
 // TestLookChanges counts what differs from the base: drawn, erased and
-// recolored pixels, but not a palette reorder, and a frame the base lacks.
+// recolored pixels, but not a palette reorder, and for a frame the base lacks what differs from the
+// frame before it.
 func TestLookChanges(t *testing.T) {
 	base := lookDoc(t, 4, 4, 1)
 	base.SetPixel(0, 0, 0, 0, ink(base))
@@ -299,8 +300,16 @@ func TestLookChanges(t *testing.T) {
 	two := d.Clone()
 	two.Frames = append(two.Frames, two.Frames[0])
 	two.SetPixel(0, 1, 3, 3, ink(two))
+	if s := Look(two, 1, base, LookOptions{Zoom: 8}); s.Changed != 3 {
+		t.Errorf("new empty frame: changed %d, want 3, the pixels of frame 0 and its own", s.Changed)
+	}
+	two.SetPixel(0, 1, 1, 0, ink(two))
+	two.SetPixel(0, 1, 2, 2, ink(two))
 	if s := Look(two, 1, base, LookOptions{Zoom: 8}); s.Changed != 1 {
-		t.Errorf("new frame: changed %d, want 1", s.Changed)
+		t.Errorf("copied frame: changed %d, want 1, its own pixel", s.Changed)
+	}
+	if s := Look(two, 1, nil, LookOptions{Zoom: 8}); s.Changed != 0 {
+		t.Errorf("new frame, no base: changed %d, want 0", s.Changed)
 	}
 }
 

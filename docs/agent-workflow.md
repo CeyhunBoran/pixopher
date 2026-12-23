@@ -172,7 +172,11 @@ one frame: the active one, or `--frame`.
   magenta (below zoom 3 the changed pixels are filled with it). The rev of
   each document's last look is stored in `.pixopher/state`. Without one, or
   without the history to rebuild it, nothing is highlighted and a warning
-  says why; `look` still succeeds.
+  says why; `look` still succeeds. A frame past the last one of that look is new
+  and is compared with the frame before it, and the label says so
+  (`vs frame 2`), because against nothing all of it would be a change. Frames
+  are matched by number, so after one is added in the middle, the ones from there
+  on are compared with the frame that had their number.
 - The **frames strip** shows every frame in reading order, at the largest
   zoom up to the large tiles' at which it fits the width under the grid and
   the 1x and 2x column. Its art stays within the height of the large tiles;

@@ -9,6 +9,7 @@ pxo highlight [flags]
 ## Flags
 
 - `--light <string>`: side the light comes from: top-left, top, ..., or degrees clockwise from the top; default: the document's light, else top-left
+- `--no-region-lights`: use the one light everywhere, without the region lights that shade --region-light stored; they stay stored
 - `--mask <mask>`: only change pixels inside this %region, or where this layer has pixels (in the target frame)
 - `--layer <string>`: draw on this layer (name or index) for this call; default: the active layer
 - `--frame <string>`: draw on this frame (index or `tag:<name>`) for this call; default: the active frame

@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/CeyhunBoran/pixopher/internal/doc"
@@ -64,10 +66,17 @@ func TestLintFixLeavesUnusedColorsUnlessNamed(t *testing.T) {
 	if ch, err := runLine(t, d, "lint fix"); err != nil || !ch.Empty() || d.Palette.Len() != n {
 		t.Fatalf("lint fix on a fresh document: %v, %d entries of %d", err, d.Palette.Len(), n)
 	}
-	// The default palette's colors are all steps of ramps, which are designed
-	// and stay even when named.
-	if _, err := runLine(t, d, "lint fix --rule unused-color"); err != nil || d.Palette.Len() != n {
-		t.Fatalf("named: %v, %d entries left of %d", err, d.Palette.Len(), n)
+	// Named, it takes what nothing uses, the default palette's ramps too, as
+	// palette tidy --unused does. A ramp with a drawn color stays whole.
+	tidy := d.Clone()
+	if _, err := runLine(t, tidy, "px 0,0 red", "palette tidy --unused"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := runLine(t, d, "px 0,0 red", "lint fix --rule unused-color"); err != nil || d.Palette.Len() != 5 || len(d.Ramps) != 1 {
+		t.Fatalf("named: %v, %d entries and %d ramps left, want 5 and 1", err, d.Palette.Len(), len(d.Ramps))
+	}
+	if !reflect.DeepEqual(d.Header(), tidy.Header()) {
+		t.Errorf("lint fix and palette tidy --unused leave different headers")
 	}
 	if err := d.Validate(); err != nil {
 		t.Fatal(err)
@@ -319,6 +328,137 @@ func TestLintFixSharedHole(t *testing.T) {
 		}
 		if got := doc.Pixel(0, 0, 2, 2); got != want {
 			t.Errorf("the corner is %d, want %d", got, want)
+		}
+	}
+}
+
+// TestLintFixReports: the counts are of what changed, pixels or colors, and add
+// up over the calls of a step. A mask leaves out what it covers.
+func TestLintFixReports(t *testing.T) {
+	report := func(lines ...string) ([]RuleCount, []string) {
+		t.Helper()
+		d := fixture(t, "lintfix")
+		ctx := NewCtx(d, d.ActiveLayer(), d.ActiveFrame())
+		for _, line := range lines {
+			c, err := call(t, line)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := Run(ctx, c); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return ctx.Fixed(), ctx.Warnings()
+	}
+	all, _ := report("lint fix")
+	var ids []string
+	for _, c := range all {
+		if c.Count < 1 {
+			t.Errorf("%s has count %d", c.Rule, c.Count)
+		}
+		ids = append(ids, c.Rule)
+	}
+	if !slices.Equal(ids, fixedRules) {
+		t.Errorf("fixed %v, want %v", ids, fixedRules)
+	}
+	split, _ := report("lint fix --rule near-duplicate-color,orphan-pixel", "lint fix")
+	if !slices.Equal(split, all) {
+		t.Errorf("in two calls %v, in one %v", split, all)
+	}
+	if none, _ := report("lint fix", "layer use top"); none == nil {
+		t.Error("another call lost the counts")
+	}
+	if none, _ := report("lint fix --layer top --rule orphan-pixel"); none == nil || len(none) != 0 {
+		t.Errorf("nothing to fix: %#v, want an empty list", none)
+	}
+	if none, _ := report("px 0,0 ink"); none != nil {
+		t.Errorf("without lint fix: %#v, want nil", none)
+	}
+}
+
+// TestLintFixWarnsOfOtherLayers: a finding that lint still has on another layer
+// is a warning, which says to run lint fix there only when that would help.
+// TestLintFixLeftScope: the command in the warning looks where the first one did,
+// and a layer that was repaired or is locked is said to be so.
+func TestLintFixLeftScope(t *testing.T) {
+	d, _ := doc.New(12, 5)
+	d.Palette.Entries = append(d.Palette.Entries,
+		doc.Entry{Key: "i", Name: "ink", Color: doc.RGBA{A: 255}},
+		doc.Entry{Key: "s", Name: "skin", Color: doc.RGBA{R: 255, G: 200, B: 150, A: 255}})
+	d.Layers = append(d.Layers, doc.NewLayer("hat"))
+	d.Layers[1].Locked = true
+	d.Frames = append(d.Frames, doc.Frame{DurationMS: 100})
+	d.Regions = map[string]doc.Rect{"brim": {X: 6, Y: 0, W: 5, H: 5}}
+	for y := range 5 {
+		for x := range 5 {
+			d.SetPixel(0, 1, x, y, 2)
+			d.SetPixel(1, 1, x+6, y, 2)
+		}
+	}
+	d.SetPixel(1, 1, 8, 2, 1)
+	ctx := NewCtx(d, 0, 0)
+	run := func(line string) {
+		t.Helper()
+		c, err := call(t, line)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := Run(ctx, c); err != nil {
+			t.Fatal(err)
+		}
+	}
+	run("lint fix --layer 0 --frame 1 --mask %brim")
+	want := []string{"lint still finds orphan-pixel (1) on layer hat: lint fix repairs one layer, so run `lint fix --layer hat --frame 1 --mask %brim` too; it is locked, so `layer unlock hat` first"}
+	if got := LeftWarnings(d, ctx.Left()); !slices.Equal(got, want) {
+		t.Errorf("warnings %q, want %q", got, want)
+	}
+	d.Layers[1].Locked = false
+	run("lint fix --layer hat --frame 1 --mask %brim")
+	if got := LeftWarnings(d, ctx.Left()); len(got) > 0 {
+		t.Errorf("warnings %q after the hat was repaired", got)
+	}
+}
+
+func TestLintFixWarnsOfOtherLayers(t *testing.T) {
+	d, _ := doc.New(12, 5)
+	d.Palette.Entries = append(d.Palette.Entries,
+		doc.Entry{Key: "i", Name: "ink", Color: doc.RGBA{A: 255}},
+		doc.Entry{Key: "s", Name: "skin", Color: doc.RGBA{R: 255, G: 200, B: 150, A: 255}})
+	d.Layers = append(d.Layers, doc.NewLayer("hat"), doc.NewLayer("left eye"))
+	for y := range 5 {
+		for x := range 5 {
+			d.SetPixel(0, 0, x, y, 2)   // skin on the first layer
+			d.SetPixel(1, 0, x+6, y, 2) // and on the hat
+		}
+	}
+	d.SetPixel(1, 0, 8, 2, 1) // a speck in the hat
+	d.SetPixel(2, 0, 2, 2, 1) // an eye on a layer of its own
+	d.Frames = append(d.Frames, doc.Frame{DurationMS: 100})
+	hat := "lint still finds orphan-pixel (1) on layer hat: lint fix repairs one layer, so run `lint fix --layer hat%s` too"
+	eye := "lint still finds orphan-pixel (1) on layer 'left eye', which lint fix can't repair there: leave it if it is a deliberate detail"
+	for _, tt := range []struct {
+		line string
+		want []string
+	}{
+		{"lint fix --layer 0", []string{fmt.Sprintf(hat, ""), eye}},
+		{"lint fix --layer 0 --all-frames", []string{fmt.Sprintf(hat, " --all-frames"), eye}},
+		{"lint fix --layer 0 --rule orphan-pixel", []string{fmt.Sprintf(hat, " --rule orphan-pixel"), eye}},
+		{"lint fix --layer hat", []string{eye}},
+		{"lint fix --layer 0 --frame 1", nil},
+		{"lint fix --layer 0 --rule doubled-line", nil},
+		{"lint fix --layer 0 --mask 2", []string{eye}},
+	} {
+		c := d.Clone()
+		ctx := NewCtx(c, 0, 0)
+		line, err := call(t, tt.line)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := Run(ctx, line); err != nil {
+			t.Fatal(err)
+		}
+		if got := LeftWarnings(c, ctx.Left()); !slices.Equal(got, tt.want) {
+			t.Errorf("%s: warnings %q, want %q", tt.line, got, tt.want)
 		}
 	}
 }

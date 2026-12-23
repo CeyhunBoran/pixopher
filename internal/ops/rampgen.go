@@ -128,7 +128,7 @@ func (rampGenOp) Apply(ctx *Ctx, args Args) error {
 		d.Palette.Entries = append(d.Palette.Entries, doc.Entry{Key: key, Name: entry, Color: c})
 	}
 	d.Ramps[name] = doc.Ramp{Steps: steps, Base: at}
-	ctx.ramp = new(rampReport(d, d.Ramps[name]))
+	ctx.ramp, ctx.ramps = new(rampReport(d, d.Ramps[name])), append(ctx.ramps, name)
 	warnTwin(ctx, steps[at], had)
 	return nil
 }

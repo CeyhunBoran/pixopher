@@ -29,6 +29,24 @@ const DefaultShadow = 2
 var lightArgSpec = ArgSpec{Name: "light", Kind: KindString, Flag: true,
 	Help: "side the light comes from: top-left, top, ..., or degrees clockwise from the top; default: the document's light, else " + doc.DefaultLight}
 
+// noRegionLightsArg is the flag of the ops that light pixels to leave the
+// region lights out for one call.
+var noRegionLightsArg = ArgSpec{Name: "no-region-lights", Kind: KindBool, Flag: true,
+	Help: "use the one light everywhere, without the region lights that shade --region-light stored; they stay stored"}
+
+// callLights are the lights of a call: light, and the region lights stored in
+// the document unless --no-region-lights is given.
+func callLights(d *doc.Doc, a Args, light string, stored []doc.RegionLight) fx.Lights {
+	out := fx.Lights{Light: light}
+	if a.Bool(noRegionLightsArg.Name) {
+		return out
+	}
+	for _, l := range stored {
+		out.Regions = append(out.Regions, fx.RegionLight{Rect: d.Regions[l.Region], Light: l.Light})
+	}
+	return out
+}
+
 // effectLight is the light a call uses: --light, or the document's, or the
 // default. The op stores it in the document, so that later calls, lint and
 // the pixels already drawn agree.
@@ -69,6 +87,7 @@ func (outlineOp) Spec() Spec {
 			{Name: "corners", Kind: KindBool, Flag: true, Help: "count diagonal neighbors too"},
 			{Name: "selective", Kind: KindBool, Flag: true, Help: "take each outline pixel's color from the ramp it borders, one step lighter on the lit side"},
 			lightArgSpec,
+			noRegionLightsArg,
 			{Name: "to-layer", Kind: KindString, Flag: true, Help: "write the outline into this layer, replacing the frame's pixels there; it is added above the source if missing"},
 			{Name: "each", Kind: KindBool, Flag: true, Help: "outline every visible layer on its own, so overlapping parts keep a line between them"},
 		},
@@ -84,6 +103,8 @@ func (outlineOp) Apply(ctx *Ctx, a Args) error {
 		return errs.New(errs.Usage, "--outer and --inner can't be used together").WithArg("inner")
 	case a.Has("light") && !o.Selective:
 		return errs.New(errs.Usage, "--light needs --selective").WithArg("light")
+	case a.Bool(noRegionLightsArg.Name) && !o.Selective:
+		return errs.New(errs.Usage, "--no-region-lights needs --selective").WithArg(noRegionLightsArg.Name)
 	case a.Bool("each") && a.Has("to-layer"):
 		return errs.New(errs.Usage, "--each and --to-layer can't be used together").WithArg("to-layer")
 	case a.Bool("each") && a.Has(LayerArg.Name):
@@ -95,10 +116,12 @@ func (outlineOp) Apply(ctx *Ctx, a Args) error {
 	}
 	o.Plain = br.c.Color
 	if o.Selective {
-		if o.Light, err = effectLight(d, a); err != nil {
+		light, err := effectLight(d, a)
+		if err != nil {
 			return err
 		}
-		d.Meta.Light = o.Light
+		o.Lights = callLights(d, a, light, d.Meta.RegionLights)
+		d.Meta.Light = light
 	}
 	paint := func(g fx.Grid) error {
 		for _, p := range fx.Outline(d, g, o) {
@@ -199,6 +222,7 @@ func (shadeOp) Spec() Spec {
 			{Name: "style", Kind: KindEnum, Flag: true, Enum: []string{fx.ShadeHard, fx.ShadeSoft, fx.ShadeRim}, Default: fx.ShadeHard, Help: "hard: one shadow and one light; soft: two of each, dithered; rim: edges only"},
 			{Name: "strength", Kind: KindNumber, Flag: true, Default: "1", Help: "ramp steps per level of light, up to 4"},
 			{Name: "region-light", Kind: KindString, Flag: true, Help: "another light inside regions: %face=top,%hat=left; the document remembers them for later calls, and none forgets them all"},
+			noRegionLightsArg,
 			{Name: "occluder", Kind: KindString, Flag: true, Help: "regions that cast a shadow away from the light: %brim,%chin"},
 			{Name: "shadow", Kind: KindInt, Flag: true, Help: "length of the occluders' shadow in pixels, default 2"},
 		},
@@ -221,19 +245,21 @@ func (shadeOp) Apply(ctx *Ctx, a Args) error {
 		Strength:  int(strength) * (fx.StrengthScale / NumberScale),
 		ShadowLen: DefaultShadow,
 	}
-	var err error
-	if o.Light, err = effectLight(d, a); err != nil {
+	light, err := effectLight(d, a)
+	if err != nil {
 		return err
 	}
 	lights := d.Meta.RegionLights
 	if a.Has("region-light") {
+		if a.Bool(noRegionLightsArg.Name) {
+			return errs.New(errs.Usage, "--region-light and --no-region-lights can't be used together").
+				WithHint("--region-light none forgets the stored ones; --no-region-lights leaves them out of this call").WithArg(noRegionLightsArg.Name)
+		}
 		if lights, err = regionLights(d, a.String("region-light")); err != nil {
 			return err
 		}
 	}
-	for _, l := range lights {
-		o.RegionLights = append(o.RegionLights, fx.RegionLight{Rect: d.Regions[l.Region], Light: l.Light})
-	}
+	o.Lights = callLights(d, a, light, lights)
 	if a.Has("shadow") {
 		if !a.Has("occluder") {
 			return errs.New(errs.Usage, "--shadow needs --occluder").WithArg("shadow")
@@ -251,7 +277,7 @@ func (shadeOp) Apply(ctx *Ctx, a Args) error {
 	for _, p := range fx.Shade(d, celGrid(d, ctx.Layer, ctx.Frame), o) {
 		ctx.Set(p.X, p.Y, p.V)
 	}
-	d.Meta.Light = o.Light
+	d.Meta.Light = light
 	setRegionLights(d, lights)
 	return nil
 }
@@ -353,7 +379,7 @@ type highlightOp struct{}
 func (highlightOp) Spec() Spec {
 	return Spec{
 		Name: "highlight", Group: "effects", Summary: "Put the lightest ramp step on the edge pixels that face the light most directly", Mutates: true, Mask: true,
-		Args:     []ArgSpec{lightArgSpec},
+		Args:     []ArgSpec{lightArgSpec, noRegionLightsArg},
 		Examples: []string{"highlight", "highlight --light top"},
 	}
 }
@@ -367,8 +393,13 @@ func (highlightOp) Apply(ctx *Ctx, a Args) error {
 	if err != nil {
 		return err
 	}
-	for _, p := range fx.Highlight(d, celGrid(d, ctx.Layer, ctx.Frame), light) {
+	g, lights := celGrid(d, ctx.Layer, ctx.Frame), callLights(d, a, light, d.Meta.RegionLights)
+	paints := fx.Highlight(d, g, lights)
+	for _, p := range paints {
 		ctx.Set(p.X, p.Y, p.V)
+	}
+	if len(paints) == 0 && len(lights.Regions) > 0 && len(fx.Highlight(d, g, fx.Lights{Light: light})) > 0 {
+		ctx.Warn("no highlight: the brightest edge of each light lies where another light shines; --no-region-lights uses the one light everywhere")
 	}
 	d.Meta.Light = light
 	return nil

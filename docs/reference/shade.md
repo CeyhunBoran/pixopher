@@ -12,6 +12,7 @@ pxo shade [flags]
 - `--style <enum>`: one of hard, soft, rim; hard: one shadow and one light; soft: two of each, dithered; rim: edges only (default `hard`)
 - `--strength <number>`: ramp steps per level of light, up to 4 (default `1`)
 - `--region-light <string>`: another light inside regions: %face=top,%hat=left; the document remembers them for later calls, and none forgets them all
+- `--no-region-lights`: use the one light everywhere, without the region lights that shade --region-light stored; they stay stored
 - `--occluder <string>`: regions that cast a shadow away from the light: %brim,%chin
 - `--shadow <int>`: length of the occluders' shadow in pixels, default 2
 - `--mask <mask>`: only change pixels inside this %region, or where this layer has pixels (in the target frame)

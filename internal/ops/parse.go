@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/CeyhunBoran/pixopher/internal/color"
 	"github.com/CeyhunBoran/pixopher/internal/doc"
 	"github.com/CeyhunBoran/pixopher/internal/errs"
 )
@@ -61,7 +62,7 @@ func Split(specs []ArgSpec, tokens []string) (pos []string, flags map[string]str
 			a, ok = short[name]
 		}
 		if !ok {
-			return nil, nil, errs.New(errs.Usage, "unknown flag %s", strings.SplitN(t, "=", 2)[0])
+			return nil, nil, unknownFlag(specs, strings.SplitN(t, "=", 2)[0])
 		}
 		if _, dup := flags[a.Name]; dup {
 			return nil, nil, errs.New(errs.Usage, "--%s is given twice", a.Name).WithArg(a.Name)
@@ -78,6 +79,77 @@ func Split(specs []ArgSpec, tokens []string) (pos []string, flags map[string]str
 		flags[a.Name] = val
 	}
 	return pos, flags, nil
+}
+
+// unknownFlag is the error for a flag, as written, that specs doesn't have.
+func unknownFlag(specs []ArgSpec, flag string) error {
+	var names []string
+	for _, a := range specs {
+		if a.Flag {
+			names = append(names, a.Name)
+		}
+	}
+	e := errs.New(errs.Usage, "unknown flag %s", flag)
+	e.Hint = FlagHint(flag, names)
+	return e
+}
+
+// FlagHint is the hint for flag, as written, that a command with the long flags
+// names doesn't have: the flag it is likely a typo of, or the command that does
+// what it asks for. It is "" for anything else.
+func FlagHint(flag string, names []string) string {
+	switch name := strings.TrimLeft(flag, "-"); {
+	case name == "fix" && slices.Contains(names, "fail-on"):
+		return "`lint fix` repairs what lint finds"
+	case strings.HasPrefix(name, "region-light") && slices.Contains(names, "no-region-lights") && !slices.Contains(names, "region-light"):
+		return "`shade --region-light` sets the light of a region, and this command follows it"
+	}
+	if best := closestFlag(flag, names); best != "" {
+		return "did you mean " + best + "?"
+	}
+	return ""
+}
+
+// closestFlag returns the long flag that flag, as written, is likely a typo of,
+// with its dashes, or "". names are the long flags without dashes. A long flag
+// written with one dash is one too, and so is the start of one flag's name.
+func closestFlag(flag string, names []string) string {
+	name := strings.TrimLeft(flag, "-")
+	if len(name) < 2 {
+		return "" // a short flag is close to every other one
+	}
+	if slices.Contains(names, name) {
+		return "--" + name
+	}
+	var longer []string
+	for _, n := range names {
+		if strings.HasPrefix(n, name) {
+			longer = append(longer, n)
+		}
+	}
+	if len(longer) == 1 {
+		return "--" + longer[0]
+	}
+	// One slip, or two in a long name: a wrong guess is worse than none, as
+	// flags such as --any and --file do something else entirely.
+	best := color.Closest(name, names)
+	if best != "" && (len(name) > 7 || oneSlip(name, best)) {
+		return "--" + best
+	}
+	return ""
+}
+
+// oneSlip reports whether a is b with one letter changed, added, left out, or
+// swapped with the next one.
+func oneSlip(a, b string) bool {
+	i := 0
+	for i < min(len(a), len(b)) && a[i] == b[i] {
+		i++
+	}
+	ra, rb := a[i:], b[i:]
+	tail := func(s string, n int) string { return s[min(n, len(s)):] }
+	return tail(ra, 1) == tail(rb, 1) || tail(ra, 1) == rb || ra == tail(rb, 1) ||
+		len(ra) > 1 && len(rb) > 1 && ra[0] == rb[1] && ra[1] == rb[0] && ra[2:] == rb[2:]
 }
 
 func isFlag(t string) bool {

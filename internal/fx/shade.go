@@ -30,14 +30,29 @@ type RegionLight struct {
 	Light string // canonical (doc.ParseLight)
 }
 
+// Lights says where the light of each pixel comes from.
+type Lights struct {
+	Light string // canonical (doc.ParseLight)
+	// Regions override Light inside their rects. The first that holds a
+	// pixel wins.
+	Regions []RegionLight
+}
+
+// at returns the light of the pixel (x, y).
+func (l Lights) at(x, y int) string {
+	for _, r := range l.Regions {
+		if x >= r.Rect.X && y >= r.Rect.Y && x < r.Rect.X+r.Rect.W && y < r.Rect.Y+r.Rect.H {
+			return r.Light
+		}
+	}
+	return l.Light
+}
+
 // ShadeOptions says how Shade lights a cel.
 type ShadeOptions struct {
-	Light    string // canonical (doc.ParseLight)
+	Lights
 	Style    string // ShadeHard, ShadeSoft or ShadeRim
 	Strength int    // how many ramp steps a level is, in 1/StrengthScale
-	// RegionLights override Light inside their rects. The first that holds a
-	// pixel wins.
-	RegionLights []RegionLight
 	// Occluder marks the pixels that cast a shadow, W*H long, or is nil. A
 	// pixel outside it that has one within ShadowLen pixels toward the light
 	// gets one level darker.
@@ -61,7 +76,7 @@ func Shade(d *doc.Doc, g Grid, o ShadeOptions) []Paint {
 			continue
 		}
 		x, y := i%g.W, i/g.W
-		lx, ly := doc.LightVector(o.lightAt(x, y))
+		lx, ly := doc.LightVector(o.at(x, y))
 		if o.Style == ShadeRim {
 			if c, ok := f.facing(x, y, lx, ly); ok {
 				level[i] = sign(c)
@@ -101,15 +116,6 @@ func Shade(d *doc.Doc, g Grid, o ShadeOptions) []Paint {
 	return out
 }
 
-func (o ShadeOptions) lightAt(x, y int) string {
-	for _, r := range o.RegionLights {
-		if x >= r.Rect.X && y >= r.Rect.Y && x < r.Rect.X+r.Rect.W && y < r.Rect.Y+r.Rect.H {
-			return r.Light
-		}
-	}
-	return o.Light
-}
-
 func (o ShadeOptions) levelOf(b int) int {
 	if o.Style == ShadeSoft {
 		switch {
@@ -138,7 +144,7 @@ func (o ShadeOptions) shadowed(g Grid, x, y int) bool {
 	if o.Occluder == nil || o.Occluder[y*g.W+x] {
 		return false
 	}
-	lx, ly := doc.LightVector(o.lightAt(x, y))
+	lx, ly := doc.LightVector(o.at(x, y))
 	longest := max(abs(lx), abs(ly))
 	for k := 1; k <= o.ShadowLen; k++ {
 		qx, qy := x+divRound(k*lx, longest), y+divRound(k*ly, longest)
@@ -211,36 +217,51 @@ func dither(f *form, level []int) []int {
 // the edge pixels that face the light most directly take the lightest step of
 // their ramp. Pixels whose color is in no ramp and the entry named ink are
 // left alone.
-func Highlight(d *doc.Doc, g Grid, light string) []Paint {
+//
+// Each light is judged over the whole shape, and then lights only its own
+// pixels. So a region's light changes nothing outside the region, and one whose
+// brightest edge lies elsewhere puts no glint on a pixel that barely faces it.
+func Highlight(d *doc.Doc, g Grid, lights Lights) []Paint {
 	f := newForm(d, g)
 	pos := d.RampPositions()
 	ink, hasInk := d.Palette.ByName(InkName)
-	lx, ly := doc.LightVector(light)
 
-	facing := make([]int, g.W*g.H)
-	best := make([]int, f.shapes)
-	for i := range facing {
-		facing[i] = -1
-		if !f.in[i] {
+	glint := make([]bool, g.W*g.H)
+	done := map[string]bool{}
+	for _, r := range append([]RegionLight{{Light: lights.Light}}, lights.Regions...) {
+		if done[r.Light] {
 			continue
 		}
-		v := g.Pix[i]
-		if _, ok := pos[v]; !ok || hasInk && v == ink {
-			continue
+		done[r.Light] = true
+		lx, ly := doc.LightVector(r.Light)
+		facing := make([]int, g.W*g.H)
+		best := make([]int, f.shapes)
+		for i, v := range g.Pix {
+			if !f.in[i] {
+				continue
+			}
+			if _, ok := pos[v]; !ok || hasInk && v == ink {
+				continue
+			}
+			if c, ok := f.facing(i%g.W, i/g.W, lx, ly); ok && c > 0 {
+				facing[i] = c
+				best[f.shape[i]] = max(best[f.shape[i]], c)
+			}
 		}
-		if c, ok := f.facing(i%g.W, i/g.W, lx, ly); ok && c > 0 {
-			facing[i] = c
-			best[f.shape[i]] = max(best[f.shape[i]], c)
+		for i, c := range facing {
+			// Within about 18 degrees of the best.
+			if c > 0 && c >= best[f.shape[i]]-50 && lights.at(i%g.W, i/g.W) == r.Light {
+				glint[i] = true
+			}
 		}
 	}
 	var out []Paint
-	for i, c := range facing {
-		// Within about 18 degrees of the best.
-		if c <= 0 || c < best[f.shape[i]]-50 {
+	for i, v := range g.Pix {
+		if !glint[i] {
 			continue
 		}
-		at := pos[g.Pix[i]]
-		if w := at.Ramp.Steps[len(at.Ramp.Steps)-1]; w != g.Pix[i] {
+		at := pos[v]
+		if w := at.Ramp.Steps[len(at.Ramp.Steps)-1]; w != v {
 			out = append(out, Paint{X: i % g.W, Y: i / g.W, V: w})
 		}
 	}

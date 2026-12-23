@@ -278,7 +278,7 @@ func (paletteLoadOp) Apply(ctx *Ctx, args Args) error {
 		return err
 	}
 	remap := args.Bool("remap")
-	used, keep := usedEntries(d), map[doc.Index]bool{}
+	used, keep := lint.InUse(d), map[doc.Index]bool{}
 	if !remap {
 		keep = withRamps(d, used)
 	}
@@ -475,31 +475,6 @@ func mergedColors(d *doc.Doc, used map[doc.Index]bool, old []doc.Entry, to []doc
 		}
 	}
 	return strings.Join(out, "; ")
-}
-
-// usedEntries are the entries that a pixel of any cel or part uses or a
-// variant recolors, by name or in a ramp.
-func usedEntries(d *doc.Doc) map[doc.Index]bool {
-	used := map[doc.Index]bool{}
-	unused := lint.Unused(d)
-	for i := 1; i < d.Palette.Len(); i++ {
-		if _, ok := slices.BinarySearch(unused, doc.Index(i)); !ok {
-			used[doc.Index(i)] = true
-		}
-	}
-	for _, v := range d.Variants {
-		for name := range v.Entries {
-			if i, ok := d.Palette.ByName(name); ok {
-				used[i] = true
-			}
-		}
-		for name := range v.Ramps {
-			for _, s := range d.Ramps[name].Steps {
-				used[s] = true
-			}
-		}
-	}
-	return used
 }
 
 // variantOf returns the first variant, by name, that has reports true for.

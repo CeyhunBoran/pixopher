@@ -85,8 +85,13 @@ type Result struct {
 	// Checkpoint is the name of the checkpoint written.
 	Checkpoint string `json:"checkpoint,omitempty"`
 	// Ramp is the ramp that ramp gen made, when it was the command. A script
-	// can make several, so run doesn't report them.
-	Ramp *ops.PaletteRamp `json:"ramp,omitempty"`
+	// can make several: Ramps are those that are there at its end, by name.
+	Ramp  *ops.PaletteRamp           `json:"ramp,omitempty"`
+	Ramps map[string]ops.PaletteRamp `json:"ramps,omitempty"`
+	// Fixed is what lint fix changed, by rule. It is empty, and written, when
+	// lint fix was the command and found nothing, and nil when a script fixed
+	// nothing.
+	Fixed []ops.RuleCount `json:"fixed,omitzero"`
 	// Imported has the fields that only import has; nil for the rest.
 	*ops.Imported
 	Warnings []string `json:"warnings"`          // never null
@@ -189,6 +194,9 @@ func (b Direct) Apply(path string, steps []Step, opt Options) (Result, error) {
 		tx       string
 		warnings = []string{}
 		ramp     *ops.PaletteRamp
+		ramps    []string
+		fixed    []ops.RuleCount
+		left     []ops.LeftCheck
 	)
 	// The target cel carries over from one step to the next, so an @set
 	// holds until the next one.
@@ -216,8 +224,14 @@ func (b Direct) Apply(path string, steps []Step, opt Options) (Result, error) {
 		}
 		layer, frame = ctx.Layer, ctx.Frame
 		warnings = append(warnings, ctx.Warnings()...)
+		left = append(left, ctx.Left()...)
 		if len(st.Calls) == 1 && st.Calls[0].LineNo == 0 {
-			ramp = ctx.Ramp()
+			ramp, fixed = ctx.Ramp(), ctx.Fixed()
+		} else {
+			ramps = append(ramps, ctx.Ramps()...)
+			if sum := ops.AddCounts(fixed, ctx.Fixed()); len(sum) > 0 {
+				fixed = sum
+			}
 		}
 		ch := ctx.Finish()
 		if ch.Empty() {
@@ -234,6 +248,7 @@ func (b Direct) Apply(path string, steps []Step, opt Options) (Result, error) {
 		changes = append(changes, ch)
 		entries = append(entries, e)
 	}
+	warnings = append(warnings, ops.LeftWarnings(d, left)...)
 	// The entries are stamped when they are written, not when the run
 	// started: a paced run can take minutes.
 	ts := opt.Now().UTC().Format(time.RFC3339)
@@ -241,7 +256,7 @@ func (b Direct) Apply(path string, steps []Step, opt Options) (Result, error) {
 		entries[i].TS = ts
 	}
 
-	res := Result{OK: true, Rev: d.Rev, Ramp: ramp, Warnings: warnings, DryRun: opt.DryRun}
+	res := Result{OK: true, Rev: d.Rev, Ramp: ramp, Ramps: ops.RampReports(d, ramps), Fixed: fixed, Warnings: warnings, DryRun: opt.DryRun}
 	res.count(changes, d)
 	if len(entries) == 0 {
 		return res, nil

@@ -139,7 +139,7 @@ Start with the [guide](guide.md). `pxo schema --json` has the same facts for pro
 
 ## Observe
 
-- [diff](diff.md): Show what changed since a rev or another file, as changed pixels and header changes
+- [diff](diff.md): Show what changed since a rev, a checkpoint or another file, as changed pixels and header changes
 - [get](get.md): Print the key, color and name at one pixel
 - [lint](lint.md): Check the document for common pixel art mistakes and print findings with coordinates
 - [show](show.md): Print the canvas as a grid of palette keys, or with --ansi as color

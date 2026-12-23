@@ -1,9 +1,9 @@
 package engine
 
 import (
-	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/CeyhunBoran/pixopher/internal/doc"
 	"github.com/CeyhunBoran/pixopher/internal/errs"
@@ -13,39 +13,66 @@ import (
 )
 
 // Compare loads the document at path and the state of it that since names,
-// for a Comparer op such as diff: a rev, rebuilt from the history
-// log; a file, which is loaded; or, when since is empty, the state before
-// the latest transaction of the log that changes more than view settings.
-func Compare(b Backend, path, since string) (*doc.Doc, ops.Base, error) {
+// for a Comparer op such as diff: a rev or a checkpoint, rebuilt from the
+// history log; a file, which is loaded; or, when since is empty, the state
+// before the latest transaction of the log that changes more than view
+// settings. A checkpoint wins over a file, except that a name ending in .pxo is
+// the file when there is one. file, unless nil, checks and returns the path of
+// the file to load; a checkpoint's name never gets there.
+func Compare(b Backend, path, since string, file func(string) (string, error)) (*doc.Doc, ops.Base, error) {
 	d, chain, err := b.History(path)
 	if err != nil {
 		return nil, ops.Base{}, err
 	}
-	if since != "" && !isRev(since) {
-		other, err := b.Load(since)
-		if e, ok := errors.AsType[*errs.Error](err); ok && e.Code == errs.NoFile {
-			err = errs.New(errs.NoFile, "%s does not exist", since).
-				WithHint("pass a rev number, or a .pxo file that exists").WithArg("since")
-		}
-		if err != nil {
-			return nil, ops.Base{}, err
-		}
-		return d, ops.Base{Doc: other, Label: since}, nil
-	}
 	var rev int
-	if since == "" {
+	mark, isMark := chain.Checkpoint(since)
+	switch {
+	case since == "":
 		if rev, err = beforeLatest(d, chain); err != nil {
 			return nil, ops.Base{}, err
 		}
-	} else if rev, err = strconv.Atoi(since); err != nil {
-		return nil, ops.Base{}, errs.New(errs.OutOfBounds, "rev %s is out of range", since).
-			WithHint("the document is at rev %d", d.Rev).WithArg("since")
+	case isRev(since):
+		if rev, err = strconv.Atoi(since); err != nil {
+			return nil, ops.Base{}, errs.New(errs.OutOfBounds, "rev %s is out of range", since).
+				WithHint("the document is at rev %d", d.Rev).WithArg("since")
+		}
+	case isMark && !strings.HasSuffix(since, Ext):
+		rev = mark
+	default:
+		other, label, err := loadBase(b, since, file)
+		if err == nil {
+			return d, ops.Base{Doc: other, Label: label}, nil
+		}
+		if errs.CodeOf(err) != errs.NoFile {
+			return nil, ops.Base{}, err
+		}
+		if !isMark {
+			hint := "pass a rev number, a checkpoint's name, or a .pxo file that exists"
+			if names := chain.CheckpointNames(); len(names) > 0 {
+				hint += "; the checkpoints are " + strings.Join(names, ", ")
+			}
+			return nil, ops.Base{}, errs.New(errs.NoFile, "%s is no checkpoint, and no file with that name exists", since).
+				WithHint("%s", hint).WithArg("since")
+		}
+		rev = mark
 	}
 	base, err := history.At(d, chain, rev)
 	if err != nil {
 		return nil, ops.Base{}, err
 	}
 	return d, ops.Base{Doc: base, Label: fmt.Sprintf("rev %d", rev)}, nil
+}
+
+// loadBase loads the document that since names as a file, and returns its path.
+func loadBase(b Backend, since string, file func(string) (string, error)) (*doc.Doc, string, error) {
+	if file != nil {
+		var err error
+		if since, err = file(since); err != nil {
+			return nil, "", err
+		}
+	}
+	d, err := b.Load(since)
+	return d, since, err
 }
 
 // isRev reports whether s is only digits: a rev, where anything else is a file.

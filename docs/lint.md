@@ -16,7 +16,8 @@ warn  orphan-pixel      12,7  single pixel of "skin_dark" surrounded by "skin"
 ```
 
 A finding is one line, with its hint on the line below. A clean document
-prints `no findings`.
+prints `no findings`. When `[lint] disable` lists rules, a last line names them:
+`disabled: banding, orphan-pixel`.
 
 `--json` prints one object:
 
@@ -24,6 +25,9 @@ prints `no findings`.
 {"ok":true,"frame":0,"findings":[{"rule":"orphan-pixel","severity":"warn","at":[12,7],"message":"...","hint":"..."}],"counts":{"error":1,"warn":1,"info":0}}
 ```
 
+`disabled` lists the rules that didn't run because the document
+[switches them off](#config-done), such as `"disabled":["banding"]`. It is left
+out when there are none, and with `--rule`, which runs just the rules it names.
 `at` is the canvas position and is left out for a finding about the whole
 document. `layer` (the layer's name) is there only with `--layer`. `region`
 (`[x, y, w, h]`, clipped to the canvas) is there only with `--region`. With
@@ -92,10 +96,14 @@ fixed order:
    It is also left when no other visible layer has a pixel there but drawing
    lies on all four sides, because clearing it would open a hole. For a cel
    that other frames link to, that holds for each of those frames.
-5. `unused-color`: the palette entries nobody uses are removed, except ramp
-   steps and variant colors. This one runs **only when named**
-   (`--rule unused-color`): a new document has a palette of colors nobody has
-   used yet, and fixing it by default would throw it away.
+5. `unused-color`: the ramps that neither the drawing nor a variant uses are
+   removed, with a warning that names them, and then the palette entries nobody
+   uses, except the steps of the ramps that are left and variant colors. It is
+   what [`palette tidy --unused`](palettes.md) removes. This one runs **only when
+   named** (`--rule unused-color`): a new document has a palette of colors nobody
+   has used yet, and fixing it by default would throw it away. For the same
+   reason it takes the unused colors of the default palette too, though the rule
+   doesn't report those: naming it asks for all of them.
 
 With `--rule`, a named rule runs even if `[lint] disable` lists it; a rule
 with no fix (`jaggy-line`, `off-palette`, ...) is a `usage` error, and for
@@ -103,6 +111,30 @@ with no fix (`jaggy-line`, `off-palette`, ...) is a `usage` error, and for
 it, every fixable rule but `unused-color` runs, except the ones in
 `[lint] disable`. On a locked layer with something to fix it fails with
 `layer_locked`, like drawing does.
+
+The result says what changed, by rule:
+`"fixed":[{"rule":"orphan-pixel","count":3}]`, and `fixed orphan-pixel 3` in the
+text. `count` is the number of **pixels** that changed for `stray-alpha`,
+`orphan-pixel` and `doubled-line`, and of **colors** that are gone for
+`near-duplicate-color` and `unused-color`. A rule that changed nothing is left
+out.
+
+`lint` reads all the visible layers, and `lint fix` one. So it warns about what
+`lint` still finds for the pixels of another layer, for the rules it ran, in the
+same frames and inside the mask:
+
+```
+warning: lint still finds orphan-pixel (1) on layer hat: lint fix repairs one layer, so run `lint fix --layer hat` too
+```
+
+The command in it looks in the same place: it repeats `--rule`, `--mask` and
+`--all-frames`, and names the frame when it isn't the active one. In a script the
+warnings are about the document at the end, so a layer that a later line repairs
+gets none.
+
+When `lint fix` could not repair it there either, the warning says that instead.
+That is the case for an eye on a layer of its own: it is a single pixel in a face
+only where the layers lie on each other.
 
 ### Config [done]
 
@@ -125,7 +157,9 @@ pxo lint config enable <rule>[,<rule>]   run them again
   A ΔE has at most 4 decimals.
 - `set allow_alpha glass,smoke` takes palette entries by name or key and
   **replaces** the list, so name every color to allow. The hint of
-  `stray-alpha` spells out the whole list with the new color added.
+  `stray-alpha` spells out the whole list with the new color added. There is no
+  way to add or remove one color, because the list is short and that hint is
+  ready to copy.
 - An unknown key, rule or value is `usage`, and an unknown color
   `unknown_color`.
 
@@ -194,13 +228,17 @@ drawn from scratch in the tests.
   only on a hidden layer is never reported as unused. Transparent is not a
   color. `off-palette` only reports auto entries (named `auto_<hex>`) that
   have pixels.
-- `unused-color` is **one finding** that lists the first six names, so a
-  fresh document with an untouched palette gets one line and not fifteen.
+- `unused-color` is **one finding** that lists the first six names. It leaves out
+  the colors that are as the default palette has them (key, name and color),
+  because nobody chose those, so a fresh document has no finding. One that was
+  renamed or recolored counts. When none of the colors can be removed, because
+  they are steps of a ramp in use or colors of a variant, the hint says so.
 - `orphan-pixel` looks at the pixels being linted (the composite by
   default). It needs all eight neighbors on the canvas, all one **opaque**
   color that differs from the pixel. So it never flags a pixel on the canvas
-  edge, a lone pixel in transparent space (stars and sparkles), or a pixel
-  next to a blended composite color. A deliberate one-pixel detail, an eye
+  edge, a lone pixel in transparent space, or a pixel
+  next to a blended composite color. A speck in empty space is never reported,
+  because a star or a sparkle looks the same. A deliberate one-pixel detail, an eye
   in a face, is flagged too: that is why the hint offers to leave it, and
   why `[lint] disable` exists.
 
@@ -315,7 +353,9 @@ drawn from scratch in the tests.
   on a body lit from the left is fine, and a face lit from the wrong side is
   still found. Pixels where two lights meet are not judged, because `shade`
   blends its levels there. Where regions overlap, the first one listed
-  counts, as in `shade`.
+  counts, as in `shade`. A layer that was lit with `--no-region-lights` is
+  judged by the region's light as well, so it can be reported: ignore that, or
+  lint the layers one by one.
 - `empty-layer` and `empty-frame` follow linked cels to their source, count
   hidden layers, and say nothing for a document with nothing drawn, so a new
   document stays quiet. `empty-frame` also needs more than one frame. Each is
