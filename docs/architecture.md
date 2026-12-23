@@ -128,6 +128,7 @@ internal/
   render/     compositing (layers, opacity, blend), scaling, preview sheets, ANSI/kitty/sixel encoders
   lint/       lint rules + runner
   export/     png, svg, gif, sheet+json, jpeg, webp, ico
+  jpeg444/    JPEG encoder with full color resolution, based on Go's; used by export
   importer/   palette files (.hex .gpl .pal .ase, a png strip) and images (png/gif/jpeg/webp): decode, shrink, quantize
   server/     serve daemon and its client backend: socket RPC, SSE events and the web viewer's routes over HTTP
   webui/      embedded static web viewer (embed.FS), no build step required
@@ -138,7 +139,7 @@ internal/
   cli/        cobra command tree generated from the registry + the fixed list of non-op commands
   golden/     test helper: the -update flag and golden file comparison
 palettes/     built-in palette files (embedded)
-third_party/  vendored files with their licenses: the Spleen 5x8 font of the captions and the look labels, and the JPEG encoder
+third_party/  vendored files with their licenses: the Spleen 5x8 font of the captions and the look labels
 testdata/     golden .pxo files and expected PNG/SVG outputs
 ```
 
@@ -247,7 +248,7 @@ is all that undo and redo need. The log encoding of a `Change` is in
 | File watching | `github.com/fsnotify/fsnotify` |
 | File locks | `golang.org/x/sys` (`flock`, `LockFileEx`) |
 | MCP | `github.com/modelcontextprotocol/go-sdk` |
-| PNG/GIF/JPEG | Go stdlib `image/*`; JPEG is written by `third_party/jpeg444`, the stdlib encoder with full color resolution |
+| PNG/GIF/JPEG | Go stdlib `image/*`; JPEG is written by `internal/jpeg444`, our encoder with full color resolution |
 | WebP (decode) | `golang.org/x/image/webp` |
 | WebP (lossless encode) | `github.com/HugoSmits86/nativewebp` (MIT, pure Go) |
 | Sixel | `github.com/mattn/go-sixel` (or hand-rolled) |

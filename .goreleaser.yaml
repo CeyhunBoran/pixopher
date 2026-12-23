@@ -45,7 +45,7 @@ archives:
       - README.md
       - src: third_party/spleen/LICENSE
         dst: LICENSE.spleen
-      - src: third_party/jpeg444/LICENSE
+      - src: internal/jpeg444/LICENSE
         dst: LICENSE.jpeg444
 
 checksum:

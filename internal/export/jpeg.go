@@ -4,7 +4,7 @@ import (
 	"image"
 	"io"
 
-	"github.com/CeyhunBoran/pixopher/third_party/jpeg444"
+	"github.com/CeyhunBoran/pixopher/internal/jpeg444"
 )
 
 const (

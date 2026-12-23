@@ -132,16 +132,16 @@ const blockSize = 8 * 8
 //
 //	op fix x = floor 0.5 + x * 2**60
 const (
-	cos1          = 1130768441178740757 // fix cos 1*pi/16
-	sin1          = 224923827593068887  // fix sin 1*pi/16
-	cos3          = 958619196450722178  // fix cos 3*pi/16
-	sin3          = 640528868967736374  // fix sin 3*pi/16
-	sqrt2         = 1630477228166597777 // fix sqrt 2
-	sqrt2_cos6    = 623956622067911264  // fix (sqrt 2)*cos 6*pi/16
-	sqrt2_sin6    = 1506364539328854985 // fix (sqrt 2)*sin 6*pi/16
-	sqrt2inv      = 815238614083298888  // fix 1/sqrt 2
-	sqrt2inv_cos6 = 311978311033955632  // fix (1/sqrt 2)*cos 6*pi/16
-	sqrt2inv_sin6 = 753182269664427492  // fix (1/sqrt 2)*sin 6*pi/16
+	cos1         = 1130768441178740757 // fix cos 1*pi/16
+	sin1         = 224923827593068887  // fix sin 1*pi/16
+	cos3         = 958619196450722178  // fix cos 3*pi/16
+	sin3         = 640528868967736374  // fix sin 3*pi/16
+	sqrt2        = 1630477228166597777 // fix sqrt 2
+	sqrt2Cos6    = 623956622067911264  // fix (sqrt 2)*cos 6*pi/16
+	sqrt2Sin6    = 1506364539328854985 // fix (sqrt 2)*sin 6*pi/16
+	sqrt2inv     = 815238614083298888  // fix 1/sqrt 2
+	sqrt2invCos6 = 311978311033955632  // fix (1/sqrt 2)*cos 6*pi/16
+	sqrt2invSin6 = 753182269664427492  // fix (1/sqrt 2)*sin 6*pi/16
 )
 
 func c(x uint64, bits int) int32 {
@@ -199,7 +199,7 @@ func fdctCols(b *block) {
 
 		// Stage 3: one box and three butterflies.
 
-		x2, x3 = dctBox(x2, x3, c(sqrt2_cos6, 18), c(sqrt2_sin6, 18))
+		x2, x3 = dctBox(x2, x3, c(sqrt2Cos6, 18), c(sqrt2Sin6, 18))
 		// x[23] now Q10.18 in [-943, 943].
 
 		x0, x1 = x0+x1, x0-x1
@@ -274,7 +274,7 @@ func fdctRows(b *block) {
 
 		// Stage 3: one box and three butterflies.
 
-		x2, x3 = dctBox(x2>>14, x3>>14, c(sqrt2_cos6, 14), c(sqrt2_sin6, 14))
+		x2, x3 = dctBox(x2>>14, x3>>14, c(sqrt2Cos6, 14), c(sqrt2Sin6, 14))
 		// x[23] now Q13.18 in [-7539, 7539].
 		x0, x1 = x0+x1, x0-x1
 		// x[01] now Q13.18 in [-8160, 8160].

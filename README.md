@@ -134,6 +134,6 @@ reference.
 MIT. See [LICENSE](LICENSE).
 
 Timelapse captions use the Spleen 5x8 font by Frederic Cambus, under the BSD
-2-Clause license in [third_party/spleen/LICENSE](third_party/spleen/LICENSE). The JPEG encoder comes
-from the Go project, under the BSD 3-Clause license in
-[third_party/jpeg444/LICENSE](third_party/jpeg444/LICENSE).
+2-Clause license in [third_party/spleen/LICENSE](third_party/spleen/LICENSE). The JPEG encoder is
+based on the one of the Go project, under the BSD 3-Clause license in
+[internal/jpeg444/LICENSE](internal/jpeg444/LICENSE).

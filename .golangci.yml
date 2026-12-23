@@ -9,10 +9,6 @@ linters:
     - modernize
     - revive
     - unconvert
-  exclusions:
-    # Copied code stays as close to its source as it can.
-    paths:
-      - third_party
 
 formatters:
   enable:

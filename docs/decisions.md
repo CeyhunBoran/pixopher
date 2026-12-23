@@ -3773,13 +3773,14 @@ argument for anything else that is read from disk and too large to log.
 **D165: JPEG at full color resolution, `--bg` everywhere, and ICO sizes that must fit** (2026-12-23)
 *Status*: current.
 Slice 3 of M9, on D8 and D83. The user chose the first four on 2026-12-23.
-- **JPEG has its own encoder**, `third_party/jpeg444`: Go's `image/jpeg` with
-  the color subsampling taken out. Go's always stores color at half resolution.
+- **JPEG has its own encoder**, `internal/jpeg444`, based on Go's `image/jpeg`
+  with the color subsampling taken out. It is our code to change, and keeps
+  Go's license file. Go's always stores color at half resolution.
   On a noise test at quality 95 the average error was 46 of 255 at scale 1 and
   21 at scale 3, against 1 to 2 at even scales, because an art pixel that is an
   odd number of pixels wide shares its color with its neighbor. Rejected: Go's
   encoder with advice to use an even scale, and refusing odd scales. *Cost*:
-  about 800 lines of copied code to keep, and larger files.
+  about 800 lines of code to keep, and larger files.
 - **`--bg` works in every format**, as one step before encoding, and must be
   opaque. Rejected: JPEG only, and all but svg and json. A timelapse doesn't
   take it.

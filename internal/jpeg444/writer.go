@@ -3,8 +3,10 @@
 // license that can be found in the LICENSE file.
 
 // Package jpeg444 encodes baseline JPEG files that keep the full color
-// resolution (4:4:4). It is Go's image/jpeg encoder with the 4:2:0 color
-// subsampling taken out; see README.md for what changed.
+// resolution (4:4:4), so the colors of pixel art don't smear over its edges.
+// It started as the encoder of Go's image/jpeg, which always stores color at
+// half resolution; LICENSE is the one of that code. All of it is integer math,
+// so the same image gives the same bytes on every machine.
 package jpeg444
 
 import (
@@ -211,7 +213,7 @@ func (h *huffmanLUT) init(s huffmanSpec) {
 	}
 	*h = make([]uint32, maxValue+1)
 	code, k := uint32(0), 0
-	for i := 0; i < len(s.count); i++ {
+	for i := range len(s.count) {
 		nBits := uint32(i+1) << 24
 		for j := uint8(0); j < s.count[i]; j++ {
 			(*h)[s.value[k]] = nBits | code
