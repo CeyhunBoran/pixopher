@@ -445,5 +445,5 @@ warn  stray-alpha   6,5  1 pixel uses "haze", which is only 40/255 opaque
 $ pxo lint fix --rule unused-color --json
 exit 0
 --- stdout
-{"ok":true,"rev":17,"changed":1,"bbox":[6,5,1,1],"warnings":[]}
+{"ok":true,"rev":17,"changed":0,"warnings":[]}
 

@@ -62,7 +62,7 @@ func runSteps(reg *ops.Registry, read func() (string, error), file ops.ReadFile,
 		if s.Msg == "" {
 			s.Msg = opt.Message
 		}
-		steps[i] = engine.Step{Msg: s.Msg, Calls: s.Calls}
+		steps[i] = engine.NewStep(s.Msg, s.Calls)
 	}
 	return steps, nil
 }

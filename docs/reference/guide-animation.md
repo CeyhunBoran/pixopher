@@ -7,7 +7,7 @@ Finish one good frame first. Then copy it and move parts, so everything that sho
 ```sh
 pxo new slime.pxo --size 16x16
 pxo run -m "first frame" <<'EOF'
-ramp gen slime #38b764 --steps 5
+ramp gen slime #6abe30 --steps 5
 ellipse 8,10 6,4 slime
 outline --selective --light top-left
 shade --light top-left

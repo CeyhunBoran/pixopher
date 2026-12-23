@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"slices"
@@ -144,6 +145,22 @@ type PaletteRamp struct {
 	Base  int      `json:"base"`  // index into steps
 }
 
+// Text is the keys of the ramp with its base step in brackets: o [g] G.
+func (r PaletteRamp) Text() string {
+	steps := slices.Clone(r.Steps)
+	steps[r.Base] = "[" + steps[r.Base] + "]"
+	return strings.Join(steps, " ")
+}
+
+// rampReport is ramp r of d as the output shows it.
+func rampReport(d *doc.Doc, r doc.Ramp) PaletteRamp {
+	steps := make([]string, len(r.Steps))
+	for i, s := range r.Steps {
+		steps[i] = d.Palette.Entries[s].Key
+	}
+	return PaletteRamp{Steps: steps, Base: r.Base}
+}
+
 // Observe lists the palette and ramps.
 func (paletteListOp) Observe(d *doc.Doc, _ Args) (Report, error) {
 	r := PaletteReport{KeyWidth: d.KeyWidth, Entries: []PaletteEntry{}, Ramps: map[string]PaletteRamp{}}
@@ -151,11 +168,7 @@ func (paletteListOp) Observe(d *doc.Doc, _ Args) (Report, error) {
 		r.Entries = append(r.Entries, PaletteEntry{Key: e.Key, Name: e.Name, Color: color.Hex(e.Color)})
 	}
 	for name, rp := range d.Ramps {
-		steps := make([]string, len(rp.Steps))
-		for i, s := range rp.Steps {
-			steps[i] = d.Palette.Entries[s].Key
-		}
-		r.Ramps[name] = PaletteRamp{Steps: steps, Base: rp.Base}
+		r.Ramps[name] = rampReport(d, rp)
 	}
 	return &r, nil
 }
@@ -184,9 +197,7 @@ func (r *PaletteReport) Text() string {
 	}
 	for _, name := range doc.SortedKeys(r.Ramps) {
 		rp := r.Ramps[name]
-		steps := slices.Clone(rp.Steps)
-		steps[rp.Base] = "[" + steps[rp.Base] + "]"
-		fmt.Fprintf(&b, "ramp %-*s  %s\n", width, name, strings.Join(steps, " "))
+		fmt.Fprintf(&b, "ramp %-*s  %s\n", width, name, rp.Text())
 	}
 	return b.String()
 }
@@ -492,6 +503,13 @@ func (rampAddOp) Apply(ctx *Ctx, args Args) error {
 		}
 	}
 	d.Ramps[name] = doc.Ramp{Steps: steps, Base: base}
+	light := func(s doc.Index) float64 { return color.ToLab(d.Palette.Entries[s].Color).L }
+	order := slices.Clone(steps)
+	slices.SortStableFunc(order, func(a, b doc.Index) int { return cmp.Compare(light(a), light(b)) })
+	if !slices.Equal(order, steps) {
+		ctx.Warn("the steps of ramp %s don't go from dark to light, so shade would light the wrong side; that order is %s", name,
+			strings.Join(rampReport(d, doc.Ramp{Steps: order}).Steps, " "))
+	}
 	return nil
 }
 

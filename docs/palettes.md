@@ -57,10 +57,15 @@ pxo ramp rm skin                       # [done]
 
 Entries are picked by key or name (`key:` and `name:` force one); ramp steps
 and hex colors don't pick an entry. `add` and `set` take `#hex` colors.
-Removing an entry renumbers the entries after it on every cel and part. It
+Removing an entry renumbers the entries after it on every cel and part, which
+doesn't count as changed pixels. It
 fails with `in_use` while the entry is a ramp step or a variant override, or
 while pixels use it and no `--replace` is given. A taken key or name is
 `already_exists`.
+
+`ramp add` takes its steps in the order given, and warns when they don't go
+from dark to light, because `shade` would then light the wrong side. The
+warning gives the order that does.
 
 `palette list --json` is one line (wrapped here):
 
@@ -86,16 +91,20 @@ Writers quote palette keys that are not bare TOML keys. Bare keys are
 
 `palette tidy` never changes how the drawing looks. It works in this order:
 
-1. **Equal colors are merged**: the same color with the same alpha, in the
+1. With **`--unused`**, a ramp goes when no pixel or part has a color of it and
+   no variant recolors it or one of its steps.
+2. **Equal colors are merged**: the same color with the same alpha, in the
    document's palette and in every variant. Two blacks of which `night`
    recolors one are two colors. The entry that stays is the one that is a
    ramp step or a variant color, else the one with a real name, else the
-   earlier one; when both are steps or variant colors, both stay. Colors
+   earlier one; when both are steps or variant colors, both stay. A ramp step
+   whose name was generated, by `ramp gen` (`gem_1`) or as an `auto_` one, takes
+   the name of the entry that goes, if someone chose that (`ruby`). Colors
    that are only close are `lint fix`'s business (`near-duplicate-color`).
-2. With **`--unused`**, entries that no pixel or part uses go, except ramp
+3. With **`--unused`**, entries that no pixel or part uses go, except ramp
    steps and variant colors. With nothing drawn that can be every color, and a
    warning says so.
-3. **Every `auto_` entry gets a name** made from its color, used or not. That
+4. **Every `auto_` entry gets a name** made from its color, used or not. That
    is what `off-palette` in [lint](lint.md) asks for.
 
 ### Generated names [done]
@@ -113,6 +122,11 @@ A color without a name is named after how it looks: `red`, `dark_red`,
   a plain yellow is `yellow` though it is lighter than a light blue.
 - The limits are part of the behavior: a test holds a table of colors and
   their names.
+- The number only keeps names apart: `dark_green_2` can be the darker or the
+  lighter one, and a file without names can give `blue` in one document and
+  `blue_2` in another. Names must be unique in a document, and numbering by
+  lightness would rename colors that scripts already use when one is added. A
+  ramp shows the order.
 
 ### Load [done]
 
@@ -128,16 +142,24 @@ A color keeps its old name, too, when a variant recolors both it and a ramp
 called like the new name, because a variant can't hold one name twice.
 
 - **Without `--remap` the drawing looks the same.** Old colors that a pixel, a
-  part or a variant uses stay, after the new ones. The others go, and so
-  does a ramp that loses a step, even one the drawing uses: a warning names it.
-- **With `--remap` no old color is left.** Every pixel and part takes the
-  closest new color, by OKLab with lightness counting half: a blue goes to a
-  lighter blue rather than to a gray that is as dark. Alpha counts too. A ramp the drawing uses goes
+  part or a variant uses stay, after the new ones. A ramp stays whole when at
+  least two of its steps are drawn, so its other steps stay too, unless the
+  palette would be full. The other colors go, and so does a ramp that loses a
+  step; a warning names it when the drawing has a color of it.
+- **With `--remap` no old color is left.** Every pixel and part takes a close
+  new color, by OKLab with lightness counting half: a blue goes to a
+  lighter blue rather than to a gray that is as dark. Alpha counts too. A color
+  the new palette has goes to it. The steps of a ramp the drawing uses are
+  matched together, the drawn ones first: they keep their order from dark to light and stay
+  different colors, unless one would have to go to a color that is much further
+  off, such as another hue. Any other color goes to the closest one. The ramp goes
   along when its steps are still different colors from dark to light, and
   goes otherwise, with a warning. A ramp the drawing doesn't use stays only if
   none of its colors change. Another warning lists the drawn colors that became
   one. A variant that recolors something that would go is
   `in_use`. Locked layers are repainted too, as `palette rm --replace` does.
+- `--remap` takes no pairs of colors. To choose where one goes, `recolor` it
+  after a load without `--remap`.
 - New entries get free keys. The key of a color that goes is only used again
   when no other is left, so an old script that says `r` fails instead of
   drawing in another color.
@@ -148,7 +170,9 @@ called like the new name, because a variant can't hold one name twice.
   transparent ones are left out.
 - A **file** is read by the command, once, and the op gets it as a list. That
   is what `log` shows. So the history doesn't depend on the file, and a server
-  or a script runs the same change wherever it is. The names of the file that
+  or a script runs the same change wherever it is. The file's name, without its
+  folder, is the step's caption, unless `-m` or a `---` line gives one or the
+  step does more than this load. The names of the file that
   can be entry names are kept, in lowercase with `_`; the rest are generated.
 - A **built-in** palette brings its ramps.
 
@@ -167,7 +191,10 @@ are in no ramp into ramps, so that they can be shaded at once.
   tell apart (`low_contrast_de` of [lint](lint.md)) are not put in one ramp.
 - A ramp is called after the hue of its base step, in the plural: `blues`,
   `browns_2`. It is a guess to start from: `palette list` shows it, and
-  `ramp add` and `ramp rm` change it.
+  `ramp add` and `ramp rm` change it. It sees the colors alone, not the
+  drawing, so it can join two materials of one hue and leave out a color with
+  no neighbor. That is on purpose: a wrong guess is quick to correct, and
+  reading the drawing would only make another guess.
 
 ### Palette files [done]
 
@@ -193,7 +220,7 @@ can't be read as its format is `parse_error`, and one over 32 MB `too_large`.
 One-character keys name 82 colors. `palette widen` doubles every key (`o` →
 `oo`, `.` → `..`), which makes room for 6724, at the cost of grids twice as
 wide. It is a step like any other: `undo` takes it back while nothing in the
-palette or the rest of the header has changed since. What was done before it,
+[whole header](cli.md#undo-and-the-header) has changed since. What was done before it,
 by anyone, can still be undone and redone; `diff` reports the key width and
 not every color. On a document that has two-character keys it changes nothing.
 A color argument that is the old key fails with a hint.
@@ -224,6 +251,12 @@ color in OKLCH space:
 the new entries copy. `--steps` is 2 to 16 and defaults to the number of
 `--keys`, else 4. A ramp or entry name that is taken is `already_exists`, and
 so is a taken key.
+
+The result shows the ramp with its base, as `palette list` does: `ramp skin  S
+[s] t T`, and `"ramp"` in [the JSON](cli.md#output-done). When the palette has an
+entry with the base color already, a warning names it. The two look the same, so
+grids and `lint` name the first for both, and `palette tidy` merges them unless
+each is in a ramp or a variant.
 
 ## Variants [done]
 

@@ -438,7 +438,7 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 	// them; the step's own pixels are cleared first, so what is left there was
 	// drawn or linked since and would be lost.
 	keepLayers, keepFrames := len(d.Layers), len(d.Frames)
-	if plan != nil && (plan.whole || plan.rest) {
+	if plan != nil && (plan.whole || plan.changes(itemOther)) {
 		keepLayers, keepFrames = len(plan.to.Layers), len(plan.to.Frames)
 	}
 	lostPix, lostLinks := lostCels(d, keepLayers, keepFrames, pixels)
@@ -482,6 +482,25 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 		var hit headerHit
 		if plan != nil {
 			if plan.whole {
+				for _, p := range renamed(d, plan, pixels) {
+					add(p)
+				}
+			}
+			if keys := plan.reusedKeys(t.Ops); len(keys) > 0 {
+				since, err := c.keysSince(t.Rev, start)
+				if err != nil {
+					return ops.Change{}, err
+				}
+				for _, p := range drawnSince(d, keys, since, pixels) {
+					add(p)
+				}
+				if hit.items, err = plan.dependents(d, keys); err != nil {
+					return ops.Change{}, err
+				}
+			}
+		}
+		if plan != nil {
+			if plan.whole {
 				head, err := headerText(d.WithoutView())
 				if err != nil {
 					return ops.Change{}, err
@@ -493,13 +512,14 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 				hit.whole = head != w
 			} else {
 				hit.keys = plan.changedKeys(cur)
-				if plan.rest {
-					r, err := pxofile.HeaderRest(d.WithoutView())
-					if err != nil {
-						return ops.Change{}, err
-					}
-					hit.rest = r != plan.wantRest
+				items, err := plan.changedItems(d)
+				if err != nil {
+					return ops.Change{}, err
 				}
+				moved, deps := plan.movedVariants(d)
+				hit.items, hit.deps = append(append(hit.items, items...), moved...), deps
+				slices.Sort(hit.items)
+				hit.items = slices.Compact(hit.items)
 			}
 		}
 		conf.Meta = hit.any()
@@ -607,10 +627,27 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 	return ch, nil
 }
 
+// mergeItems returns now, one kind of header item by name, with those that
+// plan changes as they are in back, or gone when back has none.
+func mergeItems[V any](plan *headerPlan, kind string, now, back map[string]V) map[string]V {
+	out := map[string]V{}
+	for name, v := range now {
+		if !plan.changes(kind + name) {
+			out[name] = v
+		}
+	}
+	for name, v := range back {
+		if plan.changes(kind + name) {
+			out[name] = v
+		}
+	}
+	return out
+}
+
 // merge applies a step key by key: the palette entries it touched
 // are merged into the document's palette, every cel, part and ramp is
-// renumbered to match, the rest of the header is restored only when the
-// step changed it, and the step's pixels are set, carried from toPal into
+// renumbered to match, each item of the rest of the header is restored only
+// when the step changed it, and the step's pixels are set, carried from toPal into
 // the new palette. Pixels, ramps or parts still using an entry the merge
 // drops, and pixels restored to an entry that no longer exists, are
 // conflicts --force can't override.
@@ -620,7 +657,7 @@ func (c Chain) merge(d *doc.Doc, plan *headerPlan, pixels []doc.PixelDelta, to f
 	cur := d.Palette.Entries
 	pal := cur
 	if plan != nil {
-		pal = mergePalette(cur, plan.to.Palette.Entries, plan.touched)
+		pal = plan.palette(cur)
 	}
 	renum := newTranslator(cur, pal)
 	inUse := func(v doc.Index, where string) error {
@@ -633,54 +670,69 @@ func (c Chain) merge(d *doc.Doc, plan *headerPlan, pixels []doc.PixelDelta, to f
 	}
 
 	if plan != nil {
-		src := d.Header()
-		if plan.rest {
-			src = plan.to.Header()
+		now, back := d.Header(), plan.to.Header()
+		src := now
+		if plan.changes(itemOther) {
+			src = back
 		}
 		src.W, src.H = d.W, d.H // apply sets the size
-		from := newTranslator(src.Palette.Entries, pal)
-		for _, rn := range doc.SortedKeys(src.Ramps) {
-			r := src.Ramps[rn]
-			for i, v := range r.Steps {
+		fromNow, fromBack := renum, newTranslator(back.Palette.Entries, pal)
+		// carry renumbers the indices of the item called name, which it changes
+		// in place: one restored from the palette it was written with, one that
+		// stays from the palette it is in.
+		carry := func(name, where string, at []doc.Index) error {
+			restored := plan.changes(name)
+			for i, v := range at {
+				from := fromNow
+				if restored {
+					from = fromBack
+				}
 				n, ok := from.index(v)
 				switch {
 				case ok:
-					r.Steps[i] = n
-				case plan.rest:
-					return gone(src.Palette.Entries[v], fmt.Sprintf("ramp %q", rn))
+					at[i] = n
+				case restored:
+					return gone(back.Palette.Entries[v], where)
 				default:
-					return inUse(v, fmt.Sprintf("ramp %q", rn))
+					return inUse(v, where)
 				}
 			}
-			src.Ramps[rn] = r
+			return nil
 		}
-		for _, pn := range doc.SortedKeys(src.Parts) {
-			part := src.Parts[pn]
-			for i, v := range part.Pix {
-				n, ok := from.index(v)
-				switch {
-				case ok:
-					part.Pix[i] = n
-				case plan.rest:
-					return gone(src.Palette.Entries[v], fmt.Sprintf("part %q", pn))
-				default:
-					return inUse(v, fmt.Sprintf("part %q", pn))
-				}
+		ramps := mergeItems(plan, itemRamp, now.Ramps, back.Ramps)
+		for _, rn := range doc.SortedKeys(ramps) {
+			if err := carry(itemRamp+rn, fmt.Sprintf("ramp %q", rn), ramps[rn].Steps); err != nil {
+				return err
 			}
+		}
+		parts := mergeItems(plan, itemPart, now.Parts, back.Parts)
+		for _, pn := range doc.SortedKeys(parts) {
+			if err := carry(itemPart+pn, fmt.Sprintf("part %q", pn), parts[pn].Pix); err != nil {
+				return err
+			}
+		}
+		variants := mergeItems(plan, itemVariant, now.Variants, back.Variants)
+		config, allowed, from := now.Lint, now.Lint.AllowAlpha, fromNow
+		if plan.changes(itemLint) {
+			config = back.Lint
+		}
+		if plan.changes(itemAllow) {
+			allowed, from = back.Lint.AllowAlpha, fromBack
 		}
 		// A permission restored for a color that has gone is dropped: it says
 		// nothing any more. One given since to a color the step takes away is
 		// a later change that depends on it, like a ramp's step.
 		var allow []doc.Index
-		for _, v := range src.Lint.AllowAlpha {
+		for _, v := range allowed {
 			if n, ok := from.index(v); ok {
 				allow = append(allow, n)
-			} else if !plan.rest {
+			} else if !plan.changes(itemAllow) {
 				return inUse(v, "the lint setting allow_alpha")
 			}
 		}
 		slices.Sort(allow)
-		src.Lint.AllowAlpha = allow
+		config.AllowAlpha = allow
+		src.Ramps, src.Parts, src.Variants, src.Lint = ramps, parts, variants, config
 		src.Palette.Entries = pal
 		d.SetHeader(src)
 	}
@@ -723,6 +775,57 @@ func (c Chain) merge(d *doc.Doc, plan *headerPlan, pixels []doc.PixelDelta, to f
 		set(p.Layer, p.Frame, p.X, p.Y, own[pixKey{p.Layer, linkFrame(d, p.Layer, p.Frame), p.X, p.Y}])
 	}
 	return nil
+}
+
+// renamed returns the pixels of d, not among pixels, whose index names another
+// key once plan restores the whole palette. The step wrote every pixel it
+// renumbered, so these were drawn since, and would silently change color.
+func renamed(d *doc.Doc, plan *headerPlan, pixels []doc.PixelDelta) []doc.PixelDelta {
+	own := make(map[pixKey]bool, len(pixels))
+	for _, p := range pixels {
+		own[pixKey{p.Layer, linkFrame(d, p.Layer, p.Frame), p.X, p.Y}] = true
+	}
+	from, to := d.Palette.Entries, plan.to.Palette.Entries
+	var out []doc.PixelDelta
+	for _, ck := range d.CelKeys() {
+		cel := d.Cels[ck]
+		if cel.Linked {
+			continue
+		}
+		for i, v := range cel.Pix {
+			x, y := i%d.W, i/d.W
+			if (int(v) >= len(to) || !doc.SameKey(from[v].Key, to[v].Key)) &&
+				!own[pixKey{ck.Layer, ck.Frame, x, y}] {
+				out = append(out, doc.PixelDelta{Layer: ck.Layer, Frame: ck.Frame, X: x, Y: y, Before: v})
+			}
+		}
+	}
+	return out
+}
+
+// drawnSince returns the pixels of d, not among pixels, that have one of keys
+// and had another when the step was made. since is what keysSince returns.
+func drawnSince(d *doc.Doc, keys []string, since map[pixKey]string, pixels []doc.PixelDelta) []doc.PixelDelta {
+	own := make(map[pixKey]bool, len(pixels))
+	for _, p := range pixels {
+		own[pixKey{p.Layer, linkFrame(d, p.Layer, p.Frame), p.X, p.Y}] = true
+	}
+	var out []doc.PixelDelta
+	for _, ck := range d.CelKeys() {
+		cel := d.Cels[ck]
+		if cel.Linked {
+			continue
+		}
+		for i, v := range cel.Pix {
+			at := pixKey{ck.Layer, ck.Frame, i % d.W, i / d.W}
+			was, written := since[at]
+			k := d.Palette.Entries[v].Key
+			if written && !own[at] && slices.Contains(keys, k) && !doc.SameKey(was, k) {
+				out = append(out, doc.PixelDelta{Layer: ck.Layer, Frame: ck.Frame, X: at.x, Y: at.y, Before: v})
+			}
+		}
+	}
+	return out
 }
 
 // cutOff returns the pixels of d beyond a w x h canvas that are not among
@@ -931,9 +1034,7 @@ func conflictErr(verb, name string, conf Conflict, hit headerHit) error {
 	case len(hit.keys) > 0:
 		what = append(what, plural(len(hit.keys), "palette entry ", "palette entries ")+strings.Join(hit.keys, ", "))
 	}
-	if hit.rest {
-		what = append(what, "the document header (ramps, layers, ...)")
-	}
+	what = append(what, hit.items...)
 	by := "outside the history log"
 	if len(conf.Txs) > 0 {
 		by = "by " + strings.Join(conf.Txs, ", ")

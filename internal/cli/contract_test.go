@@ -123,7 +123,8 @@ func checkContract(t *testing.T, line string, args []string, env map[string]stri
 	}
 	for k := range obj {
 		if !slices.Contains([]string{"ok", "rev", "changed", "bbox", "warnings", "dry_run", "undone", "redone"}, k) &&
-			(args[0] != "import" || !slices.Contains([]string{"size", "scale", "colors"}, k)) {
+			(args[0] != "import" || !slices.Contains([]string{"size", "scale", "colors"}, k)) &&
+			(!slices.Equal(args[:min(2, len(args))], []string{"ramp", "gen"}) || k != "ramp") {
 			fail("unexpected key %q: %s", k, stdout)
 		}
 	}

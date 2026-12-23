@@ -10,7 +10,7 @@ Plan the shapes, block them in with one script, look, fix, repeat, export:
 pxo new potion.pxo --size 16x16
 pxo run -m "block in" <<'EOF'
 # one op per line, without pxo; --- starts a captioned step
-ramp gen glass #38b764 --steps 5
+ramp gen glass #3fa9a0 --steps 5
 ellipse 8,10 6,5 glass
 rect 6,2 4,4 glass
 rect 6,1 4,2 coral

@@ -77,17 +77,37 @@ type Step struct {
 type Result struct {
 	OK       bool     `json:"ok"`
 	Rev      int      `json:"rev"`                // rev after the transaction (would-be rev for a dry run)
-	Changed  int      `json:"changed"`            // pixels that differ from before the transaction
+	Changed  int      `json:"changed"`            // pixels that look different from before the transaction
 	BBox     []int    `json:"bbox,omitempty"`     // [x, y, w, h] of the changed pixels
 	Undone   []Target `json:"undone,omitempty"`   // undo: the entries reverted, in order
 	Redone   []Target `json:"redone,omitempty"`   // redo: the entries applied again, in order
 	Restored *int     `json:"restored,omitempty"` // restore: the rev the document is back at
 	// Checkpoint is the name of the checkpoint written.
 	Checkpoint string `json:"checkpoint,omitempty"`
+	// Ramp is the ramp that ramp gen made, when it was the command. A script
+	// can make several, so run doesn't report them.
+	Ramp *ops.PaletteRamp `json:"ramp,omitempty"`
 	// Imported has the fields that only import has; nil for the rest.
 	*ops.Imported
 	Warnings []string `json:"warnings"`          // never null
 	DryRun   bool     `json:"dry_run,omitempty"` // true when nothing was written
+}
+
+// count fills in Changed and BBox for the changes that left d.
+func (r *Result) count(chs []ops.Change, d *doc.Doc) {
+	n, box := ops.Visible(chs, d)
+	if r.Changed = n; n > 0 {
+		r.BBox = rectSlice(box)
+	}
+}
+
+// NewStep is a step of calls captioned msg. Without a caption, a step that is
+// one call takes the call's own: palette load has the name of its file.
+func NewStep(msg string, calls []ops.Call) Step {
+	if msg == "" && len(calls) == 1 {
+		msg = calls[0].Caption
+	}
+	return Step{Msg: msg, Calls: calls}
 }
 
 // Target names a history entry that undo reverted or redo applied again.
@@ -168,6 +188,7 @@ func (b Direct) Apply(path string, steps []Step, opt Options) (Result, error) {
 		entries  []pxofile.Entry
 		tx       string
 		warnings = []string{}
+		ramp     *ops.PaletteRamp
 	)
 	// The target cel carries over from one step to the next, so an @set
 	// holds until the next one.
@@ -195,6 +216,9 @@ func (b Direct) Apply(path string, steps []Step, opt Options) (Result, error) {
 		}
 		layer, frame = ctx.Layer, ctx.Frame
 		warnings = append(warnings, ctx.Warnings()...)
+		if len(st.Calls) == 1 && st.Calls[0].LineNo == 0 {
+			ramp = ctx.Ramp()
+		}
 		ch := ctx.Finish()
 		if ch.Empty() {
 			continue
@@ -217,11 +241,8 @@ func (b Direct) Apply(path string, steps []Step, opt Options) (Result, error) {
 		entries[i].TS = ts
 	}
 
-	net := ops.NetPixels(changes)
-	res := Result{OK: true, Rev: d.Rev, Changed: len(net), Warnings: warnings, DryRun: opt.DryRun}
-	if len(net) > 0 {
-		res.BBox = rectSlice(ops.BBox(net))
-	}
+	res := Result{OK: true, Rev: d.Rev, Ramp: ramp, Warnings: warnings, DryRun: opt.DryRun}
+	res.count(changes, d)
 	if len(entries) == 0 {
 		return res, nil
 	}
@@ -313,13 +334,10 @@ func (b Direct) Undo(path string, req history.Request, opt Options) (Result, err
 		entries = append(entries, e)
 		targets = append(targets, Target{Rev: st.Target.Rev, Tx: st.Target.Tx})
 	}
-	net := ops.NetPixels(changes)
-	res := Result{OK: true, Rev: d.Rev, Changed: len(net), Warnings: chain.Warnings, DryRun: opt.DryRun}
+	res := Result{OK: true, Rev: d.Rev, Warnings: chain.Warnings, DryRun: opt.DryRun}
+	res.count(changes, d)
 	if res.Warnings == nil {
 		res.Warnings = []string{}
-	}
-	if len(net) > 0 {
-		res.BBox = rectSlice(ops.BBox(net))
 	}
 	if req.Redo {
 		res.Redone = targets
@@ -397,10 +415,8 @@ func (b Direct) Restore(path, to string, opt Options) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	res.Rev, res.Changed = d.Rev, len(ch.Pixels)
-	if len(ch.Pixels) > 0 {
-		res.BBox = rectSlice(ch.BBox)
-	}
+	res.Rev = d.Rev
+	res.count([]ops.Change{ch}, d)
 	return res, commit(path, d, []pxofile.Entry{e}, opt)
 }
 

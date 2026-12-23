@@ -2480,7 +2480,7 @@
           "name": "unused",
           "type": "bool",
           "flag": true,
-          "help": "also remove the colors no pixel uses, except ramp steps and variant colors"
+          "help": "also remove the ramps the drawing has no color of, and the colors no pixel uses, except ramp steps and variant colors"
         }
       ],
       "common": "change",

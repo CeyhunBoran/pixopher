@@ -73,7 +73,7 @@ See [palettes.md](palettes.md#color-syntax-everywhere-a-color-is-accepted-done).
 | Flag | Meaning |
 | --- | --- |
 | `-f, --file <path>` | the document (see [file resolution](#file-resolution-done)) |
-| `-m, --message <text>` | caption for this transaction (shown live, stored in the log) |
+| `-m, --message <text>` | caption for this transaction (shown live, stored in the log). Without one, `palette load` of a file takes the file's name |
 | `--as <author>` | author label (default `$PIXOPHER_AUTHOR` or `cli`) |
 | `--expect-rev <n>` | fail with `rev_conflict` unless the doc is at rev n |
 | `--dry-run` | compute and report the change without writing |
@@ -114,9 +114,13 @@ With `--json`, stdout gets exactly one line of JSON:
 {"ok": true, "rev": 13, "changed": 24, "bbox": [6, 1, 4, 3], "warnings": []}
 ```
 
-`changed` counts the distinct pixels that differ from before the command
-(their index changed, or a palette change made it name another entry),
-and `bbox` is omitted when no pixel changed. A command that changes nothing writes
+`changed` counts the pixels that look different after the command, and `bbox`
+is the box around them, left out when there are none. Colors decide, not
+palette entries: `palette set` counts every pixel it recolors, while
+`palette rm`, `tidy`, `widen` and a `palette load` without `--remap` count none.
+Every layer and frame counts, hidden ones too, each on its own; a linked cel
+isn't counted besides the one it shows. Two fully
+transparent pixels look the same. So `+0px` can still be a new rev. A command that changes nothing writes
 nothing and keeps the rev. With `--dry-run`, `rev` is the rev the command
 would produce and the output adds `"dry_run": true`.
 
@@ -126,6 +130,14 @@ many times the image was enlarged. The text says the same:
 
 ```json
 {"ok": true, "rev": 0, "changed": 46, "bbox": [0, 0, 8, 8], "size": [8, 8], "scale": 4, "colors": 5, "warnings": []}
+```
+
+`ramp gen` adds the ramp it made, in the form `palette list` has it: `base` is
+the position of the base step, from 0. The text gets a second line,
+`ramp gem  b [c] d e`. A `run` doesn't report the ramps of its lines.
+
+```json
+{"ok": true, "rev": 1, "changed": 0, "ramp": {"steps": ["b", "c", "d", "e"], "base": 1}, "warnings": []}
 ```
 
 On error, with `--json`, the error envelope goes to **stdout** and nothing
@@ -826,11 +838,11 @@ than it does now.
 
 | Refused when | `--force` |
 | --- | --- |
-| a pixel the step wrote, or a header part it changed, has changed since | overrides |
+| a pixel the step wrote, or a [part of the header](#undo-and-the-header) it changed, has changed since | overrides |
 | the step's deltas don't fit the canvas width, layers, frames or rows now | no |
 | the result wouldn't validate (a pixel would name a palette entry that is gone) | no |
 | a palette key or name the step brings back is taken, an entry it removes is still used, or pixels would go to a removed entry | no |
-| another author's new palette entry, or `palette widen` | never a conflict |
+| another author's new palette entry, another order of the palette, or `palette widen` | never a conflict |
 | a later layer `mv`, `rm`, `add`, `dup` or `rename` is in effect | no |
 | a later frame `add`, `rm` or `mv` is in effect | no |
 | cels aren't linked as the step left them | no |
@@ -844,6 +856,29 @@ A hand edit that changes a pixel and changes it back is not a conflict, and
 entries above the document's rev or abandoned by a rollback are ignored with
 a warning. `--force` never removes a conflict that would corrupt the
 document, which is why most structural rows say no.
+
+#### Undo and the header
+
+Only the parts of the header that the step changed are compared and put back,
+so a tag added after a `palette load` doesn't block its undo. The parts are:
+
+- **each palette entry**, found by its key. The order of the palette goes back
+  with a `palette load` too, unless another load has set a new one since;
+- **each ramp**, **each part** and **each variant**, by name;
+- the lint setting `allow_alpha`, and the other lint settings together;
+- everything else as one: layers, frames, regions, anchors, tags, symmetry and
+  lights.
+
+What was made since and would change its colors is a conflict too:
+
+- a variant, when the undo gives a ramp or an entry that it names to other
+  colors of the drawing;
+- pixels, ramps and parts with a key that the step gave to another color, as a
+  `palette load` does when no key is free. A color that `palette set` changed
+  goes back everywhere instead.
+
+`palette widen` itself, and a load that reuses keys and changes their order,
+compare the whole header.
 
 ### Live and integration
 

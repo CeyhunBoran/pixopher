@@ -34,7 +34,7 @@ pxo ramp gen <name> <base> [flags]
 
 ## Output
 
-One line such as `ok rev 13  +24px  bbox 6,1 4,3`: the new rev, how many pixels changed and the rect around them. With `--json`: `{"ok":true,"rev":13,"changed":24,"bbox":[6,1,4,3],"warnings":[]}`.
+One line such as `ok rev 13  +0px`, then the ramp as `palette list` shows it, with the base step in brackets: `ramp gem  b [c] d e`. With `--json`: `{"ok":true,"rev":13,"changed":0,"ramp":{"steps":["b","c","d","e"],"base":1},"warnings":[]}`, where `base` counts from 0. `run` doesn't report the ramps its script makes; `palette list` shows them.
 
 In a `pxo run` script, write the same line without `pxo` and without the common flags.
 

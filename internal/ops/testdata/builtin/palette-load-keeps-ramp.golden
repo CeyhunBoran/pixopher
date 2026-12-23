@@ -1,0 +1,35 @@
+$ px 0,0 navy 1,0 ice 2,0 coral
+$ palette load #1d2b53,#83769c
+changed 3  bbox 0,0 3,1  meta true
+--- document
+pixopher = 1
+size = [8, 8]
+rev = 0
+key_width = 1
+
+[palette]
+"." = ["#00000000", "transparent"]
+e = ["#1d2b53", "dark_blue"]
+h = ["#83769c", "purple"]
+c = ["#ef7d57", "coral"]
+n = ["#29366f", "navy"]
+b = ["#3b5dc9", "blue"]
+s = ["#41a6f6", "sky"]
+i = ["#73eff7", "ice"]
+
+[ramps]
+blue = ["n", "b", "s", "i"]
+
+[[layers]]
+name = "main"
+
+[[frames]]
+duration_ms = 100
+
+[[cels]]
+layer = "main"
+frame = 0
+origin = [0, 0]
+grid = '''
+nic
+'''

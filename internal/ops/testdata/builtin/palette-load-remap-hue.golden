@@ -1,3 +1,4 @@
+$ ramp rm blue
 $ px 0,0 navy 1,0 blue 2,0 sky 3,0 ice
 $ palette load #1d2b53,#83769c,#29adff,#c2c3c7 --remap
 changed 4  bbox 0,0 4,1  meta true

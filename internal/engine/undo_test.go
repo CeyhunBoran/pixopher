@@ -221,7 +221,7 @@ func TestUndoOtherAuthorsColor(t *testing.T) {
 	apply(t, path, "b", step(t, "", "paint #00ff00 5,5"))
 	drawn := read(t, path)
 	res := undo(t, path, "a", history.Request{})
-	if got, want := asJSON(t, res), `{"ok":true,"rev":3,"changed":2,"bbox":[1,1,5,5],"undone":[{"rev":1,"tx":"t_0001"}],"warnings":[]}`; got != want {
+	if got, want := asJSON(t, res), `{"ok":true,"rev":3,"changed":1,"bbox":[1,1,1,1],"undone":[{"rev":1,"tx":"t_0001"}],"warnings":[]}`; got != want {
 		t.Fatalf("undo = %s", got)
 	}
 	if got := keys(t, path); got != ". o b" {

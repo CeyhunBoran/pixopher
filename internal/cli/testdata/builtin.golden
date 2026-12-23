@@ -370,7 +370,7 @@ Global Flags:
 $ pxo new pal.pxo --size 4x4 --palette nosuch --json
 exit 1
 --- stdout
-{"ok":false,"error":{"code":"usage","message":"no built-in palette \"nosuch\"","hint":"use default, a file ending in .hex, .gpl, .pal, .ase or .png, or a list such as '#1a1c2c=ink,#b13e53'","arg":"palette"}}
+{"ok":false,"error":{"code":"usage","message":"no built-in palette \"nosuch\"","hint":"use default, none for an empty palette, a file ending in .hex, .gpl, .pal, .ase or .png, or a list such as '#1a1c2c=ink,#b13e53'","arg":"palette"}}
 
 $ pxo new pal.pxo --size 4x4 --bg ink --json
 exit 0
@@ -429,7 +429,7 @@ exit 0
 $ pxo ramp add flesh c k y --base k --json
 exit 0
 --- stdout
-{"ok":true,"rev":4,"changed":0,"warnings":[]}
+{"ok":true,"rev":4,"changed":0,"warnings":["the steps of ramp flesh don't go from dark to light, so shade would light the wrong side; that order is c y k"]}
 
 $ pxo px 0,0 flesh 1,0 flesh-1 2,0 flesh+1
 exit 0

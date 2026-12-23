@@ -24,6 +24,7 @@ type Ctx struct {
 	mark   *mark          // set by Mark
 	writes []doc.Point    // pixels Set wrote during a call, while Run tracks them
 	notes  []string       // see Warn
+	ramp   *PaletteRamp   // see Ramp
 	mask   []bool         // W*H, row-major: the pixels --mask lets the call change; nil for no mask
 }
 
@@ -33,6 +34,9 @@ func (c *Ctx) Warn(format string, a ...any) { c.notes = append(c.notes, fmt.Spri
 
 // Warnings are what the ops run on c warned about.
 func (c *Ctx) Warnings() []string { return c.notes }
+
+// Ramp is the ramp that the last ramp gen run on c made, or nil.
+func (c *Ctx) Ramp() *PaletteRamp { return c.ramp }
 
 // mark is the state Rollback returns to: the deltas recorded before it, the
 // header, and the After values that writes since the mark replaced.
@@ -275,6 +279,61 @@ func NetPixels(chs []Change) []doc.PixelDelta {
 		}
 		return 0
 	})
+	return out
+}
+
+// Visible counts the pixels that look different after chs, which left d, and
+// returns the box around them: those whose color is another one, as diff
+// compares them. Every fully transparent color looks the same. It is what a
+// command reports. NetPixels says more, because undo also needs the pixels
+// whose color only moved to another place in the palette, and less, because a
+// new color for an entry is no pixel delta.
+func Visible(chs []Change, d *doc.Doc) (int, doc.Rect) {
+	end := looks(d.Palette.Entries)
+	start := end
+	for _, ch := range chs {
+		if ch.Meta != nil {
+			start = looks(ch.Meta.Before.Palette.Entries)
+			break
+		}
+	}
+	// A pixel's first Before is an index into the palette at the start, also
+	// when an earlier change touched the palette: a change that moves entries
+	// writes every pixel it renumbers.
+	var seen []doc.PixelDelta
+	net := NetPixels(chs)
+	for _, p := range net {
+		if start[p.Before] != end[p.After] {
+			seen = append(seen, p)
+		}
+	}
+	same := min(len(start), len(end))
+	if slices.Equal(start[:same], end[:same]) {
+		return len(seen), bbox(seen) // no entry has another color
+	}
+	recolored := func(v doc.Index) bool { return int(v) < same && start[v] != end[v] }
+	written := make(map[pixKey]bool, len(net))
+	for _, p := range net {
+		written[pixKey{p.Layer, p.Frame, p.X, p.Y}] = true
+	}
+	for _, k := range ownCels(d) {
+		for i, v := range d.Cels[k].Pix {
+			if x, y := i%d.W, i/d.W; recolored(v) && !written[pixKey{k.Layer, k.Frame, x, y}] {
+				seen = append(seen, doc.PixelDelta{Layer: k.Layer, Frame: k.Frame, X: x, Y: y})
+			}
+		}
+	}
+	return len(seen), bbox(seen)
+}
+
+// looks are the colors of entries, with every fully transparent one the same.
+func looks(entries []doc.Entry) []doc.RGBA {
+	out := make([]doc.RGBA, len(entries))
+	for i, e := range entries {
+		if e.Color.A != 0 {
+			out[i] = e.Color
+		}
+	}
 	return out
 }
 

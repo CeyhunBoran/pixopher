@@ -8,7 +8,7 @@ pxo palette tidy [flags]
 
 ## Flags
 
-- `--unused`: also remove the colors no pixel uses, except ramp steps and variant colors
+- `--unused`: also remove the ramps the drawing has no color of, and the colors no pixel uses, except ramp steps and variant colors
 
 ## Common flags
 

@@ -2,9 +2,11 @@ package ops
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/CeyhunBoran/pixopher/internal/color"
 	"github.com/CeyhunBoran/pixopher/internal/doc"
+	"github.com/CeyhunBoran/pixopher/internal/errs"
 	"github.com/CeyhunBoran/pixopher/internal/lint"
 )
 
@@ -20,17 +22,21 @@ func (paletteTidyOp) Spec() Spec {
 		Name: "palette tidy", Group: "palette", Mutates: true,
 		Summary: "Clean up the palette without changing how the drawing looks: merge equal colors and name the auto_ ones",
 		Args: []ArgSpec{
-			{Name: "unused", Kind: KindBool, Flag: true, Help: "also remove the colors no pixel uses, except ramp steps and variant colors"},
+			{Name: "unused", Kind: KindBool, Flag: true, Help: "also remove the ramps the drawing has no color of, and the colors no pixel uses, except ramp steps and variant colors"},
 		},
 		Examples: []string{"palette tidy", "palette tidy --unused"},
 	}
 }
 
 // Apply merges first, then removes, then names, so that no name goes to an
-// entry that is about to disappear.
+// entry that is about to disappear. Ramps nobody uses go before that: a color
+// merged into a step would make one look used.
 func (paletteTidyOp) Apply(ctx *Ctx, args Args) error {
 	d := ctx.Doc
 	had := d.Palette.Len()
+	if args.Bool("unused") {
+		removeUnusedRamps(d)
+	}
 	if err := mergeEqual(ctx); err != nil {
 		return err
 	}
@@ -87,7 +93,8 @@ func freeName(name string, taken map[string]bool) string {
 // too: a pair that a variant tells apart is two colors. The entry that stays
 // is the one that can't be removed (a ramp step or a variant color), else the
 // one with a real name, else the earlier one. Two that can't be removed both
-// stay.
+// stay. A step whose name was generated takes the other's name if someone
+// chose that.
 func mergeEqual(ctx *Ctx) error {
 	d := ctx.Doc
 	for i := 1; i < d.Palette.Len(); i++ {
@@ -102,8 +109,18 @@ func mergeEqual(ctx *Ctx) error {
 			if lint.Protected(d, b) {
 				continue
 			}
+			step, other := d.Palette.Entries[a], d.Palette.Entries[b]
+			rename := !other.IsAuto() && generatedStep(d, a)
 			if err := removeEntry(ctx, b, a); err != nil {
 				return err
+			}
+			if rename {
+				at, _ := d.Palette.ByKey(step.Key) // it may have moved
+				// A variant that recolors a ramp of that name too can't take it,
+				// and then the step keeps its own.
+				if err := renameEntry(d, at, other.Name); err != nil && errs.CodeOf(err) != errs.InUse {
+					return err
+				}
 			}
 			// The entry at i, or the one that took its place, is compared again
 			// with everything after it.
@@ -112,6 +129,30 @@ func mergeEqual(ctx *Ctx) error {
 		}
 	}
 	return nil
+}
+
+// generatedStep reports whether entry v is a ramp step whose name nobody chose:
+// an auto_ one, or the one ramp gen gives it, such as gem_1 for step 1 of gem.
+func generatedStep(d *doc.Doc, v doc.Index) bool {
+	e := d.Palette.Entries[v]
+	for name, r := range d.Ramps {
+		if i := slices.Index(r.Steps, v); i >= 0 && (e.IsAuto() || e.Name == stepName(name, i)) {
+			return true
+		}
+	}
+	return false
+}
+
+// removeUnusedRamps removes the ramps that neither the drawing nor a variant
+// uses: no pixel or part has a color of theirs, and no variant recolors them or
+// one of their steps. Their entries stay, for removeUnused.
+func removeUnusedRamps(d *doc.Doc) {
+	used := usedEntries(d)
+	for name, r := range d.Ramps {
+		if !slices.ContainsFunc(r.Steps, func(s doc.Index) bool { return used[s] }) {
+			delete(d.Ramps, name)
+		}
+	}
 }
 
 type paletteWidenOp struct{}

@@ -1,6 +1,9 @@
 package ops
 
 import (
+	"cmp"
+	"maps"
+	"math"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -35,8 +38,9 @@ type source struct {
 
 // paletteSource reads text: a list of #hex colors, each with an optional
 // =name, or the name of a built-in palette. Colors that repeat an earlier one
-// and fully transparent ones are left out.
-func paletteSource(arg, text string) (source, error) {
+// and fully transparent ones are left out. The hint for an unknown name also
+// lists more, the other words that the command takes.
+func paletteSource(arg, text string, more ...string) (source, error) {
 	if !strings.HasPrefix(text, "#") {
 		if importer.IsPaletteFile(text) {
 			return source{}, errs.New(errs.Usage, "the palette file %q was not read", text).WithArg(arg)
@@ -48,7 +52,7 @@ func paletteSource(arg, text string) (source, error) {
 					WithHint("use a file ending in %s", importer.PaletteFiles).WithArg(arg)
 			}
 			return source{}, errs.New(errs.Usage, "no built-in palette %q", text).
-				WithHint("use %s, a file ending in %s, or a list such as '#1a1c2c=ink,#b13e53'", strings.Join(palettes.Names(), ", "), importer.PaletteFiles).WithArg(arg)
+				WithHint("use %s, a file ending in %s, or a list such as '#1a1c2c=ink,#b13e53'", strings.Join(append(palettes.Names(), more...), ", "), importer.PaletteFiles).WithArg(arg)
 		}
 		return source{builtin: pal}, nil
 	}
@@ -261,10 +265,12 @@ func (paletteLoadOp) Spec() Spec {
 // besides them depends on --remap:
 //
 //   - without it, every entry that a pixel uses or a variant recolors, so the
-//     drawing looks the same. A ramp stays when all its steps do.
-//   - with it, nothing. A pixel goes to the closest new color, and a ramp the
-//     drawing uses goes along when its steps are still different colors from
-//     dark to light.
+//     drawing looks the same, and every step of a ramp that two of them are in.
+//     Another ramp stays when all its steps do.
+//   - with it, nothing. A ramp the drawing uses is matched as a whole, the steps
+//     it has pixels of first, so that its steps stay apart, and any other color goes to the closest new one. The
+//     ramp goes along when its steps are still different colors from dark to
+//     light.
 func (paletteLoadOp) Apply(ctx *Ctx, args Args) error {
 	d := ctx.Doc
 	src, err := paletteSource("palette", args.String("palette"))
@@ -274,15 +280,28 @@ func (paletteLoadOp) Apply(ctx *Ctx, args Args) error {
 	remap := args.Bool("remap")
 	used, keep := usedEntries(d), map[doc.Index]bool{}
 	if !remap {
-		keep = used
+		keep = withRamps(d, used)
 	}
 	entries, to, err := loadEntries(d, src, keep)
+	if errs.CodeOf(err) == errs.PaletteFull && len(keep) > len(used) {
+		// The steps nobody drew with are the first to give up.
+		entries, to, err = loadEntries(d, src, used)
+	}
 	if err != nil {
 		return withArg(err, "palette")
 	}
 	old := d.Palette.Entries
 	if remap {
 		m := newMatcher(entries)
+		for _, name := range doc.SortedKeys(d.Ramps) {
+			steps := d.Ramps[name].Steps
+			drawn := slices.DeleteFunc(slices.Clone(steps), func(s doc.Index) bool { return !used[s] })
+			if len(drawn) > 0 {
+				// The steps nobody drew with fit in around the others.
+				m.matchRamp(drawn, old, to)
+				m.matchRamp(steps, old, to)
+			}
+		}
 		for v := 1; v < len(old); v++ {
 			if to[v] == doc.Transparent {
 				to[v] = m.closest(old[v].Color)
@@ -344,6 +363,100 @@ func (paletteLoadOp) Apply(ctx *Ctx, args Args) error {
 		ctx.Warn("ramps that are gone though the drawing uses their colors: %s; make new ones with ramp add or --ramps auto", strings.Join(lost, ", "))
 	}
 	return nil
+}
+
+// withRamps is used with all the steps of each ramp that the drawing has two or
+// more steps of: it shades with that ramp, and would lose it with a step.
+func withRamps(d *doc.Doc, used map[doc.Index]bool) map[doc.Index]bool {
+	keep := maps.Clone(used)
+	unused := lint.Unused(d)
+	for _, r := range d.Ramps {
+		drawn := 0
+		for _, s := range r.Steps {
+			if _, no := slices.BinarySearch(unused, s); !no {
+				drawn++
+			}
+		}
+		if drawn >= 2 {
+			for _, s := range r.Steps {
+				keep[s] = true
+			}
+		}
+	}
+	return keep
+}
+
+// rampApart is what matchRamp pays to keep two neighbors of a ramp apart, as a
+// MatchDistance: more than the step to the next shade of a palette, and less
+// than the way to another hue. A blue that has no second blue to go to is
+// better lost than turned gray.
+const rampApart = 8
+
+// matchRamp sets to for the steps of a ramp that have no new entry yet. It
+// picks the entries that look most like the steps in all while they keep the
+// order from dark to light, and gives two steps one entry only when keeping
+// them apart would cost more than rampApart. A step that has an entry, because
+// the new palette has its color or an earlier ramp has the step, keeps it.
+func (m *matcher) matchRamp(steps []doc.Index, old []doc.Entry, to []doc.Index) {
+	byLight := func(es []doc.Entry) func(a, b doc.Index) int {
+		return func(a, b doc.Index) int {
+			x, y := es[a].Color, es[b].Color
+			return cmp.Or(cmp.Compare(color.ToLab(x).L, color.ToLab(y).L),
+				cmp.Compare(x.R, y.R), cmp.Compare(x.G, y.G), cmp.Compare(x.B, y.B), cmp.Compare(x.A, y.A))
+		}
+	}
+	steps = slices.SortedStableFunc(slices.Values(steps), byLight(old))
+	var goals []doc.Index
+	for i := 1; i < len(m.entries); i++ {
+		goals = append(goals, doc.Index(i))
+	}
+	slices.SortStableFunc(goals, byLight(m.entries))
+
+	// best[g] is the least cost of the steps so far with the last one at
+	// goals[g], and from[i][g] the goal of the step before it then.
+	best := make([]float64, len(goals))
+	from := make([][]int, len(steps))
+	for i, s := range steps {
+		lab, c := color.ToLab(old[s].Color), old[s].Color
+		merge := float64(rampApart)
+		if i > 0 && old[steps[i-1]].Color == c {
+			merge = 0 // nobody can tell them apart now
+		}
+		next := make([]float64, len(goals))
+		from[i] = make([]int, len(goals))
+		below, at := math.Inf(1), -1 // the best goal under g
+		if i == 0 {
+			below = 0
+		}
+		for g, v := range goals {
+			cost, prev := below, at
+			if i > 0 && best[g]+merge < cost {
+				cost, prev = best[g]+merge, g
+			}
+			if to[s] != doc.Transparent && to[s] != v {
+				cost = math.Inf(1)
+			}
+			next[g] = cost + color.MatchDistance(lab, m.labs[v], c.A, m.entries[v].Color.A)
+			from[i][g] = prev
+			if i > 0 && best[g] < below {
+				below, at = best[g], g
+			}
+		}
+		best = next
+	}
+	g := 0
+	for i, c := range best {
+		if c < best[g] {
+			g = i
+		}
+	}
+	if math.IsInf(best[g], 1) {
+		return // the entries that steps have already are not in order
+	}
+	for i, s := range slices.Backward(steps) {
+		to[s] = goals[g]
+		g = from[i][g]
+	}
 }
 
 // mergedColors lists the entries of old in use that share an entry of d now,

@@ -52,7 +52,7 @@ func (newOp) Create(args Args) (*doc.Doc, Made, error) {
 		return nil, Made{}, err
 	}
 	if name := args.String("palette"); name != PaletteNone {
-		src, err := paletteSource("palette", name)
+		src, err := paletteSource("palette", name, PaletteNone+" for an empty palette")
 		if err != nil {
 			return nil, Made{}, err
 		}

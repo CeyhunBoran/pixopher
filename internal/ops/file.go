@@ -1,6 +1,8 @@
 package ops
 
 import (
+	"path/filepath"
+
 	"github.com/CeyhunBoran/pixopher/internal/errs"
 	"github.com/CeyhunBoran/pixopher/internal/importer"
 )
@@ -99,6 +101,11 @@ func Inline(c *Call, read ReadFile) error {
 	list, err := importer.ReadPalette(path, data)
 	if err != nil {
 		return withArg(err, arg)
+	}
+	if _, ok := p.(paletteLoadOp); ok {
+		// The line only has the colors. The folder is left out, because people
+		// share the log with the document.
+		c.Caption = filepath.Base(path)
 	}
 	c.Args[arg] = swatchText(list)
 	c.Line = Format(c.Op.Spec(), c.Args)

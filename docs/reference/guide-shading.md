@@ -6,7 +6,7 @@ Work in this order: flat colors, then outline, then shade, then small fixes by h
 
 ```sh
 pxo new orb.pxo --size 16x16
-pxo ramp gen moss '#38b764' --steps 5
+pxo ramp gen moss '#5a9e3c' --steps 5
 pxo circle 8,8 6 moss
 pxo outline --selective --light top-left
 pxo shade --light top-left

@@ -65,12 +65,12 @@ hint: see `pixopher undo --help`
 $ pxo undo 2 --dry-run
 exit 0
 --- stdout
-ok rev 7  +24px  bbox 0,1 8,7  undid t_0002, t_0001  (dry run)
+ok rev 7  +16px  bbox 1,1 4,4  undid t_0002, t_0001  (dry run)
 
 $ pxo palette set b #5d275d --as bot --json
 exit 0
 --- stdout
-{"ok":true,"rev":6,"changed":0,"warnings":[]}
+{"ok":true,"rev":6,"changed":2,"bbox":[2,2,2,1],"warnings":[]}
 
 $ pxo undo 2
 exit 3
@@ -86,7 +86,7 @@ exit 3
 $ pxo undo --any --as bot --json
 exit 0
 --- stdout
-{"ok":true,"rev":7,"changed":0,"undone":[{"rev":6,"tx":"t_0006"}],"warnings":[]}
+{"ok":true,"rev":7,"changed":2,"bbox":[2,2,2,1],"undone":[{"rev":6,"tx":"t_0006"}],"warnings":[]}
 
 $ pxo log
 exit 0
@@ -102,7 +102,7 @@ rev 1  t_0001  cli  2026-11-25T09:00:00Z  rect 1,1,4,4 #ef7d57
 $ pxo redo --as bot
 exit 0
 --- stdout
-ok rev 8  +0px  redid t_0006
+ok rev 8  +2px  bbox 2,2 2,1  redid t_0006
 
 $ pxo redo 3 --json
 exit 2

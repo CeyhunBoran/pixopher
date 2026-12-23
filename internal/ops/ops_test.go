@@ -281,3 +281,33 @@ func TestNetPixelsPalette(t *testing.T) {
 		t.Fatalf("no meta: NetPixels = %+v", got)
 	}
 }
+
+// TestVisible: a pixel counts when its color is another one, whatever happened
+// to its index, and also when only its entry got the color.
+func TestVisible(t *testing.T) {
+	ent := func(cs ...uint8) []doc.Entry {
+		es := []doc.Entry{{Key: ".", Name: "transparent"}}
+		for i, c := range cs {
+			es = append(es, doc.Entry{Key: string(rune('a' + i)), Color: doc.RGBA{R: c, A: 255}})
+		}
+		return es
+	}
+	d, _ := doc.New(4, 2)
+	d.Palette.Entries = ent(20, 30, 10)
+	for x, v := range []doc.Index{1, 1, 2, 3} {
+		d.SetPixel(0, 0, x, 1, v)
+	}
+	before := d.Header()
+	before.Palette.Entries = ent(10, 20, 31)
+	meta := &doc.MetaDelta{Before: before, After: d.Header()}
+	// 0 moved with its color, 1 had 10 before, 2 is the recolored entry and not
+	// written, 3 was transparent.
+	chs := []Change{{Meta: meta, Pixels: []doc.PixelDelta{{X: 0, Y: 1, Before: 2, After: 1}, {X: 1, Y: 1, Before: 1, After: 1}}},
+		{Pixels: []doc.PixelDelta{{X: 3, Y: 1, Before: 0, After: 3}}}}
+	if n, box := Visible(chs, d); n != 3 || box != (doc.Rect{X: 1, Y: 1, W: 3, H: 1}) {
+		t.Fatalf("Visible = %d, %v", n, box)
+	}
+	if n, box := Visible(nil, d); n != 0 || box != (doc.Rect{}) {
+		t.Fatalf("no change: %d, %v", n, box)
+	}
+}

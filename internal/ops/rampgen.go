@@ -21,6 +21,9 @@ const (
 	MaxHueShift      = 60
 )
 
+// stepName is the name ramp gen gives step i of the ramp called ramp.
+func stepName(ramp string, i int) string { return fmt.Sprintf("%s_%d", ramp, i) }
+
 type rampGenOp struct{}
 
 func (rampGenOp) Spec() Spec {
@@ -98,9 +101,10 @@ func (rampGenOp) Apply(ctx *Ctx, args Args) error {
 		return e.WithHint("lower the limit with lint config set low_contrast_delta_e <n>")
 	}
 
+	had := d.Palette.Len()
 	steps := make([]doc.Index, n)
 	for i, c := range colors {
-		entry := fmt.Sprintf("%s_%d", name, i)
+		entry := stepName(name, i)
 		if err := nameArg("name", entry); err != nil {
 			return err
 		}
@@ -124,5 +128,31 @@ func (rampGenOp) Apply(ctx *Ctx, args Args) error {
 		d.Palette.Entries = append(d.Palette.Entries, doc.Entry{Key: key, Name: entry, Color: c})
 	}
 	d.Ramps[name] = doc.Ramp{Steps: steps, Base: at}
+	ctx.ramp = new(rampReport(d, d.Ramps[name]))
+	warnTwin(ctx, steps[at], had)
 	return nil
+}
+
+// warnTwin warns when one of the first had entries has the color of base, the
+// base step of a new ramp: a grid names the first of the two for both. Of
+// several, it names one that palette tidy merges into the ramp.
+func warnTwin(ctx *Ctx, base doc.Index, had int) {
+	d := ctx.Doc
+	twin, merges := doc.Transparent, false
+	for v := doc.Index(1); int(v) < had && !merges; v++ {
+		if d.Palette.Entries[v].Color != d.Palette.Entries[base].Color {
+			continue
+		}
+		if merges = lint.SameLook(d, v, base) && !lint.Protected(d, v); merges || twin == doc.Transparent {
+			twin = v
+		}
+	}
+	if twin == doc.Transparent {
+		return
+	}
+	e, what := d.Palette.Entries[twin], "palette tidy merges the two"
+	if !merges {
+		what = "both stay, because each belongs to a ramp or a variant"
+	}
+	ctx.Warn("palette entry %s (key %s) already has the base color, which is now %s too; %s", e.Name, e.Key, d.Palette.Entries[base].Name, what)
 }

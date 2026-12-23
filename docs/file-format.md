@@ -327,8 +327,10 @@ the file is append-only.
   `undo.shifted` is left out, or gives the layer and frame slots whose cels a
   step moved as `[layer from, layer to, frame from, frame to]`, half-open and
   `from = to` for none.
-- `msg` is omitted when the step has no caption, and `bbox` when no pixel
-  changed. A normal step that changes nothing writes no entry;
+- `msg` is omitted when the step has no caption. `bbox` is the box around the
+  pixels in `undo`, and omitted when there are none. It can be larger than the
+  one the command reports, because a pixel is in `undo` when its palette entry
+  moved, even if it looks the same. A normal step that changes nothing writes no entry;
   undo and redo entries are always written.
 - **[planned]** Every 100 revisions a snapshot entry embeds the whole
   document, for `log --compact`, which drops the deltas before it. Until

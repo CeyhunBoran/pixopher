@@ -19,10 +19,15 @@ func TestPaletteTranscript(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Chdir(t.TempDir())
+	if err := os.Mkdir("sub", 0o755); err != nil {
+		t.Fatal(err)
+	}
 	for name, data := range map[string]string{
-		"moon.hex": "0f380f\n306230\n8bac0f\n9bbc0f\n",
-		"bad.gpl":  "GIMP Palette\n1 2\n",
-		"tidy.pxs": "palette load moon.hex\npalette tidy --unused\n",
+		"moon.hex":     "0f380f\n306230\n8bac0f\n9bbc0f\n",
+		"bad.gpl":      "GIMP Palette\n1 2\n",
+		"tidy.pxs":     "palette load moon.hex\npalette tidy --unused\n",
+		"load.pxs":     "ramp gen sky #41a6f6\n---\npalette load moon.hex\n--- by night\npalette load sub/moon.hex\npx 0,0 #9bbc0f\n",
+		"sub/moon.hex": "0f380f\n306230\n8bac0f\n9bbc0f\n",
 	} {
 		if err := os.WriteFile(name, []byte(data), 0o644); err != nil {
 			t.Fatal(err)
@@ -59,6 +64,15 @@ func TestPaletteTranscript(t *testing.T) {
 		"palette load bad.gpl -f s.pxo",
 		"palette load missing.gpl -f s.pxo --json",
 		"palette load moon.png -f s.pxo",
+		"new ramps.pxo",
+		"ramp gen gem #c02840 -f ramps.pxo",
+		"ramp gen moss green --steps 3 --json -f ramps.pxo",
+		"run load.pxs -f ramps.pxo",
+		"run load.pxs -m moonlight -f ramps.pxo --dry-run",
+		"palette load sub/moon.hex -m moonlight -f ramps.pxo",
+		"palette load sub/moon.hex --remap -f ramps.pxo",
+		"palette set lime_2 #ffffff -f ramps.pxo",
+		"log -f ramps.pxo",
 		"new none.pxo --palette none",
 		"palette save none.hex -f none.pxo",
 		"log -f s.pxo",

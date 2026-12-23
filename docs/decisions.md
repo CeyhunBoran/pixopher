@@ -694,7 +694,7 @@ read grids.
 or an `Observer`.
 
 **D53: Palette commands, built-in palettes and `new --palette`** (2026-11-25)
-*Status*: current.
+*Status*: partly overtaken by D167: what `changed` counts.
 - **Ops**: `palette list` is an observation op. `palette add/set/rename/rm`
   and `ramp add/rm` are mutating ops (two-word names, generated as
   subcommands) that change the header, so they undo through the meta
@@ -747,7 +747,9 @@ command.
 
 **D54: Palette-aware undo, and forced restores that reuse a key** (2026-11-26)
 *Status*: partly overtaken by D163: `palette widen` changes the key width and
-`palette load` the order, and a step from before a widen no longer falls back.
+`palette load` the order, and a step from before a widen no longer falls back;
+and by D167: the rest of the header is compared part by part, a new order no
+longer falls back, and `changed` leaves out renumbered pixels.
 Supersedes D31's "the whole header is restored" consequence and the header
 part of D49's check 2. Settles the "forced header restores and reused
 palette indices" open question.
@@ -973,7 +975,8 @@ itself show that the output follows the spec. The temp file's random name
 made the same failure print a different message on every run.
 
 **D60: A pixel whose index names another entry has changed** (2026-11-27)
-*Status*: current.
+*Status*: partly overtaken by D167: the output. The undo record still keeps
+these pixels.
 Found by the undo identity test of every op through the engine.
 - **Rule**: a step's pixel delta is kept when the index changes, and also
   when the index stays but the step's palette change makes it name another
@@ -3706,7 +3709,8 @@ user chose all four on 2026-12-22.
 *Consequences*: `highlight` and `outline --selective` still know one light.
 
 **D163: Palette files: `load` keeps what is drawn, its line holds the colors, and names are words** (2026-12-22)
-*Status*: partly overtaken by D164: how `--remap` finds the closest color.
+*Status*: partly overtaken by D164: how `--remap` finds the closest color; and by
+D167: which ramps a load keeps, and that `--remap` matches a ramp as a whole.
 Builds slice 1 of M9 on D53, D56, D144 and D153. The user chose the first
 three on 2026-12-22.
 - **`palette load` replaces the palette and keeps the colors the drawing
@@ -3839,3 +3843,38 @@ D165. The user agreed to all of it on 2026-12-23.
   name, which makes a file nobody named.
 *Consequences*: `Creator.Create` returns `ops.Made`, with the warnings and what
 import reports.
+
+**D167: `changed` is what looks different, undo by parts of the header, and ramps in loads** (2026-12-23)
+*Status*: current.
+The second slice of clearing the open questions before 0.5, on D53, D54, D60,
+D163 and D164. The user agreed to the first seven on 2026-12-23.
+- **`changed` and `bbox` count the pixels whose color differs**, as `diff`
+  does. The undo record still keeps every pixel whose entry moved, so the two
+  are separate. This changes what a documented field means, before 1.0.
+  Rejected: a second field (two counts to explain), and leaving it (hundreds
+  of pixels reported for a drawing that looks the same).
+- **`ramp gen` adds `"ramp": {"steps": [keys], "base": n}`**, the form of
+  `palette list`.
+- **`palette load` keeps a ramp whole when two of its steps are drawn**, and
+  `--remap` matches a ramp's steps together so that they stay apart. *Cost*:
+  the new palette can hold a few colors nobody drew with.
+- **`--remap` takes no pairs.** `recolor` does that, and pairs would be a second
+  grammar for it.
+- **`tidy --unused` removes ramps too**, without a flag of its own.
+- **Generated names are not renumbered**, and stay unique per document.
+- **A file's name is the caption of its `palette load`** when nothing else is.
+- **Undo compares and restores each ramp, part and variant on its own**, and
+  the lint settings, for every step and not only for `palette load`. Layers,
+  frames and the rest stay one part, because they depend on each other.
+- **What was made since and names something the step moved is a conflict**: a
+  variant whose ramp or entry would be another one, and pixels, ramps and parts
+  with a key that a load gave to another color. Without this, an undo changed
+  colors silently.
+- **An order of the palette is never a conflict.** It can't be seen, and a
+  refusal over it could only be forced. Undo restores it while it is the one
+  the step left.
+- **`run`, and so MCP, doesn't report ramps.** One run can make several, which
+  needs a list; that can be added later.
+*Consequences*: the `bbox` of a log entry is the box of the undo record, and can
+be larger than the one the command printed. Undoing a load that reused the key
+of a color still compares the whole header.

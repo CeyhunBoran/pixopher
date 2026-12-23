@@ -130,8 +130,15 @@ func (st *state) runOp(cmd *cobra.Command, op ops.Op, common []ops.ArgSpec, toke
 	if err := ops.Inline(&call, command.ReadFile); err != nil {
 		return err
 	}
-	res, err := st.writer(c).Apply(path, []engine.Step{{Msg: c.String("message"), Calls: []ops.Call{call}}}, st.options(c))
-	return st.report(cmd, res, err)
+	res, err := st.writer(c).Apply(path, []engine.Step{engine.NewStep(c.String("message"), []ops.Call{call})}, st.options(c))
+	if err := st.report(cmd, res, err); err != nil || res.Ramp == nil || *st.json {
+		return err
+	}
+	// ramp gen: the ramp it made, as palette list shows it.
+	if _, err := fmt.Fprintf(cmd.OutOrStdout(), "ramp %s  %s\n", args.String("name"), res.Ramp.Text()); err != nil {
+		return &errs.Error{Code: errs.IO, Message: err.Error()}
+	}
+	return nil
 }
 
 // gridArg returns the name of spec's grid positional, if it has one.
