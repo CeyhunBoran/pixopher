@@ -221,7 +221,10 @@ func dither(f *form, level []int) []int {
 // Each light is judged over the whole shape, and then lights only its own
 // pixels. So a region's light changes nothing outside the region, and one whose
 // brightest edge lies elsewhere puts no glint on a pixel that barely faces it.
-func Highlight(d *doc.Doc, g Grid, lights Lights) []Paint {
+//
+// lit reports whether any pixel is a highlight, also one that has the lightest
+// step already and so isn't painted.
+func Highlight(d *doc.Doc, g Grid, lights Lights) (out []Paint, lit bool) {
 	f := newForm(d, g)
 	pos := d.RampPositions()
 	ink, hasInk := d.Palette.ByName(InkName)
@@ -255,17 +258,17 @@ func Highlight(d *doc.Doc, g Grid, lights Lights) []Paint {
 			}
 		}
 	}
-	var out []Paint
 	for i, v := range g.Pix {
 		if !glint[i] {
 			continue
 		}
+		lit = true
 		at := pos[v]
 		if w := at.Ramp.Steps[len(at.Ramp.Steps)-1]; w != v {
 			out = append(out, Paint{X: i % g.W, Y: i / g.W, V: w})
 		}
 	}
-	return out
+	return out, lit
 }
 
 func sign(v int) int {

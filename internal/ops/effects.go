@@ -394,12 +394,14 @@ func (highlightOp) Apply(ctx *Ctx, a Args) error {
 		return err
 	}
 	g, lights := celGrid(d, ctx.Layer, ctx.Frame), callLights(d, a, light, d.Meta.RegionLights)
-	paints := fx.Highlight(d, g, lights)
+	paints, lit := fx.Highlight(d, g, lights)
 	for _, p := range paints {
 		ctx.Set(p.X, p.Y, p.V)
 	}
-	if len(paints) == 0 && len(lights.Regions) > 0 && len(fx.Highlight(d, g, fx.Lights{Light: light})) > 0 {
-		ctx.Warn("no highlight: the brightest edge of each light lies where another light shines; --no-region-lights uses the one light everywhere")
+	if !lit && len(lights.Regions) > 0 {
+		if _, lit = fx.Highlight(d, g, fx.Lights{Light: light}); lit {
+			ctx.Warn("no highlight: the brightest edge of each light lies where another light shines; --no-region-lights uses the one light everywhere")
+		}
 	}
 	d.Meta.Light = light
 	return nil

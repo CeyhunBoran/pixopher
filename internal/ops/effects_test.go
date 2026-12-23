@@ -327,4 +327,22 @@ func TestHighlightWarnsOfNoGlint(t *testing.T) {
 			t.Errorf("%s: warnings %q, want %d", tt.line, got, tt.want)
 		}
 	}
+
+	// A glint that is there already is one: the second call paints nothing.
+	d := effectDoc(t)
+	run(t, d, "circle 12,12 9 coral", "region set side 3,3 19,19", "layer add empty",
+		"shade --light top-left --region-light %side=right --layer empty", "layer rm empty")
+	ctx := NewCtx(d, 0, 0)
+	for range 2 {
+		c, err := call(t, "highlight")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := Run(ctx, c); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := ctx.Warnings(); len(got) > 0 || len(ctx.Finish().Pixels) == 0 {
+		t.Errorf("highlight twice: warnings %q", got)
+	}
 }
