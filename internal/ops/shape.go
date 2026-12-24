@@ -40,7 +40,7 @@ func (ellipseOp) Spec() Spec {
 		Name: "ellipse", Group: "draw", Summary: "Draw a filled ellipse, or its 1-px border, clipped to the canvas", Mutates: true, Sym: true, Mask: true,
 		Args: []ArgSpec{
 			{Name: "center", Kind: KindHalfPoint, Required: true, Help: "whole numbers give an even width, .5 (a pixel's center) an odd one"},
-			{Name: "radius", Kind: KindSize, Required: true, Help: "rx,ry: half the width and height, each 1..16384"},
+			{Name: "radius", Kind: KindSize, Required: true, Help: "rx,ry: half the width and height, each a whole number, 1..16384"},
 			{Name: "color", Kind: KindColor, Required: true},
 			{Name: "outline", Kind: KindBool, Flag: true, Help: "draw only the 1-px border"},
 		},

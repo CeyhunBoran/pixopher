@@ -9,7 +9,7 @@ pxo ramp gen <name> <base> [flags]
 ## Arguments
 
 - `<name>`: text; name of the ramp, and the prefix of its entries
-- `<base>`: color: key, name, ramp step, #hex or .; the color the ramp is built around; it is one of the steps
+- `<base>`: color: key, name, ramp step, #hex or .; the color the ramp is built around; it is one of the steps, the middle one unless it is very light or dark
 
 ## Flags
 

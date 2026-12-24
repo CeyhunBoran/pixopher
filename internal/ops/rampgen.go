@@ -32,7 +32,7 @@ func (rampGenOp) Spec() Spec {
 		Summary: "Generate a ramp from one color, with new palette entries name_0 (darkest) and up",
 		Args: []ArgSpec{
 			{Name: "name", Kind: KindString, Required: true, Help: "name of the ramp, and the prefix of its entries"},
-			{Name: "base", Kind: KindColor, Required: true, Help: "the color the ramp is built around; it is one of the steps"},
+			{Name: "base", Kind: KindColor, Required: true, Help: "the color the ramp is built around; it is one of the steps, the middle one unless it is very light or dark"},
 			{Name: "steps", Kind: KindInt, Flag: true, Help: fmt.Sprintf("how many colors, 2 to %d (default: the number of --keys, else %d)", MaxRampSteps, DefaultRampSteps)},
 			{Name: "hue-shift", Kind: KindNumber, Flag: true, Default: DefaultHueShift, Help: fmt.Sprintf("degrees the hue turns per step, toward blue-purple in the dark and yellow in the light, 0 to %d", MaxHueShift)},
 			{Name: "keys", Kind: KindString, Flag: true, Help: `palette keys for the steps, darkest first, such as "S s t T" (default: free keys)`},

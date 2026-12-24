@@ -257,6 +257,15 @@ func TestParseErrors(t *testing.T) {
 	}
 }
 
+// A center takes halves and a radius doesn't, so the hint has to say it.
+func TestParseSizeHint(t *testing.T) {
+	_, err := Parse(ellipseOp{}.Spec().Args, []string{"8,10.5", "4,3.5", "ink"})
+	e, ok := errors.AsType[*errs.Error](err)
+	if !ok || e.Code != errs.Usage || e.Arg != "radius" || !strings.Contains(e.Hint, "whole numbers of at least 1") {
+		t.Fatalf("err = %v, want a usage error for radius that asks for whole numbers", err)
+	}
+}
+
 func TestParseRepeatNeedsOne(t *testing.T) {
 	if _, err := Parse(repeatSpec.Args, []string{"ink"}); errs.CodeOf(err) != errs.Usage {
 		t.Fatalf("err = %v", err)

@@ -9,7 +9,7 @@ pxo ellipse <center> <radius> <color> [flags]
 ## Arguments
 
 - `<center>`: point x,y on pixel edges, whole or .5 (pixel x spans x..x+1); whole numbers give an even width, .5 (a pixel's center) an odd one
-- `<radius>`: size w,h or wxh; rx,ry: half the width and height, each 1..16384
+- `<radius>`: size w,h or wxh; rx,ry: half the width and height, each a whole number, 1..16384
 - `<color>`: color: key, name, ramp step, #hex or .
 
 ## Flags

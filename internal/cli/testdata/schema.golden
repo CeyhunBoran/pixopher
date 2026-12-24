@@ -563,7 +563,7 @@
           "type": "size",
           "flag": false,
           "required": true,
-          "help": "rx,ry: half the width and height, each 1..16384"
+          "help": "rx,ry: half the width and height, each a whole number, 1..16384"
         },
         {
           "name": "color",
@@ -2606,7 +2606,7 @@
           "type": "color",
           "flag": false,
           "required": true,
-          "help": "the color the ramp is built around; it is one of the steps"
+          "help": "the color the ramp is built around; it is one of the steps, the middle one unless it is very light or dark"
         },
         {
           "name": "steps",

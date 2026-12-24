@@ -460,7 +460,7 @@ var kindForms = map[ArgKind]string{
 	KindInt:       "an integer",
 	KindBool:      "true or false",
 	KindPoint:     "x,y",
-	KindSize:      "w,h or wxh, both at least 1",
+	KindSize:      "w,h or wxh, whole numbers of at least 1",
 	KindRect:      "x,y,w,h or x,y w,h, with w and h at least 1",
 	KindArea:      "x,y,w,h, x,y w,h, or x,y for one pixel, with w and h at least 1",
 	KindHalfPoint: "x,y, each a whole number or a .5 (16.5,12 or -0.5,3)",

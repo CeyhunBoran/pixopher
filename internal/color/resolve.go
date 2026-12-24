@@ -2,6 +2,7 @@ package color
 
 import (
 	"errors"
+	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -124,8 +125,15 @@ func rampStep(d *doc.Doc, s, name string, op byte, num string) (Resolved, error)
 		i = r.Base - n
 	}
 	if i < 0 || i >= steps {
-		return Resolved{}, errs.New(errs.InvalidColor, "ramp step %q is out of range", s).
-			WithHint("ramp %q has %d steps (0..%d, base %d)", name, steps, steps-1, r.Base)
+		hint := fmt.Sprintf("ramp %q has %d steps (0..%d, base %d)", name, steps, steps-1, r.Base)
+		// A ramp made from a very light or dark color has its base at that end.
+		if steps > 1 && op == '+' && r.Base == steps-1 {
+			hint += fmt.Sprintf("; %s is its lightest already, so start the ramp from a darker color to go lighter", name)
+		}
+		if steps > 1 && op == '-' && r.Base == 0 {
+			hint += fmt.Sprintf("; %s is its darkest already, so start the ramp from a lighter color to go darker", name)
+		}
+		return Resolved{}, errs.New(errs.InvalidColor, "ramp step %q is out of range", s).WithHint("%s", hint)
 	}
 	idx := r.Steps[i]
 	return Resolved{Index: idx, InPalette: true, Color: d.Palette.Entries[idx].Color}, nil

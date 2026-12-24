@@ -238,7 +238,7 @@ color in OKLCH space:
 - **The base color is one of the steps**, unchanged, and is the ramp's base,
   so `skin` and `skin+1` mean what you expect. It takes the middle step,
   unless it is too dark or light for even steps on both sides, and then it
-  moves toward that end.
+  moves toward that end. A step beyond the end is an error whose hint says so.
 - **Lightness** steps are even, about 11 on the 0 to 100 OKLab scale.
 - **Hue shifting**: each step darker turns `--hue-shift` degrees (default 10,
   0 to 60) toward blue-purple, and each step lighter toward yellow, by the

@@ -136,6 +136,30 @@ func TestResolveKeyWidth2(t *testing.T) {
 	}
 }
 
+// A base at the end of its ramp has nothing beyond it, and the hint says so.
+func TestResolveBaseAtTheEnd(t *testing.T) {
+	d := fixture(t)
+	r := d.Ramps["glass"]
+	tests := []struct {
+		base     int
+		in, hint string
+	}{
+		{2, "glass+1", `ramp "glass" has 3 steps (0..2, base 2); glass is its lightest already, so start the ramp from a darker color to go lighter`},
+		{2, "glass-3", `ramp "glass" has 3 steps (0..2, base 2)`},
+		{0, "glass-1", `ramp "glass" has 3 steps (0..2, base 0); glass is its darkest already, so start the ramp from a lighter color to go darker`},
+		{0, "glass:3", `ramp "glass" has 3 steps (0..2, base 0)`},
+	}
+	for _, tt := range tests {
+		r.Base = tt.base
+		d.Ramps["glass"] = r
+		_, err := Resolve(d, tt.in)
+		e, ok := errors.AsType[*errs.Error](err)
+		if !ok || e.Code != errs.InvalidColor || e.Hint != tt.hint {
+			t.Errorf("Resolve(%q) with base %d = %v, want hint %q", tt.in, tt.base, err, tt.hint)
+		}
+	}
+}
+
 func TestResolveErrors(t *testing.T) {
 	d := fixture(t)
 	tests := []struct {
