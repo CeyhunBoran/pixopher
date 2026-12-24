@@ -1,6 +1,6 @@
 # rect
 
-Draw a filled rectangle, or its 1-px border, clipped to the canvas.
+Draw a filled rectangle, or its 1-px border, clipped to the canvas, or wrapped around it in tile mode.
 
 ```
 pxo rect <rect> <color> [flags]

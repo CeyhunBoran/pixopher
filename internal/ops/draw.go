@@ -84,7 +84,7 @@ type lineOp struct{}
 
 func (lineOp) Spec() Spec {
 	return Spec{
-		Name: "line", Group: "draw", Summary: "Draw a Bresenham line, clipped to the canvas", Mutates: true, Sym: true, Mask: true,
+		Name: "line", Group: "draw", Summary: "Draw a Bresenham line, clipped to the canvas, or wrapped around it in tile mode", Mutates: true, Sym: true, Mask: true,
 		Args: []ArgSpec{
 			{Name: "from", Kind: KindPoint, Required: true},
 			{Name: "to", Kind: KindPoint, Required: true},
@@ -146,7 +146,7 @@ type rectOp struct{}
 
 func (rectOp) Spec() Spec {
 	return Spec{
-		Name: "rect", Group: "draw", Summary: "Draw a filled rectangle, or its 1-px border, clipped to the canvas", Mutates: true, Sym: true, Mask: true,
+		Name: "rect", Group: "draw", Summary: "Draw a filled rectangle, or its 1-px border, clipped to the canvas, or wrapped around it in tile mode", Mutates: true, Sym: true, Mask: true,
 		Args: []ArgSpec{
 			{Name: "rect", Kind: KindRect, Required: true},
 			{Name: "color", Kind: KindColor, Required: true},
@@ -250,7 +250,7 @@ type eraseOp struct{}
 
 func (eraseOp) Spec() Spec {
 	return Spec{
-		Name: "erase", Group: "draw", Summary: "Make a rectangle or one pixel transparent, clipped to the canvas", Mutates: true, Sym: true, Mask: true,
+		Name: "erase", Group: "draw", Summary: "Make a rectangle or one pixel transparent, clipped to the canvas, or wrapped around it in tile mode", Mutates: true, Sym: true, Mask: true,
 		Args: []ArgSpec{
 			{Name: "area", Kind: KindArea, Required: true},
 		},

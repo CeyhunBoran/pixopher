@@ -1,6 +1,6 @@
 # poly
 
-Fill a polygon (even-odd rule, pixel centers), clipped to the canvas.
+Fill a polygon (even-odd rule, pixel centers), clipped to the canvas, or wrapped around it in tile mode.
 
 ```
 pxo poly <point> <point> <point> [<point> ...] <color> [flags]

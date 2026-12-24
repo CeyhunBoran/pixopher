@@ -1,6 +1,6 @@
 # erase
 
-Make a rectangle or one pixel transparent, clipped to the canvas.
+Make a rectangle or one pixel transparent, clipped to the canvas, or wrapped around it in tile mode.
 
 ```
 pxo erase <area> [flags]

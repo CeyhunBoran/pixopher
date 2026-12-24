@@ -31,7 +31,7 @@ Text for reading. With `--json`, one line of JSON that starts with `"ok":true`.
 
 ```sh
 pxo tileset autotile grass -o grass-tiles.pxo
-pxo tileset autotile path --template wang16 -o path-tiles.pxo --json
+pxo tileset autotile rock --template wang16 -o rock-tiles.pxo --json
 ```
 
 Related: `export`, `look`

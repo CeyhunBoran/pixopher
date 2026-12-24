@@ -63,13 +63,13 @@ $ pxo lint --rule seam --file wall.pxo
 exit 0
 --- stdout
 warn  seam  7,0  the right edge doesn't go on at the left edge: 8 of 8 rows change color there, more strongly than anywhere inside
-      hint: scroll the edge into the middle with `shift 4,0 --wrap`, repair it there and scroll back; or `tile y` if the art doesn't repeat left to right
+      hint: scroll the edge into the middle with `shift 4,0 --wrap --all`, repair it there and scroll back; or `tile y` if the art doesn't repeat left to right
 1 finding (1 warn)
 
 $ pxo lint --rule seam --json --file wall.pxo
 exit 0
 --- stdout
-{"ok":true,"frame":0,"findings":[{"rule":"seam","severity":"warn","at":[7,0],"message":"the right edge doesn't go on at the left edge: 8 of 8 rows change color there, more strongly than anywhere inside","hint":"scroll the edge into the middle with `shift 4,0 --wrap`, repair it there and scroll back; or `tile y` if the art doesn't repeat left to right"}],"counts":{"error":0,"warn":1,"info":0}}
+{"ok":true,"frame":0,"findings":[{"rule":"seam","severity":"warn","at":[7,0],"message":"the right edge doesn't go on at the left edge: 8 of 8 rows change color there, more strongly than anywhere inside","hint":"scroll the edge into the middle with `shift 4,0 --wrap --all`, repair it there and scroll back; or `tile y` if the art doesn't repeat left to right"}],"counts":{"error":0,"warn":1,"info":0}}
 
 $ pxo tile x --file wall.pxo
 exit 0

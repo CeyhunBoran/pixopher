@@ -1,6 +1,6 @@
 # polyline
 
-Draw lines joining points, without L-corners at the joints, clipped to the canvas.
+Draw lines joining points, without L-corners at the joints, clipped to the canvas, or wrapped around it in tile mode.
 
 ```
 pxo polyline <point> <point> [<point> ...] <color> [flags]

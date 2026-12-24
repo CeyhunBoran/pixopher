@@ -4000,7 +4000,8 @@ sketch `new --tile` with `tile = true` that drawing.md had.
   a JSON map (none of these), and tagged frames in the same document (the pieces would
   have to be frames, and lint takes the tiles for an animation).
   *Cost*: running it again replaces the touch-ups, so that needs `--force`.
-- **`wang16` is the 4 sides.** Rejected: the 4 corners, for which a game must draw its
+- **`wang16` is the 4 sides**, and doesn't use the cross. *Cost*, seen after building: an
+  outline is broken on the inside of every bend. Rejected: the 4 corners, for which a game must draw its
   tiles half a tile off its map, and both, as `edge16` and `corner16`. A corner template can
   still be added under its own name.
 - **Masks** go clockwise from the top with `n` as bit 0, the tiles are in the order of

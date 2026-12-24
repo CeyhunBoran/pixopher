@@ -29,7 +29,7 @@ var AutotileSpec = ops.Spec{
 	},
 	Examples: []string{
 		"tileset autotile grass -o grass-tiles.pxo",
-		"tileset autotile path --template wang16 -o path-tiles.pxo --json",
+		"tileset autotile rock --template wang16 -o rock-tiles.pxo --json",
 	},
 }
 

@@ -472,7 +472,7 @@
       "group": "draw",
       "kind": "change",
       "script": true,
-      "summary": "Draw a filled circle, or its 1-px border, clipped to the canvas",
+      "summary": "Draw a filled circle, or its 1-px border, clipped to the canvas, or wrapped around it in tile mode",
       "usage": "pxo circle <center> <radius> <color>",
       "args": [
         {
@@ -616,7 +616,7 @@
       "group": "draw",
       "kind": "change",
       "script": true,
-      "summary": "Draw a filled ellipse, or its 1-px border, clipped to the canvas",
+      "summary": "Draw a filled ellipse, or its 1-px border, clipped to the canvas, or wrapped around it in tile mode",
       "usage": "pxo ellipse <center> <radius> <color>",
       "args": [
         {
@@ -681,7 +681,7 @@
       "group": "draw",
       "kind": "change",
       "script": true,
-      "summary": "Make a rectangle or one pixel transparent, clipped to the canvas",
+      "summary": "Make a rectangle or one pixel transparent, clipped to the canvas, or wrapped around it in tile mode",
       "usage": "pxo erase <area>",
       "args": [
         {
@@ -949,7 +949,7 @@
       "group": "draw",
       "kind": "change",
       "script": true,
-      "summary": "Draw a Bresenham line, clipped to the canvas",
+      "summary": "Draw a Bresenham line, clipped to the canvas, or wrapped around it in tile mode",
       "usage": "pxo line <from> <to> <color>",
       "args": [
         {
@@ -1013,7 +1013,7 @@
       "group": "draw",
       "kind": "change",
       "script": true,
-      "summary": "Fill a polygon (even-odd rule, pixel centers), clipped to the canvas",
+      "summary": "Fill a polygon (even-odd rule, pixel centers), clipped to the canvas, or wrapped around it in tile mode",
       "usage": "pxo poly <point> <point> <point> [<point> ...] <color>",
       "args": [
         {
@@ -1067,7 +1067,7 @@
       "group": "draw",
       "kind": "change",
       "script": true,
-      "summary": "Draw lines joining points, without L-corners at the joints, clipped to the canvas",
+      "summary": "Draw lines joining points, without L-corners at the joints, clipped to the canvas, or wrapped around it in tile mode",
       "usage": "pxo polyline <point> <point> [<point> ...] <color>",
       "args": [
         {
@@ -1186,7 +1186,7 @@
       "group": "draw",
       "kind": "change",
       "script": true,
-      "summary": "Draw a filled rectangle, or its 1-px border, clipped to the canvas",
+      "summary": "Draw a filled rectangle, or its 1-px border, clipped to the canvas, or wrapped around it in tile mode",
       "usage": "pxo rect <rect> <color>",
       "args": [
         {
@@ -4701,7 +4701,7 @@
       "common": "make",
       "examples": [
         "pxo tileset autotile grass -o grass-tiles.pxo",
-        "pxo tileset autotile path --template wang16 -o path-tiles.pxo --json"
+        "pxo tileset autotile rock --template wang16 -o rock-tiles.pxo --json"
       ]
     }
   ]

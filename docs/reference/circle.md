@@ -1,6 +1,6 @@
 # circle
 
-Draw a filled circle, or its 1-px border, clipped to the canvas.
+Draw a filled circle, or its 1-px border, clipped to the canvas, or wrapped around it in tile mode.
 
 ```
 pxo circle <center> <radius> <color> [flags]

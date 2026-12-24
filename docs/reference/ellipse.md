@@ -1,6 +1,6 @@
 # ellipse
 
-Draw a filled ellipse, or its 1-px border, clipped to the canvas.
+Draw a filled ellipse, or its 1-px border, clipped to the canvas, or wrapped around it in tile mode.
 
 ```
 pxo ellipse <center> <radius> <color> [flags]

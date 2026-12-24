@@ -25,18 +25,18 @@ Read the guide first. Each command has its own page, with arguments, value synta
 
 ## Draw
 
-- [circle](circle.md): Draw a filled circle, or its 1-px border, clipped to the canvas
+- [circle](circle.md): Draw a filled circle, or its 1-px border, clipped to the canvas, or wrapped around it in tile mode
 - [dither](dither.md): Fill an area with an ordered dither of two colors
-- [ellipse](ellipse.md): Draw a filled ellipse, or its 1-px border, clipped to the canvas
-- [erase](erase.md): Make a rectangle or one pixel transparent, clipped to the canvas
+- [ellipse](ellipse.md): Draw a filled ellipse, or its 1-px border, clipped to the canvas, or wrapped around it in tile mode
+- [erase](erase.md): Make a rectangle or one pixel transparent, clipped to the canvas, or wrapped around it in tile mode
 - [fill](fill.md): Flood fill the area around a pixel that has its color
 - [gradient](gradient.md): Fill a rectangle with the steps of a ramp, darkest first along a direction
 - [grid](grid.md): Paint a letter grid of palette keys with its top-left at a point
-- [line](line.md): Draw a Bresenham line, clipped to the canvas
-- [poly](poly.md): Fill a polygon (even-odd rule, pixel centers), clipped to the canvas
-- [polyline](polyline.md): Draw lines joining points, without L-corners at the joints, clipped to the canvas
+- [line](line.md): Draw a Bresenham line, clipped to the canvas, or wrapped around it in tile mode
+- [poly](poly.md): Fill a polygon (even-odd rule, pixel centers), clipped to the canvas, or wrapped around it in tile mode
+- [polyline](polyline.md): Draw lines joining points, without L-corners at the joints, clipped to the canvas, or wrapped around it in tile mode
 - [px](px.md): Set pixels, each to its own color
-- [rect](rect.md): Draw a filled rectangle, or its 1-px border, clipped to the canvas
+- [rect](rect.md): Draw a filled rectangle, or its 1-px border, clipped to the canvas, or wrapped around it in tile mode
 - [replace](replace.md): Replace one color with another on the target cel
 - [stamp](stamp.md): Paste a part at a point, optionally flipped and rotated
 

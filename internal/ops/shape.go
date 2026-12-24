@@ -34,7 +34,7 @@ type ellipseOp struct{}
 
 func (ellipseOp) Spec() Spec {
 	return Spec{
-		Name: "ellipse", Group: "draw", Summary: "Draw a filled ellipse, or its 1-px border, clipped to the canvas", Mutates: true, Sym: true, Mask: true,
+		Name: "ellipse", Group: "draw", Summary: "Draw a filled ellipse, or its 1-px border, clipped to the canvas, or wrapped around it in tile mode", Mutates: true, Sym: true, Mask: true,
 		Args: []ArgSpec{
 			{Name: "center", Kind: KindHalfPoint, Required: true, Help: "whole numbers give an even width, .5 (a pixel's center) an odd one"},
 			{Name: "radius", Kind: KindSize, Required: true, Help: "rx,ry: half the width and height, each a whole number, 1..16384"},
@@ -59,7 +59,7 @@ type circleOp struct{}
 
 func (circleOp) Spec() Spec {
 	return Spec{
-		Name: "circle", Group: "draw", Summary: "Draw a filled circle, or its 1-px border, clipped to the canvas", Mutates: true, Sym: true, Mask: true,
+		Name: "circle", Group: "draw", Summary: "Draw a filled circle, or its 1-px border, clipped to the canvas, or wrapped around it in tile mode", Mutates: true, Sym: true, Mask: true,
 		Args: []ArgSpec{
 			{Name: "center", Kind: KindHalfPoint, Required: true, Help: "whole numbers give an even width, .5 (a pixel's center) an odd one"},
 			{Name: "radius", Kind: KindInt, Required: true, Help: "1..16384; the width is 2*radius, plus 1 for a .5 center"},
@@ -82,7 +82,7 @@ type polyOp struct{}
 
 func (polyOp) Spec() Spec {
 	return Spec{
-		Name: "poly", Group: "draw", Summary: "Fill a polygon (even-odd rule, pixel centers), clipped to the canvas", Mutates: true, Sym: true, Mask: true,
+		Name: "poly", Group: "draw", Summary: "Fill a polygon (even-odd rule, pixel centers), clipped to the canvas, or wrapped around it in tile mode", Mutates: true, Sym: true, Mask: true,
 		Args: []ArgSpec{
 			{Name: "point", Kind: KindHalfPoint, Required: true, Repeat: true, Min: 3, Help: "vertex; whole numbers are pixel corners, .5 pixel centers"},
 			{Name: "color", Kind: KindColor, Required: true},
@@ -112,7 +112,7 @@ type polylineOp struct{}
 
 func (polylineOp) Spec() Spec {
 	return Spec{
-		Name: "polyline", Group: "draw", Summary: "Draw lines joining points, without L-corners at the joints, clipped to the canvas", Mutates: true, Sym: true, Mask: true,
+		Name: "polyline", Group: "draw", Summary: "Draw lines joining points, without L-corners at the joints, clipped to the canvas, or wrapped around it in tile mode", Mutates: true, Sym: true, Mask: true,
 		Args: []ArgSpec{
 			{Name: "point", Kind: KindPoint, Required: true, Repeat: true, Min: 2},
 			{Name: "color", Kind: KindColor, Required: true},

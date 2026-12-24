@@ -162,7 +162,7 @@ func (s seamSide) check() []Finding {
 	if d.Meta.Tile != doc.TileXY {
 		off = "tile off"
 	}
-	hint := fmt.Sprintf("scroll the edge into the middle with `shift %s --wrap`, repair it there and scroll back; or `%s` if the art doesn't repeat %s", by, off, s.repeat)
+	hint := fmt.Sprintf("scroll the edge into the middle with `shift %s --wrap --all`, repair it there and scroll back; or `%s` if the art doesn't repeat %s", by, off, s.repeat)
 	at := func(line int) (*[2]int, bool) {
 		x, y := s.xy(line, s.n-1)
 		return &[2]int{x, y}, s.in.Inside(x, y)

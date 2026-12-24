@@ -1,6 +1,6 @@
 # line
 
-Draw a Bresenham line, clipped to the canvas.
+Draw a Bresenham line, clipped to the canvas, or wrapped around it in tile mode.
 
 ```
 pxo line <from> <to> <color> [flags]
