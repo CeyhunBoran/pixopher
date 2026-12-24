@@ -1,0 +1,395 @@
+$ pxo new wall.pxo --size 8x8 --tile xy
+exit 0
+--- stdout
+ok rev 0  +0px
+
+$ pxo new bad.pxo --size 8x8 --tile z
+exit 1
+--- stderr
+error[usage]: bad tile "z"
+hint: use one of: x, y, xy
+
+$ pxo rect 5,5 5,5 red --file wall.pxo
+exit 0
+--- stdout
+ok rev 1  +25px  bbox 0,0 8,8
+
+$ pxo show --file wall.pxo
+exit 0
+--- stdout
+rr...rrr
+rr...rrr
+........
+........
+........
+rr...rrr
+rr...rrr
+rr...rrr
+
+$ pxo info --file wall.pxo
+exit 0
+--- stdout
+size     8x8
+rev      1
+palette  16 colors, key width 1
+symmetry off
+tile     xy
+layers   main
+frames   1 (100 ms)
+regions  none
+anchors  none
+
+$ pxo info --json --file wall.pxo
+exit 0
+--- stdout
+{"ok":true,"rev":1,"size":[8,8],"key_width":1,"palette":16,"symmetry":{"mode":"off","axis_x":4,"axis_y":4},"layers":[{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal","active":true}],"frames":[{"duration_ms":100,"active":true}],"tags":[],"regions":{},"anchors":{},"tile":"xy"}
+
+$ pxo rect 0,0 3,8 ink --file wall.pxo
+exit 0
+--- stdout
+ok rev 2  +24px  bbox 0,0 3,8
+
+$ pxo rect 3,0 3,8 red --file wall.pxo
+exit 0
+--- stdout
+ok rev 3  +19px  bbox 3,0 3,8
+
+$ pxo rect 6,0 2,8 yellow --file wall.pxo
+exit 0
+--- stdout
+ok rev 4  +16px  bbox 6,0 2,8
+
+$ pxo lint --rule seam --file wall.pxo
+exit 0
+--- stdout
+warn  seam  7,0  the right edge doesn't go on at the left edge: 8 of 8 rows change color there, more strongly than anywhere inside
+      hint: scroll the edge into the middle with `shift 4,0 --wrap`, repair it there and scroll back; or `tile y` if the art doesn't repeat left to right
+1 finding (1 warn)
+
+$ pxo lint --rule seam --json --file wall.pxo
+exit 0
+--- stdout
+{"ok":true,"frame":0,"findings":[{"rule":"seam","severity":"warn","at":[7,0],"message":"the right edge doesn't go on at the left edge: 8 of 8 rows change color there, more strongly than anywhere inside","hint":"scroll the edge into the middle with `shift 4,0 --wrap`, repair it there and scroll back; or `tile y` if the art doesn't repeat left to right"}],"counts":{"error":0,"warn":1,"info":0}}
+
+$ pxo tile x --file wall.pxo
+exit 0
+--- stdout
+ok rev 5  +0px
+
+$ pxo diff 0 --file wall.pxo
+exit 0
+--- stdout
+diff rev 0 -> rev 5  (layer main, frame 0)
+changed 64 px  bbox 0,0 8,8
+  0,0  . -> o
+  1,0  . -> o
+  2,0  . -> o
+  3,0  . -> r
+  4,0  . -> r
+  5,0  . -> r
+  6,0  . -> y
+  7,0  . -> y
+  0,1  . -> o
+  1,1  . -> o
+  2,1  . -> o
+  3,1  . -> r
+  4,1  . -> r
+  5,1  . -> r
+  6,1  . -> y
+  7,1  . -> y
+  0,2  . -> o
+  1,2  . -> o
+  2,2  . -> o
+  3,2  . -> r
+  4,2  . -> r
+  5,2  . -> r
+  6,2  . -> y
+  7,2  . -> y
+  0,3  . -> o
+  1,3  . -> o
+  2,3  . -> o
+  3,3  . -> r
+  4,3  . -> r
+  5,3  . -> r
+  6,3  . -> y
+  7,3  . -> y
+  0,4  . -> o
+  1,4  . -> o
+  2,4  . -> o
+  3,4  . -> r
+  4,4  . -> r
+  5,4  . -> r
+  6,4  . -> y
+  7,4  . -> y
+  0,5  . -> o
+  1,5  . -> o
+  2,5  . -> o
+  3,5  . -> r
+  4,5  . -> r
+  5,5  . -> r
+  6,5  . -> y
+  7,5  . -> y
+  0,6  . -> o
+  1,6  . -> o
+  2,6  . -> o
+  3,6  . -> r
+  4,6  . -> r
+  5,6  . -> r
+  6,6  . -> y
+  7,6  . -> y
+  0,7  . -> o
+  1,7  . -> o
+  2,7  . -> o
+  3,7  . -> r
+  4,7  . -> r
+  5,7  . -> r
+  6,7  . -> y
+  7,7  . -> y
+tile xy -> x
+
+$ pxo tile off --file wall.pxo --json
+exit 0
+--- stdout
+{"ok":true,"rev":6,"changed":0,"warnings":[]}
+
+$ pxo tile z --file wall.pxo
+exit 1
+--- stderr
+error[usage]: bad mode "z"
+hint: use one of: off, x, y, xy
+
+$ pxo px 8,0 red --file wall.pxo
+exit 2
+--- stderr
+error[out_of_bounds]: x=8 is outside the canvas
+hint: canvas is 8x8; valid x is 0..7
+
+$ pxo new path.pxo --size 20x4
+exit 0
+--- stdout
+ok rev 0  +0px
+
+$ pxo use path.pxo
+exit 0
+--- stdout
+using path.pxo
+
+$ pxo tileset autotile main -o tiles.pxo
+exit 1
+--- stderr
+error[usage]: layer "main" is empty in frame 0
+hint: draw island, column, row, cross, fill side by side on it
+
+$ pxo rect 1,1 2,2 red
+exit 0
+--- stdout
+ok rev 1  +4px  bbox 1,1 2,2
+
+$ pxo rect 5,0 2,4 coral
+exit 0
+--- stdout
+ok rev 2  +8px  bbox 5,0 2,4
+
+$ pxo rect 8,1 4,2 yellow
+exit 0
+--- stdout
+ok rev 3  +8px  bbox 8,1 4,2
+
+$ pxo tileset autotile main -o tiles.pxo --dry-run
+exit 0
+--- stdout
+tiles.pxo  47 tiles of 4x4, 8 in a row, 32x24
+--- stderr
+warning: the cross tile (x 12-15) is empty
+warning: the fill tile (x 16-19) is empty
+
+$ pxo tileset autotile main -o tiles.pxo --template wang16 --json
+exit 0
+--- stdout
+{"ok":true,"path":"tiles.pxo","template":"wang16","size":[16,16],"tile_size":[4,4],"cols":4,"neighbors":["n","e","s","w"],"tiles":[{"index":0,"mask":0,"neighbors":[],"rect":[0,0,4,4]},{"index":1,"mask":1,"neighbors":["n"],"rect":[4,0,4,4]},{"index":2,"mask":2,"neighbors":["e"],"rect":[8,0,4,4]},{"index":3,"mask":3,"neighbors":["n","e"],"rect":[12,0,4,4]},{"index":4,"mask":4,"neighbors":["s"],"rect":[0,4,4,4]},{"index":5,"mask":5,"neighbors":["n","s"],"rect":[4,4,4,4]},{"index":6,"mask":6,"neighbors":["e","s"],"rect":[8,4,4,4]},{"index":7,"mask":7,"neighbors":["n","e","s"],"rect":[12,4,4,4]},{"index":8,"mask":8,"neighbors":["w"],"rect":[0,8,4,4]},{"index":9,"mask":9,"neighbors":["n","w"],"rect":[4,8,4,4]},{"index":10,"mask":10,"neighbors":["e","w"],"rect":[8,8,4,4]},{"index":11,"mask":11,"neighbors":["n","e","w"],"rect":[12,8,4,4]},{"index":12,"mask":12,"neighbors":["s","w"],"rect":[0,12,4,4]},{"index":13,"mask":13,"neighbors":["n","s","w"],"rect":[4,12,4,4]},{"index":14,"mask":14,"neighbors":["e","s","w"],"rect":[8,12,4,4]},{"index":15,"mask":15,"neighbors":["n","e","s","w"],"rect":[12,12,4,4]}],"warnings":["the fill tile (x 16-19) is empty"]}
+
+$ pxo rect 12,0 4,4 green
+exit 0
+--- stdout
+ok rev 4  +16px  bbox 12,0 4,4
+
+$ pxo rect 16,0 4,4 blue
+exit 0
+--- stdout
+ok rev 5  +16px  bbox 16,0 4,4
+
+$ pxo ramp gen moss #4a7a3a
+exit 0
+--- stdout
+ok rev 6  +0px
+ramp moss  e [h] j k
+
+$ pxo tileset autotile main -o tiles.pxo --template wang16
+exit 2
+--- stderr
+error[file_exists]: tiles.pxo already exists
+hint: pass --force to replace it (its history is removed too)
+
+$ pxo tileset autotile main -o tiles.pxo --template wang16 --force
+exit 0
+--- stdout
+tiles.pxo  16 tiles of 4x4, 4 in a row, 16x16
+
+$ pxo show --file tiles.pxo
+exit 0
+--- stdout
+.....cc......cbb
+.rr..cc..ryy.cbb
+.rr..rr..ryy.ryy
+................
+.....cc......cbb
+.rr..cc..ryy.cbb
+.cc..cc..cbb.cbb
+.cc..cc..cbb.cbb
+....bbc.....bbbb
+yyr.bbc.yyyybbbb
+yyr.yyr.yyyyyyyy
+................
+....bbc.....bbbb
+yyr.bbc.yyyybbbb
+bbc.bbc.bbbbbbbb
+bbc.bbc.bbbbbbbb
+
+$ pxo info --json --file tiles.pxo
+exit 0
+--- stdout
+{"ok":true,"rev":0,"size":[16,16],"key_width":1,"palette":20,"symmetry":{"mode":"off","axis_x":8,"axis_y":8},"layers":[{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal","active":true}],"frames":[{"duration_ms":100,"active":true}],"tags":[],"regions":{},"anchors":{}}
+
+$ pxo tileset autotile 0 -o blob.pxo
+exit 0
+--- stdout
+blob.pxo  47 tiles of 4x4, 8 in a row, 32x24
+
+$ pxo show --file blob.pxo
+exit 0
+--- stdout
+.....cc......cgg.cbb.....cc.....
+.rr..cc..ryy.cgg.cbb.rr..cc..ryy
+.rr..rr..ryy.ryy.ryy.cc..cc..cgg
+.....................cc..cc..cgg
+.cgg.cbb.....cgg.cbb....ggc.....
+.cgg.cbb.ryy.cgg.cbbyyr.ggc.yyyy
+.cgg.cgg.cbb.cbb.cbbyyr.yyr.yyyy
+.cgg.cgg.cbb.cbb.cbb............
+ggggggbb....ggc.....ggggggbb....
+ggggggbbyyr.ggc.yyyyggggggbbyyyy
+yyyyyyyyggc.ggc.ggggggggggggggbb
+........ggc.ggc.ggggggggggggggbb
+ggggggbb....ggc.....ggggggbb....
+ggggggbbyyr.ggc.yyyyggggggbbyyyy
+ggbbggbbbbc.bbc.bbggbbggbbggbbbb
+ggbbggbbbbc.bbc.bbggbbggbbggbbbb
+ggggggbbbbc.bbggbbbbbbc.bbggbbbb
+ggggggbbbbc.bbggbbbbbbc.bbggbbbb
+bbbbbbbbyyr.yyyyyyyyggc.gggggggg
+bbbbbbbb............ggc.gggggggg
+bbggbbbbbbc.bbggbbbbbbggbbbb....
+bbggbbbbbbc.bbggbbbbbbggbbbb....
+ggbbggbbbbc.bbggbbggbbbbbbbb....
+ggbbggbbbbc.bbggbbggbbbbbbbb....
+
+$ pxo log --file blob.pxo
+exit 0
+--- stdout
+no history
+
+$ pxo tileset autotile main
+exit 1
+--- stderr
+error[usage]: tileset autotile needs --out
+hint: name the new document, such as tiles.pxo
+
+$ pxo tileset autotile main -o tiles.png
+exit 1
+--- stderr
+error[usage]: document "tiles.png" must end in .pxo
+hint: make the document, then `export` it as an image
+
+$ pxo tileset autotile main -o path.pxo --force
+exit 1
+--- stderr
+error[usage]: path.pxo is the document with the five tiles
+hint: name another one, so the tiles aren't lost
+
+$ pxo tileset autotile main -o no/tiles.pxo
+exit 4
+--- stderr
+error[io]: stat no: no such file or directory
+
+$ pxo tileset autotile nope -o x.pxo
+exit 2
+--- stderr
+error[unknown_layer]: there is no layer "nope"
+hint: layers: main
+
+$ pxo tileset autotile main -o x.pxo --frame 3
+exit 2
+--- stderr
+error[unknown_frame]: there is no frame 3
+hint: frames are 0..0
+
+$ pxo tileset autotile main -o x.pxo --template blob
+exit 1
+--- stderr
+error[usage]: bad template "blob"
+hint: use one of: blob47, wang16
+
+$ pxo tileset autotile
+exit 1
+--- stderr
+error[usage]: missing argument <layer>
+hint: see `pixopher tileset autotile --help`
+
+$ pxo tileset
+exit 0
+--- stdout
+tileset commands
+
+Usage:
+  pixopher tileset [flags]
+  pixopher tileset [command]
+
+Available Commands:
+  autotile    Make a new document with every tile a terrain needs, from five tiles drawn side by side
+
+Flags:
+  -h, --help   help for tileset
+
+Global Flags:
+      --json   machine-readable output (PIXOPHER_JSON=1 turns it on everywhere)
+
+Use "pixopher tileset [command] --help" for more information about a command.
+
+$ pxo tileset nope
+exit 1
+--- stderr
+error[usage]: unknown command "nope" for "pixopher tileset"
+hint: see `pixopher tileset --help`
+
+$ pxo resize 21x4
+exit 0
+--- stdout
+ok rev 7  +0px
+
+$ pxo tileset autotile main -o x.pxo
+exit 1
+--- stderr
+error[usage]: a canvas of 21x4 is not five tiles in a row
+hint: draw island, column, row, cross, fill side by side: for 16x16 tiles the canvas is 80x16
+
+$ pxo resize 1020x4
+exit 0
+--- stdout
+ok rev 8  +0px
+
+$ pxo tileset autotile main -o x.pxo
+exit 2
+--- stderr
+error[too_large]: size 1632x24 is too large
+hint: a sheet can be 1024x1024 at most, so draw smaller tiles
+

@@ -111,13 +111,15 @@ type Model struct {
 	drawing string     // the op line of the newest stroke since the last read
 	strokes StrokesMsg // the strokes since the last settle, to paint again over a read they are newer than
 
-	// What is shown of the document. solo and the onion counts start
+	// What is shown of the document. solo, the onion counts and around start
 	// as the document's settings and change with the keys, until the
 	// document's own setting changes.
 	solo           string
 	onionB, onionA int
 	docSolo        string // the document's setting when last read, to see it change
 	docOnion       [2]int
+	around         bool // the canvas is shown with its copies around it, as a tile repeats
+	docTile        string
 	frame          int // the frame on the canvas: the active one, or the one being played
 	playing        bool
 	playGen        int
@@ -142,6 +144,10 @@ func (m *Model) setDoc(d *doc.Doc) {
 	if first || [2]int{d.Meta.OnionBefore, d.Meta.OnionAfter} != m.docOnion {
 		m.onionB, m.onionA = d.Meta.OnionBefore, d.Meta.OnionAfter
 	}
+	if first || d.Meta.Tile != m.docTile {
+		m.around = d.Meta.Tile != ""
+	}
+	m.docTile = d.Meta.Tile
 	m.docSolo, m.docOnion = d.Meta.SoloLayer, [2]int{d.Meta.OnionBefore, d.Meta.OnionAfter}
 	if m.playing && (len(m.seq) == 0 || slices.Max(m.seq) >= len(d.Frames)) {
 		m.playing = false // the frames it was playing are gone
@@ -190,15 +196,29 @@ func (m Model) units() (uw, uh int) {
 	return max(m.width, 1), rows * 2
 }
 
+// repeats says in which directions the canvas is shown with copies around it:
+// those the document tiles in, or both when it doesn't and t was pressed.
+func (m *Model) repeats() (x, y bool) {
+	if !m.around {
+		return false, false
+	}
+	if m.d.Meta.Tile == "" {
+		return true, true
+	}
+	return m.d.Tiles()
+}
+
 // refit applies the auto zoom, or just keeps a manual view legal.
 func (m *Model) refit() {
 	uw, uh := m.units()
+	m.view.AroundX, m.view.AroundY = m.repeats()
 	if m.auto {
 		fit := render.Fit
 		if m.mode == Halfblock {
 			fit = render.FitEven
 		}
-		m.view = render.View{Zoom: fit(m.d.W, m.d.H, uw, uh)}
+		w, h := m.view.Size(m.d.W, m.d.H)
+		m.view.Zoom, m.view.X, m.view.Y = fit(w, h, uw, uh), 0, 0
 	}
 	m.view = m.view.Clamp(m.d.W, m.d.H, uw, uh)
 }
@@ -336,10 +356,29 @@ func (m Model) key(k string) (tea.Model, tea.Cmd) {
 		return m, m.togglePlay()
 	case "o":
 		m.toggleOnion()
+	case "t":
+		// The same pixels stay on screen, in the middle copy.
+		was := m.view
+		m.around = !m.around
+		m.view.AroundX, m.view.AroundY = m.repeats()
+		if m.view.AroundX != was.AroundX {
+			m.view.X = m.view.X%w + (w * b2i(m.view.AroundX))
+		}
+		if m.view.AroundY != was.AroundY {
+			m.view.Y = m.view.Y%h + (h * b2i(m.view.AroundY))
+		}
+		m.refit()
 	case "L", "shift+l":
 		m.cycleSolo()
 	}
 	return m, nil
+}
+
+func b2i(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
 }
 
 // View implements tea.Model.
@@ -386,6 +425,9 @@ func (m Model) help() string {
 	if len(m.d.Layers) > 1 {
 		h += "  L solo"
 	}
+	if m.d.Meta.Tile != "" || m.around {
+		h += "  t tile"
+	}
 	if m.undo != nil {
 		h += "  u undo  U redo"
 	}
@@ -416,7 +458,10 @@ func (m Model) header() string {
 	uw, uh := m.units()
 	parts := []string{m.name, fmt.Sprintf("%dx%d", m.d.W, m.d.H), fmt.Sprintf("rev %d", m.d.Rev), m.zoomLabel()}
 	if !m.view.Fits(m.d.W, m.d.H, uw, uh) {
-		parts = append(parts, fmt.Sprintf("at %d,%d", m.view.X, m.view.Y))
+		parts = append(parts, fmt.Sprintf("at %d,%d", m.view.X%m.d.W, m.view.Y%m.d.H))
+	}
+	if across, down := m.view.Copies(); across*down > 1 {
+		parts = append(parts, fmt.Sprintf("tiled %dx%d", across, down))
 	}
 	if m.playing {
 		parts = append(parts, fmt.Sprintf("playing %d/%d", m.frame, len(m.d.Frames)-1))

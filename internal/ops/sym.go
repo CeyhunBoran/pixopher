@@ -78,6 +78,10 @@ func Run(ctx *Ctx, c Call) error {
 		}
 		defer func() { ctx.mask = nil }()
 	}
+	if ctx.Doc.Meta.Tile != "" && c.Op.Spec().Sym {
+		ctx.drawn = make([]bool, ctx.Doc.W*ctx.Doc.H)
+		defer func() { ctx.drawn = nil }()
+	}
 	if !mirrors(ctx.Doc, c) {
 		return c.Op.Apply(ctx, c.Args)
 	}
@@ -129,6 +133,7 @@ func mirrorWrites(ctx *Ctx, written []doc.Point) {
 		v := ctx.Pixel(p.X, p.Y)
 		for _, f := range refl {
 			q := f(p)
+			q.X, q.Y = ctx.Fold(q.X, q.Y)
 			if !ctx.In(q.X, q.Y) || own[q] || claimed[q] {
 				continue
 			}

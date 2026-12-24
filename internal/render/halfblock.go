@@ -38,7 +38,7 @@ func pixelOver(img *image.NRGBA, x, y int, base [3]uint8, fl *Flash) [3]uint8 {
 func Halfblock(img *image.NRGBA, v View, bg Background, fl *Flash, cols, rows int) []string {
 	w, h := img.Rect.Dx(), img.Rect.Dy()
 	uw, uh := cols, rows*2
-	xs, ys := axis(w, v.Zoom, v.X, uw), axisAligned(h, v.Zoom, v.Y, uh, 2)
+	xs, ys := v.axes(w, h, uw, uh, 2)
 	unit := func(ux, uy int) (c [3]uint8, ok bool) {
 		x, y := xs[ux], ys[uy]
 		if x < 0 || y < 0 {

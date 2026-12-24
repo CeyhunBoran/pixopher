@@ -26,6 +26,7 @@ var rules = []Rule{
 	{ID: "stray-alpha", Fixable: true, Severity: Warn, Summary: "a partly see-through color on the pixels", check: strayAlpha},
 	{ID: "silhouette-noise", Severity: Info, Summary: "a single-pixel bump or hole in the silhouette", check: silhouetteNoise},
 	{ID: "symmetry-break", Severity: Info, Summary: "a pixel that differs from its mirror image while symmetry is on", check: symmetryBreak},
+	{ID: "seam", Severity: Warn, Summary: "in tile mode, an edge where the tile doesn't go on into its copy", check: seam},
 	{ID: "empty-layer", Whole: true, Severity: Info, Summary: "a layer with no pixels in any frame", check: emptyLayer},
 	{ID: "empty-frame", Whole: true, Severity: Info, Summary: "a frame with no pixels in any layer", check: emptyFrame},
 	{ID: "frame-jitter", Whole: true, Severity: Info, Summary: "a frame whose silhouette jumps away from its neighbors", check: frameJitter},

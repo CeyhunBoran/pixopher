@@ -297,6 +297,7 @@ Usage:
 
 Examples:
   pxo new hero.pxo
+  pxo new brick.pxo --size 16x16 --tile xy
   pxo new icon.pxo --size 16x16 --bg ink
   pxo new blank.pxo --palette none --bg '#1a1c2c'
   pxo new hero.pxo --palette pico-8.hex
@@ -310,6 +311,7 @@ Flags:
       --palette string   palette to start with: a built-in one (default, 1bit, aap64, apollo, axulart32, db16, db32, ember, endesga32, endesga64, frost, gameboy, na16, pastel, pico8, resurrect64 or none for an empty palette), a file ending in .hex, .gpl, .pal, .ase or .png, or a list such as '#1a1c2c=ink,#b13e53' (default "default")
       --ramps enum       auto groups the colors that are in no ramp into ramps, by hue and from dark to light, so that they can be shaded (one of: none, auto) (default none)
       --size size        canvas size, up to 1024x1024 (default 32x32)
+      --tile enum        tile mode: the art repeats left to right (x), top to bottom (y) or both (xy), and drawing wraps around those edges (one of: x, y, xy)
 
 Global Flags:
       --json   machine-readable output (PIXOPHER_JSON=1 turns it on everywhere)
@@ -317,7 +319,7 @@ Global Flags:
 $ pxo info --help
 exit 0
 --- stdout
-Show the document's size, rev, palette size, symmetry, light, layers, frames, regions, anchors and lint settings
+Show the document's size, rev, palette size, symmetry, light, tile mode, layers, frames, regions, anchors and lint settings
 
 Usage:
   pixopher info [flags]

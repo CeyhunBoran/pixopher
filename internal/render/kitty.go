@@ -84,7 +84,7 @@ func Kitty(img *image.NRGBA, v View, bg Background, fl *Flash, cols, rows, cw, c
 		return KittyFrame{}, false
 	}
 	uw, uh := cols*cw, rows*ch
-	xs, ys := axis(w, v.Zoom, v.X, uw), axis(h, v.Zoom, v.Y, uh)
+	xs, ys := v.axes(w, h, uw, uh, 1)
 	x0, x1 := extent(xs)
 	y0, y1 := extent(ys)
 	if x0 < 0 || y0 < 0 {

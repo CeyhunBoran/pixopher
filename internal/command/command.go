@@ -32,17 +32,15 @@ var (
 	dryRunFlag   = ops.ArgSpec{Name: "dry-run", Kind: ops.KindBool, Flag: true, Help: "report the change without writing anything"}
 	// Creating ops take no -f: the file is their own positional.
 	// They write no history entry, so -m, --as and --expect-rev don't apply.
-	createFlags = []ops.ArgSpec{
-		dryRunFlag,
-		noServerFlag,
-		{Name: "force", Kind: ops.KindBool, Flag: true, Help: "replace an existing document and remove its history"},
-	}
+	createFlags = []ops.ArgSpec{dryRunFlag, noServerFlag, forceFlag}
+	forceFlag   = ops.ArgSpec{Name: "force", Kind: ops.KindBool, Flag: true, Help: "replace an existing document and remove its history"}
 )
 
 // Names of the sets in CommonFlags that are not an op's guide.Kind.
 const (
 	viewFlags = "view"
 	jsonFlags = "json" // for a command that reads no document
+	makeFlags = "make" // for one that makes another document from one
 )
 
 // CommonFlags are the sets of flags that commands take besides their own,
@@ -54,6 +52,7 @@ var CommonFlags = map[string][]ops.ArgSpec{
 	string(guide.Create): append([]ops.ArgSpec{JSONFlag}, createFlags...),
 	viewFlags:            {FileFlag},
 	jsonFlags:            {JSONFlag},
+	makeFlags:            AutotileFlags,
 }
 
 // Options turns the parsed common flags of a mutating command into engine
@@ -90,6 +89,7 @@ func Catalog(reg *ops.Registry) *guide.Catalog {
 		guide.Entry{Spec: PaletteSaveSpec, Kind: guide.Command, Common: string(guide.Read)},
 		guide.Entry{Spec: LookSpec, Kind: guide.Command, Common: string(guide.Read)},
 		guide.Entry{Spec: exp, Kind: guide.Command, Common: string(guide.Read), Usage: ExportUsage},
+		guide.Entry{Spec: AutotileSpec, Kind: guide.Command, Common: makeFlags, Usage: AutotileUsage},
 		guide.Entry{Spec: ReplaySpec, Kind: guide.Command, Common: viewFlags})
 	return guide.New(entries, CommonFlags)
 }

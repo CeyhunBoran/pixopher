@@ -150,6 +150,17 @@ func TestSession(t *testing.T) {
 	c.ok("import", `{"image": "out/potion.png", "file": "art/copy.pxo", "detect_scale": true, "ramps": "auto"}`)
 	c.ok("run", `{"file": "art/potion.pxo", "script": "layer import out/potion.png ref --reference --detect-scale"}`)
 	c.ok("export", `{"file": "art/potion.pxo", "out": "out/potion.gpl", "scale": 1, "rgba": false}`)
+	c.ok("new", `{"file": "art/path.pxo", "size": "40x8"}`)
+	c.ok("run", `{"file": "art/path.pxo", "script": "rect 2,2 4,4 red\nrect 10,0 4,8 red\nrect 16,2 8,4 red\nrect 24,0 16,8 red"}`)
+	c.fails("autotile", `{"file": "art/path.pxo", "layer": "main"}`, "usage")
+	c.fails("autotile", `{"file": "art/path.pxo", "layer": "main", "out": "../sheet.pxo"}`, "outside_root")
+	c.ok("autotile", `{"file": "art/path.pxo", "layer": "main", "out": "art/sheet.pxo", "template": "wang16", "dry_run": true}`)
+	if _, err := os.Stat("art/sheet.pxo"); err == nil {
+		t.Error("a dry run made the sheet")
+	}
+	c.ok("autotile", `{"file": "art/path.pxo", "layer": "main", "out": "sheets/path.pxo", "template": "", "frame": ""}`)
+	c.fails("autotile", `{"file": "art/path.pxo", "layer": "main", "out": "sheets/path.pxo"}`, "file_exists")
+	c.ok("look", `{"file": "sheets/path.pxo"}`)
 	c.ok("list", `{}`)
 	c.fails("import", `{"image": "out/potion.png", "file": "art/copy.pxo"}`, "file_exists")
 	c.fails("import", `{"image": "out/nope.png", "file": "art/x.pxo"}`, "io")
@@ -256,7 +267,7 @@ func TestTools(t *testing.T) {
 // The pages of the manual show no flag that a tool has no field for.
 func TestManualIsForTools(t *testing.T) {
 	c := connect(t)
-	for _, topic := range []string{"rect", "new", "export", "undo", "palette list", "look"} {
+	for _, topic := range []string{"rect", "new", "export", "undo", "palette list", "look", "tileset autotile"} {
 		text := c.ok("guide", `{"topic": "`+topic+`"}`)
 		for _, flag := range []string{"--json", "--no-server", "--file"} {
 			if strings.Contains(strings.Split(text, "## Examples")[0], flag) {

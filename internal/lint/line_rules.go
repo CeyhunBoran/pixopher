@@ -12,10 +12,31 @@ import (
 type lineView struct {
 	w, h int
 	pix  []doc.Index
+	// wrapX and wrapY say that a line goes on across the edges, for a tile.
+	wrapX, wrapY bool
+}
+
+// tiledView is the pixels of a document that go on across the edges it
+// repeats over.
+func tiledView(d *doc.Doc, pix []doc.Index) lineView {
+	tx, ty := d.Tiles()
+	return lineView{w: d.W, h: d.H, pix: pix, wrapX: tx, wrapY: ty}
+}
+
+// fold is the pixel of the canvas that x,y repeats, or x,y itself.
+func (v lineView) fold(x, y int) (int, int) {
+	if v.wrapX {
+		x = (x%v.w + v.w) % v.w
+	}
+	if v.wrapY {
+		y = (y%v.h + v.h) % v.h
+	}
+	return x, y
 }
 
 // at returns the color at x,y, or Transparent off the canvas.
 func (v lineView) at(x, y int) doc.Index {
+	x, y = v.fold(x, y)
 	if x < 0 || y < 0 || x >= v.w || y >= v.h {
 		return doc.Transparent
 	}
@@ -61,7 +82,7 @@ func (v lineView) same(x, y int, c doc.Index) bool { return v.ink(x, y) && v.at(
 // still connected.
 func doubledLine(in *Input) []Finding {
 	d := in.Doc
-	v := lineView{w: d.W, h: d.H, pix: in.Pix}
+	v := tiledView(d, in.Pix)
 	// isL is the loose L-corner test: any pixel with a horizontal and a vertical neighbor of its color.
 	isL := make([]bool, d.W*d.H)
 	for y := range d.H {
@@ -73,7 +94,10 @@ func doubledLine(in *Input) []Finding {
 			isL[y*d.W+x] = (v.same(x-1, y, c) || v.same(x+1, y, c)) && (v.same(x, y-1, c) || v.same(x, y+1, c))
 		}
 	}
-	l := func(x, y int) bool { return x >= 0 && y >= 0 && x < d.W && y < d.H && isL[y*d.W+x] }
+	l := func(x, y int) bool {
+		x, y = v.fold(x, y)
+		return x >= 0 && y >= 0 && x < d.W && y < d.H && isL[y*d.W+x]
+	}
 	var out []Finding
 	for y := range d.H {
 		for x := range d.W {
@@ -124,7 +148,7 @@ func cornerHint(v lineView, x, y int) string {
 // has nothing on the outside of its bend, so that clearing it thins the line
 // and can't make a hole in a shape.
 func OpenCorner(d *doc.Doc, pix []doc.Index, x, y int) bool {
-	return lineView{w: d.W, h: d.H, pix: pix}.openCorner(x, y)
+	return tiledView(d, pix).openCorner(x, y)
 }
 
 func (v lineView) openCorner(x, y int) bool {

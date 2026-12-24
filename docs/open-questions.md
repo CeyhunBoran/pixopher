@@ -60,5 +60,45 @@ when it is fixed or turned down.
 - Some lights of the authors' colors are harsh as highlights (white on the blue of
   `pico8`, a greenish white on the skin of `db16`), and nothing in the palette is
   closer.
-- `guide palettes` is at its limit of 8 KB. Tile mode and more palettes need
-  another topic, or a shorter table.
+- `guide palettes` is at its limit of 8 KB. More palettes need another topic, or a
+  shorter table.
+- In tile mode there is no way to keep one call from wrapping. Options: a
+  `--no-wrap` flag like `--no-sym`, `--mask` with a region, or `tile off` before and
+  `tile xy` after.
+- `import` has no `--tile`, so an imported tile needs `tile xy` as a second step.
+- `light-inconsistency`, `outline-gap`, `jaggy-line`, `silhouette-noise` and
+  `pillow-shading` don't look across the seam of a tile, so they can miss or
+  misjudge what is at its edge. Options: read the art repeated as `doubled-line`
+  does, or skip findings at the edges.
+- `seam` misses a line that jumps by one pixel at the edge, or ends one pixel
+  short. Options: follow single lines over the edge (more false alarms on
+  textures), or leave it to the `repeat` picture. It also misses one odd row or column
+  at the edge. Options: report one whose colors are nowhere else in the tile, or leave it.
+- `tileset autotile` doesn't check that the five tiles fit together at the middle and
+  at the edges. Options: a warning that names the first pixel that differs, a lint
+  rule for it, or leave it to the eye.
+- Nothing shows an autotile sheet as a map. The sheet alone doesn't show whether the
+  tiles fit. Options: a `--preview map.png` of a made-up map, a tile in `look`,
+  or leave it to the game's editor.
+- Editors want their own description of a tileset (which tile is for which
+  neighbors), and `--json` is ours. Options: write the files of the editors people ask
+  for, or leave it to a script.
+- An autotile set has one tile for each case, so large areas of `fill` repeat. Options: more
+  `fill` tiles to choose from at random, or animated ones, one sheet for each frame.
+- A sheet that a `serve` holds can't be replaced by `tileset autotile --force`: it fails with
+  `locked`. Options: send the finished document to the server, or leave it.
+- `gradient --dither` and `dither` leave a seam when the canvas isn't a multiple of the pattern
+  (8 pixels at most), and nothing warns.
+- `wang16` breaks an outline on the inside of every bend and junction, because a
+  corner between two sides is drawn from `fill`. Options: draw it from `cross` (paths
+  one tile wide are clean, but wide areas get a notch where four tiles meet), a flag or a
+  template for each, or leave it and point to `blob47`.
+- `lint` on an autotile sheet can report a `silhouette-noise` hole where the notches of
+  tiles that have nothing to do with each other meet. Options: judge each tile alone,
+  leave gaps on the sheet, or switch the rule off in the document that is made.
+- A region or a part can't reach over the edge of a tile, so a stone on the seam has to be
+  moved with `shift --wrap` before `part save`. Options: let them wrap, or leave it.
+- In tile mode a shape that reaches over 1024 pixels beyond the canvas is cut off without a
+  warning.
+- A script line `tileset autotile ...` is only an `unknown op`; the error doesn't name the
+  command or the MCP tool. The same goes for `export` and `look`.

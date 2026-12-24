@@ -82,7 +82,7 @@ in early milestones (M2–M7). They are the main reason to choose pixopher over
 alternatives.
 
 **D13: Small MCP tool surface built on the batch language** (2026-11-23)
-*Status*: current; D161 settles the list at ten tools.
+*Status*: current; D161 settles the list at ten tools, and D164, D166 and D171 add one each.
 About 8 tools instead of one per op. This keeps the model's context small,
 and the script language is already the expressive layer.
 
@@ -2511,7 +2511,7 @@ Third slice of M5.
 is a loop an agent can run without losing work it meant to keep.
 
 **D114: The shape, shading and animation lint rules, and two that wait** (2026-12-09)
-*Status*: partly overtaken by D145 and D162: `light-inconsistency` is built, and reads `[meta] region_lights` too.
+*Status*: partly overtaken by D145 and D162: `light-inconsistency` is built, and reads `[meta] region_lights` too. `seam` is built too, with D171.
 Fourth slice of M5. The roadmap said "the remaining rules"; seven can be
 built now. The user chose on 2026-12-09 to defer the other two and to do all
 seven in one slice.
@@ -3654,7 +3654,8 @@ test of the whole schema also guards every op's defaults (D42).
 
 **D161: The MCP server: ten tools, typed fields, and `outside_root`** (2026-12-22)
 *Status*: partly overtaken by D164 (`pixopher_import` is an eleventh tool) and
-D166 (`pixopher_list` is a twelfth, and `pixopher_export` saves palettes).
+D166 (`pixopher_list` is a twelfth, and `pixopher_export` saves palettes), and
+extended by D171 (`pixopher_autotile` is a thirteenth).
 Builds slice 2 of M8 on D13, D50, D58, D116 and D160.
 - **Ten tools**: the eight planned, `pixopher_read` and `pixopher_guide`.
   With eight, an agent could not list the palette or run `diff`, and the
@@ -3982,3 +3983,30 @@ Second slice of M10. The user chose the first four on 2026-12-24.
   lines are. `layer import --frames` is always a layer step, and also a frame step
   when it added some: a step before it then stays blocked after its layer is
   removed. Decided while building; it extends D105.
+
+**D171: Tile mode, and what `tileset autotile` reads and makes** (2026-12-24)
+*Status*: current.
+Third slice of M10. The user chose the first four on 2026-12-24. It replaces the
+sketch `new --tile` with `tile = true` that drawing.md had.
+- **`[meta] tile` is a direction**, `"x"`, `"y"` or `"xy"`, set by `new --tile` or
+  the op `tile <off|x|y|xy>`. Ground seen from the side repeats left to
+  right only, and a yes or no can't say that. Older versions can't open a file that
+  has the key. Rejected: on or off (`true`), and two keys, `tile_x` and `tile_y`.
+- **Autotile reads five tiles in a row**: island, column, row, cross, fill. Rejected: one
+  big island with a cross beside it (its sides must also repeat with themselves), 13
+  separate pieces (over twice the drawing), and 4 pieces that are turned (the light
+  turns with them).
+- **Its result is a new `.pxo`**, which can be touched up, linted and viewed. Rejected: a PNG with
+  a JSON map (none of these), and tagged frames in the same document (the pieces would
+  have to be frames, and lint takes the tiles for an animation).
+  *Cost*: running it again replaces the touch-ups, so that needs `--force`.
+- **`wang16` is the 4 sides.** Rejected: the 4 corners, for which a game must draw its
+  tiles half a tile off its map, and both, as `edge16` and `corner16`. A corner template can
+  still be added under its own name.
+- **Masks** go clockwise from the top with `n` as bit 0, the tiles are in the order of
+  their masks, and `--json` names the neighbors of each. Decided while building; there is no
+  single standard, and the names spare a reader from the bits.
+- **`tileset autotile` is outside the op registry**, like `export`: it reads one
+  document and makes another, which no op does. `new` and `import` read none, and
+  an op changes the one it is run on. Over MCP it is a tool of its own,
+  `pixopher_autotile`.

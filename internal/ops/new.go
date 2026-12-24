@@ -23,8 +23,9 @@ func (newOp) Spec() Spec {
 			{Name: "bg", Kind: KindColor, Flag: true, Help: "fill the canvas with this color (a #hex color adds an entry)"},
 			{Name: "palette", Kind: KindString, Flag: true, Default: palettes.Default, Help: "palette to start with: a built-in one (" + paletteChoices() + " for an empty palette), a file ending in " + importer.PaletteFiles + ", or a list such as '#1a1c2c=ink,#b13e53'"},
 			rampsArg,
+			{Name: "tile", Kind: KindEnum, Flag: true, Enum: []string{doc.TileX, doc.TileY, doc.TileXY}, Help: "tile mode: the art repeats left to right (x), top to bottom (y) or both (xy), and drawing wraps around those edges"},
 		},
-		Examples: []string{"new hero.pxo", "new icon.pxo --size 16x16 --bg ink", "new blank.pxo --palette none --bg '#1a1c2c'", "new hero.pxo --palette pico-8.hex"},
+		Examples: []string{"new hero.pxo", "new brick.pxo --size 16x16 --tile xy", "new icon.pxo --size 16x16 --bg ink", "new blank.pxo --palette none --bg '#1a1c2c'", "new hero.pxo --palette pico-8.hex"},
 	}
 }
 
@@ -60,6 +61,7 @@ func (newOp) Create(args Args) (*doc.Doc, Made, error) {
 			return nil, Made{}, withArg(err, "palette")
 		}
 	}
+	d.Meta.Tile = args.String("tile")
 	if args.String("ramps") == rampsAuto {
 		autoRamps(d)
 	}

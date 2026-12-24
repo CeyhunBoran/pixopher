@@ -161,6 +161,11 @@ func (c *Catalog) Unknown(name string) *errs.Error {
 		names[i] = e.Spec.Name
 	}
 	err := errs.New(errs.Usage, "unknown command %q", name)
+	for _, n := range names {
+		if strings.HasSuffix(n, " "+name) { // the second word alone
+			return err.WithHint("did you mean %q?", n)
+		}
+	}
 	if best := color.Closest(name, names); best != "" {
 		return err.WithHint("did you mean %q?", best)
 	}

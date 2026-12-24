@@ -252,8 +252,9 @@ Groups and commands. `[M#]` is the roadmap milestone that delivers the command.
 ### Document
 
 ```
-pxo new <file> [--size 32x32] [--bg <color>] [--palette default|none|<file>|<list>] [--force]   [done]
-pxo info                              size, rev, palette size, symmetry, light, layers, frames, regions, anchors   [done]
+pxo new <file> [--size 32x32] [--bg <color>] [--palette default|none|<file>|<list>] [--tile x|y|xy] [--force]   [done]
+pxo tile <off|x|y|xy>                 tile mode: the canvas repeats and drawing wraps around its edges   [done]
+pxo info                              size, rev, palette size, symmetry, light, tile mode, layers, frames, regions, anchors   [done]
 pxo use <file>                        set current file for this directory   [done]
 pxo resize <w,h> [--anchor tl|t|tr|l|c|r|bl|b|br]  change canvas size, keeping pixels   [done]
 pxo crop <rect|%region|auto>          crop canvas (auto = content bbox)   [done]
@@ -273,7 +274,8 @@ pxo migrate                           upgrade old format versions   [later]
 ```
 
 `light` is the document's light direction, such as `"top-left"`; it is left
-out until an op has lit the document. `region_lights` lists the regions lit
+out until an op has lit the document. `tile` is `"x"`, `"y"` or `"xy"` in
+[tile mode](drawing.md#tile-mode-done), and left out otherwise. `region_lights` lists the regions lit
 from another side, `[{"region": "face", "light": "right"}]`, the first
 winning where they overlap, and `lint` holds the lint settings that are not
 at their default, by their names in the file:
@@ -301,7 +303,7 @@ anchors  cork 8,1
 ```
 
 A `light` line follows `symmetry` when the document has a light, with the
-regions lit from another side after it (`top-left, face right`), and a `lint`
+regions lit from another side after it (`top-left, face right`), then a `tile` line in tile mode, and a `lint`
 line comes last when lint has settings. The text
 form marks the active layer and frame (`, active 1`) only when there is
 more than one, and prints `tags` only when there are some.
@@ -370,6 +372,33 @@ when a locked layer would change (`--all`) or lose pixels (`resize`,
 The draw ops that symmetry mirrors (see [drawing.md](drawing.md#symmetry-done))
 take `--no-sym`, which skips mirroring for that one call. It is an op
 argument, not a common flag, so it is kept in the logged line.
+
+### Tilesets [done]
+
+```
+pxo tileset autotile <layer> -o <out.pxo> [--template blob47|wang16] [--frame F] [--dry-run] [--force]   every tile of a terrain from five   [done]
+```
+
+It reads the document and makes another one
+([drawing.md](drawing.md#autotile-done)), so it is no op: a script can't have it,
+and it writes no history. It prints `sheet.pxo  47 tiles of 16x16, 8 in a row, 128x96`,
+or with `--json`, wrapped here for reading:
+
+```json
+{"ok": true, "path": "sheet.pxo", "template": "blob47", "size": [128, 96], "tile_size": [16, 16], "cols": 8,
+ "neighbors": ["n", "ne", "e", "se", "s", "sw", "w", "nw"],
+ "tiles": [{"index": 0, "mask": 0, "neighbors": [], "rect": [0, 0, 16, 16]},
+           {"index": 1, "mask": 1, "neighbors": ["n"], "rect": [16, 0, 16, 16]}],
+ "warnings": []}
+```
+
+The outer `neighbors` names the bits of `mask`, from bit 0. A tile is for a cell
+of a map whose `neighbors` have the same terrain. `rect` is `[x,y,w,h]` on the
+sheet. Errors: `usage` for a missing `--out`, one that doesn't end in `.pxo` or is
+the document itself, a canvas that is not five tiles wide (each at least 2x2), and an
+empty layer; `file_exists` without `--force`; `too_large` for tiles over
+128 pixels wide or 170 high (`wang16`: 256 each way); `locked` when a `serve` holds the document to
+replace.
 
 ### Masks [done]
 
@@ -597,6 +626,9 @@ range), `unsupported_format` (`-o` not a `.png`) and `unknown_frame`.
 
 `--variants` [done] adds a tile per variant, named `variant:<name>`, below the
 others.
+
+In [tile mode](drawing.md#tile-mode-done) [done] the sheet has one more tile, named
+`repeat`: the canvas three times in each direction it repeats.
 
 `--no-labels` [done] leaves out the tile labels and frame numbers, which are
 on by default (see [agent-workflow.md](agent-workflow.md#look-letting-multimodal-agents-see-done)),

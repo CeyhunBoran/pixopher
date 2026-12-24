@@ -1,9 +1,8 @@
-# Lint [wip]
+# Lint [done]
 
 `pxo lint` checks a document for common pixel art mistakes and reports them
 with coordinates. It gives agents an objective feedback loop: draw, lint,
-fix. The rules that are built are marked **[done]** in the table below. `seam` waits
-for tile mode and is marked with its milestone.
+fix. The rules that are built are marked **[done]** in the table below.
 
 ```
 $ pxo lint
@@ -213,7 +212,7 @@ the two pixels left still touch at their corners).
 | `symmetry-break` [done] | info | with symmetry on, pixels that differ from their mirror image | no |
 | `empty-layer` [done] | info | a layer with no pixels in any frame | no |
 | `empty-frame` [done] | info | a frame with no pixels in any layer | no |
-| `seam` [M10] | warn | left/right or top/bottom edges don't match. Waits for tile mode (M10) | no |
+| `seam` [done] | warn | in [tile mode](drawing.md#tile-mode-done), the edges that touch when the tile repeats don't match | no |
 | `frame-jitter` [done] | info | a frame whose silhouette sits more than `frame_jitter_px` away from two neighbors that line up, at the same size | no |
 
 Each rule is a small, separately tested function in `internal/lint`, with a
@@ -270,6 +269,30 @@ drawn from scratch in the tests.
   to compare. With `xy` one odd pixel is reported by each of the three that
   differ from it. At most 16 pixels are listed; if there are more, a first
   finding without a position gives the total.
+
+### How `seam` reads
+
+It runs only in [tile mode](drawing.md#tile-mode-done), for the edges that repeat.
+Neighboring pixels differ in good art too, so it compares the edge with the
+borders between two columns (or rows) **inside** the tile:
+
+- **The whole edge** is reported once when the colors on its two sides differ, in
+  sum, by more than 1.5 times as much as at any border inside, and by a ΔE of at least 4
+  on average. That is a gradient that doesn't come back to its start, or a
+  shape cut off by the edge.
+- Otherwise **a stretch** of the edge is reported when two colors meet along it that
+  meet nowhere inside along a stretch of about that length (within a third), and
+  something looks cut off there: both colors run on for 3 pixels away from
+  the edge, or the stretch is at least 3 pixels long and a quarter of the
+  edge. At most 16 are listed, with the total.
+
+It can't tell a line that jumps by one pixel at the edge from one that is
+drawn in steps, and it misses a line that ends one pixel short. A single odd row or
+column at the edge isn't reported either, because a joint between bricks looks the
+same. The `repeat` picture of `look` shows all three.
+
+`doubled-line` looks across the seam too, so `lint fix` doesn't clear a pixel
+that a line needs on the other side. The other rules judge the canvas alone.
 
 ### How the style rules read
 

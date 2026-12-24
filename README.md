@@ -126,14 +126,13 @@ reference.
   good for and [who made it](palettes/README.md).
 - **Recolor variants**: palette swaps stored in the document, previewed by
   `look --variants` and exported with `export --variants all`.
+- **Animation helpers**: tweens and ready-made breathing, bobbing and blinking.
+- **Tiles**: a tile mode that wraps drawing around the edges, shows the tile
+  repeated and checks the seams, and `tileset autotile`, which makes the 47 (or 16)
+  tiles of a terrain from five.
 - **Server mode**: `pxo serve` keeps documents in memory, and other commands
   find it by themselves, with the same output. It streams what they draw to
   viewers as Server-Sent Events, stroke by stroke with `run --pace`.
-
-## Planned
-
-- Animation helpers: tweens and ready-made breathing, bobbing and blinking.
-- A tile mode that wraps drawing around the edges and checks the seams.
 
 ## License
 

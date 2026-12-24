@@ -15,7 +15,7 @@ type infoOp struct{}
 func (infoOp) Spec() Spec {
 	return Spec{
 		Name: "info", Group: "document",
-		Summary:  "Show the document's size, rev, palette size, symmetry, light, layers, frames, regions, anchors and lint settings",
+		Summary:  "Show the document's size, rev, palette size, symmetry, light, tile mode, layers, frames, regions, anchors and lint settings",
 		Examples: []string{"info", "info hero.pxo --json"},
 	}
 }
@@ -34,6 +34,8 @@ type InfoReport struct {
 	Regions  map[string][4]int `json:"regions"`         // name to [x, y, w, h]
 	Anchors  map[string][2]int `json:"anchors"`         // name to [x, y], default positions
 	Light    string            `json:"light,omitempty"` // the side the document is lit from
+
+	Tile string `json:"tile,omitempty"` // x, y or xy when the canvas repeats
 
 	// Only when set: the regions lit from another side, the first of them
 	// winning where they overlap, and the document's lint settings.
@@ -129,6 +131,7 @@ func (infoOp) Observe(d *doc.Doc, _ Args) (Report, error) {
 		Regions:  make(map[string][4]int, len(d.Regions)),
 		Anchors:  make(map[string][2]int, len(d.Anchors)),
 		Light:    d.Meta.Light,
+		Tile:     d.Meta.Tile,
 		Lint:     infoLint(d),
 	}
 	for _, l := range d.Meta.RegionLights {
@@ -164,7 +167,8 @@ func (infoOp) Observe(d *doc.Doc, _ Args) (Report, error) {
 //	regions  flask 3,4 10,11; neck 6,1 4,3
 //	anchors  cork 8,1
 //
-// A light line follows symmetry once the document has a light, with the
+// A tile line comes before the layers in a document that repeats. A light
+// line follows symmetry once the document has a light, with the
 // regions lit from another side ("top-left, face right"), and a lint line
 // comes last when lint has settings.
 func (r *InfoReport) Text() string {
@@ -187,6 +191,10 @@ func (r *InfoReport) Text() string {
 	}
 	if len(lights) > 0 {
 		line("light", strings.Join(lights, ", "))
+	}
+
+	if r.Tile != "" {
+		line("tile", r.Tile)
 	}
 
 	layers := make([]string, len(r.Layers))

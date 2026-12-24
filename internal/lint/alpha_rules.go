@@ -110,12 +110,7 @@ func symmetryBreak(in *Input) []Finding {
 	if len(refl) == 0 {
 		return nil
 	}
-	name := func(p doc.Index) string {
-		if p == doc.Transparent {
-			return "empty"
-		}
-		return fmt.Sprintf("%q", d.Palette.Entries[p].Name)
-	}
+	name := func(p doc.Index) string { return colorName(d, p) }
 	var out []Finding
 	total := 0
 	for y := range d.H {

@@ -148,7 +148,7 @@ func (o ShadeOptions) shadowed(g Grid, x, y int) bool {
 	longest := max(abs(lx), abs(ly))
 	for k := 1; k <= o.ShadowLen; k++ {
 		qx, qy := x+divRound(k*lx, longest), y+divRound(k*ly, longest)
-		if g.In(qx, qy) && o.Occluder[qy*g.W+qx] {
+		if i, ok := g.index(qx, qy); ok && o.Occluder[i] {
 			return true
 		}
 	}
@@ -173,7 +173,8 @@ func tidy(f *form, level []int) []int {
 			if !f.has(x+n.X, y+n.Y) || f.g.At(x+n.X, y+n.Y) != f.g.Pix[i] {
 				continue
 			}
-			l := level[(y+n.Y)*w+x+n.X]
+			j, _ := f.g.index(x+n.X, y+n.Y)
+			l := level[j]
 			same, agree = true, agree || l == level[i]
 			count[l+2]++
 		}
@@ -204,7 +205,7 @@ func dither(f *form, level []int) []int {
 			continue
 		}
 		for _, n := range neighbors[:4] {
-			if f.has(x+n.X, y+n.Y) && f.g.At(x+n.X, y+n.Y) == f.g.Pix[i] && level[(y+n.Y)*w+x+n.X] == level[i]+1 {
+			if j, ok := f.g.index(x+n.X, y+n.Y); ok && f.in[j] && f.g.Pix[j] == f.g.Pix[i] && level[j] == level[i]+1 {
 				out[i] = level[i] + 1
 				break
 			}

@@ -46,6 +46,7 @@ function newDoc(file) {
     file, head: 0, view: null, // view: the rev being looked at, null for the live one
     frame: 0, activeFrame: -1, info: null, palette: null, lint: null, entries: [], revs: [0],
     colors: {}, bitmap: null, changed: false, flashes: [], focus: null, seq: 0, cache: new Map(),
+    tile: '', around: false, // around: show the copies of a tile beside it
     caption: '', rec: null, // rec: the rev Record started at
   };
 }
@@ -77,6 +78,8 @@ async function load(d, { history = true } = {}) {
     d.info = info; d.palette = palette;
     d.colors = {};
     for (const e of palette.entries) d.colors[e.key] = e.color;
+    // The switch follows the document whenever its tile mode changes.
+    if ((info.tile || '') !== d.tile) { d.tile = info.tile || ''; d.around = d.tile !== ''; }
     const active = info.frames.findIndex((f) => f.active);
     if (active !== d.activeFrame) { d.activeFrame = active; d.frame = Math.max(active, 0); }
     d.frame = Math.min(d.frame, info.frames.length - 1);
@@ -196,15 +199,18 @@ function setCaption(d, text) {
 // above are ignored, and the next read of the document corrects it.
 function paintOp(d, ev) {
   const c = $('pixels');
-  if (ev.size && (ev.size[0] !== c.width || ev.size[1] !== c.height)) { scheduleRefresh(d); return; }
+  if (!d.info) return; // the first read is on its way
+  if (ev.size && (ev.size[0] !== d.info.size[0] || ev.size[1] !== d.info.size[1])) { scheduleRefresh(d); return; }
   if (ev.frame !== undefined && ev.frame !== d.frame) return;
   const g = c.getContext('2d');
   const colors = { ...d.colors, ...(ev.colors || {}) };
   const now = performance.now();
   for (const [x, y, key] of ev.pixels) {
-    g.clearRect(x, y, 1, 1);
     const col = colors[key];
-    if (col) { g.fillStyle = col; g.fillRect(x, y, 1, 1); }
+    for (const [cx, cy] of copies(d)) {
+      g.clearRect(cx + x, cy + y, 1, 1);
+      if (col) { g.fillStyle = col; g.fillRect(cx + x, cy + y, 1, 1); }
+    }
     d.flashes.push([x, y, now]);
   }
   if (d.flashes.length) animate();
@@ -212,12 +218,39 @@ function paintOp(d, ev) {
 
 // ---- drawing ----
 
+// around is how many copies of the canvas are shown across and down: 3 in the
+// directions a tile repeats, and both ways for art that isn't a tile.
+function around(d) {
+  if (!d.around) return [1, 1];
+  const t = d.tile || 'xy';
+  return [t.includes('x') ? 3 : 1, t.includes('y') ? 3 : 1];
+}
+
+// copies lists the canvas pixel at which each copy starts.
+function copies(d) {
+  const [w, h] = d.info.size, [nx, ny] = around(d), out = [];
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) out.push([i * w, j * h]);
+  return out;
+}
+
+// middle is where the copy starts that the marks and coordinates are on.
+function middle(d) {
+  const [w, h] = d.info.size, [nx, ny] = around(d);
+  return [nx > 1 ? w : 0, ny > 1 ? h : 0];
+}
+
+// shownSize is the size in canvas pixels of all the copies.
+function shownSize(d) {
+  const [w, h] = d.info.size, [nx, ny] = around(d);
+  return [w * nx, h * ny];
+}
+
 function zoomNow() {
   const d = cur();
   if (!d || !d.info) return 1;
   if (S.zoom > 0) return S.zoom;
   const st = $('stage');
-  const [w, h] = d.info.size;
+  const [w, h] = shownSize(d);
   return Math.max(1, Math.floor(Math.min((st.clientWidth - 48) / w, (st.clientHeight - 48) / h)));
 }
 
@@ -225,11 +258,11 @@ function render() {
   const d = cur();
   if (!d || !d.info) return;
   const c = $('pixels');
-  const [w, h] = d.info.size;
+  const [w, h] = shownSize(d);
   if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
   const g = c.getContext('2d');
   g.clearRect(0, 0, w, h);
-  if (d.bitmap) g.drawImage(d.bitmap, 0, 0);
+  if (d.bitmap) for (const [x, y] of copies(d)) g.drawImage(d.bitmap, x, y);
   layout();
 }
 
@@ -237,7 +270,7 @@ function layout() {
   const d = cur();
   if (!d || !d.info) return;
   const z = zoomNow();
-  const [w, h] = d.info.size;
+  const [w, h] = shownSize(d);
   const c = $('pixels'), o = $('overlay');
   c.style.width = w * z + 'px'; c.style.height = h * z + 'px';
   o.width = w * z; o.height = h * z;
@@ -254,6 +287,10 @@ function drawOverlay() {
   const [w, h] = d.info.size;
   const o = $('overlay'), g = o.getContext('2d');
   g.clearRect(0, 0, o.width, o.height);
+  // Everything below is about one canvas: the copy in the middle.
+  const [mx, my] = middle(d);
+  g.save();
+  g.translate(mx * z, my * z);
   if (S.grid && z >= 6) {
     g.strokeStyle = 'rgba(128,128,128,.35)';
     g.lineWidth = 1;
@@ -295,6 +332,7 @@ function drawOverlay() {
     g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1;
     g.strokeRect(hover[0] * z + .5, hover[1] * z + .5, z - 1, z - 1);
   }
+  g.restore();
 }
 
 let animating = false;
@@ -333,6 +371,7 @@ function renderTabs() {
 function renderPanels() {
   const d = cur();
   if (!d || !d.info) return;
+  $('opt-tile').checked = d.around;
   $('docinfo').textContent = d.info.size.join('×') + ' · rev ' + d.info.rev + ' · ' +
     d.info.frames.length + (d.info.frames.length === 1 ? ' frame' : ' frames');
 
@@ -422,9 +461,9 @@ function focusFinding(d, f) {
   if (!f.at) return;
   const [x, y] = f.at;
   d.focus = { x, y, until: performance.now() + 2500 };
-  const z = zoomNow(), st = $('stage'), b = $('board');
-  st.scrollLeft = b.offsetLeft + (x + .5) * z - st.clientWidth / 2;
-  st.scrollTop = b.offsetTop + (y + .5) * z - st.clientHeight / 2;
+  const z = zoomNow(), st = $('stage'), b = $('board'), [mx, my] = middle(d);
+  st.scrollLeft = b.offsetLeft + (mx + x + .5) * z - st.clientWidth / 2;
+  st.scrollTop = b.offsetTop + (my + y + .5) * z - st.clientHeight / 2;
   animate();
 }
 
@@ -769,6 +808,7 @@ function bind() {
   $('zoom-fit').onclick = () => { S.zoom = 0; layout(); };
   $('opt-grid').onchange = (e) => { S.grid = e.target.checked; drawOverlay(); };
   $('opt-marks').onchange = (e) => { S.marks = e.target.checked; drawOverlay(); };
+  $('opt-tile').onchange = (e) => { const d = cur(); if (d && d.info) { d.around = e.target.checked; render(); } };
   $('opt-onion').onchange = (e) => {
     S.onion = e.target.value;
     const d = cur();
@@ -792,8 +832,11 @@ function bind() {
     if (!d || !d.info) return;
     const r = $('pixels').getBoundingClientRect();
     const z = zoomNow();
-    const x = Math.floor((e.clientX - r.left) / z), y = Math.floor((e.clientY - r.top) / z);
-    const inside = x >= 0 && y >= 0 && x < d.info.size[0] && y < d.info.size[1];
+    // On a copy, the pixel is the one it repeats.
+    const px = Math.floor((e.clientX - r.left) / z), py = Math.floor((e.clientY - r.top) / z);
+    const [w, h] = d.info.size, [sw, sh] = shownSize(d);
+    const inside = px >= 0 && py >= 0 && px < sw && py < sh;
+    const x = px % w, y = py % h;
     hover = inside ? [x, y] : null;
     $('cursor').textContent = inside ? x + ', ' + y + '  ' + pixelHex(x, y) : '';
     drawOverlay();
@@ -817,6 +860,7 @@ function bind() {
       case 'u': undo(false); break;
       case 'U': undo(true); break;
       case 'g': $('opt-grid').click(); break;
+      case 't': $('opt-tile').click(); break;
       case 'b': cycleBg(); break;
       case '+': case '=': zoomBy(1); break;
       case '-': zoomBy(-1); break;

@@ -209,6 +209,9 @@ one frame: the active one, or `--frame`.
   `--no-labels` turns all of them off, which gives the sheet of pixels
   only. `--json` names each tile and gives the rect of its art
   (see [cli.md](cli.md#observation-non-mutating)).
+- **Repeat** [done]: in [tile mode](drawing.md#tile-mode-done) the canvas is shown
+  three times in each direction it repeats, so a seam or a pattern that stands
+  out shows. It goes below the other tiles and has the largest zoom that fits.
 - `--variants` adds one tile per variant below the sheet, in name order, with
   the frame shown large in that variant's colors on mid gray. The tiles are
   named `variant:<name>`. They use the large zoom, lowered as far as needed
@@ -246,9 +249,9 @@ sprite done.
    outline the silhouette, test readability at 1x, keep colors under the
    palette limit, use clusters rather than noise.
 
-`pxo guide <topic>` (`scripts`, `palettes`, `shading`, `animation`) prints
+`pxo guide <topic>` (`scripts`, `palettes`, `shading`, `animation`, `tiles`) prints
 deeper sections. `palettes` has the table of built-in palettes and the rule for
-choosing one. `tiles` comes with tile mode [M10].
+choosing one, and `tiles` draws a repeating tile and a terrain for `tileset autotile`.
 
 A test runs every command in the `sh` blocks of the guide and its topics.
 
@@ -274,7 +277,7 @@ the batch script language does the heavy lifting:
 | --- | --- | --- |
 | `pixopher_guide` | `topic`; it has no `file` | the manual, a topic, or the page of a command, as Markdown |
 | `pixopher_list` | `dir`; it has no `file` | JSON: `{"ok":true,"documents":["art/hero.pxo"],"warnings":[]}` |
-| `pixopher_new` | `size`, `palette`, `bg`, `force`, `dry_run` | JSON |
+| `pixopher_new` | `size`, `palette`, `bg`, `tile`, `force`, `dry_run` | JSON |
 | `pixopher_import` | `image`, and those of `import` | JSON |
 | `pixopher_run` | `script`, `message`, `pace`, `continue_on_error` and the common ones | JSON (rev, changed, bbox, warnings) |
 | `pixopher_look` | those of `look` | the preview sheet as an **image**, then its JSON line |
@@ -283,6 +286,7 @@ the batch script language does the heavy lifting:
 | `pixopher_info` | none | JSON |
 | `pixopher_read` | `command`: one command that only reads and has no tool of its own, such as `palette list` or `diff --grid` (`show`, `lint` and `info` work here too) | JSON |
 | `pixopher_history` | `action` (`log`, `undo`, `redo`, `checkpoint`, `restore`), the arguments of that command, and the common ones | JSON |
+| `pixopher_autotile` | those of `tileset autotile`; `out` is needed | JSON: each tile's rect and neighbors |
 | `pixopher_export` | those of `export`; an `out` ending in `.hex`, `.gpl`, `.pal` or `.ase` saves the palette, and takes no other field | JSON (the paths written) |
 
 - **Fields** are the arguments of the command, generated from its spec, with

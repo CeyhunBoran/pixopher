@@ -116,6 +116,23 @@ type Meta struct {
 	// shade --region-light was given them. The first whose region holds a
 	// pixel lights it, so the order matters. Nil when there are none.
 	RegionLights []RegionLight
+
+	// Tile is the directions the canvas repeats in: TileX, TileY, TileXY, or
+	// "" when it doesn't. Drawing then wraps around those edges.
+	Tile string
+}
+
+// The directions a tile repeats in: beside itself, above and below itself,
+// or both.
+const (
+	TileX  = "x"
+	TileY  = "y"
+	TileXY = "xy"
+)
+
+// Tiles reports whether the canvas repeats left to right and top to bottom.
+func (d *Doc) Tiles() (x, y bool) {
+	return d.Meta.Tile == TileX || d.Meta.Tile == TileXY, d.Meta.Tile == TileY || d.Meta.Tile == TileXY
 }
 
 // RegionLight is the light of one region.

@@ -139,7 +139,8 @@ or checker background).
   `step 3/3` shows for a `run` with step markers: its entries are appended
   together, so the viewer always sees the last one.
 - Toggles: `g` pixel grid (kitty/sixel only, not built), `r` regions/anchors overlay,
-  `s` symmetry axis, `t` tile 3x3 preview. Animation keys **[done]**:
+  `s` symmetry axis, `t` the canvas three times side by side in each direction, or in those of
+  [tile mode](drawing.md#tile-mode-done) **[done]** (the header says `tiled 3x3`). Animation keys **[done]**:
   `space` plays and pauses the animation with each frame's own duration (it
   loops the tag that holds the active frame, in its direction, or all the
   frames forward), `o` onion skin on and off, `L` layer solo cycling (none,
@@ -225,7 +226,8 @@ was not given, a free port is used and the printed address says which.
   agent draws, with a brief flash, until `tx` or `reload` says to read the
   document again. Zoom (buttons, `+`/`-`, ctrl-wheel, fit), pan (drag), a
   pixel grid, a checkerboard, dark or light background, region and anchor
-  overlays, and the color under the pointer.
+  overlays, and the color under the pointer. **Tiled** (`t`) shows the canvas
+  repeated, as in `watch`; the overlays stay on the one in the middle.
 - **[done] Timeline scrubber** over the history log: drag, or step with the
   arrow keys, to any rev; the canvas, palette, layers, frames and lint all
   show the document as it was then, and the caption reads that entry.

@@ -8,6 +8,61 @@
     "openWorldHint": false,
     "readOnlyHint": false
    },
+   "description": "Make a new .pxo document with every tile that a terrain needs (blob47 or wang16) from five tiles drawn side by side: island, column, row, cross, fill. Read the topic tiles of pixopher_guide first.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "dry_run": {
+      "description": "report the change without writing anything",
+      "type": "boolean"
+     },
+     "file": {
+      "description": "the .pxo document, relative to the server's root",
+      "type": "string"
+     },
+     "force": {
+      "description": "replace an existing document and remove its history",
+      "type": "boolean"
+     },
+     "frame": {
+      "description": "frame with the five tiles (index or tag:<name>); default: the active frame",
+      "type": "string"
+     },
+     "layer": {
+      "description": "layer (name or index) with the five tiles in a row: island, column, row, cross, fill; see `pxo guide tiles`",
+      "type": "string"
+     },
+     "out": {
+      "description": "the document to make, ending in .pxo (needed)",
+      "type": "string"
+     },
+     "template": {
+      "default": "blob47",
+      "description": "blob47 has a tile for all 8 neighbors, inner corners included; wang16 looks at the 4 sides only",
+      "enum": [
+       "blob47",
+       "wang16"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "file",
+     "layer",
+     "out"
+    ],
+    "type": "object"
+   },
+   "name": "pixopher_autotile",
+   "title": "Make a tileset"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   },
    "description": "Write the document as PNG, GIF, SVG, JSON, JPEG, WebP, ICO, a sprite sheet, or a timelapse of how it was drawn, or its palette as HEX, GPL, PAL or ASE. It replaces the file that is there and makes missing directories.",
    "inputSchema": {
     "additionalProperties": false,
@@ -190,7 +245,7 @@
     "additionalProperties": false,
     "properties": {
      "topic": {
-      "description": "a topic (scripts, palettes, shading, animation), a command (rect, layer add) or a group of commands (layer)",
+      "description": "a topic (scripts, palettes, shading, animation, tiles), a command (rect, layer add) or a group of commands (layer)",
       "type": "string"
      }
     },
@@ -533,6 +588,15 @@
      "size": {
       "default": "32x32",
       "description": "canvas size, up to 1024x1024",
+      "type": "string"
+     },
+     "tile": {
+      "description": "tile mode: the art repeats left to right (x), top to bottom (y) or both (xy), and drawing wraps around those edges",
+      "enum": [
+       "x",
+       "y",
+       "xy"
+      ],
       "type": "string"
      }
     },

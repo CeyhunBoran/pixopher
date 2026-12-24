@@ -61,7 +61,31 @@ const MaxZoom = 64
 // one palette key in ascii mode. A canvas pixel covers Zoom x Zoom units.
 // X and Y are the canvas pixel at the top left when the canvas does not
 // fit; a canvas that fits is centered and X and Y are 0.
-type View struct{ Zoom, X, Y int }
+//
+// AroundX and AroundY show the canvas three times across and down, as a tile
+// repeats. The view then is of all the copies: X and Y count from the first.
+type View struct {
+	Zoom, X, Y       int
+	AroundX, AroundY bool
+}
+
+// Copies is how many times the view shows the canvas across and down.
+func (v View) Copies() (across, down int) {
+	across, down = 1, 1
+	if v.AroundX {
+		across = 3
+	}
+	if v.AroundY {
+		down = 3
+	}
+	return across, down
+}
+
+// Size is the size of what is shown of a w x h canvas: all its copies.
+func (v View) Size(w, h int) (int, int) {
+	across, down := v.Copies()
+	return w * across, h * down
+}
 
 // Fit is the largest zoom, from 1 up to MaxZoom, at which a w x h canvas
 // fits in uw x uh units. When even zoom 1 is too big it is 1, and the
@@ -92,6 +116,7 @@ func span(n, z int) int { return max(n/z, 1) }
 // between 1 and MaxZoom, and X and Y inside the canvas so that panning
 // stops with the last row or column at the screen edge.
 func (v View) Clamp(w, h, uw, uh int) View {
+	w, h = v.Size(w, h)
 	v.Zoom = min(max(v.Zoom, 1), MaxZoom)
 	v.X = min(max(v.X, 0), max(w-span(uw, v.Zoom), 0))
 	v.Y = min(max(v.Y, 0), max(h-span(uh, v.Zoom), 0))
@@ -103,7 +128,8 @@ func (v View) Clamp(w, h, uw, uh int) View {
 func (v View) ZoomTo(zoom, w, h, uw, uh int) View {
 	cx, cy := v.X+span(uw, v.Zoom)/2, v.Y+span(uh, v.Zoom)/2
 	z := min(max(zoom, 1), MaxZoom)
-	return View{Zoom: z, X: cx - span(uw, z)/2, Y: cy - span(uh, z)/2}.Clamp(w, h, uw, uh)
+	v.Zoom, v.X, v.Y = z, cx-span(uw, z)/2, cy-span(uh, z)/2
+	return v.Clamp(w, h, uw, uh)
 }
 
 // Pan moves the view by (dx, dy) canvas pixels, clamped.
@@ -120,7 +146,29 @@ func (v View) Step(uw, uh int) (dx, dy int) {
 }
 
 // Fits reports whether the whole w x h canvas is on screen at this zoom.
-func (v View) Fits(w, h, uw, uh int) bool { return w*v.Zoom <= uw && h*v.Zoom <= uh }
+func (v View) Fits(w, h, uw, uh int) bool {
+	w, h = v.Size(w, h)
+	return w*v.Zoom <= uw && h*v.Zoom <= uh
+}
+
+// axes maps the uw x uh screen units to the pixels of a w x h canvas, or -1,
+// with the canvas start on a multiple of align units down (see axisAligned).
+// Every copy maps to the same pixels.
+func (v View) axes(w, h, uw, uh, align int) (xs, ys []int) {
+	sw, sh := v.Size(w, h)
+	xs, ys = axis(sw, v.Zoom, v.X, uw), axisAligned(sh, v.Zoom, v.Y, uh, align)
+	for i, x := range xs {
+		if x >= 0 {
+			xs[i] = x % w
+		}
+	}
+	for i, y := range ys {
+		if y >= 0 {
+			ys[i] = y % h
+		}
+	}
+	return xs, ys
+}
 
 // offset is where the canvas starts on an axis of n units when it is
 // smaller than the screen: the leftover is split evenly, and the extra unit

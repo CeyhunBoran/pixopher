@@ -14,7 +14,7 @@ import (
 var texts embed.FS
 
 // topics are the deeper sections, in the order they are listed.
-var topics = []string{"scripts", "palettes", "shading", "animation"}
+var topics = []string{"scripts", "palettes", "shading", "animation", "tiles"}
 
 // Topics returns the names Topic takes.
 func Topics() []string { return slices.Clone(topics) }
@@ -81,6 +81,8 @@ func sheetLine(e Entry) string {
 	var flags []string
 	for _, a := range e.Spec.Args {
 		switch {
+		case a.Short != "" && strings.Contains(line, " -"+a.Short+" "):
+			// a needed flag, which the usage line already has
 		case a.Flag && !added(e.Spec, a.Name):
 			flags = append(flags, sheetFlag(a))
 		case !a.Flag && a.Kind == ops.KindEnum:

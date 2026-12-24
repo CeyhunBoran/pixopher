@@ -116,14 +116,21 @@ func (lineOp) Apply(ctx *Ctx, args Args) error {
 	if w > 1 {
 		mark = make([]bool, cw*ch)
 	}
+	far := reach(ctx)
+	far = doc.Rect{X: far.X - w, Y: far.Y - w, W: far.W + 2*w, H: far.H + 2*w}
 	raster.Line(args.Point("from"), args.Point("to"), func(x, y int) {
+		if !inRect(far, doc.Point{X: x, Y: y}) {
+			return
+		}
 		if w == 1 {
 			b.set(x, y)
 			return
 		}
-		for yy := max(y+lo, 0); yy < min(y+lo+w, ch); yy++ {
-			for xx := max(x+lo, 0); xx < min(x+lo+w, cw); xx++ {
-				mark[yy*cw+xx] = true
+		for yy := y + lo; yy < y+lo+w; yy++ {
+			for xx := x + lo; xx < x+lo+w; xx++ {
+				if px, py := ctx.Fold(xx, yy); ctx.In(px, py) {
+					mark[py*cw+px] = true
+				}
 			}
 		}
 	})
@@ -158,7 +165,7 @@ func (rectOp) Apply(ctx *Ctx, args Args) error {
 		return err
 	}
 	r := args.Rect("rect")
-	c, ok := clip(ctx, r)
+	c, ok := clipReach(ctx, r)
 	if !ok {
 		return nil
 	}
@@ -222,7 +229,8 @@ func (fillOp) Apply(ctx *Ctx, args Args) error {
 	same := func(x, y int) bool { return ctx.Open(x, y) && read(x, y) == seed }
 	var pts []doc.Point
 	if args.Bool("contiguous") {
-		pts = raster.Flood(ctx.Doc.W, ctx.Doc.H, at, same, args.Bool("8"))
+		tx, ty := ctx.Doc.Tiles()
+		pts = raster.Flood(ctx.Doc.W, ctx.Doc.H, at, same, args.Bool("8"), tx, ty)
 	} else {
 		for y := range ctx.Doc.H {
 			for x := range ctx.Doc.W {
@@ -254,7 +262,7 @@ func (eraseOp) Apply(ctx *Ctx, args Args) error {
 	if err := writable(ctx); err != nil {
 		return err
 	}
-	c, ok := clip(ctx, args.Rect("area"))
+	c, ok := clipReach(ctx, args.Rect("area"))
 	if !ok {
 		return nil
 	}

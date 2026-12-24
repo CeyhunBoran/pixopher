@@ -476,3 +476,38 @@ func TestLookComparedLabel(t *testing.T) {
 		}
 	}
 }
+
+// TestLookRepeat: a tile document gets one more tile, its art repeated without a
+// gap in the directions it repeats; another document's sheet has none.
+func TestLookRepeat(t *testing.T) {
+	d, err := doc.New(8, 8)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d.Palette.Entries = append(d.Palette.Entries, doc.Entry{Key: "r", Name: "red", Color: doc.RGBA{R: 200, A: 255}})
+	d.SetPixel(0, 0, 0, 3, 1)
+	for mode, want := range map[string]image.Point{"": {}, "x": {X: 3, Y: 1}, "y": {X: 1, Y: 3}, "xy": {X: 3, Y: 3}} {
+		d.Meta.Tile = mode
+		s := Look(d, 0, nil, LookOptions{Zoom: 4, Labels: true})
+		plain := s.Image.Rect
+		s.AddRepeat(d, 0)
+		last := s.Tiles[len(s.Tiles)-1]
+		if mode == "" {
+			if last.Name == "repeat" || s.Image.Rect != plain {
+				t.Error("a sprite got a repeat tile")
+			}
+			continue
+		}
+		if last.Name != "repeat" || last.Rect.Size() != image.Pt(want.X*32, want.Y*32) || !last.Rect.In(s.Image.Rect) {
+			t.Fatalf("tile %s: %+v on %v", mode, last, s.Image.Rect)
+		}
+		for j := range want.Y {
+			for i := range want.X {
+				p := last.Rect.Min.Add(image.Pt(i*32, j*32+3*4))
+				if c := s.Image.NRGBAAt(p.X, p.Y); c.R != 200 {
+					t.Errorf("tile %s: copy %d,%d is %v", mode, i, j, c)
+				}
+			}
+		}
+	}
+}

@@ -15,7 +15,7 @@ import (
 // video, the stroke flash.
 func ASCII(d *doc.Doc, pix []doc.Index, v View, fl *Flash, cols, rows int) []string {
 	kw := d.KeyWidth
-	xs, ys := axis(d.W, v.Zoom, v.X, cols/kw), axis(d.H, v.Zoom, v.Y, rows)
+	xs, ys := v.axes(d.W, d.H, cols/kw, rows, 1)
 	out := make([]string, rows)
 	var sb strings.Builder
 	for r, y := range ys {

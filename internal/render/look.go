@@ -187,6 +187,48 @@ func (s *Sheet) label(text string, at image.Point, room int) {
 	s.labels = append(s.labels, Tile{text, r})
 }
 
+// AddRepeat grows the sheet downward by one tile, "repeat", when d is in tile
+// mode: frame of d three times in each direction it repeats, without a line
+// between the copies, so that a seam shows. Its zoom is that of the large
+// tiles, lowered so that the sheet stays within LookMaxSide and doesn't get
+// wider, down to 1.
+func (s *Sheet) AddRepeat(d *doc.Doc, frame int) {
+	if d.Meta.Tile == "" {
+		return
+	}
+	v := View{}
+	v.AroundX, v.AroundY = d.Tiles()
+	across, down := v.Copies()
+	w, h := v.Size(d.W, d.H)
+	band := lookBand(s.scale)
+	size := s.Image.Rect.Size()
+	z := s.Zoom
+	for z > 1 && (w*z > size.X-2*lookPad || size.Y+band+h*z+lookPad > LookMaxSide) {
+		z--
+	}
+	s.grow(image.Pt(w*z+2*lookPad, band+h*z+lookPad))
+	at := image.Pt(lookPad, size.Y+band)
+	art := Composite(d, frame)
+	for j := range down {
+		for i := range across {
+			drawArt(s.Image, at.Add(image.Pt(i*d.W*z, j*d.H*z)), art, z, lookMid)
+		}
+	}
+	s.Tiles = append(s.Tiles, Tile{"repeat", image.Rectangle{at, at.Add(image.Pt(w*z, h*z))}})
+	s.label(fmt.Sprintf("repeat %dx%d", across, down), image.Pt(lookPad, size.Y), w*z)
+}
+
+// grow makes the sheet by.Y pixels taller, and at least by.X wide.
+func (s *Sheet) grow(by image.Point) {
+	size := s.Image.Rect.Size()
+	img := image.NewNRGBA(image.Rect(0, 0, max(size.X, by.X), size.Y+by.Y))
+	fillRect(img, img.Rect, lookGapColor)
+	for y := range size.Y {
+		copy(img.Pix[y*img.Stride:], s.Image.Pix[y*s.Image.Stride:y*s.Image.Stride+size.X*4])
+	}
+	s.Image = img
+}
+
 // AddVariants grows the sheet downward by one tile per variant, in the
 // order of names: frame of d in that variant's colors, as many to a row as
 // fit the width, each labelled with its name when the sheet has labels.
@@ -210,16 +252,11 @@ func (s *Sheet) AddVariants(d *doc.Doc, frame int, names []string) {
 	}
 
 	// The sheet already ends in a gap, so each row brings its own.
-	img := image.NewNRGBA(image.Rect(0, 0, max(size.X, cols(z)*(w*z+lookPad)+lookPad), size.Y+rows(z)*pitch(z)))
-	fillRect(img, img.Rect, lookGapColor)
-	for y := range size.Y {
-		copy(img.Pix[y*img.Stride:], s.Image.Pix[y*s.Image.Stride:y*s.Image.Stride+size.X*4])
-	}
-	s.Image = img
+	s.grow(image.Pt(cols(z)*(w*z+lookPad)+lookPad, rows(z)*pitch(z)))
 	for i, name := range names {
 		top := image.Pt(lookPad+i%cols(z)*(w*z+lookPad), size.Y+i/cols(z)*pitch(z))
 		at := top.Add(image.Pt(0, band))
-		drawArt(img, at, Composite(d.WithVariant(d.Variants[name]), frame), z, lookMid)
+		drawArt(s.Image, at, Composite(d.WithVariant(d.Variants[name]), frame), z, lookMid)
 		s.Tiles = append(s.Tiles, Tile{"variant:" + name, image.Rectangle{at, at.Add(image.Pt(w*z, h*z))}})
 		s.label(name, top, w*z)
 	}

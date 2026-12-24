@@ -83,7 +83,7 @@ func (w *writer) header() {
 func (w *writer) meta() {
 	m := w.d.Meta
 	if m.Title == "" && m.Created.IsZero() && m.ActiveLayer == "" && m.ActiveFrame == 0 &&
-		m.SoloLayer == "" && m.OnionBefore == 0 && m.OnionAfter == 0 && m.Light == "" && len(m.RegionLights) == 0 {
+		m.SoloLayer == "" && m.OnionBefore == 0 && m.OnionAfter == 0 && m.Light == "" && len(m.RegionLights) == 0 && m.Tile == "" {
 		return
 	}
 	w.section("[meta]")
@@ -117,6 +117,9 @@ func (w *writer) meta() {
 			ls[i] = "[" + quote(l.Region) + ", " + quote(l.Light) + "]"
 		}
 		w.printf("region_lights = [%s]\n", strings.Join(ls, ", "))
+	}
+	if m.Tile != "" {
+		w.printf("tile = %s\n", quote(m.Tile))
 	}
 }
 

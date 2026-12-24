@@ -35,6 +35,7 @@ onion_before = 1             # frames of onion skin before the shown one; omitte
 onion_after = 2              # and after it
 light = "top-left"            # the side the art is lit from; omitted until an op lights it
 region_lights = [["neck", "right"]]  # regions lit from another side, the first wins; omitted when none
+tile = "xy"                  # the canvas repeats: x | y | xy; omitted when it doesn't
 
 [palette]                    # key = [color, name]
 "." = ["#00000000", "transparent"]  # "." is always transparent, reserved
@@ -253,6 +254,11 @@ matters: where regions overlap, the first one that holds a pixel lights it.
 Each region must exist and appear once (`parse_error` otherwise), so
 `region rm` takes the region's light with it. It is omitted when
 empty, and additive, so `pixopher = 1` stays.
+
+`meta.tile` says in which directions the canvas repeats
+([tile mode](drawing.md#tile-mode-done)): `"x"`, `"y"` or `"xy"`. Anything else is a
+`parse_error`. It is omitted when the canvas doesn't repeat, and additive, so
+`pixopher = 1` stays.
 
 ### Unknown keys
 

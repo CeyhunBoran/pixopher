@@ -29,6 +29,7 @@ type Ctx struct {
 	fixed  []RuleCount    // see Fixed
 	left   []LeftCheck    // see Left
 	mask   []bool         // W*H, row-major: the pixels --mask lets the call change; nil for no mask
+	drawn  []bool         // W*H, row-major: the pixels a call in tile mode wrote; nil outside of one
 }
 
 // Warn adds a warning to the result of the command: something the op did that
@@ -77,26 +78,43 @@ func NewCtx(d *doc.Doc, layer, frame int) *Ctx {
 func (c *Ctx) In(x, y int) bool { return x >= 0 && y >= 0 && x < c.Doc.W && y < c.Doc.H }
 
 // Open reports whether a call may change (x, y): it is on the canvas and
-// inside the call's --mask, when it has one.
+// inside the call's --mask, when it has one. In tile mode a point past an edge
+// that repeats stands for the pixel it wraps onto, and is open only while the
+// call hasn't drawn that pixel: where a shape overlaps itself, the part on the
+// canvas wins, and then what was drawn first.
 func (c *Ctx) Open(x, y int) bool {
-	return c.In(x, y) && (c.mask == nil || c.mask[y*c.Doc.W+x])
+	fx, fy := c.Fold(x, y)
+	if !c.In(fx, fy) {
+		return false
+	}
+	i := fy*c.Doc.W + fx
+	if (fx != x || fy != y) && c.drawn != nil && c.drawn[i] {
+		return false
+	}
+	return c.mask == nil || c.mask[i]
 }
 
 // Pixel returns the index at (x, y) of the target cel, or transparent off the
-// canvas.
+// canvas. In tile mode it wraps like Open.
 func (c *Ctx) Pixel(x, y int) doc.Index {
+	x, y = c.Fold(x, y)
 	if !c.In(x, y) {
 		return doc.Transparent
 	}
 	return c.Doc.Pixel(c.Layer, c.Frame, x, y)
 }
 
-// Set writes v at (x, y) of the target cel and records the change. Points
-// off the canvas, or outside the call's --mask, are clipped: Set ignores
+// Set writes v at (x, y) of the target cel and records the change. In tile
+// mode a point past an edge that repeats wraps around (see Open). Points off
+// the canvas, or outside the call's --mask, are clipped: Set ignores
 // them and returns false. SetAt is never masked.
 func (c *Ctx) Set(x, y int, v doc.Index) bool {
 	if !c.Open(x, y) {
 		return false
+	}
+	x, y = c.Fold(x, y)
+	if c.drawn != nil {
+		c.drawn[y*c.Doc.W+x] = true
 	}
 	if c.writes != nil {
 		c.writes = append(c.writes, doc.Point{X: x, Y: y})

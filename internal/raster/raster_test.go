@@ -113,12 +113,12 @@ func TestFlood(t *testing.T) {
 		"#####",
 	}
 	match := func(x, y int) bool { return rows[y][x] == '.' }
-	four := Flood(5, 5, doc.Point{X: 1, Y: 1}, match, false)
+	four := Flood(5, 5, doc.Point{X: 1, Y: 1}, match, false, false, false)
 	want4 := []doc.Point{{X: 1, Y: 1}, {X: 2, Y: 1}, {X: 1, Y: 2}, {X: 2, Y: 2}}
 	if !slices.Equal(four, want4) {
 		t.Errorf("4-connected: %v, want %v", four, want4)
 	}
-	eight := Flood(5, 5, doc.Point{X: 1, Y: 1}, match, true)
+	eight := Flood(5, 5, doc.Point{X: 1, Y: 1}, match, true, false, false)
 	want8 := append(slices.Clone(want4), doc.Point{X: 3, Y: 3})
 	if !slices.Equal(eight, want8) {
 		t.Errorf("8-connected: %v, want %v", eight, want8)

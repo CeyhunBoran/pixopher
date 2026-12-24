@@ -69,7 +69,8 @@ func lines(d *doc.Doc, g Grid) []bool {
 			at, ramped := pos[v]
 			for _, n := range neighbors {
 				m := g.At(x+n.X, y+n.Y)
-				if m == doc.Transparent || edge[(y+n.Y)*g.W+x+n.X] || lightness(d, m) <= lightness(d, v) {
+				i, _ := g.index(x+n.X, y+n.Y)
+				if m == doc.Transparent || edge[i] || lightness(d, m) <= lightness(d, v) {
 					continue
 				}
 				inner, ok := pos[m]
@@ -84,7 +85,10 @@ func lines(d *doc.Doc, g Grid) []bool {
 }
 
 // has reports whether (x, y) is part of the form.
-func (f *form) has(x, y int) bool { return f.g.In(x, y) && f.in[y*f.g.W+x] }
+func (f *form) has(x, y int) bool {
+	i, ok := f.g.index(x, y)
+	return ok && f.in[i]
+}
 
 // label numbers the 8-connected shapes of the form.
 func (f *form) label() {
@@ -102,7 +106,7 @@ func (f *form) label() {
 			f.shape[j] = f.shapes
 			x, y := j%f.g.W, j/f.g.W
 			for _, n := range neighbors {
-				if k := (y+n.Y)*f.g.W + x + n.X; f.has(x+n.X, y+n.Y) && !seen[k] {
+				if k, ok := f.g.index(x+n.X, y+n.Y); ok && f.in[k] && !seen[k] {
 					seen[k] = true
 					stack = append(stack, k)
 				}
@@ -117,17 +121,14 @@ func (f *form) label() {
 func (f *form) inflate() {
 	f.label()
 	w, h := f.g.W, f.g.H
-	// The margin makes the edge of the canvas an edge of the form: a sprite
-	// that fills its canvas is round there too.
-	d2 := raster.DistanceSquared(w+2, h+2, func(x, y int) bool { return !f.has(x-1, y-1) })
+	d2 := f.edgeDistance()
 	dist := make([]int, w*h) // from the pixel's center to the edge of the form
 	radius := make([]int, f.shapes)
 	for i := range f.in {
 		if !f.in[i] {
 			continue
 		}
-		x, y := i%w, i/w
-		dist[i] = isqrt(d2[(y+1)*(w+2)+x+1]*unit*unit) - unit/2
+		dist[i] = isqrt(d2[i]*unit*unit) - unit/2
 		radius[f.shape[i]] = max(radius[f.shape[i]], dist[i])
 	}
 	for i := range f.in {
@@ -149,7 +150,7 @@ func (f *form) inflate() {
 					if k >= 4 {
 						weight = 1
 					}
-					sum += weight * f.height[(y+n.Y)*w+x+n.X]
+					sum += weight * f.at(x+n.X, y+n.Y)
 				}
 			}
 			blur[i] = sum / 16
@@ -158,12 +159,38 @@ func (f *form) inflate() {
 	}
 }
 
+// edgeDistance is the squared distance of each pixel to the nearest one that is
+// not part of the form. The edge of the canvas is an edge of the form, so a
+// sprite that fills its canvas is round there too, but not where the grid
+// wraps: there the form goes on. A form without any edge is flat, at distance 1.
+func (f *form) edgeDistance() []int {
+	w, h := f.g.W, f.g.H
+	// On an axis that wraps, the nearest edge is at most half a canvas away.
+	mx, my := 1, 1
+	if f.g.WrapX {
+		mx = w/2 + 1
+	}
+	if f.g.WrapY {
+		my = h/2 + 1
+	}
+	pw := w + 2*mx
+	all := raster.DistanceSquared(pw, h+2*my, func(x, y int) bool { return !f.has(x-mx, y-my) })
+	out := make([]int, w*h)
+	for i := range out {
+		if out[i] = 1; all != nil {
+			out[i] = all[(i/w+my)*pw+i%w+mx]
+		}
+	}
+	return out
+}
+
 // at returns the height of the form at (x, y), 0 outside it.
 func (f *form) at(x, y int) int {
-	if !f.has(x, y) {
+	i, ok := f.g.index(x, y)
+	if !ok || !f.in[i] {
 		return 0
 	}
-	return f.height[y*f.g.W+x]
+	return f.height[i]
 }
 
 // brightness is how directly the surface at (x, y) faces a light from (lx,

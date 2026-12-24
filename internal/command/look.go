@@ -26,7 +26,7 @@ const LookFile = ".pixopher/look.png"
 var LookSpec = ops.Spec{
 	Name:    "look",
 	Group:   "output",
-	Summary: "Write a preview sheet PNG: zooms, backgrounds, silhouette, changes since the last look and frames",
+	Summary: "Write a preview sheet PNG: zooms, backgrounds, silhouette, changes since the last look, frames, and the art repeated in tile mode",
 	Args: []ops.ArgSpec{
 		{Name: "out", Short: "o", Kind: ops.KindString, Flag: true, Help: "output PNG (default " + LookFile + ")"},
 		{Name: "zoom", Kind: ops.KindInt, Flag: true, Help: fmt.Sprintf("zoom of the large tiles, 1 to %d (default %d), lowered to fit %d px", render.MaxZoom, render.LookZoom, render.LookMaxSide)},
@@ -124,6 +124,7 @@ func Look(b engine.Backend, reg *ops.Registry, path string, args ops.Args) (*She
 		}
 	}
 	sheet := render.Look(d, frame, l.Base, render.LookOptions{Zoom: zoom, Labels: !args.Bool("no-labels"), Marks: marks})
+	sheet.AddRepeat(d, frame)
 	warnings := append([]string{}, l.Warnings...)
 	if args.Bool("variants") {
 		if len(d.Variants) == 0 {

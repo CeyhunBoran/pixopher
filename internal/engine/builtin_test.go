@@ -193,6 +193,8 @@ var builtinUndoCases = []struct {
 	{"resize", "potion", []string{"resize 24,14 --anchor c"}},
 	{"resize-between", "potion", []string{"resize 32,32", "px 2,14 o", "resize 16,20"}},
 	{"crop", "potion", []string{"crop auto"}},
+	{"tile", "potion", []string{"tile xy"}},
+	{"tile off", "", []string{"tile x", "rect 6,6 5,5 o", "tile off"}},
 	{"refs", "potion", []string{"region set head 2,10 4,4", "anchor set eye %head.tl+1,1", "rect %head #ff0000", "px @eye ink"}},
 }
 

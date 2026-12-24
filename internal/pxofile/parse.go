@@ -47,6 +47,7 @@ type (
 		Light       string `toml:"light"`
 		// pairs of a region's name and its light, in the order they win
 		RegionLights [][]string `toml:"region_lights"`
+		Tile         *string    `toml:"tile"`
 		// any, not time.Time: a time.Time field is filled through
 		// UnmarshalText, which hides whether the value had an offset.
 		Created any `toml:"created"`
@@ -190,6 +191,12 @@ func build(raw *rawFile, md toml.MetaData) (*doc.Doc, error) {
 	d.Meta.Light = raw.Meta.Light // checked by Validate
 	if c, ok := doc.ParseLight(raw.Meta.Light); ok {
 		d.Meta.Light = c // "315" and "top-left" are one direction
+	}
+	if t := raw.Meta.Tile; t != nil {
+		if *t == "" {
+			return nil, invalid("tile must be x, y or xy, got %q", *t).WithHint("leave tile out for art that doesn't repeat")
+		}
+		d.Meta.Tile = *t // checked by Validate
 	}
 	for _, l := range raw.Meta.RegionLights {
 		if len(l) != 2 {

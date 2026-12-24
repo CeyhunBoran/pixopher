@@ -171,6 +171,11 @@ func (d *Doc) validateLayers() error {
 			return invalid("light %q is not a direction name or degrees 0..359", l)
 		}
 	}
+	switch d.Meta.Tile {
+	case "", TileX, TileY, TileXY:
+	default:
+		return invalid("tile must be x, y or xy, got %q", d.Meta.Tile)
+	}
 	if a := d.Meta.ActiveLayer; a != "" && !seen[a] {
 		return invalid("active_layer %q is not a layer", a)
 	}

@@ -228,7 +228,8 @@ func (rotateOp) Apply(ctx *Ctx, a Args) error {
 				}
 				return s
 			},
-			light: func(l int) int { return l + turn },
+			light:  func(l int) int { return l + turn },
+			turned: turned,
 		}, nil
 	})
 }

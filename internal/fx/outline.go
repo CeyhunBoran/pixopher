@@ -54,7 +54,8 @@ func Outline(d *doc.Doc, g Grid, o OutlineOptions) []OutlinePaint {
 			for _, n := range around {
 				switch {
 				case !o.Inner && g.solid(x+n.X, y+n.Y):
-					bordered = append(bordered, doc.Point{X: x + n.X, Y: y + n.Y})
+					i, _ := g.index(x+n.X, y+n.Y)
+					bordered = append(bordered, doc.Point{X: i % g.W, Y: i / g.W})
 				case o.Inner && !g.solid(x+n.X, y+n.Y):
 					bordered = []doc.Point{{X: x, Y: y}} // an inner pixel borders itself
 				}

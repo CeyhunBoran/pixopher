@@ -70,9 +70,10 @@ func badLight(arg, v string) error {
 }
 
 // celGrid is a copy of the pixels of (layer, frame), so that an effect reads
-// the cel as it was before the effect wrote to it.
+// the cel as it was before the effect wrote to it. In tile mode it repeats.
 func celGrid(d *doc.Doc, layer, frame int) fx.Grid {
-	return fx.Grid{W: d.W, H: d.H, Pix: slices.Clone(d.Pixels(layer, frame))}
+	tx, ty := d.Tiles()
+	return fx.Grid{W: d.W, H: d.H, Pix: slices.Clone(d.Pixels(layer, frame)), WrapX: tx, WrapY: ty}
 }
 
 type outlineOp struct{}

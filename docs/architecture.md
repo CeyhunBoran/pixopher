@@ -121,7 +121,7 @@ internal/
   color/      color parsing, OKLab/OKLCH math, ramp generation, quantization, ΔE
   raster/     pure algorithms: Bresenham, ellipse, polygon fill, flood fill, transforms
   ops/        the op registry; each op = spec (args, docs) + Apply(ctx, args), recorded into a Change
-  fx/         outline, shade, dither, gradient (used by ops)
+  fx/         outline, shade, dither, gradient (used by ops), and autotile sheets (used by command)
   script/     batch script lexer/parser → []ops.Call
   engine/     transaction: lock, load, apply, save, log; Backend interface (direct | server client)
   history/    undo/redo, checkpoints, rebuilding a rev from the log's deltas
@@ -133,7 +133,7 @@ internal/
   server/     serve daemon and its client backend: socket RPC, SSE events and the web viewer's routes over HTTP
   webui/      embedded static web viewer (embed.FS), no build step required
   tui/        `watch` and `replay` terminal viewers
-  command/    specs and work of the commands outside the registry (run, undo, log, look, export, palette save, palette library), shared by cli and mcp
+  command/    specs and work of the commands outside the registry (run, undo, log, look, export, palette save, palette library, tileset autotile), shared by cli and mcp
   mcp/        MCP stdio server: a few tools over the registry and command, and the --root check
   guide/      schema, reference pages and agent manual, from the specs of every command + hand-written craft notes
   cli/        cobra command tree generated from the registry + the fixed list of non-op commands
@@ -173,7 +173,7 @@ draws timelapse frames with `render` and encodes them with `export`, so
 `guide` imports `ops`, `color` and `palettes` only: `command` hands it the catalogue of
 commands, because the specs of those outside the registry live there.
 `command` does the work of a command up to the point of printing: it also uses
-`lint`, `render`, `export`, `importer` and `palettes`, and returns files instead of writing them, so
+`lint`, `render`, `export`, `importer`, `palettes` and `fx`, and returns files instead of writing them, so
 that `mcp` can check their paths first. `cli` imports `mcp` and hands it the
 backend, so changes reach a running server. `mcp` also uses `script`, to split
 a line, `pxofile`, for the name of a log, `guide` and `palettes`.

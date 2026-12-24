@@ -180,7 +180,7 @@ using only MCP tools, with viewers updating live.
 
 - [x] Slice 1: built-in palette library with suggested ramps and attributions, `palette library`, the rule for choosing one in `guide palettes`, and `lint many-colors`
 - [x] Slice 2: animation helpers: `tween`, `anim breathe/bob/blink`, `frame shift-layer`, and `layer import --frames` for an animated reference, with a rule for frames the document lacks
-- [ ] Slice 3: tile mode: wrap drawing, 3x3 preview, `lint seam`, `tileset autotile`, and `guide tiles`
+- [x] Slice 3: tile mode: wrap drawing, 3x3 preview, `lint seam`, `tileset autotile`, and `guide tiles`
 
 ## M11: Distribution and 1.0
 

@@ -20,7 +20,7 @@ This doc specifies the behavior of the drawing ops. The command syntax is in
 | `dither` [done] | Ordered dither of two colors at a level (the second color's share, 0..1, default 0.5), for textures and transitions. At 0.5 every pattern is a checkerboard. Patterns are anchored at the canvas origin, so neighboring fills tile without seams. |
 | `grid` [done] | Paints a letter grid at an offset. See [agent-workflow.md](agent-workflow.md#grid-paint). |
 
-All shapes clip to the canvas and respect `--mask`, layer lock and symmetry
+All shapes clip to the canvas, or wrap around it in [tile mode](#tile-mode-done), and respect `--mask`, layer lock and symmetry
 (layer lock is checked from M1; symmetry and `--mask` from M2, see
 [cli.md](cli.md#masks-done)). A raw hex color adds its auto entry only when a pixel on the canvas is painted.
 
@@ -340,11 +340,66 @@ They change layers in several frames at once. The frames must exist:
 
 Viewers show the frames before and after as ghosts with `onion` [done].
 
-## Tile mode [planned, M10]
+## Tile mode [done]
 
-- `pxo new tile.pxo --size 16x16 --tile` sets `[meta] tile = true`.
-- In tile mode, shapes and fills wrap around the edges.
-- Viewers render a 3x3 repeat so seams are visible.
-- `lint seam` checks whether edges match.
-- `pxo tileset autotile <terrain-layer> --template blob47|wang16` generates
-  the standard autotile sheet from a few hand-drawn corner and edge pieces.
+A tile is drawn once and laid side by side, so its left edge touches its own
+right edge. Tile mode makes the canvas behave like that while you draw.
+
+`pxo new wall.pxo --size 16x16 --tile xy`, or `pxo tile xy` in a document that
+exists, says where the canvas repeats: `x` (left to right), `y` (top to
+bottom) or `xy`. `pxo tile off` ends it. It is stored in the document
+(`[meta] tile`), so it holds for every later command, and it changes no pixel.
+
+- **Shapes go on at the opposite edge**: `line`, `polyline`, `rect`, `ellipse`,
+  `circle`, `poly`, `gradient`, `dither`, `erase`, `grid` and `stamp`, and the areas
+  that `fill` floods. In `x` or `y` mode the other two edges clip as always.
+- **`outline`, `shade` and `highlight` see the art repeated**: no edge and no shadow is
+  drawn where a shape goes on across the seam. A tile without an empty pixel
+  sticks out nowhere, so `shade` and `outline --inner` change nothing on it.
+- **Mirrored pixels wrap too**, when symmetry is on.
+- **Where a shape overlaps itself**, the part that is on the canvas wins, and
+  then what was drawn first. A shape can reach 1024 pixels beyond the canvas;
+  what is farther out is cut off.
+- **These stay on the canvas**: `px` and the start of a `fill`, where
+  a point outside is still `out_of_bounds`, and regions, masks and
+  anchors. Patterns of `dither` and `gradient` continue across the seam only
+  when the canvas is a multiple of the pattern (2, 4 or 8 pixels).
+- **Transforms don't wrap** by themselves: `shift` still needs `--wrap`.
+  `rotate 90 --all` turns `x` into `y`.
+- `look` adds a `repeat 3x3` picture, and `watch` and the web viewer show the
+  tile nine times with `t` ([live-view.md](live-view.md)).
+- The lint rule [`seam`](lint.md#how-seam-reads) looks for edges that don't meet.
+
+### Autotile [done]
+
+A terrain such as grass needs another tile for each set of neighbors that are
+grass too. `pxo tileset autotile <layer> -o <out.pxo>` makes them from five
+tiles drawn in a row, so for 16x16 tiles from an 80x16 canvas:
+
+| Tile | The terrain |
+| --- | --- |
+| island | has an edge on all four sides |
+| column | goes on above and below |
+| row | goes on left and right |
+| cross | goes on at all four sides, but not diagonally: a notch in each corner |
+| fill | goes on everywhere |
+
+- Each tile of the sheet is put together from four **quarters**, cut at half
+  the width and height (rounded down). A quarter looks at the three neighbors
+  at its corner: both sides and the diagonal give `fill`, both sides `cross`,
+  only the one above or below `column`, only the one beside `row`, none `island`.
+- **`blob47`** (default) looks at all 8 neighbors. A diagonal one matters
+  only when both sides next to it have the terrain, which leaves 47 tiles, in 8
+  columns and 6 rows with the last cell empty. **`wang16`** looks at the 4 sides,
+  never shows an inner corner and doesn't use the cross: 16 tiles, 4x4. An
+  outline is therefore broken on the inside of a bend, where `blob47` closes it.
+- A tile's **mask** has a bit for each neighbor, clockwise from the top: `n`=1,
+  `ne`=2, `e`=4, `se`=8, `s`=16, `sw`=32, `w`=64, `nw`=128 for `blob47`, and
+  `n`=1, `e`=2, `s`=4, `w`=8 for `wang16`. The tiles are in the order of their
+  masks. `--json` lists them ([cli.md](cli.md#tilesets-done)).
+- The sheet is a **new document** with one layer, named like the terrain's, and
+  the palette, ramps, variants, light and lint settings of the first. It isn't
+  in tile mode. Touch up single tiles there, and `export` it. Running
+  the command again needs `--force`, which replaces what was touched up.
+- Only the named layer is read, in the active frame or `--frame`. An
+  empty tile that the template needs is a warning.

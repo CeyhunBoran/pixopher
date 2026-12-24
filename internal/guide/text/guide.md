@@ -42,7 +42,7 @@ pxo export potion.png --scale 8
 
 ## Values
 
-- **Point** `x,y`: no space, `0,0` is the top-left pixel. `-2,-2` is fine; shapes are clipped to the canvas.
+- **Point** `x,y`: no space, `0,0` is the top-left pixel. `-2,-2` is fine; shapes are clipped to the canvas, or wrap around it in tile mode (`pxo guide tiles`).
 - **Rect** `x,y w,h`: top-left and **size**, not two corners. In a flag, write it as one token: `--region 2,2,12,8`.
 - **Centers** of `ellipse`, `circle` and `poly` name pixel edges: `8,8` is the middle of a 16x16 canvas and gives an even width, `8.5,8.5` is the middle of pixel 8,8 and gives an odd one. `ellipse` takes `rx,ry` and `circle` one number, all whole: for an odd height use a `.5` center, not a `.5` radius.
 - **Color**: a palette key `o`, a name `ink`, a ramp `green` (its base step), a step `green:0` (darkest) or `green:-1` (lightest), a neighbor `green+1` (lighter) or `green-1` (darker), or `.` for transparent. Hex works, quoted in a shell: `'#ff8800'`. A color name wins over a ramp of the same name.
@@ -78,4 +78,4 @@ EOF
 
 ## More
 
-`pxo guide scripts`, `pxo guide palettes`, `pxo guide shading`, `pxo guide animation`. `pxo help layer` lists a group. `pxo schema <command> --json` describes a command for programs; without a name it prints all of them, about 70 KB.
+`pxo guide scripts`, `pxo guide palettes`, `pxo guide shading`, `pxo guide animation`, `pxo guide tiles`. `pxo help layer` lists a group. `pxo schema <command> --json` describes a command for programs; without a name it prints all of them, about 70 KB.

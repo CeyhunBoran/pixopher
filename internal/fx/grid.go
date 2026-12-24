@@ -14,17 +14,30 @@ const InkName = "ink"
 type Grid struct {
 	W, H int
 	Pix  []doc.Index
+	// WrapX and WrapY say that the grid repeats left to right and top to
+	// bottom, so that nothing on it ends at those edges.
+	WrapX, WrapY bool
 }
 
-// In reports whether (x, y) is on the grid.
-func (g Grid) In(x, y int) bool { return x >= 0 && y >= 0 && x < g.W && y < g.H }
+// index is the place of (x, y) in Pix, around the edges that wrap, and false
+// off the grid.
+func (g Grid) index(x, y int) (int, bool) {
+	if g.WrapX {
+		x = (x%g.W + g.W) % g.W
+	}
+	if g.WrapY {
+		y = (y%g.H + g.H) % g.H
+	}
+	return y*g.W + x, x >= 0 && y >= 0 && x < g.W && y < g.H
+}
 
 // At returns the pixel at (x, y), transparent off the grid.
 func (g Grid) At(x, y int) doc.Index {
-	if !g.In(x, y) || g.Pix == nil {
+	i, ok := g.index(x, y)
+	if !ok || g.Pix == nil {
 		return doc.Transparent
 	}
-	return g.Pix[y*g.W+x]
+	return g.Pix[i]
 }
 
 // solid reports whether (x, y) holds a pixel.

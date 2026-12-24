@@ -12,9 +12,6 @@ func init() {
 	}
 }
 
-// canvas returns the whole canvas as a rect, the clip for shapes.
-func canvas(ctx *Ctx) doc.Rect { return doc.Rect{W: ctx.Doc.W, H: ctx.Doc.H} }
-
 func badRadius(r int) error {
 	return errs.New(errs.Usage, "bad radius %d", r).
 		WithHint("radius is 1..%d", raster.MaxRadius).WithArg("radius")
@@ -29,7 +26,7 @@ func drawEllipse(ctx *Ctx, args Args, e raster.Ellipse) error {
 	if err != nil {
 		return err
 	}
-	e.Draw(args.Bool("outline"), canvas(ctx), b.set)
+	e.Draw(args.Bool("outline"), reach(ctx), b.set)
 	return b.err
 }
 
@@ -107,7 +104,7 @@ func (polyOp) Apply(ctx *Ctx, args Args) error {
 	for i, p := range hp {
 		v[i] = doc.Point{X: p.X2, Y: p.Y2}
 	}
-	raster.Polygon(v, canvas(ctx), b.set)
+	raster.Polygon(v, reach(ctx), b.set)
 	return b.err
 }
 
@@ -135,6 +132,6 @@ func (polylineOp) Apply(ctx *Ctx, args Args) error {
 		return err
 	}
 	pts, _ := args["point"].([]doc.Point)
-	raster.Polyline(pts, args.Bool("closed"), args.Bool("raw"), canvas(ctx), b.set)
+	raster.Polyline(pts, args.Bool("closed"), args.Bool("raw"), reach(ctx), b.set)
 	return b.err
 }

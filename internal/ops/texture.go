@@ -46,7 +46,7 @@ func (gradientOp) Apply(ctx *Ctx, args Args) error {
 		pat = &p
 	}
 	r := args.Rect("rect")
-	c, ok := clip(ctx, r)
+	c, ok := clipReach(ctx, r)
 	if !ok {
 		return nil
 	}
@@ -64,7 +64,8 @@ func (gradientOp) Apply(ctx *Ctx, args Args) error {
 			default: // left
 				t, n = r.X+r.W-1-x, r.W
 			}
-			ctx.Set(x, y, ramp.Steps[fx.GradientStep(t, n, len(ramp.Steps), pat, x, y)])
+			px, py := ctx.Fold(x, y) // so that the pattern goes on across the edge
+			ctx.Set(x, y, ramp.Steps[fx.GradientStep(t, n, len(ramp.Steps), pat, px, py)])
 		}
 	}
 	return nil
@@ -108,7 +109,7 @@ func (ditherOp) Apply(ctx *Ctx, args Args) error {
 	if !ba.c.InPalette && !bb.c.InPalette && ba.c.Color == bb.c.Color {
 		bb = ba
 	}
-	c, ok := clip(ctx, args.Rect("area"))
+	c, ok := clipReach(ctx, args.Rect("area"))
 	if !ok {
 		return nil
 	}
@@ -116,7 +117,8 @@ func (ditherOp) Apply(ctx *Ctx, args Args) error {
 	for y := c.Y; y < c.Y+c.H; y++ {
 		for x := c.X; x < c.X+c.W; x++ {
 			b := ba
-			if pat.Second(x, y, int64(level), NumberScale) {
+			px, py := ctx.Fold(x, y)
+			if pat.Second(px, py, int64(level), NumberScale) {
 				b = bb
 			}
 			if b.set(x, y); b.err != nil {

@@ -12,6 +12,7 @@ The guide below shows shell commands. You call tools instead:
 | `pxo look --critique` | `pixopher_look` `{"file": "potion.pxo", "critique": true}`: the image comes back in the result |
 | `pxo show`, `pxo info`, `pxo lint`, `pxo export` | `pixopher_show`, `pixopher_info`, `pixopher_lint`, `pixopher_export` |
 | `pxo palette save hero.gpl` | `pixopher_export` `{"file": "potion.pxo", "out": "hero.gpl"}` |
+| `pxo tileset autotile grass -f grass.pxo -o tiles.pxo` | `pixopher_autotile` `{"file": "grass.pxo", "layer": "grass", "out": "tiles.pxo"}` |
 | `pxo undo`, `redo`, `log`, `checkpoint`, `restore` | `pixopher_history` with that `action` |
 | any other command that only reads, such as `pxo palette list` or `pxo diff --grid` | `pixopher_read` `{"file": "potion.pxo", "command": "palette list"}` |
 | `pxo guide shading`, `pxo help rect` | `pixopher_guide` `{"topic": "shading"}`, `{"topic": "rect"}` |

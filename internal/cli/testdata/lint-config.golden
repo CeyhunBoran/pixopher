@@ -159,7 +159,7 @@ exit 1
 $ pxo lint config disable glare --json
 exit 1
 --- stdout
-{"ok":false,"error":{"code":"usage","message":"there is no lint rule \"glare\"","hint":"the rules are palette-overflow, many-colors, off-palette, near-duplicate-color, low-contrast-ramp, unused-color, orphan-pixel, jaggy-line, doubled-line, outline-gap, banding, pillow-shading, light-inconsistency, stray-alpha, silhouette-noise, symmetry-break, empty-layer, empty-frame, frame-jitter","arg":"name"}}
+{"ok":false,"error":{"code":"usage","message":"there is no lint rule \"glare\"","hint":"the rules are palette-overflow, many-colors, off-palette, near-duplicate-color, low-contrast-ramp, unused-color, orphan-pixel, jaggy-line, doubled-line, outline-gap, banding, pillow-shading, light-inconsistency, stray-alpha, silhouette-noise, symmetry-break, seam, empty-layer, empty-frame, frame-jitter","arg":"name"}}
 
 $ pxo lint config disable bandng --json
 exit 1

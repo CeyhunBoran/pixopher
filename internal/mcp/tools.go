@@ -42,7 +42,7 @@ var (
 
 // tools lists the tools in the order an agent needs them.
 func (s *Server) tools() []tool {
-	return []tool{s.guideTool(), s.listTool(), s.newTool(), s.importTool(), s.runTool(), s.lookTool(), s.showTool(), s.lintTool(), s.infoTool(), s.readTool(), s.historyTool(), s.exportTool()}
+	return []tool{s.guideTool(), s.listTool(), s.newTool(), s.importTool(), s.runTool(), s.lookTool(), s.showTool(), s.lintTool(), s.infoTool(), s.readTool(), s.historyTool(), s.exportTool(), s.autotileTool()}
 }
 
 // manualTools is how the manual describes the commands that are tools, or
@@ -65,6 +65,9 @@ func (s *Server) manualTools() map[string]guide.Tool {
 		}
 		out[t.name] = guide.Tool{Call: "`pixopher_" + t.name + "`", Fields: append([]ops.ArgSpec{fileField}, t.fields...), Returns: r}
 	}
+	autotile := s.autotileTool()
+	out[command.AutotileSpec.Name] = guide.Tool{Call: "`pixopher_" + autotile.name + "`", Fields: append([]ops.ArgSpec{fileField}, autotile.fields...),
+		Returns: "One line of JSON that starts with `\"ok\":true` and has the `rect` of every tile with the neighbors it is for."}
 	history := s.historyTool().fields
 	for _, spec := range historyCommands {
 		fields := []ops.ArgSpec{fileField}
@@ -244,16 +247,26 @@ func (s *Server) createTool(name, title, desc string) tool {
 			}
 			opt := command.Options(c, s.cfg.Author, s.cfg.Now)
 			opt.Force = c.Bool("force")
-			// Without a shell the client can't make the directory itself.
-			if dir := filepath.Dir(file); dir != "." && !opt.DryRun && strings.HasSuffix(file, ops.Ext) {
-				if err := os.MkdirAll(dir, 0o755); err != nil {
-					return nil, errs.New(errs.IO, "can't make the directory of %s: %s", file, reason(err)).WithArg("file")
-				}
+			if err := makeDir(file, "file", opt.DryRun); err != nil {
+				return nil, err
 			}
 			res, err := s.cfg.Backend.Create(file, call, opt)
 			return result(res, err)
 		},
 	}
+}
+
+// makeDir makes the directory of a new document, because without a shell the
+// client can't. A path that is refused later anyway makes none.
+func makeDir(file, arg string, dryRun bool) error {
+	dir := filepath.Dir(file)
+	if dir == "." || dryRun || !strings.HasSuffix(file, ops.Ext) {
+		return nil
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return errs.New(errs.IO, "can't make the directory of %s: %s", file, reason(err)).WithArg(arg)
+	}
+	return nil
 }
 
 func (s *Server) runTool() tool {
@@ -577,6 +590,41 @@ func (s *Server) exportTool() tool {
 				return nil, err
 			}
 			return jsonLine(command.ExportResult{OK: true, Written: written, Warnings: warnings})
+		},
+	}
+}
+
+func (s *Server) autotileTool() tool {
+	common := fieldsOf(command.AutotileFlags, "file", "json")
+	args := slices.Clone(command.AutotileSpec.Args)
+	args[slices.IndexFunc(args, func(a ops.ArgSpec) bool { return a.Name == "out" })].Required = true
+	return tool{
+		name: "autotile", title: "Make a tileset", destructive: true,
+		desc: "Make a new .pxo document with every tile that a terrain needs (blob47 or wang16) from five tiles drawn side by side: island, column, row, cross, fill. " +
+			"Read the topic tiles of pixopher_guide first.",
+		fields: append(args, common...),
+		run: func(file string, in input) ([]sdk.Content, error) {
+			args, err := in.args(command.AutotileSpec.Args)
+			if err != nil {
+				return nil, err
+			}
+			c, err := in.args(common)
+			if err != nil {
+				return nil, err
+			}
+			if args.Has("out") {
+				if args["out"], err = s.root.file(args.String("out"), "out"); err != nil {
+					return nil, err
+				}
+			}
+			if err := makeDir(args.String("out"), "out", c.Bool("dry-run")); err != nil {
+				return nil, err
+			}
+			res, err := command.Autotile(s.cfg.Backend, file, args, engine.Options{DryRun: c.Bool("dry-run"), Force: c.Bool("force"), Now: s.cfg.Now})
+			if err != nil {
+				return nil, err
+			}
+			return jsonLine(res)
 		},
 	}
 }

@@ -30,6 +30,8 @@ type carry struct {
 	// when the whole document is transformed. Nil leaves them.
 	axes  func(s doc.Symmetry) doc.Symmetry
 	light func(deg int) int
+	// turned says that a document's left and top sides trade places.
+	turned bool
 }
 
 // inRect reports whether p lies in r.
@@ -133,6 +135,14 @@ func (c *Ctx) carryDoc(m carry) {
 		d.Symmetry = s
 	case s.Mode == doc.SymOff && (m.w != oldW || m.h != oldH):
 		d.Symmetry = doc.DefaultSymmetry(m.w, m.h)
+	}
+	if m.turned {
+		switch d.Meta.Tile {
+		case doc.TileX:
+			d.Meta.Tile = doc.TileY
+		case doc.TileY:
+			d.Meta.Tile = doc.TileX
+		}
 	}
 	if d.Meta.Light != "" && m.light != nil {
 		d.Meta.Light = turnLight(d.Meta.Light, m.light)
