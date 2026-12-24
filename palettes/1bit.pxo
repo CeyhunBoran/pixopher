@@ -14,4 +14,4 @@ o = ["#1a1c2c", "ink"]
 w = ["#f4f4f4", "white"]
 
 [ramps]
-mono = ["o", "w"]
+mono = { steps = ["o", "w"], base = "w" }

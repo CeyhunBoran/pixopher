@@ -32,3 +32,16 @@ when it is fixed or turned down.
   `palette list` shows the colors once the document has them.
 - Seven built-in palettes have no terms of their author's (`none stated` in
   `palettes/README.md`). Asking the authors would settle it.
+- After `palette load <built-in>` a color can have another key than
+  `palette library` lists, because a key that the old palette used is not given
+  to a new color. A grid written from the library's listing then fails or draws
+  in another color. The guide says to run `palette list` first.
+- `palette load gameboy --remap` can leave several ramps with the same steps, one
+  for each ramp of the drawing. They could be made one, but a script may name any.
+- Two ramps with the same base: `shade` takes the first by name, so a `fur` that
+  someone adds on a palette's `bone` color loses to `bone`.
+- Some lights of the authors' colors are harsh as highlights (white on the blue of
+  `pico8`, a greenish white on the skin of `db16`), and nothing in the palette is
+  closer.
+- `guide palettes` is at its limit of 8 KB. Tile mode and more palettes need
+  another topic, or a shorter table.

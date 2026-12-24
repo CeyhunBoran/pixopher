@@ -148,6 +148,19 @@ func TestClosest(t *testing.T) {
 	}
 }
 
+// TestRampsShade: every base has a darker step under it, so that shade shows on a
+// shape filled with any ramp.
+func TestRampsShade(t *testing.T) {
+	for _, name := range Names() {
+		d, _ := Load(name)
+		for ramp, r := range d.Ramps {
+			if r.Base == 0 {
+				t.Errorf("%s: ramp %s has its darkest step as the base", name, ramp)
+			}
+		}
+	}
+}
+
 func TestParseInfo(t *testing.T) {
 	full := "# A palette.\n#\n# title: T\n# by: B\n# source: https://x\n# license: L\n# tags: warm, muted\n# good for: a: b\npixopher = 1\n"
 	got, err := parseInfo(full)

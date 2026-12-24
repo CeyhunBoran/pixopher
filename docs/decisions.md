@@ -3924,8 +3924,8 @@ report a layer that was lit with `--no-region-lights`.
 
 **D169: The palette library: what ships, `palette library`, and `many-colors`** (2026-12-24)
 *Status*: current.
-First slice of M10, on D76, D82, D87 and D88. The user chose each of these on
-2026-12-24.
+First slice of M10, on D76, D82, D87 and D88. The user chose these on 2026-12-24,
+except the last one, which was decided while building.
 - **All ten candidates ship, with credit**: `pico8`, `axulart32`, `db16`, `db32`,
   `aap64`, `resurrect64`, `endesga32`, `endesga64`, `apollo` and `na16`. Only the
   first two have a license (CC0, CC BY 4.0). For the others the author's words are
