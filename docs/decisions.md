@@ -3973,7 +3973,8 @@ Second slice of M10. The user chose the first four on 2026-12-24.
   compared with one of the same document. Rejected: following the log (exact, but
   it has to follow undo, redo and tags), and only naming the frame.
 - **`tag:<name>` in a set of frames is all frames of the tag**, for `cel link` and
-  `cel unlink` too, where it was the first one. Decided while building.
+  `cel unlink` too, where it was the first one. Decided while building, and the
+  user confirmed it.
 - **`tween` starts from the first frame's picture**, the other helpers from what each
   frame has. Decided while building: a tween is tuned by running it again, and the
   others are combined.
