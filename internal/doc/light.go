@@ -56,10 +56,17 @@ type RampPos struct {
 }
 
 // RampPositions maps each palette entry that is in a ramp to its position.
-// An entry in several ramps, or twice in one, takes the first ramp by name
-// and its darkest step there.
+// An entry in several ramps takes the one whose base it is, because that is what
+// a shape in it was filled with, and else the first by name. Twice in one ramp,
+// it takes the darkest step there.
 func (d *Doc) RampPositions() map[Index]RampPos {
 	out := map[Index]RampPos{}
+	for _, name := range SortedKeys(d.Ramps) {
+		r := d.Ramps[name]
+		if v := r.Steps[r.Base]; out[v].Name == "" {
+			out[v] = RampPos{Name: name, Step: slices.Index(r.Steps, v), Ramp: r}
+		}
+	}
 	for _, name := range SortedKeys(d.Ramps) {
 		r := d.Ramps[name]
 		for step, v := range r.Steps {

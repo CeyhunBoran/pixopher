@@ -212,8 +212,8 @@ A deterministic, explainable algorithm, not magic:
    cel-shaded styles). Single pixels of a level are merged into their
    neighbors.
 4. Each pixel moves along **its own color's ramp** by level × `--strength`
-   (up to 4), stopping at the ends. A color in several ramps uses the first by
-   name.
+   (up to 4), stopping at the ends. A color in several ramps uses the one
+   whose base it is, else the first by name.
 5. `--region-light %face=top,%hat=left` lights regions from another side, now
    and in later calls ([Light](#light-done)).
    `--occluder %brim` makes the pixels in a region, on any visible layer,
