@@ -29,12 +29,49 @@ pxo export slime.png --sheet row --atlas slime.json
 - **Share what doesn't move.** `cel link body all 0` shows frame 0's body in every frame, so a fix to it appears in all of them.
 - An anchor can sit in another place in each frame: `anchor set hand 11,9 --frame 1`. Then `stamp sword @hand --frame 1` follows it.
 
+## Ready-made motions
+
+They work on frames that exist, so copy the first one as often as you need.
+
+```sh
+pxo new imp.pxo --size 16x16
+pxo run -f imp.pxo -m "an imp that breathes and blinks" <<'EOF'
+layer rename main body
+rect 5,8 6,7 coral
+layer add head
+layer use head
+rect 4,2 8,6 red
+px 6,4 ink 6,5 ink 9,4 ink 9,5 ink
+part add eye_closed r,o
+anchor set eye_l 6,4
+anchor set eye_r 9,4
+frame add --dup
+frame add --dup
+frame add --dup
+anim blink eye_closed @eye_l @eye_r --frames 3
+anim breathe body head
+frame duration 0 400
+frame duration 1 200
+frame duration 2 300
+frame duration 3 150
+EOF
+pxo look -f imp.pxo
+```
+
+- `anim breathe body head` lowers the upper part by a pixel in half of the frames, and one row of the body goes. Give each frame 200 ms or more for 4 frames, or it pants. **Name every layer of the figure**, or the head comes off. Something stiff in its hands keeps its shape with `anim bob sword --by 0,1`, which has the same rhythm.
+- `anim bob ghost` moves whole layers up and back down; `--by 0,-2` goes farther. A second `breathe` or `bob` adds to the first, so `undo` before you try another.
+- `anim blink PART AT...` puts a closed eye over each eye, in the last frame unless `--frames` says otherwise. The part must cover the open eye; it is made of palette keys, which `palette list` shows. Blink first, then breathe or bob, so that the closed eyes move along.
+- `tween sword 8,0 --frames 0-4 --ease out` moves the picture of the first frame, to 8 px farther right in the last. Run it again with other numbers to change it.
+- `frame shift-layer arm 1,0 --frames 2-3` moves a layer in those frames only, also when frames share its pixels.
+- `--frames` takes `2`, `0-3`, `tag:hop` or `all`.
+- To draw over an animation, `layer import walk.gif ref --reference --frames` puts one picture of the GIF under each frame and adds the frames you lack.
+
 ## Timing and motion
 
 - Small sprites need few frames: 2 for a bob or a blink, 4 for a walk, 3 to 5 for an attack.
 - **Hold the key poses longer.** `frame duration N MS`: 80 to 120 ms for motion, 200 ms or more for a pose.
 - Move in whole pixels, by 1 or 2 px per frame at 16 to 32 px. Give heavy things fewer, slower steps.
-- **Keep the volume.** When a body squashes by a row, make it a column wider.
+- **Keep the volume.** When a body squashes by a row, make it a column wider. A breath of one row can do without.
 - Lead with the body, and let hair, cloth and tails follow a frame later.
 - Make the last frame lead back into the first. `tag add NAME 0-3 --dir pingpong` plays it back and forth.
 - `lint --all-frames` checks every frame, and `frame-jitter` finds one that jumps out of line. `look` shows all frames side by side.

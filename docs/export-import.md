@@ -146,7 +146,7 @@ was not enlarged).
 | `--palette doc` | `layer import`, default there | the closest color of the document's palette; no color is added |
 | `--pixelate 32x32` | both | shrink a large image to fit this size |
 | `--detect-scale` | both | find out how many times pixel art was enlarged, and import it at its real size |
-| `--frames` | `import` | every frame of an animated GIF, with its timing |
+| `--frames` | both | every frame of an animated GIF, with its timing |
 | `--sheet 8x1` | `import` | cut a sprite sheet of 8 columns and 1 row into frames |
 | `--ramps auto` | `import` | group the colors into [ramps](palettes.md#automatic-ramps-done) |
 | `--at x,y` | `layer import` | where the image's top-left corner goes, `0,0` by default |
@@ -204,6 +204,13 @@ was not enlarged).
   of 10 ms or less becomes 100 ms, which is what browsers play. Without it, the
   first frame is imported, with a warning. Frames that are equal are not
   linked, because drawing on one linked frame changes them all.
+- **`layer import --frames`** puts the first frame of the GIF into frame 0 and so
+  on. Frames that the document lacks are added at the end, with the GIF's timing;
+  they are empty except for the references. Frames that were there keep their
+  timing, and a warning names those where the GIF's is another. When the
+  document has more frames than the GIF, a `--reference` starts again from the
+  GIF's first frame, so that a cycle goes on, and a normal layer stays empty
+  there, with a warning. An image with one frame is `usage`.
 - `--sheet` needs columns and rows that divide the image's size. Clear cells at
   the end are left out. The frames take the default duration.
 - An animated WebP is `unsupported_format`.
@@ -211,8 +218,9 @@ was not enlarged).
 ### Reference layers [done]
 
 `layer import sketch.png sketch --reference` adds a picture to draw over.
-It goes below every other layer (unless `--above` or `--below` says where), shows in every frame (also in those that `frame add` makes later), is locked, and has
-opacity 128 unless `--opacity` says otherwise. `layer reference <layer>` makes
+It goes below every other layer (unless `--above` or `--below` says where),
+shows in every frame (also in those that `frame add` makes later), is locked,
+and has opacity 128 unless `--opacity` says otherwise. `layer reference <layer>` makes
 any layer one and locks it, and `layer reference <layer> off` makes it a normal,
 unlocked layer again.
 

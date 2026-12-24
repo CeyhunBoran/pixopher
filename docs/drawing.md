@@ -292,15 +292,53 @@ small sizes.
 
 See [palettes.md](palettes.md#variants-done) [done].
 
-## Animation helpers [planned, M10]
+## Animation helpers [done]
 
-- `frame add --dup` copies the current frame. `frame shift-layer body 0,-1
-  --frames 2-3` creates a bob.
-- `tween <layer> --from 0 --to 4 --move 0,-3 [--ease in-out]` interpolates a
-  layer's offset across frames, in whole pixels.
-- Presets: `anim breathe --layer body --frames 4` (1-px squash and stretch),
-  `anim bob`, `anim blink --part eye_closed --at @eye_l`.
-- Onion skin in viewers (previous/next frame tinted at low alpha).
+They change layers in several frames at once. The frames must exist:
+`frame add --dup` copies the last one.
+
+| Op | What each frame gets |
+| --- | --- |
+| `frame shift-layer <layer>... <dx,dy>` | what it has, moved by `dx,dy` |
+| `tween <layer>... <dx,dy>` | the **first** frame's picture of the layer, moved along the way: not at all in the first frame, by all of `dx,dy` in the last |
+| `anim bob <layer>... [--by 0,-1]` | what it has, moved up and back down |
+| `anim breathe <layer>...` | what it has, with the upper part a pixel lower in half of the frames |
+| `anim blink <part> <at>...` | the part of a closed eye over each eye |
+
+- **`--frames`** is a frame, a range `0-3`, `tag:<name>` for every frame of a
+  tag, or `all`, which is the default. For `anim blink` the default is the last
+  frame, because eyes that are closed in all of them don't blink. A frame that
+  the document lacks is `unknown_frame`, with a hint that says how many to add,
+  and a motion over one frame is `usage`.
+- **Only these frames change.** `shift --frame 2` moves every frame that
+  shares a cel with frame 2. The helpers give a frame that changes pixels of
+  its own, and the frames that aren't named keep their look. When all frames
+  that share a cel are to look the same afterwards, they keep sharing it.
+- **They add up**, except `tween`: a bob after a blink moves the closed eyes
+  too. `tween` starts from the first frame each time, so running it again with
+  other numbers replaces the motion. It warns when a frame had another picture
+  than the first one. An empty first frame is `usage`.
+- **Whole pixels.** A half goes to the farther pixel, or to the nearer one when a bob
+  or a breath comes back. `--ease` is `linear`
+  (default), `in` (starts slow), `out` (ends slow) or `in-out`.
+- **`anim bob`** starts and ends slowly. Over 4 frames it is rest, up, up, rest,
+  and over 8 it is up in the middle 4. The first frame is always at rest.
+- **`anim breathe`** has the rhythm of a bob of one pixel. One row disappears,
+  everything above it sinks by a pixel, and the feet stay. The row is the one
+  most like the row above it, from the middle of the figure to three quarters
+  down; of equal ones, the one nearest to the waist. It is one row for all the
+  layers and frames of the call, so **name every layer of the figure**: a head
+  that is left out comes apart from the body. A figure under 4 rows is `usage`.
+- **`anim blink`** puts the part on the active layer, or on `--layer`.
+  `--align` is that of `stamp`. An anchor is read in each frame, so it can
+  follow a head that moves. Clear pixels of the part leave what is there, and
+  symmetry doesn't mirror it: name both eyes. Blink before you bob or breathe,
+  as those don't move the anchors.
+- A layer that is empty in a frame that should move, and pixels that leave the
+  canvas, are warnings. A locked layer is `layer_locked`. No helper changes how
+  long a frame shows.
+
+Viewers show the frames before and after as ghosts with `onion` [done].
 
 ## Tile mode [planned, M10]
 

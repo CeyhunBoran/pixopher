@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"fmt"
 	"maps"
 	"slices"
 	"strconv"
@@ -19,10 +20,10 @@ func init() {
 	Default.Register(celUnlinkOp{})
 }
 
-var celFramesArg = ArgSpec{Name: "frames", Kind: KindString, Required: true, Help: "a frame, a range <from>-<to>, or all"}
+var celFramesArg = ArgSpec{Name: "frames", Kind: KindString, Required: true, Help: "a frame, a range <from>-<to>, tag:<name> for all frames of a tag, or all"}
 
-// celFrames resolves a frames argument: a frame (index or tag:<name>), a
-// range <from>-<to>, or "all", in ascending order.
+// celFrames resolves a frames argument: a frame, a range <from>-<to>, every
+// frame of tag:<name>, or "all", in ascending order.
 func celFrames(d *doc.Doc, arg, v string) ([]int, error) {
 	if v == "all" {
 		out := make([]int, len(d.Frames))
@@ -30,6 +31,12 @@ func celFrames(d *doc.Doc, arg, v string) ([]int, error) {
 			out[i] = i
 		}
 		return out, nil
+	}
+	for _, t := range d.Tags {
+		if v == "tag:"+t.Name {
+			v = fmt.Sprintf("%d-%d", t.From, t.To)
+			break
+		}
 	}
 	if from, to, ok := strings.Cut(v, "-"); ok && isIndex(from) && isIndex(to) {
 		a, _ := strconv.Atoi(from)

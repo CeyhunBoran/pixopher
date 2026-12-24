@@ -53,7 +53,8 @@ type symSkipper interface {
 // A call with --mask writes only inside the mask, mirrored pixels included.
 //
 // References in c.Args (@anchor, %region) are resolved against the document
-// as it is when the call runs, reading anchors of the target frame.
+// as it is when the call runs, reading anchors of the target frame. An op with
+// an ownRefs method does that itself.
 func Run(ctx *Ctx, c Call) error {
 	// Only ops that take the flags: other ops have their own arguments
 	// called layer or frame.
@@ -64,11 +65,13 @@ func Run(ctx *Ctx, c Call) error {
 		}
 		defer restore()
 	}
-	args, err := Resolve(ctx.Doc, ctx.Frame, c.Op.Spec(), c.Args)
-	if err != nil {
-		return err
+	if _, own := c.Op.(interface{ ownRefs() }); !own {
+		args, err := Resolve(ctx.Doc, ctx.Frame, c.Op.Spec(), c.Args)
+		if err != nil {
+			return err
+		}
+		c.Args = args
 	}
-	c.Args = args
 	if c.Args.Has(MaskArg.Name) {
 		if err := ctx.setMask(c.Args[MaskArg.Name]); err != nil {
 			return err
@@ -79,7 +82,7 @@ func Run(ctx *Ctx, c Call) error {
 		return c.Op.Apply(ctx, c.Args)
 	}
 	ctx.writes = []doc.Point{}
-	err = c.Op.Apply(ctx, c.Args)
+	err := c.Op.Apply(ctx, c.Args)
 	written := ctx.writes
 	ctx.writes = nil
 	if err != nil {

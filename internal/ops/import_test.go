@@ -230,3 +230,15 @@ func TestReferenceIsNoArt(t *testing.T) {
 		t.Errorf("after off: %+v", l)
 	}
 }
+
+// An enlarged image that is too large gets the flag that makes it fit.
+func TestLayerImportTooLargeHint(t *testing.T) {
+	c, err := call(t, "layer import gem4x.png g")
+	if err != nil {
+		t.Fatal(err)
+	}
+	e, ok := errors.AsType[*errs.Error](Run(NewCtx(fixture(t, "potion"), 0, 0), c))
+	if !ok || e.Code != errs.TooLarge || !strings.Contains(e.Hint, "--detect-scale imports it at 8x8") {
+		t.Errorf("%+v", e)
+	}
+}

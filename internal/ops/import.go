@@ -200,6 +200,15 @@ func (m *matcher) indices(p importer.Picture) []doc.Index {
 	return out
 }
 
+// all maps every frame of im.
+func (m *matcher) all(im *importer.Image) [][]doc.Index {
+	out := make([][]doc.Index, len(im.Frames))
+	for i, p := range im.Frames {
+		out[i] = m.indices(p)
+	}
+	return out
+}
+
 // ---- import
 
 type importOp struct{}
@@ -351,13 +360,14 @@ func (layerImportOp) Spec() Spec {
 			{Name: "at", Kind: KindPoint, Flag: true, Default: "0,0", Help: "where the image's top-left corner goes"},
 			{Name: "palette", Kind: KindString, Flag: true, Default: paletteDoc, Help: importPaletteHelp("doc matches the document's palette and adds no color; keep adds the image's own colors")},
 			pixelateArg, detectArg,
+			{Name: "frames", Kind: KindBool, Flag: true, Help: "import every frame of an animated GIF, from frame 0 on; the document gets the frames it lacks, and a --reference repeats when it is shorter"},
 			{Name: "reference", Kind: KindBool, Flag: true, Help: "a picture to draw over: at the bottom, in every frame, locked, half see-through, and left out of exports and lint"},
 			{Name: "opacity", Kind: KindInt, Flag: true, Help: "0..255 (default: 255, or 128 with --reference)"},
 			belowArg, aboveArg,
 		},
 		Examples: []string{
 			"layer import sketch.png sketch --reference --pixelate 32x32", "layer import hat.png hat --at 8,2",
-			"layer import logo.png logo --palette keep --above body",
+			"layer import logo.png logo --palette keep --above body", "layer import walk.gif ref --reference --frames",
 		},
 	}
 }
@@ -389,16 +399,21 @@ func (layerImportOp) Apply(ctx *Ctx, args Args) error {
 		}
 	}
 
-	im, notes, err := readPicture(args, false)
+	all := args.Bool("frames")
+	im, notes, err := readPicture(args, all)
 	if err != nil {
 		return err
 	}
+	if all && len(im.Frames) == 1 {
+		return errs.New(errs.Usage, "the image has one frame").
+			WithHint("leave out --frames; a --reference shows in every frame anyway").WithArg("frames")
+	}
 	if im.W > d.W || im.H > d.H {
 		return errs.New(errs.TooLarge, "the image is %dx%d, and the canvas is %dx%d", im.W, im.H, d.W, d.H).
-			WithHint("shrink it with --pixelate %dx%d, or make the canvas larger with resize", d.W, d.H).WithArg("image")
+			WithHint("%s", shrinkHint(im.Image, d)).WithArg("image")
 	}
 	if im.Skipped > 0 {
-		notes = append(notes, fmt.Sprintf("only the first of %d frames is imported", im.Skipped+1))
+		notes = append(notes, fmt.Sprintf("only the first of %d frames is imported; --frames imports them all", im.Skipped+1))
 	}
 	pix, more, err := layerPixels(d, im.Image, args.String("palette"))
 	if err != nil {
@@ -409,31 +424,45 @@ func (layerImportOp) Apply(ctx *Ctx, args Args) error {
 	if err := ctx.restack(insertAt(d, at, l, -1)); err != nil {
 		return err
 	}
-	frame := ctx.Frame
-	to := args.Point("at")
-	drawn, lost := 0, 0
-	for i, v := range pix {
-		x, y := to.X+i%im.W, to.Y+i/im.W
-		switch {
-		case v == doc.Transparent:
-		case !ctx.In(x, y):
-			lost++
-		default:
-			ctx.SetAt(at, frame, x, y, v)
-			drawn++
+	first := ctx.Frame
+	if all {
+		first = 0
+		more, err := ctx.fitFrames(im.Image)
+		if err != nil {
+			return err
 		}
+		notes = append(notes, more...)
 	}
-	if drawn > 0 && ref {
-		for f := range d.Frames {
-			if f != frame {
-				ctx.SetLink(at, f, frame)
+	to := args.Point("at")
+	drawn, lost := make([]bool, len(pix)), 0
+	for n, pix := range pix {
+		for i, v := range pix {
+			x, y := to.X+i%im.W, to.Y+i/im.W
+			switch {
+			case v == doc.Transparent:
+			case !ctx.In(x, y):
+				lost++
+			default:
+				ctx.SetAt(at, first+n, x, y, v)
+				drawn[n] = true
 			}
 		}
 	}
 	switch {
+	case ref:
+		// The frames it has no picture for show it from the start again.
+		for f := range d.Frames {
+			if n := mod(f-first, len(pix)); f != first+n && drawn[n] {
+				ctx.SetLink(at, f, first+n)
+			}
+		}
+	case all && len(d.Frames) > len(pix):
+		notes = append(notes, fmt.Sprintf("the image has %d frames and the document %d, so the layer is empty from frame %d on", len(pix), len(d.Frames), len(pix)))
+	}
+	switch {
 	case lost > 0:
 		notes = append(notes, plural(lost, "pixel")+" fell off the canvas")
-	case drawn == 0:
+	case !slices.Contains(drawn, true):
 		notes = append(notes, "the image is fully transparent, so the layer is empty")
 	}
 	for _, n := range notes {
@@ -442,9 +471,59 @@ func (layerImportOp) Apply(ctx *Ctx, args Args) error {
 	return nil
 }
 
-// layerPixels gives im's pixels entries of d's palette, adding the colors that
-// the palette of the import asks for and d doesn't have.
-func layerPixels(d *doc.Doc, im *importer.Image, text string) ([]doc.Index, []string, error) {
+// fitFrames adds the frames that the document lacks for the ones of im: at the
+// end, empty but for the references, with the timing of im. It returns what to
+// say about the frames that were there, which keep theirs.
+func (c *Ctx) fitFrames(im *importer.Image) ([]string, error) {
+	d := c.Doc
+	had := len(d.Frames)
+	fr := frameRestack{fall: -1}
+	for i, f := range d.Frames {
+		fr.frames, fr.src, fr.keep = append(fr.frames, f), append(fr.src, i), append(fr.keep, i)
+	}
+	var differ []int
+	for i, p := range im.Frames {
+		if i >= had {
+			fr.frames, fr.src = append(fr.frames, doc.Frame{DurationMS: p.MS}), append(fr.src, -1)
+		} else if d.Frames[i].DurationMS != p.MS {
+			differ = append(differ, i)
+		}
+	}
+	var notes []string
+	if len(differ) > 0 {
+		notes = append(notes, fmt.Sprintf("the image has another timing for %s, which the document had already; frame duration %d %d sets that of the first",
+			frameList(differ), differ[0], im.Frames[differ[0]].MS))
+	}
+	if len(fr.frames) == had {
+		return notes, nil
+	}
+	if err := c.restackFrames(fr); err != nil {
+		return nil, err
+	}
+	for f := had; f < len(d.Frames); f++ {
+		c.showReferences(f, f-1)
+	}
+	return append(notes, fmt.Sprintf("the image has %d frames, so %s added at the end", len(im.Frames), wereAdded(len(d.Frames)-had))), nil
+}
+
+// shrinkHint says how to make im fit the canvas of d.
+func shrinkHint(im *importer.Image, d *doc.Doc) string {
+	if n := im.FindScale(); n > 1 && im.W/n <= d.W && im.H/n <= d.H {
+		return fmt.Sprintf("it looks like pixel art enlarged %d times; --detect-scale imports it at %dx%d", n, im.W/n, im.H/n)
+	}
+	return fmt.Sprintf("shrink it with --pixelate %dx%d, or make the canvas larger with resize", d.W, d.H)
+}
+
+func wereAdded(n int) string {
+	if n == 1 {
+		return "1 frame was"
+	}
+	return fmt.Sprintf("%d frames were", n)
+}
+
+// layerPixels gives the pixels of im's frames entries of d's palette, adding the
+// colors that the palette of the import asks for and d doesn't have.
+func layerPixels(d *doc.Doc, im *importer.Image, text string) ([][]doc.Index, []string, error) {
 	n, quantize, err := quantizeTo(text)
 	if err != nil {
 		return nil, nil, err
@@ -455,7 +534,7 @@ func layerPixels(d *doc.Doc, im *importer.Image, text string) ([]doc.Index, []st
 				WithHint("use --palette keep or --palette quantize:16, or load a palette first").WithArg("palette")
 		}
 		notes := harden(im, d.Palette.Entries)
-		return newMatcher(d.Palette.Entries).indices(im.Frames[0]), notes, nil
+		return newMatcher(d.Palette.Entries).all(im), notes, nil
 	}
 	var notes []string
 	names := map[doc.RGBA]string{}
@@ -503,7 +582,7 @@ func layerPixels(d *doc.Doc, im *importer.Image, text string) ([]doc.Index, []st
 		}
 		d.Palette.Entries = append(d.Palette.Entries, doc.Entry{Key: keys[i], Name: freeName(name, taken), Color: c})
 	}
-	return newMatcher(d.Palette.Entries).indices(im.Frames[0]), notes, nil
+	return newMatcher(d.Palette.Entries).all(im), notes, nil
 }
 
 // freeKeys returns the first n keys that no entry of d has.

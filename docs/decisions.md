@@ -2152,7 +2152,8 @@ which on a 1024x1024 document with several full layers is millions of
 deltas; keep it in mind for the D79 benchmark.
 
 **D105: Frames, tags and the target flags** (2026-12-09)
-*Status*: partly overtaken by D106: the linked-cel refusal.
+*Status*: partly overtaken by D106: the linked-cel refusal; D170 extends which
+steps count as frame steps.
 Second slice of M4.
 - **Active frame**: `[meta] active_frame = <index>`, omitted at 0. `ops.Target`
   returns the active layer and frame. A value outside the frames is
@@ -3950,3 +3951,32 @@ except the last one, which was decided while building.
   between ramps, and white fur took the pink shadow of whichever ramp came first.
 *Consequences*: names and keys of the built-in palettes are what scripts draw
 with, so changing one later breaks scripts.
+
+**D170: The animation helpers: grammar, missing frames, and `compared` in `look`** (2026-12-24)
+*Status*: current.
+Second slice of M10. The user chose the first four on 2026-12-24.
+- **One grammar**: layers are positional and may be several, the way is `<dx,dy>`,
+  and `--frames` is always a set of frames that exist (`0-3`, `2`, `tag:walk`,
+  `all`). `anim blink` takes the part and then every eye. Rejected: a count of
+  frames for `anim` and a range elsewhere (one flag with two meanings, one eye per
+  call), and adding the frames that are missing (a typo makes many, and the step
+  can't be undone under a later frame step). An error can become a feature later.
+- **`anim breathe` sinks the upper part by a pixel**. Rejected: also growing a
+  column wider (doubles an eye on a character), and rising (needs room above and
+  thickens lines).
+- **`layer import --frames` adds the frames the document lacks**, empty and with the
+  GIF's timing, and a shorter reference repeats. Rejected: holding the last
+  picture (a cycle freezes), never adding (a new document would get one picture),
+  and requiring equal lengths.
+- **`look --json` has `compared: {"rev", "frame"}`**, and frames are paired by
+  their picture when their number changed. The rev is there because a new frame is
+  compared with one of the same document. Rejected: following the log (exact, but
+  it has to follow undo, redo and tags), and only naming the frame.
+- **`tag:<name>` in a set of frames is all frames of the tag**, for `cel link` and
+  `cel unlink` too, where it was the first one. Decided while building.
+- **`tween` starts from the first frame's picture**, the other helpers from what each
+  frame has. Decided while building: a tween is tuned by running it again, and the
+  others are combined.
+- **A step that changed the number of frames is a frame step for undo**, whatever its
+  lines are, so that `layer import --frames` blocks the undo of what came before it
+  only when it added some. Decided while building; it extends D105.

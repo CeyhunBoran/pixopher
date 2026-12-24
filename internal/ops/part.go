@@ -295,6 +295,21 @@ func (partShowOp) Observe(d *doc.Doc, args Args) (Report, error) {
 // with --legend.
 func (r *PartReport) Text() string { return r.show.Text() }
 
+// alignArg says which point of a part goes to the point of a call.
+var alignArg = ArgSpec{Name: "align", Kind: KindEnum, Flag: true, Enum: []string{"tl", "c", "bc"}, Default: "tl",
+	Help: "tl puts the part's top-left at the point, c its center, bc its bottom-center; an even side puts the point right of or below the middle"}
+
+// alignPart returns where the top-left of p goes for its align point to be at.
+func alignPart(p doc.Part, at doc.Point, align string) doc.Point {
+	switch align {
+	case "c":
+		return doc.Point{X: at.X - p.W/2, Y: at.Y - p.H/2}
+	case "bc":
+		return doc.Point{X: at.X - p.W/2, Y: at.Y - p.H + 1}
+	}
+	return at
+}
+
 type stampOp struct{}
 
 func (stampOp) Spec() Spec {
@@ -306,8 +321,7 @@ func (stampOp) Spec() Spec {
 			{Name: "at", Kind: KindPoint, Required: true, Help: "where the part goes, as --align says; the part may reach off the canvas"},
 			{Name: "flip", Kind: KindEnum, Flag: true, Enum: []string{"h", "v"}, Help: "mirror the part left-right (h) or top-bottom (v), before --rot"},
 			{Name: "rot", Kind: KindEnum, Flag: true, Enum: []string{"90", "180", "270"}, Help: "rotate the part clockwise, after --flip"},
-			{Name: "align", Kind: KindEnum, Flag: true, Enum: []string{"tl", "c", "bc"}, Default: "tl",
-				Help: "tl puts the part's top-left at the point, c its center, bc its bottom-center; an even side puts the point right of or below the middle"},
+			alignArg,
 			{Name: "opaque", Kind: KindBool, Flag: true, Help: "transparent pixels of the part clear the target instead of leaving it alone"},
 		},
 		Examples: []string{"stamp eye 10,8", "stamp eye 21,8 --flip h", "stamp sword 12,20 --rot 90 --align c", "stamp tree 16,31 --align bc"},
@@ -323,14 +337,7 @@ func (stampOp) Apply(ctx *Ctx, args Args) error {
 		return err
 	}
 	p = transformPart(p, args.String("flip"), args.String("rot"))
-	at := args.Point("at")
-	o := at
-	switch args.String("align") {
-	case "c":
-		o = doc.Point{X: at.X - p.W/2, Y: at.Y - p.H/2}
-	case "bc":
-		o = doc.Point{X: at.X - p.W/2, Y: at.Y - p.H + 1}
-	}
+	o := alignPart(p, args.Point("at"), args.String("align"))
 	opaque := args.Bool("opaque")
 	for y := range p.H {
 		for x := range p.W {

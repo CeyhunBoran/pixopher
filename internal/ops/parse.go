@@ -218,6 +218,14 @@ func Build(specs []ArgSpec, pos []string, flags map[string]string) (Args, error)
 		if len(rest) < len(tail) {
 			rest = nil
 		}
+		if len(rest) == 1 && len(tail) == 1 && group[0].Required {
+			// One token for two arguments is the first, when it can't be the last.
+			_, _, first := parseValue(group[0], rest)
+			if _, _, last := parseValue(tail[0], rest); first == nil && last != nil {
+				e := errs.New(errs.Usage, "missing argument <%s>", tail[0].Name).WithArg(tail[0].Name)
+				return nil, e.WithHint("the form is %s", lineForm(fixed, group, tail))
+			}
+		}
 		if err := buildGroup(out, group, rest[:len(rest)-min(len(rest), len(tail))]); err != nil {
 			return nil, err
 		}

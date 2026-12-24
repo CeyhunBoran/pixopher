@@ -120,12 +120,17 @@ Start with the [guide](guide.md). `pxo schema --json` has the same facts for pro
 
 ## Frames
 
+- [anim blink](anim-blink.md): Close the eyes in some frames: put the part of a closed eye over each eye
+- [anim bob](anim-bob.md): Move layers up and back down over some frames, as a loop: 4 frames are rest, up, up, rest
+- [anim breathe](anim-breathe.md): Let a figure breathe over some frames, as a loop: its upper part sinks by a pixel and comes back, and its feet stay
 - [frame add](frame-add.md): Add an empty frame at the end, or after another frame; it keeps showing the references
 - [frame duration](frame-duration.md): Set how long a frame shows, in milliseconds
 - [frame mv](frame-mv.md): Move a frame to another position
 - [frame rm](frame-rm.md): Remove a frame with its pixels
+- [frame shift-layer](frame-shift-layer.md): Move layers by dx,dy in some frames; the other frames keep their look, also when they share its pixels
 - [frame use](frame-use.md): Make a frame the one that commands draw on and read
 - [onion](onion.md): Turn the onion skin of watch on or off: neighbor frames drawn as a faint tinted ghost
+- [tween](tween.md): Move layers along a line over some frames, in whole pixels: each frame gets the first one's picture, farther on
 
 ## Cels
 

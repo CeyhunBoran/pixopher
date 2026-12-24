@@ -17,6 +17,7 @@ pxo layer import <image> <name> [flags]
 - `--palette <string>`: doc matches the document's palette and adds no color; keep adds the image's own colors; quantize:16 reduces the image to that many colors; or a palette to match, as a file ending in .hex, .gpl, .pal, .ase or .png, a built-in one or a list such as '#1a1c2c=ink,#b13e53' (default `doc`)
 - `--pixelate <size>`: shrink a large image to fit this size, such as 32x32, keeping its proportions and crisp edges
 - `--detect-scale`: find out how many times pixel art was enlarged, and import it at its real size
+- `--frames`: import every frame of an animated GIF, from frame 0 on; the document gets the frames it lacks, and a --reference repeats when it is shorter
 - `--reference`: a picture to draw over: at the bottom, in every frame, locked, half see-through, and left out of exports and lint
 - `--opacity <int>`: 0..255 (default: 255, or 128 with --reference)
 - `--below <string>`: put the layer just below this layer
@@ -50,6 +51,7 @@ In a `pxo run` script, write the same line without `pxo` and without the common 
 pxo layer import sketch.png sketch --reference --pixelate 32x32
 pxo layer import hat.png hat --at 8,2
 pxo layer import logo.png logo --palette keep --above body
+pxo layer import walk.gif ref --reference --frames
 ```
 
 Related: `layer add`, `layer blend`, `layer dup`, `layer flatten`, `layer hide`, `layer lock`, `layer merge`, `layer mv`, `layer opacity`, `layer reference`, `layer rename`, `layer rm`, `layer show`, `layer solo`, `layer unlock`, `layer unsolo`, `layer use`

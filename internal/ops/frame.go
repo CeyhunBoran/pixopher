@@ -87,7 +87,14 @@ func (frameAddOp) Apply(ctx *Ctx, a Args) error {
 	if err := ctx.restackFrames(fr); err != nil {
 		return err
 	}
-	// A reference is there to draw every frame over.
+	ctx.showReferences(at, after)
+	return nil
+}
+
+// showReferences makes the new frame at show the references that the frame
+// after shows: they are there to draw every frame over.
+func (c *Ctx) showReferences(at, after int) {
+	d := c.Doc
 	for l, layer := range d.Layers {
 		if !layer.Reference || d.Pixels(l, at) != nil || d.Pixels(l, after) == nil {
 			continue
@@ -96,9 +103,8 @@ func (frameAddOp) Apply(ctx *Ctx, a Args) error {
 		if from := d.LinkOf(l, after); from >= 0 {
 			to = from
 		}
-		ctx.SetLink(l, at, to)
+		c.SetLink(l, at, to)
 	}
-	return nil
 }
 
 type frameRmOp struct{}

@@ -13,10 +13,27 @@ when it is fixed or turned down.
 
 - `lint` judges light by the stored lights, so `light-inconsistency` can report
   a layer that was lit with `--no-region-lights`.
-- The changes tile of `look` pairs frames by number. After a frame was inserted
-  in the middle, the ones behind it are compared with their neighbor.
-- `look --json` doesn't say which frame a new one was compared with; only the
-  label in the picture does (`vs frame 0`).
+- `look` guesses which frame is which when some were added or removed. After
+  `frame add --after 0 --dup` and a redraw of the copy, either of the two can be
+  taken for the old one, and frames that only changed places are compared by
+  number. Following the frame steps in the log would be exact, but has to follow
+  undo, redo and tags too.
+- `look` compares only the frame shown large. After `anim breathe` that is often
+  frame 0, which didn't change, so nothing says that others did. Options: name the
+  changed frames in `--json`, mark their numbers in the strip, or both.
+- A frame added after an animated reference repeats the picture before it, and doesn't
+  go on with the GIF. Options: go on when the picture repeats already, or leave it.
+- `anim wave sword -f x.pxo`, a wrong second word with a flag, is reported as an
+  unknown flag and not as an unknown command.
+- The animation helpers don't move anchors, so a sword stamped at `@hand` after
+  `anim bob` sits where the hand was. Options: `--move-markers` as the transforms
+  have it (all anchors, whatever layer they belong to), a flag that names
+  the anchors, or leave it to `anchor set --frame`.
+- `anim breathe` loses a row of the body. On a sprite of few rows, or with a belt
+  or a pattern at the waist, that shows. Options: `--row` to choose it, a rise
+  or a wider pose as another style, or leave it.
+- `layer import --frames` always starts at frame 0 and takes no sprite sheet.
+  Options for the first: start at the active frame, or a `--from`.
 - `palette load --remap` goes by the closest color, one drawn ramp at a time. It
   ignores that the new palette has a ramp of the same name, so an orange can go to
   a brown and a near-white instead of along the new `fire`. Options: match a ramp

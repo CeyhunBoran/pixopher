@@ -1111,7 +1111,8 @@ func layerNames(d *doc.Doc) []string {
 
 // checkFrames fails when a later step renumbered frames. Frames have no
 // names to compare, so unlike checkLayers this looks at the log: a later
-// normal entry in effect whose lines include frame add, rm or mv. When
+// normal entry in effect whose lines include frame add, rm or mv, or that
+// changed the number of frames, as layer import --frames does. When
 // that step has been undone it no longer counts, also when this run
 // is what undid it, and one this run redid counts again.
 func (c Chain) checkFrames(t pxofile.Entry) error {
@@ -1120,7 +1121,15 @@ func (c Chain) checkFrames(t pxofile.Entry) error {
 		if e.Kind != "" || c.Undone(e.Rev) {
 			continue
 		}
-		if slices.ContainsFunc(e.Ops, ops.RestacksFrames) {
+		restacked := slices.ContainsFunc(e.Ops, ops.RestacksFrames)
+		if !restacked && len(e.Undo.Meta) > 0 {
+			m, err := pxofile.DecodeMeta(e.Undo.Meta)
+			if err != nil {
+				return err
+			}
+			restacked = len(m.Before.Frames) != len(m.After.Frames)
+		}
+		if restacked {
 			return fmt.Errorf("a later step (rev %d, %s) added, removed or moved frames; undo it first", e.Rev, e.Tx)
 		}
 	}

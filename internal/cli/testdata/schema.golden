@@ -2946,6 +2946,12 @@
           "help": "find out how many times pixel art was enlarged, and import it at its real size"
         },
         {
+          "name": "frames",
+          "type": "bool",
+          "flag": true,
+          "help": "import every frame of an animated GIF, from frame 0 on; the document gets the frames it lacks, and a --reference repeats when it is shorter"
+        },
+        {
           "name": "reference",
           "type": "bool",
           "flag": true,
@@ -2974,7 +2980,8 @@
       "examples": [
         "pxo layer import sketch.png sketch --reference --pixelate 32x32",
         "pxo layer import hat.png hat --at 8,2",
-        "pxo layer import logo.png logo --palette keep --above body"
+        "pxo layer import logo.png logo --palette keep --above body",
+        "pxo layer import walk.gif ref --reference --frames"
       ]
     },
     {
@@ -3262,6 +3269,127 @@
       ]
     },
     {
+      "name": "anim blink",
+      "group": "frames",
+      "kind": "change",
+      "script": true,
+      "summary": "Close the eyes in some frames: put the part of a closed eye over each eye",
+      "usage": "pxo anim blink <part> <at> [<at> ...]",
+      "args": [
+        {
+          "name": "part",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "the part with the closed eye, as large as the open one so that it covers it"
+        },
+        {
+          "name": "at",
+          "type": "point",
+          "flag": false,
+          "required": true,
+          "repeat": true,
+          "help": "where an eye is, as --align says; an anchor is read in each frame, but bob, breathe and tween don't move it, so blink first"
+        },
+        {
+          "name": "frames",
+          "type": "string",
+          "flag": true,
+          "help": "the frames with closed eyes: a frame, a range <from>-<to>, or tag:<name> for all frames of a tag (default: the last frame)"
+        },
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": true,
+          "help": "the layer to draw on (name or index); default: the active layer"
+        },
+        {
+          "name": "align",
+          "type": "enum",
+          "flag": true,
+          "default": "tl",
+          "enum": [
+            "tl",
+            "c",
+            "bc"
+          ],
+          "help": "tl puts the part's top-left at the point, c its center, bc its bottom-center; an even side puts the point right of or below the middle"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo anim blink eye_closed @eye_l @eye_r",
+        "pxo anim blink lid 5,6 9,6 --frames 3 --layer face"
+      ]
+    },
+    {
+      "name": "anim bob",
+      "group": "frames",
+      "kind": "change",
+      "script": true,
+      "summary": "Move layers up and back down over some frames, as a loop: 4 frames are rest, up, up, rest",
+      "usage": "pxo anim bob <layer> [<layer> ...]",
+      "args": [
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "repeat": true,
+          "help": "layer name or index; several move together"
+        },
+        {
+          "name": "by",
+          "type": "point",
+          "flag": true,
+          "default": "0,-1",
+          "help": "dx,dy of the farthest frame, added to what the frames have; negative is left and up"
+        },
+        {
+          "name": "frames",
+          "type": "string",
+          "flag": true,
+          "default": "all",
+          "help": "a range <from>-<to>, a frame, tag:<name> for all frames of a tag, or all"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo anim bob ghost",
+        "pxo anim bob coin glint --by 0,-2 --frames 0-7"
+      ]
+    },
+    {
+      "name": "anim breathe",
+      "group": "frames",
+      "kind": "change",
+      "script": true,
+      "summary": "Let a figure breathe over some frames, as a loop: its upper part sinks by a pixel and comes back, and its feet stay",
+      "usage": "pxo anim breathe <layer> [<layer> ...]",
+      "args": [
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "repeat": true,
+          "help": "layer name or index; name all layers of the figure, so that they stay together; a second run adds to the first"
+        },
+        {
+          "name": "frames",
+          "type": "string",
+          "flag": true,
+          "default": "all",
+          "help": "a range <from>-<to>, a frame, tag:<name> for all frames of a tag, or all"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo anim breathe body",
+        "pxo anim breathe body head hair --frames 0-3"
+      ]
+    },
+    {
       "name": "frame add",
       "group": "frames",
       "kind": "change",
@@ -3366,6 +3494,43 @@
       ]
     },
     {
+      "name": "frame shift-layer",
+      "group": "frames",
+      "kind": "change",
+      "script": true,
+      "summary": "Move layers by dx,dy in some frames; the other frames keep their look, also when they share its pixels",
+      "usage": "pxo frame shift-layer <layer> [<layer> ...] <by>",
+      "args": [
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "repeat": true,
+          "help": "layer name or index; several move together"
+        },
+        {
+          "name": "by",
+          "type": "point",
+          "flag": false,
+          "required": true,
+          "help": "dx,dy in pixels; negative is left and up"
+        },
+        {
+          "name": "frames",
+          "type": "string",
+          "flag": true,
+          "default": "all",
+          "help": "a range <from>-<to>, a frame, tag:<name> for all frames of a tag, or all"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo frame shift-layer body 0,-1 --frames 2-3",
+        "pxo frame shift-layer arm sword 1,0 --frames 1"
+      ]
+    },
+    {
       "name": "frame use",
       "group": "frames",
       "kind": "change",
@@ -3426,6 +3591,56 @@
       ]
     },
     {
+      "name": "tween",
+      "group": "frames",
+      "kind": "change",
+      "script": true,
+      "summary": "Move layers along a line over some frames, in whole pixels: each frame gets the first one's picture, farther on",
+      "usage": "pxo tween <layer> [<layer> ...] <by>",
+      "args": [
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "repeat": true,
+          "help": "layer name or index; several move together"
+        },
+        {
+          "name": "by",
+          "type": "point",
+          "flag": false,
+          "required": true,
+          "help": "dx,dy from the first frame to the last; negative is left and up"
+        },
+        {
+          "name": "frames",
+          "type": "string",
+          "flag": true,
+          "default": "all",
+          "help": "a range <from>-<to>, a frame, tag:<name> for all frames of a tag, or all"
+        },
+        {
+          "name": "ease",
+          "type": "enum",
+          "flag": true,
+          "default": "linear",
+          "enum": [
+            "linear",
+            "in",
+            "out",
+            "in-out"
+          ],
+          "help": "linear keeps one speed, in starts slow, out ends slow, in-out does both"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo tween sword 8,0 --frames 0-4",
+        "pxo tween ball shadow 0,6 --frames 0-3 --ease in"
+      ]
+    },
+    {
       "name": "cel link",
       "group": "cels",
       "kind": "change",
@@ -3445,7 +3660,7 @@
           "type": "string",
           "flag": false,
           "required": true,
-          "help": "a frame, a range <from>-<to>, or all"
+          "help": "a frame, a range <from>-<to>, tag:<name> for all frames of a tag, or all"
         },
         {
           "name": "from",
@@ -3481,7 +3696,7 @@
           "type": "string",
           "flag": false,
           "required": true,
-          "help": "a frame, a range <from>-<to>, or all"
+          "help": "a frame, a range <from>-<to>, tag:<name> for all frames of a tag, or all"
         }
       ],
       "common": "change",

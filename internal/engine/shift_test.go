@@ -184,3 +184,27 @@ func TestUndoFrameStepsInOneRun(t *testing.T) {
 		}
 	})
 }
+
+// TestUndoImportedFrames: an import that added frames is a frame step for the
+// undo of what came before it, and is undone like one.
+func TestUndoImportedFrames(t *testing.T) {
+	path := newFile(t)
+	apply(t, path, "alice", calls(t, "frame add"))
+	apply(t, path, "alice", calls(t, "px 1,1 o --frame 1"))
+	before := read(t, path)
+	apply(t, path, "bob", calls(t, "layer import roll.gif ref --reference --frames"))
+	_ = undoErr(t, path, "alice", history.Request{}, errs.UndoConflict)
+
+	apply(t, path, "alice", calls(t, "px 2,2 o --frame 2"))
+	_ = undoErr(t, path, "bob", history.Request{}, errs.UndoConflict) // a frame it added is drawn on
+	undo(t, path, "alice", history.Request{})
+	undo(t, path, "bob", history.Request{})
+	sameDoc(t, read(t, path), before)
+
+	// One that added none leaves the steps before it free.
+	apply(t, path, "alice", calls(t, "frame add"))
+	apply(t, path, "alice", calls(t, "px 3,3 o --frame 2"))
+	apply(t, path, "bob", calls(t, "layer import roll.gif roll --frames"))
+	apply(t, path, "alice", calls(t, "px 3,3 .  --layer 0 --frame 2"))
+	undo(t, path, "alice", history.Request{})
+}

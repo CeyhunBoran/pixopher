@@ -135,7 +135,7 @@ layers:
   layer dup <layer> [name]
   layer flatten
   layer hide <layer>
-  layer import <image> <name> [--at 0,0] [--palette doc] [--pixelate size] [--detect-scale] [--reference] [--opacity int] [--below string] [--above string]
+  layer import <image> <name> [--at 0,0] [--palette doc] [--pixelate size] [--detect-scale] [--frames] [--reference] [--opacity int] [--below string] [--above string]
   layer lock <layer>
   layer merge <layer> [--into string]
   layer mv <layer> <index>
@@ -149,12 +149,17 @@ layers:
   layer unsolo
   layer use <layer>
 frames:
+  anim blink <part> <at> [<at> ...] [--frames string] [--layer string] [--align tl|c|bc]
+  anim bob <layer> [<layer> ...] [--by 0,-1] [--frames all]
+  anim breathe <layer> [<layer> ...] [--frames all]
   frame add [--after string] [--dup]
   frame duration <frame> <ms>
   frame mv <frame> <to>
   frame rm <frame>
+  frame shift-layer <layer> [<layer> ...] <by> [--frames all]
   frame use <frame>
   onion <on|off> [--before int] [--after int]
+  tween <layer> [<layer> ...] <by> [--frames all] [--ease linear|in|out|in-out]
 cels:
   cel link <layer> <frames> <from>
   cel unlink <layer> <frames>

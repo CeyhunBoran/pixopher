@@ -460,7 +460,7 @@ pxo layer rm <layer>                         remove a layer with its pixels   [d
 pxo layer rename <layer> <new>               [done]
 pxo layer mv <layer> <index>                 move to a stacking index, 0 is the bottom   [done]
 pxo layer import <image> <name> [--reference] [--at x,y] [--palette doc|keep|quantize:16|<palette>]
-          [--pixelate 32x32|--detect-scale] [--opacity n] [--below L|--above L]   an image as a new layer   [done]
+          [--pixelate 32x32|--detect-scale] [--frames] [--opacity n] [--below L|--above L]   an image as a new layer   [done]
 pxo layer reference <layer> [on|off]         a picture to draw over: locked, left out of exports and lint   [done]
 pxo layer dup <layer> [<name>]               copy just above the original, default name <layer>_copy   [done]
 pxo layer use <layer>                        make it the active layer   [done]
@@ -470,11 +470,16 @@ pxo layer blend <layer> <normal|multiply|add|screen>   [done]
 pxo layer solo <layer> | unsolo              show only this layer in watch (viewer setting)   [done]
 pxo layer merge <upper> [--into <lower>]     paint a layer onto the one below (or --into), then remove it   [done]
 pxo layer flatten                            bake the visible layers of every frame into one layer   [done]
-pxo cel link <layer> <frames> <from>         share one frame's pixels across frames (N, a-b or all)   [done]
+pxo cel link <layer> <frames> <from>         share one frame's pixels across frames (N, a-b, tag:<name> or all)   [done]
 pxo cel unlink <layer> <frames>              give linked cels their own pixels   [done]
 pxo frame add [--after n] [--dup]            new empty frame, at the end by default; --dup copies the frame it follows   [done]
 pxo frame rm <n> | mv <n> <to> | use <n>     [done]
 pxo frame duration <n> <ms>                  1..60000   [done]
+pxo frame shift-layer <layer>... <dx,dy> [--frames 2-3]        move layers in some frames only   [done]
+pxo tween <layer>... <dx,dy> [--frames 0-4] [--ease linear|in|out|in-out]   move layers along a line over frames   [done]
+pxo anim bob <layer>... [--by 0,-1] [--frames 0-3]             up and back down, as a loop   [done]
+pxo anim breathe <layer>... [--frames 0-3]                     the upper part sinks a pixel and comes back   [done]
+pxo anim blink <part> <at>... [--frames 3] [--layer L] [--align tl|c|bc]   closed eyes in some frames   [done]
 pxo tag add <name> <from>-<to> [--dir forward|reverse|pingpong]   [done]
 pxo tag rm <name> | list                     [done]
 pxo onion <on|off> [--before 1 --after 1]          viewer setting stored in doc meta   [done]
@@ -520,6 +525,11 @@ script's target frame. `rm` of a frame that a locked layer has pixels in is
 `unknown_frame`, a bad duration `usage`. Tag names are unique
 (`already_exists`), a bad range is `usage`, and a range past the last frame
 `unknown_frame`. Frame steps can't be undone while a later frame step stands.
+
+`frame shift-layer`, `tween` and `anim` are the
+[animation helpers](drawing.md#animation-helpers-done). In a `<frames>` argument
+and in `--frames`, `tag:<name>` is every frame of the tag; where one frame is
+needed it is the first.
 
 The `layer` commands are **[done]**. `<layer>` is a name or an
 index (bottom is 0), like `@set layer=`. They are ops, so they work in
@@ -885,7 +895,7 @@ than it does now.
 | a variant, pixel, ramp or part made since would [change color](#undo-and-the-header) | overrides, changes the color |
 | another author's new palette entry, another order of the palette, or `palette widen` | never a conflict |
 | a later layer `mv`, `rm`, `add`, `dup` or `rename` is in effect | no |
-| a later frame `add`, `rm` or `mv` is in effect | no |
+| a later frame `add`, `rm` or `mv` is in effect, or an import that added frames | no |
 | cels aren't linked as the step left them | no |
 | it would leave a linked cel showing an emptied one | no |
 | it would link a frame over pixels drawn there since | overrides, removes them |

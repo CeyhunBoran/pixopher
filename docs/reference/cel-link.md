@@ -9,7 +9,7 @@ pxo cel link <layer> <frames> <from> [flags]
 ## Arguments
 
 - `<layer>`: text; layer name or index
-- `<frames>`: text; a frame, a range `<from>-<to>`, or all
+- `<frames>`: text; a frame, a range `<from>-<to>`, `tag:<name>` for all frames of a tag, or all
 - `<from>`: text; the frame whose pixels they share
 
 ## Common flags

@@ -9,7 +9,7 @@ pxo cel unlink <layer> <frames> [flags]
 ## Arguments
 
 - `<layer>`: text; layer name or index
-- `<frames>`: text; a frame, a range `<from>-<to>`, or all
+- `<frames>`: text; a frame, a range `<from>-<to>`, `tag:<name>` for all frames of a tag, or all
 
 ## Common flags
 
