@@ -89,10 +89,6 @@ when it is fixed or turned down.
   `locked`. Options: send the finished document to the server, or leave it.
 - `gradient --dither` and `dither` leave a seam when the canvas isn't a multiple of the pattern
   (8 pixels at most), and nothing warns.
-- `wang16` breaks an outline on the inside of every bend and junction, because a
-  corner between two sides is drawn from `fill`. Options: draw it from `cross` (paths
-  one tile wide are clean, but wide areas get a notch where four tiles meet), a flag or a
-  template for each, or leave it and point to `blob47`.
 - `lint` on an autotile sheet can report a `silhouette-noise` hole where the notches of
   tiles that have nothing to do with each other meet. Options: judge each tile alone,
   leave gaps on the sheet, or switch the rule off in the document that is made.

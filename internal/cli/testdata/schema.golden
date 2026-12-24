@@ -4682,7 +4682,7 @@
             "blob47",
             "wang16"
           ],
-          "help": "blob47 has a tile for all 8 neighbors, inner corners included; wang16 looks at the 4 sides only"
+          "help": "blob47 has a tile for all 8 neighbors, inner corners included; wang16 looks at the 4 sides only, for paths one tile wide"
         },
         {
           "name": "out",

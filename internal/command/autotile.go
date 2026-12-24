@@ -23,7 +23,7 @@ var AutotileSpec = ops.Spec{
 	Summary: "Make a new document with every tile a terrain needs, from five tiles drawn side by side",
 	Args: []ops.ArgSpec{
 		{Name: "layer", Kind: ops.KindString, Required: true, Help: "layer (name or index) with the five tiles in a row: " + strings.Join(fx.AutotilePieces, ", ") + "; see `pxo guide tiles`"},
-		{Name: "template", Kind: ops.KindEnum, Flag: true, Enum: fx.AutotileTemplates, Default: fx.Blob47, Help: "blob47 has a tile for all 8 neighbors, inner corners included; wang16 looks at the 4 sides only"},
+		{Name: "template", Kind: ops.KindEnum, Flag: true, Enum: fx.AutotileTemplates, Default: fx.Blob47, Help: "blob47 has a tile for all 8 neighbors, inner corners included; wang16 looks at the 4 sides only, for paths one tile wide"},
 		{Name: "out", Short: "o", Kind: ops.KindString, Flag: true, Help: "the document to make, ending in .pxo (needed)"},
 		{Name: "frame", Kind: ops.KindString, Flag: true, Help: "frame with the five tiles (index or tag:<name>); default: the active frame"},
 	},
@@ -150,7 +150,7 @@ func emptyPieces(g fx.Grid, template string) []string {
 	w := g.W / len(fx.AutotilePieces)
 	out := []string{}
 	for i, name := range fx.AutotilePieces {
-		if template == fx.Wang16 && name == "cross" {
+		if template == fx.Wang16 && name == "fill" {
 			continue // it isn't used
 		}
 		used := false

@@ -38,7 +38,7 @@
      },
      "template": {
       "default": "blob47",
-      "description": "blob47 has a tile for all 8 neighbors, inner corners included; wang16 looks at the 4 sides only",
+      "description": "blob47 has a tile for all 8 neighbors, inner corners included; wang16 looks at the 4 sides only, for paths one tile wide",
       "enum": [
        "blob47",
        "wang16"

@@ -12,7 +12,7 @@ pxo tileset autotile <layer> -o <out.pxo> [flags]
 
 ## Flags
 
-- `--template <enum>`: one of blob47, wang16; blob47 has a tile for all 8 neighbors, inner corners included; wang16 looks at the 4 sides only (default `blob47`)
+- `--template <enum>`: one of blob47, wang16; blob47 has a tile for all 8 neighbors, inner corners included; wang16 looks at the 4 sides only, for paths one tile wide (default `blob47`)
 - `-o, --out <string>`: the document to make, ending in .pxo (needed)
 - `--frame <string>`: frame with the five tiles (index or `tag:<name>`); default: the active frame
 

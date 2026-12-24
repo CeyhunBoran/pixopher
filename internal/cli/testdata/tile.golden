@@ -206,7 +206,7 @@ warning: the fill tile (x 16-19) is empty
 $ pxo tileset autotile main -o tiles.pxo --template wang16 --json
 exit 0
 --- stdout
-{"ok":true,"path":"tiles.pxo","template":"wang16","size":[16,16],"tile_size":[4,4],"cols":4,"neighbors":["n","e","s","w"],"tiles":[{"index":0,"mask":0,"neighbors":[],"rect":[0,0,4,4]},{"index":1,"mask":1,"neighbors":["n"],"rect":[4,0,4,4]},{"index":2,"mask":2,"neighbors":["e"],"rect":[8,0,4,4]},{"index":3,"mask":3,"neighbors":["n","e"],"rect":[12,0,4,4]},{"index":4,"mask":4,"neighbors":["s"],"rect":[0,4,4,4]},{"index":5,"mask":5,"neighbors":["n","s"],"rect":[4,4,4,4]},{"index":6,"mask":6,"neighbors":["e","s"],"rect":[8,4,4,4]},{"index":7,"mask":7,"neighbors":["n","e","s"],"rect":[12,4,4,4]},{"index":8,"mask":8,"neighbors":["w"],"rect":[0,8,4,4]},{"index":9,"mask":9,"neighbors":["n","w"],"rect":[4,8,4,4]},{"index":10,"mask":10,"neighbors":["e","w"],"rect":[8,8,4,4]},{"index":11,"mask":11,"neighbors":["n","e","w"],"rect":[12,8,4,4]},{"index":12,"mask":12,"neighbors":["s","w"],"rect":[0,12,4,4]},{"index":13,"mask":13,"neighbors":["n","s","w"],"rect":[4,12,4,4]},{"index":14,"mask":14,"neighbors":["e","s","w"],"rect":[8,12,4,4]},{"index":15,"mask":15,"neighbors":["n","e","s","w"],"rect":[12,12,4,4]}],"warnings":["the fill tile (x 16-19) is empty"]}
+{"ok":true,"path":"tiles.pxo","template":"wang16","size":[16,16],"tile_size":[4,4],"cols":4,"neighbors":["n","e","s","w"],"tiles":[{"index":0,"mask":0,"neighbors":[],"rect":[0,0,4,4]},{"index":1,"mask":1,"neighbors":["n"],"rect":[4,0,4,4]},{"index":2,"mask":2,"neighbors":["e"],"rect":[8,0,4,4]},{"index":3,"mask":3,"neighbors":["n","e"],"rect":[12,0,4,4]},{"index":4,"mask":4,"neighbors":["s"],"rect":[0,4,4,4]},{"index":5,"mask":5,"neighbors":["n","s"],"rect":[4,4,4,4]},{"index":6,"mask":6,"neighbors":["e","s"],"rect":[8,4,4,4]},{"index":7,"mask":7,"neighbors":["n","e","s"],"rect":[12,4,4,4]},{"index":8,"mask":8,"neighbors":["w"],"rect":[0,8,4,4]},{"index":9,"mask":9,"neighbors":["n","w"],"rect":[4,8,4,4]},{"index":10,"mask":10,"neighbors":["e","w"],"rect":[8,8,4,4]},{"index":11,"mask":11,"neighbors":["n","e","w"],"rect":[12,8,4,4]},{"index":12,"mask":12,"neighbors":["s","w"],"rect":[0,12,4,4]},{"index":13,"mask":13,"neighbors":["n","s","w"],"rect":[4,12,4,4]},{"index":14,"mask":14,"neighbors":["e","s","w"],"rect":[8,12,4,4]},{"index":15,"mask":15,"neighbors":["n","e","s","w"],"rect":[12,12,4,4]}],"warnings":["the cross tile (x 12-15) is empty"]}
 
 $ pxo rect 12,0 4,4 green
 exit 0
@@ -238,22 +238,22 @@ tiles.pxo  16 tiles of 4x4, 4 in a row, 16x16
 $ pxo show --file tiles.pxo
 exit 0
 --- stdout
-.....cc......cbb
-.rr..cc..ryy.cbb
+.....cc......cgg
+.rr..cc..ryy.cgg
 .rr..rr..ryy.ryy
 ................
-.....cc......cbb
-.rr..cc..ryy.cbb
-.cc..cc..cbb.cbb
-.cc..cc..cbb.cbb
-....bbc.....bbbb
-yyr.bbc.yyyybbbb
+.....cc......cgg
+.rr..cc..ryy.cgg
+.cc..cc..cgg.cgg
+.cc..cc..cgg.cgg
+....ggc.....gggg
+yyr.ggc.yyyygggg
 yyr.yyr.yyyyyyyy
 ................
-....bbc.....bbbb
-yyr.bbc.yyyybbbb
-bbc.bbc.bbbbbbbb
-bbc.bbc.bbbbbbbb
+....ggc.....gggg
+yyr.ggc.yyyygggg
+ggc.ggc.gggggggg
+ggc.ggc.gggggggg
 
 $ pxo info --json --file tiles.pxo
 exit 0

@@ -390,9 +390,10 @@ tiles drawn in a row, so for 16x16 tiles from an 80x16 canvas:
   only the one above or below `column`, only the one beside `row`, none `island`.
 - **`blob47`** (default) looks at all 8 neighbors. A diagonal one matters
   only when both sides next to it have the terrain, which leaves 47 tiles, in 8
-  columns and 6 rows with the last cell empty. **`wang16`** looks at the 4 sides,
-  never shows an inner corner and doesn't use the cross: 16 tiles, 4x4. An
-  outline is therefore broken on the inside of a bend, where `blob47` closes it.
+  columns and 6 rows with the last cell empty. **`wang16`** looks at the 4 sides
+  only: 16 tiles, 4x4. Two sides next to each other always give `cross`, so
+  `fill` isn't used. Bends and junctions of a path one tile wide are then closed,
+  and a wide area gets a notch where four tiles meet, which `blob47` doesn't.
 - A tile's **mask** has a bit for each neighbor, clockwise from the top: `n`=1,
   `ne`=2, `e`=4, `se`=8, `s`=16, `sw`=32, `w`=64, `nw`=128 for `blob47`, and
   `n`=1, `e`=2, `s`=4, `w`=8 for `wang16`. The tiles are in the order of their

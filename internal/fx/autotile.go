@@ -111,7 +111,7 @@ func quarterPiece(template string, mask int, left, top bool) int {
 	if left {
 		side = 3
 	}
-	diagonal := true // wang16 doesn't look at it
+	diagonal := false // wang16 doesn't look at it: a path that bends has none
 	if template == Blob47 {
 		corner := map[[2]bool]int{{false, true}: 1, {false, false}: 3, {true, false}: 5, {true, true}: 7}
 		diagonal = bit(corner[[2]bool{left, top}])

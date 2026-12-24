@@ -83,7 +83,7 @@ func TestAutotileMap(t *testing.T) {
 						beside, over := terrain[[2]int{x + dx, y}], terrain[[2]int{x, y + dy}]
 						piece := 0
 						switch {
-						case beside && over && (template == Wang16 || terrain[[2]int{x + dx, y + dy}]):
+						case beside && over && (template == Blob47 && terrain[[2]int{x + dx, y + dy}]):
 							piece = 4
 						case beside && over:
 							piece = 3

@@ -97,7 +97,7 @@ pxo export grass-tiles.png -f grass-tiles.pxo
 - **The middle must match.** A tile is cut at its middle, 8 px here, and its quarters come from different tiles. What touches the two middle lines must be the same in all five.
 - Draw the edges yourself, as here. `outline` and `shade` see the five tiles as one picture and would put an edge where the terrain should go on.
 - `--json` gives each tile's `rect` on the sheet and the `neighbors` it is for: `n`, `ne`, `e` and so on clockwise. A diagonal counts only when both sides next to it are there. `mask` is the same as a number: bit 0 is `n`, bit 7 is `nw`.
-- `--template wang16` makes 16 tiles from the four sides only. It has no inner corners and doesn't use the cross, so an outline is broken on the inside of every bend. Use it for games that only know the four sides, with art that has no outline or straight runs only; else take `blob47`, for paths that turn too.
+- `--template wang16` makes 16 tiles from the four sides only, for paths, pipes and fences one tile wide, or a game that knows only the sides. It draws every inner corner, so a wide area gets a notch where four tiles meet: take `blob47` there. The fill tile isn't used, but its place has to be there.
 - To see whether the tiles fit, lay out a small map with a hole, a bend and a path one tile wide. The sheet alone doesn't show it.
 - The sheet is a new document. Touch up single tiles there; running the command again needs `--force` and replaces them.
 - Leave the ground under the terrain empty, or draw it on another layer: only the layer you name is used.
