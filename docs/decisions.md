@@ -3978,5 +3978,6 @@ Second slice of M10. The user chose the first four on 2026-12-24.
   frame has. Decided while building: a tween is tuned by running it again, and the
   others are combined.
 - **A step that changed the number of frames is a frame step for undo**, whatever its
-  lines are, so that `layer import --frames` blocks the undo of what came before it
-  only when it added some. Decided while building; it extends D105.
+  lines are. `layer import --frames` is always a layer step, and also a frame step
+  when it added some: a step before it then stays blocked after its layer is
+  removed. Decided while building; it extends D105.

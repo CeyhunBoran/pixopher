@@ -3,6 +3,7 @@ package engine
 import (
 	"bytes"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/CeyhunBoran/pixopher/internal/errs"
@@ -200,11 +201,27 @@ func TestUndoImportedFrames(t *testing.T) {
 	undo(t, path, "alice", history.Request{})
 	undo(t, path, "bob", history.Request{})
 	sameDoc(t, read(t, path), before)
+}
 
-	// One that added none leaves the steps before it free.
-	apply(t, path, "alice", calls(t, "frame add"))
-	apply(t, path, "alice", calls(t, "px 3,3 o --frame 2"))
-	apply(t, path, "bob", calls(t, "layer import roll.gif roll --frames"))
-	apply(t, path, "alice", calls(t, "px 3,3 .  --layer 0 --frame 2"))
-	undo(t, path, "alice", history.Request{})
+// TestUndoUnderImportedFrames: with the layer of an import gone again, only the
+// frames it added stand in the way of a step before it.
+func TestUndoUnderImportedFrames(t *testing.T) {
+	for frames, blocked := range map[int]bool{1: true, 2: true, 3: false, 4: false} { // roll.gif has 3
+		path := newFile(t)
+		for range frames - 1 {
+			apply(t, path, "cli", calls(t, "frame add"))
+		}
+		before := read(t, path)
+		apply(t, path, "alice", calls(t, "px 1,1 o"))
+		apply(t, path, "bob", calls(t, "layer import roll.gif roll --frames"))
+		apply(t, path, "bob", calls(t, "layer rm roll"))
+		if !blocked {
+			undo(t, path, "alice", history.Request{})
+			sameDoc(t, read(t, path), before)
+			continue
+		}
+		if e := undoErr(t, path, "alice", history.Request{}, errs.UndoConflict); !strings.Contains(e.Error(), "added, removed or moved frames") {
+			t.Errorf("%d frames: %v", frames, e)
+		}
+	}
 }
