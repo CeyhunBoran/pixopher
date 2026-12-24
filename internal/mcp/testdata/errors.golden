@@ -116,7 +116,16 @@
 {"ok":false,"error":{"code":"script_error","message":"line 1: usage: unknown op \"pxo\"","hint":"leave out pxo: a script line starts with the op","line":1,"cause":"usage"}}
 
 > run {"file": "a.pxo", "script": "look"}
-{"ok":false,"error":{"code":"script_error","message":"line 1: usage: unknown op \"look\"","hint":"a script takes only commands that change the document","line":1,"cause":"usage"}}
+{"ok":false,"error":{"code":"script_error","message":"line 1: usage: look is a command of its own, so it can't run in a script","hint":"run pixopher_look outside the script","line":1,"cause":"usage"}}
+
+> run {"file": "a.pxo", "script": "tileset autotile grass -o b.pxo"}
+{"ok":false,"error":{"code":"script_error","message":"line 1: usage: tileset autotile is a command of its own, so it can't run in a script","hint":"run pixopher_autotile outside the script","line":1,"cause":"usage"}}
+
+> run {"file": "a.pxo", "script": "undo"}
+{"ok":false,"error":{"code":"script_error","message":"line 1: usage: undo is a command of its own, so it can't run in a script","hint":"run pixopher_history with action undo outside the script","line":1,"cause":"usage"}}
+
+> run {"file": "a.pxo", "script": "palette library db16"}
+{"ok":false,"error":{"code":"script_error","message":"line 1: usage: palette library is a command of its own, so it can't run in a script","hint":"the resource pixopher://palettes has the built-in palettes with their colors, and pixopher_guide with the topic palettes helps to choose","line":1,"cause":"usage"}}
 
 > run {"file": "a.pxo", "script": "palette list"}
 {"ok":false,"error":{"code":"script_error","message":"line 1: usage: palette list doesn't change the document, so it can't run in a script","hint":"run pixopher_read with `palette list` after the script","line":1,"cause":"usage"}}

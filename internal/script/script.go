@@ -187,6 +187,10 @@ func lookup(reg *ops.Registry, tokens []string) (ops.Mutator, []string, error) {
 		}
 	}
 	if !ok {
+		if cmd := outside(tokens); cmd != "" {
+			return nil, nil, errs.New(errs.Usage, "%s is a command of its own, so it can't run in a script", cmd).
+				WithHint("run `pxo %s` outside the script", cmd)
+		}
 		var names []string
 		for _, o := range reg.All() {
 			if s := o.Spec(); s.Mutates && !s.Creates {
@@ -213,6 +217,24 @@ func lookup(reg *ops.Registry, tokens []string) (ops.Mutator, []string, error) {
 			WithHint("run `pxo %s` after the script", name)
 	}
 	return op.(ops.Mutator), rest, nil
+}
+
+// Outside are the commands with arguments like an op's that are no ops, because
+// they work on the history, on files or on no document
+// (docs/architecture.md#principles). The registry doesn't know them.
+var Outside = []string{
+	"checkpoint", "export", "log", "look", "palette library", "palette save",
+	"redo", "replay", "restore", "run", "tileset autotile", "undo",
+}
+
+// outside returns which of Outside a line calls, or "".
+func outside(tokens []string) string {
+	for _, name := range Outside {
+		if words := strings.Fields(name); len(tokens) >= len(words) && slices.Equal(tokens[:len(words)], words) {
+			return name
+		}
+	}
+	return ""
 }
 
 // isGroup reports whether name is the first word of a two-word op name.

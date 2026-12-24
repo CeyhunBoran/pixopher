@@ -187,7 +187,8 @@ script. A flag's name cut short counts as misspelled: `--all-f` is an error that
 names `--all-frames`. In a flag of up to 7 letters only one slip counts, because
 a wrong guess is worse than none. `lint --fix` is pointed at `lint fix`, and
 `--region-light` of `highlight` and `outline` at `shade`. There is no `layer list` or `frame list`, because `info`
-lists both; the hint says so.
+lists both; the hint says so. A wrong second word (`anim wave`) is an unknown command, whatever
+flags come with it.
 
 A malformed argument (`1;1` for a point, an unknown enum value, a missing
 or extra positional, an unknown flag) is a `usage` error. `arg` names the

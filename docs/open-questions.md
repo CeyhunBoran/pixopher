@@ -14,8 +14,6 @@ when it is fixed or turned down.
 - `look` compares only the frame shown large. After `anim breathe` that is often
   frame 0, which didn't change, so nothing says that others did. Options: name the
   changed frames in `--json`, mark their numbers in the strip, or both.
-- `anim wave sword -f x.pxo`, a wrong second word with a flag, is reported as an
-  unknown flag and not as an unknown command.
 - The animation helpers don't move anchors, so a sword stamped at `@hand` after
   `anim bob` sits where the hand was. Options: `--move-markers` as the transforms
   have it (all anchors, whatever layer they belong to), a flag that names
@@ -51,5 +49,3 @@ when it is fixed or turned down.
 - `lint` on an autotile sheet can report a `silhouette-noise` hole where the notches of
   tiles that have nothing to do with each other meet. Options: judge each tile alone,
   leave gaps on the sheet, or switch the rule off in the document that is made.
-- A script line `tileset autotile ...` is only an `unknown op`; the error doesn't name the
-  command or the MCP tool. The same goes for `export` and `look`.

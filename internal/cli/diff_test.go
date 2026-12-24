@@ -127,6 +127,8 @@ func TestSuggestions(t *testing.T) {
 	for _, line := range []string{
 		"ramp gne gem red", "ramp gne --json", "rext 1,1 2,2 ink", "palette lst", "lint fxi", "lint hero.pxo fxi", "lint zzz", "ramp zzz", "zzz",
 		"layer list", "frame ls", "layer list --json",
+		"anim wave sword -f hero.pxo", "ramp list -f hero.pxo", "ramp -f hero.pxo list --json", "palette lod db16 --remap --json", "tileset autotil grass -o a.pxo",
+		"palette --dry-run lst", "ramp -- gne", "rext -f hero.pxo", "ramp -f hero.pxo", "ramp --jsno", "ramp --json=x",
 		"rect 1,1 2,2 ink --fill", "ramp gen gem red --step 3", "lint --alframes", "undo --stp", "version --jsno", "rect 1,1 2,2 ink -q",
 		"export a.png --scael 2", "look -zoom 4",
 		"undo --all", "undo --ayn", "lint --fix", "rect 1,1 2,2 ink --filled", "highlight --region-light %face=left", "outline --region-lights none",

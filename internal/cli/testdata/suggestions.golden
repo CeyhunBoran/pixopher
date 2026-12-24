@@ -73,6 +73,70 @@ exit 1
 --- stdout
 {"ok":false,"error":{"code":"usage","message":"unknown command \"list\" for \"pixopher layer\"","hint":"`pxo info` lists the layers"}}
 
+$ pxo anim wave sword -f hero.pxo
+exit 1
+--- stderr
+error[usage]: unknown command "wave" for "pixopher anim"
+hint: see `pixopher anim --help`
+
+$ pxo ramp list -f hero.pxo
+exit 1
+--- stderr
+error[usage]: unknown command "list" for "pixopher ramp"
+hint: see `pixopher ramp --help`
+
+$ pxo ramp -f hero.pxo list --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"unknown command \"list\" for \"pixopher ramp\"","hint":"see `pixopher ramp --help`"}}
+
+$ pxo palette lod db16 --remap --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"unknown command \"lod\" for \"pixopher palette\"","hint":"did you mean \"palette load\"?"}}
+
+$ pxo tileset autotil grass -o a.pxo
+exit 1
+--- stderr
+error[usage]: unknown command "autotil" for "pixopher tileset"
+hint: did you mean "tileset autotile"?
+
+$ pxo palette --dry-run lst
+exit 1
+--- stderr
+error[usage]: unknown command "lst" for "pixopher palette"
+hint: did you mean "palette list"?
+
+$ pxo ramp -- gne
+exit 1
+--- stderr
+error[usage]: unknown command "gne" for "pixopher ramp"
+hint: did you mean "ramp gen"?
+
+$ pxo rext -f hero.pxo
+exit 1
+--- stderr
+error[usage]: unknown command "rext" for "pixopher"
+hint: did you mean "rect"?
+
+$ pxo ramp -f hero.pxo
+exit 1
+--- stderr
+error[usage]: unknown shorthand flag: 'f' in -f
+hint: see `pixopher ramp --help`
+
+$ pxo ramp --jsno
+exit 1
+--- stderr
+error[usage]: unknown flag: --jsno
+hint: did you mean --json?
+
+$ pxo ramp --json=x
+exit 1
+--- stderr
+error[usage]: invalid argument "x" for "--json" flag: strconv.ParseBool: parsing "x": invalid syntax
+hint: see `pixopher ramp --help`
+
 $ pxo rect 1,1 2,2 ink --fill
 exit 1
 --- stderr

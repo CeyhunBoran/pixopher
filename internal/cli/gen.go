@@ -87,24 +87,55 @@ func groupCommand(parent *cobra.Command, name string) *cobra.Command {
 			return c
 		}
 	}
-	c := &cobra.Command{Use: name, Short: name + " commands", Args: noSubcommand, RunE: func(c *cobra.Command, _ []string) error {
+	// The flags are parsed after the check for a wrong second word: a flag of the
+	// command that was meant is not one of the group.
+	c := &cobra.Command{Use: name, Short: name + " commands", DisableFlagParsing: true, Args: cobra.ArbitraryArgs, RunE: func(c *cobra.Command, tokens []string) error {
+		if wantsHelp(tokens) {
+			return c.Help()
+		}
+		if word, ok := firstWord(tokens); ok {
+			e := errs.New(errs.Usage, "unknown command %q for %q", word, c.CommandPath())
+			if hint := commandHint(c, word); hint != "" {
+				return e.WithHint("%s", hint)
+			}
+			return e
+		}
+		c.DisableFlagParsing = false
+		if err := c.ParseFlags(tokens); err != nil {
+			return c.FlagErrorFunc()(c, err)
+		}
 		return c.Help()
 	}}
 	parent.AddCommand(c)
 	return c
 }
 
-// noSubcommand is the Args of a group command: any argument is a subcommand it
-// doesn't have.
-func noSubcommand(c *cobra.Command, args []string) error {
-	if len(args) == 0 {
-		return nil
+// firstWord returns the first of tokens that is no flag and no flag's value. A
+// flag that isn't one of the common ones without a value is taken to have one.
+func firstWord(tokens []string) (string, bool) {
+	for i := 0; i < len(tokens); i++ {
+		t := tokens[i]
+		switch {
+		case t == "--":
+			i++
+			return tokenAt(tokens, i)
+		case !strings.HasPrefix(t, "-") || t == "-":
+			return t, true
+		case strings.Contains(t, "=") || slices.ContainsFunc(command.CommonFlags[string(guide.Change)], func(a ops.ArgSpec) bool {
+			return a.Kind == ops.KindBool && t == "--"+a.Name
+		}):
+		default:
+			i++
+		}
 	}
-	e := errs.New(errs.Usage, "unknown command %q for %q", args[0], c.CommandPath())
-	if hint := commandHint(c, args[0]); hint != "" {
-		return e.WithHint("%s", hint)
+	return "", false
+}
+
+func tokenAt(tokens []string, i int) (string, bool) {
+	if i < len(tokens) {
+		return tokens[i], true
 	}
-	return e
+	return "", false
 }
 
 // commandHint is the hint for name, which is no subcommand of c: the one it is

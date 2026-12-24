@@ -32,7 +32,9 @@ Syntax **[done]**:
 
 - One op per line, using the same words as the CLI without the `pxo` prefix.
   Only ops that change the document can run; `show`, `new`, `undo` and
-  the like are errors.
+  the like are errors. For a command, such as `look`, `export` or `tileset
+  autotile`, the hint says what to run outside the script: that command, or over
+  MCP the tool.
 - A comment is `#` at the start of a line, or `#` followed by a space or the
   end of the line. `#` followed directly by hex digits (`#ff8800`) is a
   color, so hex colors need no quoting in scripts.

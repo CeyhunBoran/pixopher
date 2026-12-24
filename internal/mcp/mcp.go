@@ -180,10 +180,17 @@ func failure(err error, specs []ops.ArgSpec, given string) *sdk.CallToolResult {
 	// Where the command line has a command to run next, name the tool.
 	switch {
 	case e.Code == errs.ScriptError && e.Cause == errs.Usage:
+		if m := commandText.FindStringSubmatch(e.Hint); m != nil && outsideHint[m[1]] != "" {
+			e.Hint = outsideHint[m[1]]
+			break
+		}
 		e.Hint = commandText.ReplaceAllStringFunc(e.Hint, func(c string) string {
 			name := commandText.FindStringSubmatch(c)[1]
 			if name == "new" || name == "import" || slices.Contains(ownTool, name) {
 				return "pixopher_" + name
+			}
+			if tool, ok := outsideTool[name]; ok {
+				return tool
 			}
 			return "pixopher_read with `" + name + "`"
 		})

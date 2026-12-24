@@ -48,7 +48,7 @@ func acquire(path string, timeout time.Duration) (*fileLock, error) {
 		if time.Now().After(deadline) {
 			_ = f.Close()
 			return nil, errs.New(errs.Locked, "%s is locked by another writer", path).
-				WithHint("waited %s; retry, or check for a stuck pixopher process or a running `pxo serve`", timeout)
+				WithHint("waited %s; retry, and if it stays locked, stop the `pxo serve` or the stuck pixopher process that holds it", timeout)
 		}
 		time.Sleep(lockPoll)
 	}

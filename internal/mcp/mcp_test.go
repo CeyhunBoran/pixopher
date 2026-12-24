@@ -18,6 +18,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/engine"
 	"github.com/CeyhunBoran/pixopher/internal/golden"
 	"github.com/CeyhunBoran/pixopher/internal/ops"
+	"github.com/CeyhunBoran/pixopher/internal/script"
 )
 
 // client is an MCP client connected to a server whose root is the working
@@ -103,6 +104,19 @@ func (c *client) fails(tool, args, code string) {
 	}
 	if err := json.Unmarshal([]byte(text), &e); err != nil || !isErr || e.OK || e.Error.Code != code {
 		c.t.Errorf("%s %s: got %q (error %v), want code %s", tool, args, text, isErr, code)
+	}
+}
+
+// TestOutsideTool: every command that can't run in a script has a tool, or a word
+// on what to do instead.
+func TestOutsideTool(t *testing.T) {
+	for _, name := range script.Outside {
+		if outsideTool[name] == "" && outsideHint[name] == "" {
+			t.Errorf("no tool for %s", name)
+		}
+	}
+	if n := len(outsideTool) + len(outsideHint); n != len(script.Outside) {
+		t.Errorf("%d tools and hints for %d commands", n, len(script.Outside))
 	}
 }
 
@@ -222,6 +236,9 @@ func TestErrors(t *testing.T) {
 	c.fails("run", `{"file": "a.pxo", "script": "rect 1,1 2,2 chartreuse"}`, "script_error")
 	c.fails("run", `{"file": "a.pxo", "script": "pxo rect 1,1 2,2 ink"}`, "script_error")
 	c.fails("run", `{"file": "a.pxo", "script": "look"}`, "script_error")
+	c.fails("run", `{"file": "a.pxo", "script": "tileset autotile grass -o b.pxo"}`, "script_error")
+	c.fails("run", `{"file": "a.pxo", "script": "undo"}`, "script_error")
+	c.fails("run", `{"file": "a.pxo", "script": "palette library db16"}`, "script_error")
 	c.fails("run", `{"file": "a.pxo", "script": "palette list"}`, "script_error")
 	c.ok("run", `{"file": "a.pxo", "script": "rect 1,1 6,6 ink\npx 4,4 red"}`)
 	c.fails("read", `{"file": "a.pxo", "command": "lint --rule orphan-pixel --fail-on warn"}`, "lint_failed")

@@ -107,7 +107,10 @@ func TestParseErrors(t *testing.T) {
 	}{
 		{"rect 1,1 2,2 ink\n\nrectt 1,1 2,2 ink", `line 3: usage: unknown op "rectt"`, `did you mean "rect"?`, errs.Usage},
 		{"palette ad k #fff skin", `line 1: usage: unknown op "palette ad"`, `did you mean "palette add"?`, errs.Usage},
-		{"undo", `line 1: usage: unknown op "undo"`, "", errs.Usage},
+		{"undo", "line 1: usage: undo is a command of its own, so it can't run in a script", "run `pxo undo` outside the script", errs.Usage},
+		{"look --frame 1", "line 1: usage: look is a command of its own, so it can't run in a script", "run `pxo look` outside the script", errs.Usage},
+		{"tileset autotile grass -o a.pxo", "line 1: usage: tileset autotile is a command of its own, so it can't run in a script", "run `pxo tileset autotile` outside the script", errs.Usage},
+		{"tileset", `line 1: usage: unknown op "tileset"`, "", errs.Usage},
 		{"show --grid", "line 1: usage: show doesn't change the document, so it can't run in a script", "run `pxo show` after the script", errs.Usage},
 		{"new a.pxo", "line 1: usage: new makes a new document, so it can't run in a script", "run `pxo new` before the script", errs.Usage},
 		{"line 1;1 2,2 ink", `line 1: usage: bad point "1;1" for from`, "", errs.Usage},

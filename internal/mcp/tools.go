@@ -399,6 +399,22 @@ func (s *Server) reportTool(op ops.Op, t tool) tool {
 // ownTool are the reading commands with a tool of their own.
 var ownTool = []string{"info", "lint", "show"}
 
+// outsideTool says what to use here for each of script.Outside.
+var outsideTool = map[string]string{
+	"checkpoint": "pixopher_history with action checkpoint", "log": "pixopher_history with action log",
+	"redo": "pixopher_history with action redo", "restore": "pixopher_history with action restore",
+	"undo":   "pixopher_history with action undo",
+	"export": "pixopher_export", "palette save": "pixopher_export",
+	"look": "pixopher_look", "tileset autotile": "pixopher_autotile",
+	"replay": "`pxo replay` in a terminal",
+}
+
+// outsideHint has the whole hint for those of script.Outside that no tool runs.
+var outsideHint = map[string]string{
+	"palette library": "the resource pixopher://palettes has the built-in palettes with their colors, and pixopher_guide with the topic palettes helps to choose",
+	"run":             "put the lines of the other script into this one",
+}
+
 func (s *Server) readTool() tool {
 	var names []string
 	for _, op := range s.cfg.Ops.All() {
