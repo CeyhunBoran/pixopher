@@ -231,6 +231,18 @@ func TestReferenceIsNoArt(t *testing.T) {
 	}
 }
 
+// A new frame keeps showing the references, wherever it is put.
+func TestFrameAddShowsReference(t *testing.T) {
+	d := fixture(t, "anim")
+	ctx := NewCtx(d, 0, 0)
+	runLines(t, ctx, "layer import gem.png ref --reference", "frame add --after 0", "frame add --after 2", "frame add")
+	for f := range d.Frames {
+		if !slices.Equal(d.Pixels(0, f), d.Pixels(0, 0)) {
+			t.Errorf("frame %d doesn't show the reference", f)
+		}
+	}
+}
+
 // An enlarged image that is too large gets the flag that makes it fit.
 func TestLayerImportTooLargeHint(t *testing.T) {
 	c, err := call(t, "layer import gem4x.png g")

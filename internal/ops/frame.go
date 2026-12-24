@@ -95,8 +95,10 @@ func (frameAddOp) Apply(ctx *Ctx, a Args) error {
 // after shows: they are there to draw every frame over.
 func (c *Ctx) showReferences(at, after int) {
 	d := c.Doc
+	drawn := func(l, f int) bool { return trimmed(d, d.Pixels(l, f)) != nil }
 	for l, layer := range d.Layers {
-		if !layer.Reference || d.Pixels(l, at) != nil || d.Pixels(l, after) == nil {
+		// A restack may leave a cel that is there and has nothing in it.
+		if !layer.Reference || drawn(l, at) || !drawn(l, after) {
 			continue
 		}
 		to := after

@@ -99,6 +99,11 @@ owwooooo
 
 [[cels]]
 layer = "ref"
+frame = 1
+link = { frame = 0 }
+
+[[cels]]
+layer = "ref"
 frame = 2
 origin = [0, 0]
 grid = '''
