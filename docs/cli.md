@@ -317,7 +317,7 @@ See [palettes.md](palettes.md). The `palette`, `ramp`, `variant` and
 ```
 pxo palette list | add <key> <#hex> <name> | set <entry> <#hex> | rename <entry> <name> | rm <entry> [--replace color]
 pxo palette library [name]
-pxo palette load <file.(hex|gpl|pal|ase|aseprite)|built-in|'#hex=name,#hex'> [--remap]
+pxo palette load <file.(hex|gpl|pal|ase|aseprite)|built-in|'#hex=name,#hex'> [--remap [--match-ramps]]
 pxo palette save <out.(hex|gpl|pal|ase|png)>
 pxo palette tidy [--unused]
 pxo palette widen
@@ -505,10 +505,10 @@ pxo cel unlink <layer> <frames>              give linked cels their own pixels  
 pxo frame add [--after n] [--dup]            new empty frame, at the end by default; --dup copies the frame it follows   [done]
 pxo frame rm <n> | mv <n> <to> | use <n>     [done]
 pxo frame duration <n> <ms>                  1..60000   [done]
-pxo frame shift-layer <layer>... <dx,dy> [--frames 2-3]        move layers in some frames only   [done]
-pxo tween <layer>... <dx,dy> [--frames 0-4] [--ease linear|in|out|in-out]   move layers along a line over frames   [done]
-pxo anim bob <layer>... [--by 0,-1] [--frames 0-3]             up and back down, as a loop   [done]
-pxo anim breathe <layer>... [--frames 0-3]                     the upper part sinks a pixel and comes back   [done]
+pxo frame shift-layer <layer>... <dx,dy> [--frames 2-3] [--move-markers]   move layers in some frames only   [done]
+pxo tween <layer>... <dx,dy> [--frames 0-4] [--ease linear|in|out|in-out] [--move-markers]   move layers along a line over frames   [done]
+pxo anim bob <layer>... [--by 0,-1] [--frames 0-3] [--move-markers]   up and back down, as a loop   [done]
+pxo anim breathe <layer>... [--frames 0-3] [--row 18] [--move-markers]   the upper part sinks a pixel and comes back   [done]
 pxo anim blink <part> <at>... [--frames 3] [--layer L] [--align tl|c|bc]   closed eyes in some frames   [done]
 pxo tag add <name> <from>-<to> [--dir forward|reverse|pingpong]   [done]
 pxo tag rm <name> | list                     [done]
@@ -609,7 +609,7 @@ that path. It changes no document, but remembers the rev it showed in
 (default: the active frame). Its `--json` form is one line:
 
 ```json
-{"ok":true,"path":".pixopher/look.png","rev":25,"frame":0,"size":[248,184],"zoom":8,"since":22,"changed":5,"compared":{"rev":22,"frame":0},"tiles":[{"name":"dark","rect":[8,18,64,64]},{"name":"light","rect":[80,18,64,64]},{"name":"grid","rect":[152,18,64,64]},{"name":"1x","rect":[224,18,8,8]},{"name":"2x","rect":[224,44,16,16]},{"name":"silhouette","rect":[8,100,64,64]},{"name":"changes","rect":[80,100,64,64]},{"name":"frames","rect":[152,110,88,66]}],"warnings":[]}
+{"ok":true,"path":".pixopher/look.png","rev":25,"frame":0,"size":[248,184],"zoom":8,"since":22,"changed":5,"compared":{"rev":22,"frame":0},"changed_frames":[0,1,2,3],"tiles":[{"name":"dark","rect":[8,18,64,64]},{"name":"light","rect":[80,18,64,64]},{"name":"grid","rect":[152,18,64,64]},{"name":"1x","rect":[224,18,8,8]},{"name":"2x","rect":[224,44,16,16]},{"name":"silhouette","rect":[8,100,64,64]},{"name":"changes","rect":[80,100,64,64]},{"name":"frames","rect":[152,110,88,66]}],"warnings":[]}
 ```
 
 `size` is the sheet's, `zoom` the one used for the large tiles, and `rect` is
@@ -620,7 +620,9 @@ compare with, and `warnings` says why. For a frame that the last look didn't
 have, `changed` counts what differs from the frame before it. `compared` is the
 frame it counts against and the rev that frame is of: the last look's, or this
 document's for a new frame. A new frame 0 has none before it, so it is compared
-with the last look's frame 0. `compared` is left out with `changed`. `warnings` also says when an explicit
+with the last look's frame 0. `changed_frames` lists **every** frame that looks different
+than at the last look, whichever one is shown large, and those that look didn't have. It is `[]` when
+none does. `compared` and `changed_frames` are left out with `changed`. `warnings` also says when an explicit
 `--zoom` had to be lowered, when the sheet is over 1024 px, when `--variants`
 finds no variant, and when this look couldn't be recorded. Without `--json` the warnings go to stderr. Errors: `usage` (`--zoom` out of
 range), `unsupported_format` (`-o` not a `.png`) and `unknown_frame`.

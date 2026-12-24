@@ -9,7 +9,7 @@ pxo anim blink <part> <at> [<at> ...] [flags]
 ## Arguments
 
 - `<part>`: text; the part with the closed eye, as large as the open one so that it covers it
-- `<at>`: point x,y; where an eye is, as --align says; an anchor is read in each frame, but bob, breathe and tween don't move it, so blink first; can repeat
+- `<at>`: point x,y; where an eye is, as --align says; an anchor is read in each frame, and bob, breathe and tween move it only with --move-markers, so blink first or give them that; can repeat
 
 ## Flags
 

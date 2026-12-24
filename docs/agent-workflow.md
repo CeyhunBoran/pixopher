@@ -185,6 +185,8 @@ one frame: the active one, or `--frame`.
   would be exact, but would have to follow undo, redo and tags as well.
   A new first frame has none before it and is compared with the old first one.
   `compared` in the JSON always has the frame that was used.
+  Only the frame shown large has its changes ringed. The numbers of **all** frames that
+  changed, new ones included, are magenta in the strip, and `changed_frames` lists them.
 - The **frames strip** shows every frame in reading order, at the largest
   zoom up to the large tiles' at which it fits the width under the grid and
   the 1x and 2x column. Its art stays within the height of the large tiles;

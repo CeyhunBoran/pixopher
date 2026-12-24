@@ -1,0 +1,50 @@
+$ palette load aap64
+$ px 0,0 fire:0 1,0 fire:2 2,0 fire:4 3,0 fire:5 4,0 fire:6 5,0 fire:7
+$ palette load db16 --remap --match-ramps
+changed 6  bbox 0,0 6,1  meta true
+--- document
+pixopher = 1
+size = [8, 8]
+rev = 0
+key_width = 1
+
+[palette]
+"." = ["#00000000", "transparent"]
+c = ["#140c1c", "ink"]
+p = ["#442434", "plum"]
+n = ["#30346d", "navy"]
+d = ["#4e4a4e", "dark_gray"]
+l = ["#854c30", "brown"]
+f = ["#346524", "dark_green"]
+r = ["#d04648", "red"]
+a = ["#757161", "gray"]
+b = ["#597dce", "blue"]
+o = ["#d27d2c", "orange"]
+t = ["#8595a1", "steel"]
+g = ["#6daa2c", "green"]
+s = ["#d2aa99", "sand"]
+i = ["#6dc2ca", "sky"]
+y = ["#dad45e", "yellow"]
+w = ["#deeed6", "white"]
+
+[ramps]
+bone = { steps = ["t", "w"], base = "w" }
+fire = ["p", "r", "o", "y"]
+leaf = ["f", "g", "y"]
+skin = { steps = ["p", "l", "s", "w"], base = "s" }
+stone = ["c", "d", "a", "t", "w"]
+water = ["n", "b", "i", "w"]
+
+[[layers]]
+name = "main"
+
+[[frames]]
+duration_ms = 100
+
+[[cels]]
+layer = "main"
+frame = 0
+origin = [0, 0]
+grid = '''
+prooyy
+'''

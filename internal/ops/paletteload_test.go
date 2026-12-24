@@ -3,6 +3,7 @@ package ops
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -10,6 +11,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/doc"
 	"github.com/CeyhunBoran/pixopher/internal/errs"
 	"github.com/CeyhunBoran/pixopher/internal/lint"
+	"github.com/CeyhunBoran/pixopher/palettes"
 )
 
 func hexes(n int) string {
@@ -129,7 +131,7 @@ func TestPaletteWarnings(t *testing.T) {
 	for _, tc := range []struct{ fixture, line, want string }{
 		{"potion", "palette load #38b764", "ramps that are gone though the drawing uses their colors: liquid;"},
 		{"potion", "palette load #000000,#ffffff --remap", "colors that became one: "},
-		{"used", "palette load default", ""},
+		{"used", "palette load default", "1 color has another key here than in palette library: blue is e, not b; run palette list"},
 		{"default", "palette load #38b764", ""},
 		{"default", "palette load default", ""},
 		{"default", "palette tidy", ""},
@@ -137,6 +139,12 @@ func TestPaletteWarnings(t *testing.T) {
 		{"default", "ramp add up ink dusk white", ""},
 		{"default", "ramp add down white dusk ink", "the steps of ramp down don't go from dark to light, so shade would light the wrong side; that order is o d w"},
 		{"default", "ramp gen gem #c02840", ""},
+		{"default", "palette load db16", "14 colors have another key here than in palette library: plum is e, not p; "},
+		{"default", "ramp add aqua navy blue sky", "blue has the same base as aqua, blue; shade and highlight use aqua for that color, the first by name"},
+		{"default", "ramp add fur plum coral yellow", "warm has the same base as fur, coral; shade and highlight use fur"},
+		{"default", "ramp add wool plum coral yellow", "warm has the same base as wool, coral; shade and highlight use warm"},
+		{"default", "ramp add wool plum coral yellow --base plum", ""},
+		{"default", "palette load db16 --remap --match-ramps", "no ramp of the drawing has the name of one of the palette's, so --match-ramps changes nothing: db16 has bone, "},
 		{"default", "ramp gen moss green", "palette entry green (key g) already has the base color, which is now moss_1 too; both stay"},
 		{"potion", "palette load #123456", "ramps that are gone though the drawing uses their colors: liquid;"},
 		{"used", "palette tidy --unused", ""},
@@ -405,5 +413,98 @@ func TestUnknownPaletteHint(t *testing.T) {
 	err = c.Op.Apply(NewCtx(fixture(t, "potion"), 0, 0), c.Args)
 	if e, ok := errors.AsType[*errs.Error](err); !ok || strings.Contains(e.Hint, "none") {
 		t.Errorf("palette load: %+v", err)
+	}
+}
+
+// TestMatchRamps: with --match-ramps every drawn color of a ramp whose name both
+// palettes have goes into the new palette's ramp, in the same order, and no two
+// become one while that ramp has room.
+func TestMatchRamps(t *testing.T) {
+	for _, from := range palettes.Names() {
+		for _, to := range palettes.Names() {
+			old, _ := palettes.Load(from)
+			pal, _ := palettes.Load(to)
+			for name, r := range old.Ramps {
+				want, ok := pal.Ramps[name]
+				if !ok || from == to {
+					continue
+				}
+				d, _ := palettes.Load(from)
+				d.W, d.H = len(r.Steps), 1
+				ctx := NewCtx(d, 0, 0)
+				for x := range r.Steps {
+					runLines(t, ctx, fmt.Sprintf("px %d,0 %s:%d", x, name, x))
+				}
+				ctx = NewCtx(d, 0, 0)
+				runLines(t, ctx, "palette load "+to+" --remap --match-ramps")
+				if err := d.Validate(); err != nil {
+					t.Fatal(err)
+				}
+				if got := rampColors(d, d.Ramps[name]); fmt.Sprint(got) != fmt.Sprint(rampColors(pal, want)) {
+					t.Errorf("%s to %s: ramp %s is %v", from, to, name, got)
+				}
+				seen, last := map[int]bool{}, -1
+				for x, s := range r.Steps {
+					if old.Palette.Entries[s].Name == "ink" {
+						continue
+					}
+					at := slices.Index(d.Ramps[name].Steps, d.Pixel(0, 0, x, 0))
+					if at < last || at < 0 {
+						t.Errorf("%s to %s: step %d of %s is step %d after %d", from, to, x, name, at, last)
+					}
+					seen[at], last = true, at
+				}
+				inks := func(d *doc.Doc, r doc.Ramp) int {
+					v, _ := d.Palette.ByName("ink")
+					if slices.Contains(r.Steps, v) {
+						return 1
+					}
+					return 0
+				}
+				n := len(r.Steps) - inks(old, r)
+				if room := len(want.Steps) - inks(old, r)*inks(pal, want); len(seen) != min(n, room) {
+					t.Errorf("%s to %s: %d shades of %s have %d colors, with room for %d", from, to, n, name, len(seen), room)
+				}
+				for _, w := range ctx.Warnings() {
+					if strings.Contains(w, name+"_"+to) || strings.Contains(w, "gone though") && strings.Contains(w, " "+name+";") {
+						t.Errorf("%s to %s: %s", from, to, w)
+					}
+				}
+			}
+		}
+	}
+}
+
+// A color that two ramps share goes with the one that more is drawn of, and a
+// variant of a ramp that would be replaced stops the load.
+func TestMatchRampsShared(t *testing.T) {
+	d, _ := palettes.Load("db16")
+	d.W, d.H = 4, 1
+	runLines(t, NewCtx(d, 0, 0), "px 0,0 skin:0 1,0 skin:1 2,0 skin:2", "palette load aap64 --remap --match-ramps")
+	if at := slices.Index(d.Ramps["skin"].Steps, d.Pixel(0, 0, 0, 0)); at != 0 {
+		t.Errorf("the shadow of the skin, which fire has too, is step %d of skin", at)
+	}
+
+	// Two ramps that share their lightest step: the fill of the second doesn't
+	// have to make room for it.
+	d, _ = palettes.Load("pico8")
+	d.W, d.H = 8, 1
+	runLines(t, NewCtx(d, 0, 0), "px 0,0 fire:0 1,0 fire:1 2,0 fire:2 3,0 fire:-1 4,0 leaf 5,0 leaf:0 6,0 leaf:1 7,0 leaf:-1",
+		"palette load db16 --remap --match-ramps")
+	if got := d.Palette.Entries[d.Pixel(0, 0, 4, 0)].Name; got != "green" {
+		t.Errorf("the leaf is %s", got)
+	}
+
+	d, _ = palettes.Load("db16")
+	d.W, d.H = 4, 1
+	runLines(t, NewCtx(d, 0, 0), "px 0,0 fire", "variant add night --ramp fire=#000000,#111111,#222222,#333333")
+	c, _ := call(t, "palette load aap64 --remap --match-ramps")
+	if err := c.Op.Apply(NewCtx(d, 0, 0), c.Args); errs.CodeOf(err) != errs.InUse {
+		t.Errorf("a variant recolors fire: %v", err)
+	}
+	// The palette it has already changes nothing.
+	c, _ = call(t, "palette load db16 --remap --match-ramps")
+	if err := c.Op.Apply(NewCtx(d, 0, 0), c.Args); err != nil || len(d.Ramps) != 6 {
+		t.Errorf("loading the same palette: %v, ramps %v", err, doc.SortedKeys(d.Ramps))
 	}
 }

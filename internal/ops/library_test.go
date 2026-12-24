@@ -117,7 +117,7 @@ func TestLoadRampNames(t *testing.T) {
 	if w := do(d, "palette load ember"); !strings.Contains(w, "the palette's are called: fire_ember") || names(d) != "ash bone fire fire_ember" {
 		t.Errorf("ramps %s, warning %q", names(d), w)
 	}
-	if w := do(d, "palette load ember"); w != "" || names(d) != "ash bone fire fire_ember" {
+	if w := do(d, "palette load ember"); strings.Contains(w, "ramp") || names(d) != "ash bone fire fire_ember" {
 		t.Errorf("a second time: ramps %s, warning %q", names(d), w)
 	}
 

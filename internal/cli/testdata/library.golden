@@ -153,7 +153,8 @@ exit 0
 --- stdout
 ok rev 2  +36px  bbox 1,1 6,6
 --- stderr
-warning: the drawing keeps its own ramps of these names, so the palette's are called: fire_ember
+warning: the drawing keeps its own ramps of these names, so the palette's are called: fire_ember; to repaint the drawing with them, undo and load with --remap --match-ramps
+warning: 6 colors have another key here than in palette library: ink is b, not o; wine is f, not p; red is h, not r; rust is i, not c; and 2 more; run palette list before you write a grid
 
 $ pxo undo
 exit 0

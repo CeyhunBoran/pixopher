@@ -1,0 +1,105 @@
+$ palette load db16
+$ px 0,0 fire:0 1,0 fire:1 2,0 fire:2 3,0 fire:3 4,0 leaf 5,0 ink
+$ palette load aap64 --remap --match-ramps
+changed 6  bbox 0,0 6,1  meta true
+--- document
+pixopher = 1
+size = [8, 8]
+rev = 0
+key_width = 1
+
+[palette]
+"." = ["#00000000", "transparent"]
+a = ["#060608", "ink"]
+b = ["#141013", "steel_0"]
+c = ["#3b1725", "fire_0"]
+d = ["#73172d", "fire_1"]
+"!" = ["#b4202a", "fire_2"]
+f = ["#df3e23", "fire_3"]
+g = ["#fa6a0a", "fire_4"]
+"$" = ["#f9a31b", "fire_5"]
+i = ["#ffd541", "fire_6"]
+"&" = ["#fffc40", "fire_7"]
+"(" = ["#d6f264", "leaf_5"]
+l = ["#9cdb43", "leaf_4"]
+")" = ["#59c135", "leaf_3"]
+n = ["#14a02e", "leaf_2"]
+o = ["#1a7a3e", "leaf_1"]
+p = ["#24523b", "leaf_0"]
+"*" = ["#122020", "sea_0"]
+r = ["#143464", "water_0"]
+s = ["#285cc4", "water_1"]
+t = ["#249fde", "water_2"]
+";" = ["#20d6c7", "water_3"]
+"<" = ["#a6fcdb", "water_4"]
+w = ["#ffffff", "steel_7"]
+"=" = ["#fef3c0", "cream"]
+y = ["#fad6b8", "coral_4"]
+">" = ["#f5a097", "coral_3"]
+"?" = ["#e86a73", "coral_2"]
+"[" = ["#bc4a9b", "coral_1"]
+"]" = ["#793a80", "coral_0"]
+"`" = ["#403353", "mauve_1"]
+"{" = ["#242234", "mauve_0"]
+"|" = ["#221c1a", "earth_0"]
+G = ["#322b28", "wood_0"]
+H = ["#71413b", "wood_1"]
+I = ["#bb7547", "wood_2"]
+J = ["#dba463", "wood_3"]
+K = ["#f4d29c", "wood_4"]
+L = ["#dae0ea", "steel_6"]
+M = ["#b3b9d1", "steel_5"]
+N = ["#8b93af", "steel_4"]
+O = ["#6d758d", "steel_3"]
+P = ["#4a5462", "steel_2"]
+Q = ["#333941", "steel_1"]
+R = ["#422433", "maroon"]
+S = ["#5b3138", "clay_0"]
+T = ["#8e5252", "skin_0"]
+U = ["#ba756a", "skin_1"]
+V = ["#e9b5a3", "skin_2"]
+W = ["#e3e6ff", "sky_3"]
+X = ["#b9bffb", "sky_2"]
+Y = ["#849be4", "sky_1"]
+Z = ["#588dbe", "sky_0"]
+0 = ["#477d85", "slate"]
+1 = ["#23674e", "sea_1"]
+2 = ["#328464", "sea_2"]
+3 = ["#5daf8d", "sea_3"]
+4 = ["#92dcba", "sea_4"]
+5 = ["#cdf7e2", "sea_5"]
+6 = ["#e4d2aa", "earth_6"]
+7 = ["#c7b08b", "earth_5"]
+8 = ["#a08662", "earth_4"]
+9 = ["#796755", "earth_3"]
+"^" = ["#5a4e44", "earth_2"]
+"/" = ["#423934", "earth_1"]
+
+[ramps]
+clay = ["S", "T", "U", "V"]
+coral = ["]", "[", "?", ">", "y"]
+earth = ["|", "/", "^", "9", "8", "7", "6"]
+fire = ["c", "d", "!", "f", "g", "$", "i", "&"]
+leaf = ["p", "o", "n", ")", "l", "("]
+mauve = { steps = ["{", "`", "]", "["], base = "]" }
+sea = ["*", "1", "2", "3", "4", "5"]
+skin = { steps = ["T", "U", "V", "y"], base = "V" }
+sky = ["Z", "Y", "X", "W"]
+steel = ["b", "Q", "P", "O", "N", "M", "L", "w"]
+stone = ["b", "^", "9", "N", "5"]
+water = ["r", "s", "t", ";", "<"]
+wood = ["G", "H", "I", "J", "K"]
+
+[[layers]]
+name = "main"
+
+[[frames]]
+duration_ms = 100
+
+[[cels]]
+layer = "main"
+frame = 0
+origin = [0, 0]
+grid = '''
+cf$i)b
+'''

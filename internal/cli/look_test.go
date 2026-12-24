@@ -276,12 +276,16 @@ func TestLookCompared(t *testing.T) {
 		"new m.pxo --size 24x16", "rect 2,2 6,9 #b13e53", "frame add --dup", "shift 9,0 --frame 1", "look",
 		"frame add --after 0 --dup", "px 20,1 #b13e53 --frame 2",
 	})
-	want(t, s.last("look --frame 2"), `"since":3,"changed":1,"compared":{"rev":3,"frame":1}`)
+	want(t, s.last("look --frame 2"), `"since":3,"changed":1,"compared":{"rev":3,"frame":1},"changed_frames":[1,2]`)
 	s.sh("frame add --after 0 --dup")
 	s.sh("px 0,0 #b13e53 --frame 1")
 	want(t, s.last("look --frame 1"), `"since":5,"changed":1,"compared":{"rev":7,"frame":0}`)
+	// The frame shown large is one of several that changed.
+	want(t, s.last("look --frame 0"), `"changed_frames":[]`)
+	s.sh("anim bob main")
+	want(t, s.last("look --frame 0"), `"since":7,"changed":0,"compared":{"rev":7,"frame":0},"changed_frames":[1,2]`)
 	s.sh("new fresh.pxo --size 4x4")
-	if got := s.last("look fresh.pxo"); strings.Contains(got, `"compared"`) {
+	if got := s.last("look fresh.pxo"); strings.Contains(got, `"compared"`) || strings.Contains(got, `"changed_frames"`) {
 		t.Errorf("a first look compares with something:\n%s", got)
 	}
 }

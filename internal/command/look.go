@@ -57,7 +57,10 @@ type LookResult struct {
 	Changed *int   `json:"changed,omitempty"` // canvas pixels changed since then, or for a new frame, that differ from the frame before it
 	// The frame that changed counts against; absent when Since is.
 	Compared *lookFrame `json:"compared,omitempty"`
-	Tiles    []lookTile `json:"tiles"`
+	// The frames that look different than at the last look, and those it didn't
+	// have, whichever frame is shown large; absent when Since is.
+	ChangedFrames []int      `json:"changed_frames,omitzero"`
+	Tiles         []lookTile `json:"tiles"`
 	// With --critique, what `lint` reports for the frame; findings is then
 	// written even when there are none.
 	Findings []lint.Finding  `json:"findings,omitzero"`
@@ -149,6 +152,7 @@ func Look(b engine.Backend, reg *ops.Registry, path string, args ops.Args) (*She
 	}
 	if l.Base != nil {
 		res.Since, res.Changed = &l.Since, &sheet.Changed
+		res.ChangedFrames = sheet.Frames
 		res.Compared = &lookFrame{l.Since, sheet.Against}
 		if sheet.Own {
 			res.Compared.Rev = d.Rev

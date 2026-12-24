@@ -2459,6 +2459,12 @@
           "help": "repaint the drawing with the closest new colors, so that no old color is left"
         },
         {
+          "name": "match-ramps",
+          "type": "bool",
+          "flag": true,
+          "help": "with --remap and a built-in palette: a ramp of the drawing goes onto the palette's ramp of the same name, also when other colors are closer"
+        },
+        {
           "name": "ramps",
           "type": "enum",
           "flag": true,
@@ -2474,6 +2480,7 @@
       "examples": [
         "pxo palette load pico-8.hex",
         "pxo palette load pico-8.hex --remap",
+        "pxo palette load db16 --remap --match-ramps",
         "pxo palette load '#1a1c2c=ink,#b13e53,#ffcd75=gold'",
         "pxo palette load default"
       ]
@@ -3357,7 +3364,7 @@
           "flag": false,
           "required": true,
           "repeat": true,
-          "help": "where an eye is, as --align says; an anchor is read in each frame, but bob, breathe and tween don't move it, so blink first"
+          "help": "where an eye is, as --align says; an anchor is read in each frame, and bob, breathe and tween move it only with --move-markers, so blink first or give them that"
         },
         {
           "name": "frames",
@@ -3419,6 +3426,12 @@
           "flag": true,
           "default": "all",
           "help": "a range <from>-<to>, a frame, tag:<name> for all frames of a tag, or all"
+        },
+        {
+          "name": "move-markers",
+          "type": "bool",
+          "flag": true,
+          "help": "move the anchors along, whatever layer they are for; of several calls that move one figure, give it to one"
         }
       ],
       "common": "change",
@@ -3449,12 +3462,25 @@
           "flag": true,
           "default": "all",
           "help": "a range <from>-<to>, a frame, tag:<name> for all frames of a tag, or all"
+        },
+        {
+          "name": "row",
+          "type": "int",
+          "flag": true,
+          "help": "the canvas row that goes when the rows above it sink, such as one of plain cloth; default: the one most like the row above it, near the waist"
+        },
+        {
+          "name": "move-markers",
+          "type": "bool",
+          "flag": true,
+          "help": "move the anchors above that row along, whatever layer they are for; of several calls that move one figure, give it to one"
         }
       ],
       "common": "change",
       "examples": [
         "pxo anim breathe body",
-        "pxo anim breathe body head hair --frames 0-3"
+        "pxo anim breathe body head hair --frames 0-3 --move-markers",
+        "pxo anim breathe body --row 18"
       ]
     },
     {
@@ -3590,12 +3616,18 @@
           "flag": true,
           "default": "all",
           "help": "a range <from>-<to>, a frame, tag:<name> for all frames of a tag, or all"
+        },
+        {
+          "name": "move-markers",
+          "type": "bool",
+          "flag": true,
+          "help": "move the anchors along, whatever layer they are for; of several calls that move one figure, give it to one"
         }
       ],
       "common": "change",
       "examples": [
         "pxo frame shift-layer body 0,-1 --frames 2-3",
-        "pxo frame shift-layer arm sword 1,0 --frames 1"
+        "pxo frame shift-layer arm sword 1,0 --frames 1 --move-markers"
       ]
     },
     {
@@ -3700,6 +3732,12 @@
             "in-out"
           ],
           "help": "linear keeps one speed, in starts slow, out ends slow, in-out does both"
+        },
+        {
+          "name": "move-markers",
+          "type": "bool",
+          "flag": true,
+          "help": "move the anchors along, whatever layer they are for; of several calls that move one figure, give it to one"
         }
       ],
       "common": "change",

@@ -15,6 +15,7 @@ pxo tween <layer> [<layer> ...] <by> [flags]
 
 - `--frames <string>`: a range `<from>-<to>`, a frame, `tag:<name>` for all frames of a tag, or all (default `all`)
 - `--ease <enum>`: one of linear, in, out, in-out; linear keeps one speed, in starts slow, out ends slow, in-out does both (default `linear`)
+- `--move-markers`: move the anchors along, whatever layer they are for; of several calls that move one figure, give it to one
 
 ## Common flags
 

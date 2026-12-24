@@ -13,6 +13,7 @@ pxo palette load <palette> [flags]
 ## Flags
 
 - `--remap`: repaint the drawing with the closest new colors, so that no old color is left
+- `--match-ramps`: with --remap and a built-in palette: a ramp of the drawing goes onto the palette's ramp of the same name, also when other colors are closer
 - `--ramps <enum>`: one of none, auto; auto groups the colors that are in no ramp into ramps, by hue and from dark to light, so that they can be shaded (default `none`)
 
 ## Common flags
@@ -36,6 +37,7 @@ In a `pxo run` script, write the same line without `pxo` and without the common 
 ```sh
 pxo palette load pico-8.hex
 pxo palette load pico-8.hex --remap
+pxo palette load db16 --remap --match-ramps
 pxo palette load '#1a1c2c=ink,#b13e53,#ffcd75=gold'
 pxo palette load default
 ```

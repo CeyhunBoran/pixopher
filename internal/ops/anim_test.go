@@ -176,6 +176,88 @@ func TestAnimWarnings(t *testing.T) {
 	}
 }
 
+// The anchors move like the pixels under them, in the frames that move, and a
+// call without --move-markers warns of those it leaves behind.
+func TestAnimMarkers(t *testing.T) {
+	at := func(d *doc.Doc, name string) (out []doc.Point) {
+		for f := range d.Frames {
+			out = append(out, anchorIn(d, name, f))
+		}
+		return out
+	}
+	for _, tt := range []struct {
+		lines []string
+		eye   []doc.Point // at 3,2 on the head
+		foot  []doc.Point // at 1,7 on the body
+		warn  string
+	}{
+		{[]string{"anim bob head"}, []doc.Point{{X: 3, Y: 2}, {X: 3, Y: 2}, {X: 3, Y: 2}, {X: 3, Y: 2}}, nil,
+			"anchor eye stays in place in frames 1, 2 while the drawing under it moves; to take all anchors along, undo and run this again with --move-markers"},
+		{[]string{"anim bob head --move-markers"}, []doc.Point{{X: 3, Y: 2}, {X: 3, Y: 1}, {X: 3, Y: 1}, {X: 3, Y: 2}},
+			[]doc.Point{{X: 1, Y: 7}, {X: 1, Y: 6}, {X: 1, Y: 6}, {X: 1, Y: 7}}, ""},
+		{[]string{"anim breathe body head"}, nil, nil, "anchor eye stays in place in frames 1, 2"},
+		{[]string{"anim breathe body head --move-markers"}, []doc.Point{{X: 3, Y: 2}, {X: 3, Y: 3}, {X: 3, Y: 3}, {X: 3, Y: 2}},
+			[]doc.Point{{X: 1, Y: 7}, {X: 1, Y: 7}, {X: 1, Y: 7}, {X: 1, Y: 7}}, ""},
+		// The second call moves the rest of the figure.
+		{[]string{"anim bob head --by 0,1 --move-markers", "anim bob body --by 0,1"}, nil, nil, "4 pixels fell off"},
+		{[]string{"frame shift-layer head 1,0 --frames 2"}, nil, nil, "anchor eye stays in place in frame 2 "},
+		{[]string{"frame shift-layer head 1,0 --frames 2 --move-markers", "frame shift-layer body 1,0 --frames 2"},
+			[]doc.Point{{X: 3, Y: 2}, {X: 3, Y: 2}, {X: 4, Y: 2}, {X: 3, Y: 2}}, nil, ""},
+		// A place of its own in a frame is left to whoever set it.
+		{[]string{"anchor set eye 4,3 --frame 1", "anim bob head"}, nil, nil, "anchor eye stays in place in frame 2 "},
+		// What scrolls behind the figure has none of its anchors.
+		{[]string{"layer add bg --below body", "rect 0,0 8,8 green --layer bg --frame 1", "frame shift-layer bg 0,0 --frames 1", "frame shift-layer bg 0,-1 --frames 1"},
+			nil, nil, "8 pixels fell off"},
+		{[]string{"anchor set eye 3,3 --frame 1", "tween body 0,-1 --move-markers"}, nil, nil, "the places that eye had in frame 1 are replaced by those of frame 0, moved"},
+		{[]string{"tween head 2,0"}, nil, nil, "anchor eye stays in place in frames 1, 2, 3"},
+		{[]string{"tween head 2,0 --move-markers", "tween head 0,3 --move-markers"},
+			[]doc.Point{{X: 3, Y: 2}, {X: 3, Y: 3}, {X: 3, Y: 4}, {X: 3, Y: 5}}, nil, ""},
+	} {
+		d := figureDoc(t, 4)
+		foot := "7"
+		if strings.Contains(tt.lines[0], "--by 0,1") {
+			foot = "6"
+		}
+		if strings.Contains(strings.Join(tt.lines, " "), "tween head") { // 0,3 would take the foot off the canvas
+			runLines(t, NewCtx(d, 0, 0), "anchor set eye 3,2")
+		} else {
+			runLines(t, NewCtx(d, 0, 0), "anchor set eye 3,2", "anchor set foot 1,"+foot)
+		}
+		ctx := NewCtx(d, 0, 0)
+		runLines(t, ctx, tt.lines...)
+		if w := strings.Join(ctx.Warnings(), "\n"); !strings.HasPrefix(w, tt.warn) || strings.Contains(w, "\n") || tt.warn == "" && w != "" {
+			t.Errorf("%q: warnings %q, want %q", tt.lines, w, tt.warn)
+		}
+		if got := at(d, "eye"); tt.eye != nil && !slices.Equal(got, tt.eye) {
+			t.Errorf("%q: the eye is at %v, want %v", tt.lines, got, tt.eye)
+		}
+		if tt.foot != nil {
+			if got := at(d, "foot"); !slices.Equal(got, tt.foot) {
+				t.Errorf("%q: the foot is at %v, want %v", tt.lines, got, tt.foot)
+			}
+		}
+		if err := d.Validate(); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// --row chooses the row that goes, also on a figure that is too small for the
+// rule, and everything above it sinks.
+func TestBreatheRow(t *testing.T) {
+	d := figureDoc(t, 2)
+	was := strings.Split(rows(d, 0, 0), "\n")
+	runLines(t, NewCtx(d, 0, 0), "anim breathe body --row 7")
+	if got := strings.Split(rows(d, 0, 1), "\n"); got[4] != "........" || !slices.Equal(got[5:8], was[4:7]) {
+		t.Errorf("row 7 goes:\n%s", strings.Join(got, "\n"))
+	}
+	d = figureDoc(t, 2)
+	runLines(t, NewCtx(d, 0, 0), "anim breathe head --row 2")
+	if got := strings.Split(rows(d, 1, 1), "\n"); got[1] != "........" || got[2] != "..rrrr.." || got[3] != "..rrrr.." {
+		t.Errorf("row 2 of the head goes:\n%s", strings.Join(got, "\n"))
+	}
+}
+
 // A blink follows an anchor that is elsewhere in each frame.
 func TestBlinkReadsAnchorsPerFrame(t *testing.T) {
 	d := figureDoc(t, 3)

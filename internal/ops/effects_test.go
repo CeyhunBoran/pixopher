@@ -346,3 +346,41 @@ func TestHighlightWarnsOfNoGlint(t *testing.T) {
 		t.Errorf("highlight twice: warnings %q", got)
 	}
 }
+
+// A drawing whose colors are in no ramp can't be lit, and shade and highlight
+// say how to change that. What they say works.
+func TestNothingToLight(t *testing.T) {
+	const warning = "nothing was lit: auto_cc6633 is in no ramp; to make one, run ramp gen <name> auto_cc6633 and then palette tidy"
+	warns := func(d *doc.Doc, line string) string {
+		ctx := NewCtx(d, 0, 0)
+		runLines(t, ctx, line)
+		return strings.Join(ctx.Warnings(), "\n")
+	}
+	d := fixture(t, "default")
+	if w := warns(d, "shade") + warns(d, "highlight"); w != "" {
+		t.Errorf("an empty layer: %q", w)
+	}
+	runLines(t, NewCtx(d, 0, 0), "rect 0,0 6,6 #cc6633", "rect 0,0 6,6 ink --outline")
+	for _, line := range []string{"shade", "highlight", "shade --style rim"} {
+		if w := warns(d, line); !strings.HasPrefix(w, warning) {
+			t.Errorf("%s: %q", line, w)
+		}
+	}
+	runLines(t, NewCtx(d, 0, 0), "px 3,3 white", "region set box 0,0 6,6")
+	if w := warns(d, "shade"); !strings.HasPrefix(w, warning) {
+		t.Errorf("an eye in a color of a ramp: %q", w)
+	}
+	other := d.Clone()
+	runLines(t, NewCtx(other, 0, 0), "variant add ice --set auto_cc6633=#3b5dc9")
+	if w := warns(other, "shade"); !strings.Contains(w, "ramp add <name> <darker> auto_cc6633 <lighter>") {
+		t.Errorf("a variant has the color: %q", w)
+	}
+	if w := warns(d, "shade --mask %box"); !strings.HasPrefix(w, warning) {
+		t.Errorf("none inside the mask: %q", w)
+	}
+	runLines(t, NewCtx(d, 0, 0), "ramp gen cloth auto_cc6633", "palette tidy")
+	before := rows(d, 0, 0)
+	if w := warns(d, "shade"); w != "" || rows(d, 0, 0) == before {
+		t.Errorf("after ramp gen and palette tidy: %q\n%s", w, rows(d, 0, 0))
+	}
+}

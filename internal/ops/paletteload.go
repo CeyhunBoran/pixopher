@@ -2,6 +2,7 @@ package ops
 
 import (
 	"cmp"
+	"fmt"
 	"maps"
 	"math"
 	"path/filepath"
@@ -11,6 +12,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/color"
 	"github.com/CeyhunBoran/pixopher/internal/doc"
 	"github.com/CeyhunBoran/pixopher/internal/errs"
+	"github.com/CeyhunBoran/pixopher/internal/fx"
 	"github.com/CeyhunBoran/pixopher/internal/importer"
 	"github.com/CeyhunBoran/pixopher/internal/lint"
 	"github.com/CeyhunBoran/pixopher/palettes"
@@ -259,9 +261,10 @@ func (paletteLoadOp) Spec() Spec {
 			{Name: "palette", Kind: KindString, Required: true,
 				Help: "a file ending in " + importer.PaletteFiles + ", a built-in palette (" + strings.Join(palettes.Names(), ", ") + "), or a list such as '#1a1c2c=ink,#b13e53'"},
 			{Name: "remap", Kind: KindBool, Flag: true, Help: "repaint the drawing with the closest new colors, so that no old color is left"},
+			{Name: "match-ramps", Kind: KindBool, Flag: true, Help: "with --remap and a built-in palette: a ramp of the drawing goes onto the palette's ramp of the same name, also when other colors are closer"},
 			rampsArg,
 		},
-		Examples: []string{"palette load pico-8.hex", "palette load pico-8.hex --remap", "palette load '#1a1c2c=ink,#b13e53,#ffcd75=gold'", "palette load default"},
+		Examples: []string{"palette load pico-8.hex", "palette load pico-8.hex --remap", "palette load db16 --remap --match-ramps", "palette load '#1a1c2c=ink,#b13e53,#ffcd75=gold'", "palette load default"},
 	}
 }
 
@@ -274,14 +277,23 @@ func (paletteLoadOp) Spec() Spec {
 //   - with it, nothing. A ramp the drawing uses is matched as a whole, the steps
 //     it has pixels of first, so that its steps stay apart, and any other color goes to the closest new one. The
 //     ramp goes along when its steps are still different colors from dark to
-//     light.
+//     light. With --match-ramps, a ramp called like one of the palette's is
+//     repainted with that one and gives way to it.
 func (paletteLoadOp) Apply(ctx *Ctx, args Args) error {
 	d := ctx.Doc
 	src, err := paletteSource("palette", args.String("palette"))
 	if err != nil {
 		return err
 	}
-	remap := args.Bool("remap")
+	remap, match := args.Bool("remap"), args.Bool("match-ramps")
+	switch {
+	case match && !remap:
+		return errs.New(errs.Usage, "--match-ramps needs --remap").
+			WithHint("without --remap the drawing keeps its colors and its ramps").WithArg("match-ramps")
+	case match && src.builtin == nil:
+		return errs.New(errs.Usage, "--match-ramps needs a built-in palette, because a file or a list has no ramps").
+			WithHint("leave it out, or recolor the ramps after the load").WithArg("match-ramps")
+	}
 	used, keep := lint.InUse(d), map[doc.Index]bool{}
 	if !remap {
 		keep = withRamps(d, used)
@@ -295,15 +307,23 @@ func (paletteLoadOp) Apply(ctx *Ctx, args Args) error {
 		return withArg(err, "palette")
 	}
 	old := d.Palette.Entries
+	matched := map[string]bool{} // ramps that the palette's of the same name replace
 	if remap {
 		m := newMatcher(entries)
+		if match {
+			matched = m.matchNamed(d, src, used, to)
+			if len(matched) == 0 {
+				ctx.Warn("no ramp of the drawing has the name of one of the palette's, so --match-ramps changes nothing: %s has %s",
+					src.name, strings.Join(doc.SortedKeys(src.builtin.Ramps), ", "))
+			}
+		}
 		for _, name := range doc.SortedKeys(d.Ramps) {
 			steps := d.Ramps[name].Steps
 			drawn := drawnSteps(d.Ramps[name], used)
 			if len(drawn) > 0 {
 				// The steps nobody drew with fit in around the others.
-				m.matchRamp(drawn, old, to)
-				m.matchRamp(steps, old, to)
+				m.matchRamp(drawn, m.goals(), rampApart, old, to)
+				m.matchRamp(steps, m.goals(), rampApart, old, to)
 			}
 		}
 		for v := 1; v < len(old); v++ {
@@ -315,14 +335,18 @@ func (paletteLoadOp) Apply(ctx *Ctx, args Args) error {
 	var lost []string                     // ramps the drawing uses that go
 	lostSteps := map[string][]doc.Index{} // their drawn steps
 	for _, name := range doc.SortedKeys(d.Ramps) {
-		if rampSurvives(d.Ramps[name], used, old, entries, to) {
+		if matched[name] {
+			if sameRamp(d.Ramps[name], src.builtin.Ramps[name], entries, src, to) {
+				continue
+			}
+		} else if rampSurvives(d.Ramps[name], used, old, entries, to) {
 			continue
 		}
 		if v := variantOf(d, func(v doc.Variant) bool { _, ok := v.Ramps[name]; return ok }); v != "" {
 			return errs.New(errs.InUse, "ramp %q would go, and variant %q recolors it", name, v).
-				WithHint("remove the variant first (variant rm %s), or load without --remap", v).WithArg("remap")
+				WithHint("remove the variant first (variant rm %s), or load without %s", v, map[bool]string{true: "--match-ramps", false: "--remap"}[matched[name]]).WithArg("remap")
 		}
-		if drawn := drawnSteps(d.Ramps[name], used); len(drawn) > 0 {
+		if drawn := drawnSteps(d.Ramps[name], used); len(drawn) > 0 && !matched[name] {
 			lost, lostSteps[name] = append(lost, name), drawn
 		}
 		delete(d.Ramps, name)
@@ -340,7 +364,13 @@ func (paletteLoadOp) Apply(ctx *Ctx, args Args) error {
 	ctx.setPalette(entries, to)
 	if src.builtin != nil {
 		if other := addRamps(d, src); len(other) > 0 {
-			ctx.Warn("the drawing keeps its own ramps of these names, so the palette's are called: %s", strings.Join(other, ", "))
+			how := "; to repaint the drawing with them, undo and load with --remap --match-ramps"
+			if variantOf(d, func(v doc.Variant) bool {
+				return slices.ContainsFunc(doc.SortedKeys(v.Ramps), func(r string) bool { _, ok := src.builtin.Ramps[r]; return ok })
+			}) != "" {
+				how = "" // it would refuse
+			}
+			ctx.Warn("the drawing keeps its own ramps of these names, so the palette's are called: %s%s", strings.Join(other, ", "), how)
 		}
 	}
 	nameNew(d)
@@ -357,6 +387,9 @@ func (paletteLoadOp) Apply(ctx *Ctx, args Args) error {
 			v.Entries = entries
 			d.Variants[name] = v
 		}
+	}
+	if src.builtin != nil {
+		warnKeys(ctx, src)
 	}
 	if merged := mergedColors(d, used, old, to); merged != "" {
 		ctx.Warn("colors that became one: %s", merged)
@@ -382,6 +415,39 @@ func (paletteLoadOp) Apply(ctx *Ctx, args Args) error {
 		ctx.Warn("ramps that are gone though the drawing uses their colors: %s; make new ones with ramp add or --ramps auto", strings.Join(lost, ", "))
 	}
 	return nil
+}
+
+// warnKeys warns of the colors of src's palette, now the first entries of the
+// document's, that have another key than palette library lists for them.
+func warnKeys(ctx *Ctx, src source) {
+	const most = 4
+	d := ctx.Doc
+	var other []string
+	n := 0
+	for i, e := range src.builtin.Palette.Entries {
+		listed, ok := doc.KeyAt(e.Key, d.KeyWidth)
+		if have := d.Palette.Entries[i]; ok && have.Key != listed {
+			if n++; n <= most {
+				other = append(other, fmt.Sprintf("%s is %s, not %s", have.Name, have.Key, listed))
+			}
+		}
+	}
+	if n == 0 {
+		return
+	}
+	list := strings.Join(other, "; ")
+	if n > most {
+		list += fmt.Sprintf("; and %d more", n-most)
+	}
+	ctx.Warn("%s another key here than in palette library: %s; run palette list before you write a grid", have(n), list)
+}
+
+// have is the start of a sentence about n colors.
+func have(n int) string {
+	if n == 1 {
+		return "1 color has"
+	}
+	return fmt.Sprintf("%d colors have", n)
 }
 
 // drawnSteps is the steps of r that are in used.
@@ -416,12 +482,105 @@ func withRamps(d *doc.Doc, used map[doc.Index]bool) map[doc.Index]bool {
 // better lost than turned gray.
 const rampApart = 8
 
+// rampWhole is apart for a ramp that goes onto one of the same name: its steps
+// share a color only when the other ramp has too few.
+const rampWhole = 1e6
+
+// goals is every entry that a color can go to.
+func (m *matcher) goals() []doc.Index {
+	var goals []doc.Index
+	for i := 1; i < len(m.entries); i++ {
+		goals = append(goals, doc.Index(i))
+	}
+	return goals
+}
+
+// matchNamed sets to for the drawn steps of the ramps of d that have the name
+// of one of src's ramps, each to a step of that one, and returns their names.
+// The new steps are the ones that look most like the old while they keep the
+// order from dark to light and stay apart. A color of several ramps goes with
+// the one that has the most drawn steps; of equal ones, with one whose base is
+// drawn, then the shortest, then the first by name. When that ramp has no namesake, the color is left for
+// matchRamp. So is the entry named ink: it is the line, and not a shade, and
+// where the drawing has one no shade goes to the new ink.
+func (m *matcher) matchNamed(d *doc.Doc, src source, used map[doc.Index]bool, to []doc.Index) map[string]bool {
+	names := doc.SortedKeys(d.Ramps)
+	slices.SortStableFunc(names, func(a, b string) int {
+		ra, rb := d.Ramps[a], d.Ramps[b]
+		unused := func(r doc.Ramp) int { // 1 when nothing has the base's color
+			if used[r.Steps[r.Base]] {
+				return 0
+			}
+			return 1
+		}
+		return cmp.Or(cmp.Compare(len(drawnSteps(rb, used)), len(drawnSteps(ra, used))),
+			cmp.Compare(unused(ra), unused(rb)), cmp.Compare(len(ra.Steps), len(rb.Steps)))
+	})
+	owner := map[doc.Index]string{}
+	for _, name := range names {
+		for _, s := range d.Ramps[name].Steps {
+			if _, ok := owner[s]; !ok {
+				owner[s] = name
+			}
+		}
+	}
+	ink, hasInk := d.Palette.ByName(fx.InkName)
+	line := hasInk && used[ink]
+	matched := map[string]bool{}
+	pinned := map[doc.Index]bool{} // colors that an earlier ramp has placed
+	for _, name := range names {
+		r, ok := src.builtin.Ramps[name]
+		if !ok {
+			continue
+		}
+		matched[name] = true
+		goals := m.stepsOf(r, src)
+		if line && len(goals) > 1 {
+			// A shade in the color of the line would melt into it.
+			goals = slices.DeleteFunc(goals, func(v doc.Index) bool { return m.entries[v].Name == fx.InkName })
+		}
+		var own, fixed []doc.Index
+		for _, s := range drawnSteps(d.Ramps[name], used) {
+			switch {
+			case hasInk && s == ink:
+			case owner[s] == name:
+				own = append(own, s)
+				to[s] = doc.Transparent // also when the palette has its very color elsewhere
+			case pinned[s] && slices.Contains(goals, to[s]):
+				fixed = append(fixed, s)
+			}
+		}
+		if len(own) == 0 {
+			continue
+		}
+		// The colors that this ramp shares with an earlier one keep their place,
+		// and its own fit in around them, unless the order doesn't allow it.
+		m.matchRamp(append(fixed, own...), goals, rampWhole, d.Palette.Entries, to)
+		if to[own[0]] == doc.Transparent {
+			m.matchRamp(own, goals, rampWhole, d.Palette.Entries, to)
+		}
+		for _, s := range own {
+			pinned[s] = true
+		}
+	}
+	return matched
+}
+
+// stepsOf is where the steps of r, a ramp of src's palette, are in m.
+func (m *matcher) stepsOf(r doc.Ramp, src source) []doc.Index {
+	out := make([]doc.Index, len(r.Steps))
+	for i, s := range r.Steps {
+		out[i] = m.known[src.builtin.Palette.Entries[s].Color]
+	}
+	return out
+}
+
 // matchRamp sets to for the steps of a ramp that have no new entry yet. It
-// picks the entries that look most like the steps in all while they keep the
+// picks the goals that look most like the steps in all while they keep the
 // order from dark to light, and gives two steps one entry only when keeping
-// them apart would cost more than rampApart. A step that has an entry, because
+// them apart would cost more than apart. A step that has an entry, because
 // the new palette has its color or an earlier ramp has the step, keeps it.
-func (m *matcher) matchRamp(steps []doc.Index, old []doc.Entry, to []doc.Index) {
+func (m *matcher) matchRamp(steps, goals []doc.Index, apart float64, old []doc.Entry, to []doc.Index) {
 	byLight := func(es []doc.Entry) func(a, b doc.Index) int {
 		return func(a, b doc.Index) int {
 			x, y := es[a].Color, es[b].Color
@@ -430,10 +589,7 @@ func (m *matcher) matchRamp(steps []doc.Index, old []doc.Entry, to []doc.Index) 
 		}
 	}
 	steps = slices.SortedStableFunc(slices.Values(steps), byLight(old))
-	var goals []doc.Index
-	for i := 1; i < len(m.entries); i++ {
-		goals = append(goals, doc.Index(i))
-	}
+	goals = slices.Clone(goals)
 	slices.SortStableFunc(goals, byLight(m.entries))
 
 	// best[g] is the least cost of the steps so far with the last one at
@@ -442,7 +598,7 @@ func (m *matcher) matchRamp(steps []doc.Index, old []doc.Entry, to []doc.Index) 
 	from := make([][]int, len(steps))
 	for i, s := range steps {
 		lab, c := color.ToLab(old[s].Color), old[s].Color
-		merge := float64(rampApart)
+		merge := apart
 		if i > 0 && old[steps[i-1]].Color == c {
 			merge = 0 // nobody can tell them apart now
 		}
@@ -509,6 +665,14 @@ func variantOf(d *doc.Doc, has func(doc.Variant) bool) string {
 		}
 	}
 	return ""
+}
+
+// sameRamp reports whether r, a ramp of the drawing, becomes exactly the ramp
+// named, of src's palette.
+func sameRamp(r, named doc.Ramp, entries []doc.Entry, src source, to []doc.Index) bool {
+	return r.Base == named.Base && slices.EqualFunc(r.Steps, named.Steps, func(s, n doc.Index) bool {
+		return to[s] != doc.Transparent && entries[to[s]].Color == src.builtin.Palette.Entries[n].Color
+	})
 }
 
 // rampSurvives reports whether the steps of r are still a ramp once each of

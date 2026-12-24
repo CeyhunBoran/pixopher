@@ -477,6 +477,50 @@ func TestLookComparedLabel(t *testing.T) {
 	}
 }
 
+// TestLookChangedFrames: the frames that changed are listed whichever one is
+// shown large, and their numbers in the strip have the color of changes.
+func TestLookChangedFrames(t *testing.T) {
+	base, cur := lookDoc(t, 24, 24, 4), lookDoc(t, 24, 24, 4)
+	cur.SetPixel(0, 1, 9, 9, ink(cur))
+	cur.SetPixel(0, 3, 0, 0, ink(cur))
+	added := lookDoc(t, 24, 24, 5)
+	added.SetPixel(0, 4, 9, 9, ink(added))
+	for _, tt := range []struct {
+		name      string
+		cur, base *doc.Doc
+		want      []int
+	}{
+		{"two of four", cur, base, []int{1, 3}},
+		{"none", base, base, []int{}},
+		{"the same again", lookDoc(t, 24, 24, 4), base, []int{}},
+		{"a new one", added, base, []int{4}},
+		{"nothing to compare with", cur, nil, nil},
+	} {
+		for frame := range 2 {
+			s := Look(tt.cur, frame, tt.base, LookOptions{Zoom: 8, Labels: true})
+			if !slices.Equal(s.Frames, tt.want) || (s.Frames == nil) != (tt.want == nil) {
+				t.Errorf("%s, frame %d: %v, want %v", tt.name, frame, s.Frames, tt.want)
+			}
+			for _, l := range s.labels {
+				f, err := strconv.Atoi(l.Name)
+				if err != nil {
+					continue
+				}
+				marked := false
+				for y := l.Rect.Min.Y; y < l.Rect.Max.Y; y++ {
+					for x := l.Rect.Min.X; x < l.Rect.Max.X; x++ {
+						c := s.Image.NRGBAAt(x, y)
+						marked = marked || [3]uint8{c.R, c.G, c.B} == lookChangeColor
+					}
+				}
+				if marked != slices.Contains(tt.want, f) {
+					t.Errorf("%s: number %d marked: %v", tt.name, f, marked)
+				}
+			}
+		}
+	}
+}
+
 // TestLookRepeat: a tile document gets one more tile, its art repeated without a
 // gap in the directions it repeats; another document's sheet has none.
 func TestLookRepeat(t *testing.T) {

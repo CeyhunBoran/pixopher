@@ -230,6 +230,19 @@ What `shade` leaves alone:
   ramp inside, that touches a lighter pixel. This keeps an outline drawn
   before shading. A flat shape has no line pixels, whatever its color.
 
+When `shade` or `highlight` changes nothing and most of what is drawn there, `ink` aside,
+has colors in no ramp, it warns. With `--mask` only what is inside counts. To light such
+a drawing, make a ramp around its color and let `palette tidy` put the pixels into it:
+
+```sh
+pxo ramp gen cloth auto_cc6633
+pxo palette tidy
+pxo shade
+```
+
+When a variant recolors that color, `palette tidy` keeps it apart. `ramp add` a ramp around it
+instead.
+
 Shade a flat-colored sprite once: a second call moves the colors again.
 Outlining first (`outline --selective`, then `shade`) and shading first both
 work. With a region light, shade first: `shade --region-light` stores the light
@@ -303,7 +316,7 @@ They change layers in several frames at once. The frames must exist:
 | `frame shift-layer <layer>... <dx,dy>` | what it has, moved by `dx,dy` |
 | `tween <layer>... <dx,dy>` | the **first** frame's picture of the layer, moved along the way: not at all in the first frame, by all of `dx,dy` in the last |
 | `anim bob <layer>... [--by 0,-1]` | what it has, moved up and back down |
-| `anim breathe <layer>...` | what it has, with the upper part a pixel lower in half of the frames |
+| `anim breathe <layer>... [--row 18]` | what it has, with the upper part a pixel lower in half of the frames |
 | `anim blink <part> <at>...` | the part of a closed eye over each eye |
 
 - **`--frames`** is a frame, a range `0-3`, `tag:<name>` for every frame of a
@@ -330,11 +343,30 @@ They change layers in several frames at once. The frames must exist:
   down; of equal ones, the one nearest to the waist. It is one row for all the
   layers and frames of the call, so **name every layer of the figure**: a head
   that is left out comes apart from the body. A figure under 4 rows is `usage`.
+  **`--row 18`** names the canvas row that disappears, for a figure where the rule takes a
+  belt or a pattern. It can be any row of the figure but its first, of a small figure
+  too; another row is `usage`.
 - **`anim blink`** puts the part on the active layer, or on `--layer`.
   `--align` is that of `stamp`. An anchor is read in each frame, so it can
   follow a head that moves. Clear pixels of the part leave what is there, and
   symmetry doesn't mirror it: name both eyes. Blink before you bob or breathe,
-  as those don't move the anchors.
+  or give those `--move-markers`.
+- **`--move-markers`**, on `frame shift-layer`, `tween`, `anim bob` and `anim breathe`,
+  moves the anchors along, so that a sword stamped at `@hand` follows. It means what it
+  does for the [transforms](#transforms-done): all anchors in the area that moves,
+  whatever layer they are for, get a position in the frames that move. The area is the
+  canvas, and for `anim breathe` the rows above the one that goes. Regions move only
+  with a `frame shift-layer` of every frame. An anchor that would leave the canvas is
+  `out_of_bounds`. A `tween` gives the anchors their place in the first frame, moved, so
+  running it again replaces it.
+  When several calls move one figure, such as a body that breathes and a sword that bobs
+  along, give the flag to **one** of them, or the anchors move twice.
+- **Without the flag, an anchor that stays behind is a warning**: one on or next to a pixel
+  of the layers that move, unless a layer above them, which stays, has one there too. An anchor
+  that has a place of its own in that frame, from `anchor set --frame` or from another call,
+  gives no warning. The warning can't know what the anchor is for, such as a hand
+  below the row that goes in a breath: `anchor set hand 9,12 --frame 1` places a single one.
+  A `tween` with the flag warns when it replaces such places of anchors that aren't on its picture.
 - A layer that is empty in a frame that should move, and pixels that leave the
   canvas, are warnings. A locked layer is `layer_locked`. No helper changes how
   long a frame shows.

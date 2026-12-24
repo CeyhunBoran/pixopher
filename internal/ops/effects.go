@@ -275,9 +275,11 @@ func (shadeOp) Apply(ctx *Ctx, a Args) error {
 			return err
 		}
 	}
-	for _, p := range fx.Shade(d, celGrid(d, ctx.Layer, ctx.Frame), o) {
+	paints := fx.Shade(d, celGrid(d, ctx.Layer, ctx.Frame), o)
+	for _, p := range paints {
 		ctx.Set(p.X, p.Y, p.V)
 	}
+	warnNoRamp(ctx, ctx.painted(paints))
 	d.Meta.Light = light
 	setRegionLights(d, lights)
 	return nil
@@ -375,6 +377,55 @@ func occluder(d *doc.Doc, frame int, v string) ([]bool, error) {
 	return m, nil
 }
 
+// painted counts the paints that --mask lets through.
+func (c *Ctx) painted(paints []fx.Paint) int {
+	n := 0
+	for _, p := range paints {
+		if c.mask == nil || c.mask[p.Y*c.Doc.W+p.X] {
+			n++
+		}
+	}
+	return n
+}
+
+// warnNoRamp warns when shade or highlight changed nothing and most of the target
+// cel has colors that are in no ramp, which they leave alone. The entry named ink
+// doesn't count, as they leave it alone too. With --mask, only what is inside
+// counts.
+func warnNoRamp(ctx *Ctx, changed int) {
+	d := ctx.Doc
+	if changed > 0 {
+		return
+	}
+	pos := d.RampPositions()
+	ink, hasInk := d.Palette.ByName(fx.InkName)
+	count := make([]int, d.Palette.Len()) // of the colors in no ramp
+	in, out := 0, 0
+	for p, v := range d.Pixels(ctx.Layer, ctx.Frame) {
+		if v == doc.Transparent || hasInk && v == ink || ctx.mask != nil && !ctx.mask[p] {
+			continue
+		}
+		if _, ok := pos[v]; ok {
+			in++
+			continue
+		}
+		out++
+		count[v]++
+	}
+	if out <= in {
+		return
+	}
+	most := doc.Index(slices.Index(count, slices.Max(count)))
+	entry := d.Palette.Entries[most].Name
+	name := Quote(entry)
+	if variantOf(d, func(v doc.Variant) bool { _, ok := v.Entries[entry]; return ok }) != "" {
+		// palette tidy keeps such an entry apart.
+		ctx.Warn("nothing was lit: %s is in no ramp; make one around it with ramp add <name> <darker> %s <lighter>", name, name)
+		return
+	}
+	ctx.Warn("nothing was lit: %s is in no ramp; to make one, run ramp gen <name> %s and then palette tidy, which puts the drawing's %s into it", name, name, name)
+}
+
 type highlightOp struct{}
 
 func (highlightOp) Spec() Spec {
@@ -399,6 +450,7 @@ func (highlightOp) Apply(ctx *Ctx, a Args) error {
 	for _, p := range paints {
 		ctx.Set(p.X, p.Y, p.V)
 	}
+	warnNoRamp(ctx, ctx.painted(paints))
 	if !lit && len(lights.Regions) > 0 {
 		if _, lit = fx.Highlight(d, g, fx.Lights{Light: light}); lit {
 			ctx.Warn("no highlight: the brightest edge of each light lies where another light shines; --no-region-lights uses the one light everywhere")

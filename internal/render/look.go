@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"slices"
 	"strconv"
 
 	"github.com/CeyhunBoran/pixopher/internal/doc"
@@ -50,6 +51,9 @@ type Sheet struct {
 	// base, or of the document itself when Own is set.
 	Against int
 	Own     bool
+	// Frames are the frames of d that look different than in the base, new ones
+	// included. It is nil without a base.
+	Frames []int
 
 	scale  int    // font scale of the labels, 0 without them
 	labels []Tile // the text of each label, and the rect it is drawn in
@@ -115,8 +119,11 @@ func Look(d *doc.Doc, frame int, base *doc.Doc, o LookOptions) Sheet {
 
 	cur := Composite(d, frame)
 	was, wasFrame, own, label := base, frame, false, "changes"
+	var different []int
 	if base != nil {
-		switch at := pairFrames(d, base)[frame]; {
+		pairs := pairFrames(d, base)
+		different = differentFrames(d, base, pairs)
+		switch at := pairs[frame]; {
 		case at >= 0:
 			if wasFrame = at; at != frame {
 				label = fmt.Sprintf("was frame %d", at)
@@ -127,7 +134,7 @@ func Look(d *doc.Doc, frame int, base *doc.Doc, o LookOptions) Sheet {
 		}
 	}
 	changed, n := changedPixels(cur, was, wasFrame)
-	sheet := Sheet{Image: img, Zoom: z, Changed: n, Against: wasFrame, Own: own, scale: fs}
+	sheet := Sheet{Image: img, Zoom: z, Changed: n, Against: wasFrame, Own: own, Frames: different, scale: fs}
 	band := lookBand(fs)
 	// tile records a tile and its label, which is cut to room pixels.
 	tile := func(name, label string, at image.Point, scale, room int) image.Point {
@@ -157,7 +164,11 @@ func Look(d *doc.Doc, frame int, base *doc.Doc, o LookOptions) Sheet {
 			if nfs > 0 {
 				// A number is never cut: it may run into the gap.
 				num := strconv.Itoa(f)
-				DrawText(img, p.X, p.Y+nfs, num, lookLabelColor, nfs)
+				c := lookLabelColor
+				if slices.Contains(different, f) {
+					c = color.NRGBA{lookChangeColor[0], lookChangeColor[1], lookChangeColor[2], 255}
+				}
+				DrawText(img, p.X, p.Y+nfs, num, c, nfs)
 				r := image.Rect(p.X, p.Y+nfs, p.X+TextWidth(num)*nfs, p.Y+nfs+GlyphH*nfs)
 				sheet.labels = append(sheet.labels, Tile{num, r})
 			}
@@ -397,6 +408,21 @@ func pairFrames(d, base *doc.Doc) []int {
 		pairs[0] = 0 // no frame is before it, so its number has to do
 	}
 	return pairs
+}
+
+// differentFrames lists the frames of d that don't look like the one of base
+// that pairs has for them, or that have none. It is not nil.
+func differentFrames(d, base *doc.Doc, pairs []int) []int {
+	out := []int{}
+	if d == base {
+		return out
+	}
+	for f, at := range pairs {
+		if at < 0 || differing(Composite(d, f), Composite(base, at)) > 0 {
+			out = append(out, f)
+		}
+	}
+	return out
 }
 
 // differing counts the pixels in which a and b differ, as changedPixels does.

@@ -14,6 +14,7 @@ pxo anim bob <layer> [<layer> ...] [flags]
 
 - `--by <point>`: dx,dy of the farthest frame, added to what the frames have; negative is left and up (default `0,-1`)
 - `--frames <string>`: a range `<from>-<to>`, a frame, `tag:<name>` for all frames of a tag, or all (default `all`)
+- `--move-markers`: move the anchors along, whatever layer they are for; of several calls that move one figure, give it to one
 
 ## Common flags
 

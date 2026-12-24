@@ -528,7 +528,31 @@ func (rampAddOp) Apply(ctx *Ctx, args Args) error {
 		ctx.Warn("the steps of ramp %s don't go from dark to light, so shade would light the wrong side; that order is %s", name,
 			strings.Join(rampReport(d, doc.Ramp{Steps: order}).Steps, " "))
 	}
+	warnSameBase(ctx, name)
 	return nil
+}
+
+// warnSameBase warns when another ramp has the base of the new ramp name. A
+// color is shaded along one ramp, so only one of them counts for it.
+func warnSameBase(ctx *Ctx, name string) {
+	d := ctx.Doc
+	r := d.Ramps[name]
+	base := r.Steps[r.Base]
+	var others []string
+	for _, o := range doc.SortedKeys(d.Ramps) {
+		if s := d.Ramps[o]; o != name && s.Steps[s.Base] == base {
+			others = append(others, o)
+		}
+	}
+	if len(others) == 0 {
+		return
+	}
+	verb := "has"
+	if len(others) > 1 {
+		verb = "have"
+	}
+	ctx.Warn("%s %s the same base as %s, %s; shade and highlight use %s for that color, the first by name; to change that, ramp rm %s and add it again with another --base",
+		strings.Join(others, " and "), verb, name, d.Palette.Entries[base].Name, d.RampPositions()[base].Name, name)
 }
 
 type rampRmOp struct{}

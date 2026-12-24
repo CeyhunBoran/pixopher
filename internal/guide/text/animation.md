@@ -49,7 +49,7 @@ frame add --dup
 frame add --dup
 frame add --dup
 anim blink eye_closed @eye_l @eye_r --frames 3
-anim breathe body head
+anim breathe body head --move-markers
 frame duration 0 400
 frame duration 1 200
 frame duration 2 300
@@ -58,7 +58,8 @@ EOF
 pxo look -f imp.pxo
 ```
 
-- `anim breathe body head` lowers the upper part by a pixel in half of the frames, and one row of the body goes. Give each frame 200 ms or more for 4 frames, or it pants. **Name every layer of the figure**, or the head comes off. Something stiff in its hands keeps its shape with `anim bob sword --by 0,1`, which has the same rhythm.
+- `anim breathe body head` lowers the upper part by a pixel in half of the frames, and one row of the body goes. Give each frame 200 ms or more for 4 frames, or it pants. **Name every layer of the figure**, or the head comes off. Something stiff in its hands keeps its shape with `anim bob sword --by 0,1`, which has the same rhythm. If the row that goes cuts a belt, choose another: `--row 18`.
+- **`--move-markers` takes the anchors along** when you move what they mark, so `stamp sword @hand --frame 1` still fits. When several calls move one figure, give it to one of them.
 - `anim bob ghost` moves whole layers up and back down; `--by 0,-2` goes farther. A second `breathe` or `bob` adds to the first, so `undo` before you try another.
 - `anim blink PART AT...` puts a closed eye over each eye, in the last frame unless `--frames` says otherwise. The part must cover the open eye; it is made of palette keys, which `palette list` shows. Blink first, then breathe or bob, so that the closed eyes move along.
 - `tween sword 8,0 --frames 0-4 --ease out` moves the picture of the first frame, to 8 px farther right in the last. Run it again with other numbers to change it.

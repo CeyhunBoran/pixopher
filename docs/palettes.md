@@ -66,7 +66,10 @@ while pixels use it and no `--replace` is given. A taken key or name is
 
 `ramp add` takes its steps in the order given, and warns when they don't go
 from dark to light, because `shade` would then light the wrong side. The
-warning gives the order that does.
+warning gives the order that does. It also warns when another ramp has the same base,
+and says which of them [`shade`](drawing.md#shading-done) uses: the first by name, so a
+`fur` around the base of `bone` is never used for that color. `ramp gen` makes colors of its own, so
+its ramps can't share a base.
 
 `palette list --json` is one line (wrapped here):
 
@@ -132,7 +135,7 @@ A color without a name is named after how it looks: `red`, `dark_red`,
 ### Load [done]
 
 ```
-pxo palette load <file|built-in|list> [--remap] [--ramps auto]
+pxo palette load <file|built-in|list> [--remap [--match-ramps]] [--ramps auto]
 ```
 
 The new palette is the source's colors, in its order, with the source's
@@ -160,11 +163,27 @@ called like the new name, because a variant can't hold one name twice.
   steps. They are not made one, because a script may name any of them. Another warning lists the drawn colors that became
   one. A variant that recolors something that would go is
   `in_use`. Locked layers are repainted too, as `palette rm --replace` does.
+- **`--match-ramps`**, with `--remap` and a built-in palette, repaints a ramp with the
+  palette's ramp of the **same name**, even when other colors are closer: a `fire` stays
+  a fire, where the closest colors of its orange and yellow can be a brown and a
+  near-white. It is not the default, because one name doesn't always mean the
+  same colors.
+  - The drawn steps go to the steps of the new ramp that look most like them, in order
+    from dark to light. Two become one only when the new ramp has fewer steps than are
+    drawn. The new ramp then takes the old one's place, whole and with its own base.
+  - A color of several ramps goes with the one that has the most drawn steps. The one named
+    `ink` and the colors of all other ramps go as without the flag, and where the drawing has
+    ink, no shade goes to the new palette's `ink`, or it would melt into the outline.
+  - A variant that recolors such a ramp is `in_use`. Without `--remap`, or with a file or a list,
+    which have no ramps, the flag is `usage`. When no name matches, a warning lists the
+    palette's ramps.
 - `--remap` takes no pairs of colors. To choose where one goes, `recolor` it
   after a load without `--remap`.
 - New entries get free keys. The key of a color that goes is only used again
   when no other is left, so an old script that says `r` fails instead of
-  drawing in another color.
+  drawing in another color. So a color of a built-in palette can have another key than
+  `palette library` lists. A warning counts them and names the first four: run `palette
+  list` before you write a grid.
 - More colors than there are keys is `palette_full`: `palette widen` first.
 - A **list** is `#hex` colors with commas, each with an optional name:
   `'#1a1c2c=ink,#b13e53'`. A name may also be a ramp's, as `green` is in the
@@ -178,7 +197,7 @@ called like the new name, because a variant can't hold one name twice.
   can be entry names are kept, in lowercase with `_`; the rest are generated.
 - A **built-in** palette brings its ramps. A ramp of the drawing that stays keeps
   its name, and the palette's ramp of that name is called after the palette
-  (`fire_db16`), with a warning.
+  (`fire_db16`), with a warning that names `--match-ramps` unless a variant is in its way.
 
 `new --palette` takes the same three, or `none`. A list or file of more than
 82 colors starts the new document at key width 2.

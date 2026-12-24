@@ -116,7 +116,7 @@ palette:
   palette add <key> <color> <name>
   palette library [name]
   palette list
-  palette load <palette> [--remap] [--ramps none|auto]
+  palette load <palette> [--remap] [--match-ramps] [--ramps none|auto]
   palette rename <entry> <name>
   palette rm <entry> [--replace color]
   palette save <out>
@@ -151,16 +151,16 @@ layers:
   layer use <layer>
 frames:
   anim blink <part> <at> [<at> ...] [--frames string] [--layer string] [--align tl|c|bc]
-  anim bob <layer> [<layer> ...] [--by 0,-1] [--frames all]
-  anim breathe <layer> [<layer> ...] [--frames all]
+  anim bob <layer> [<layer> ...] [--by 0,-1] [--frames all] [--move-markers]
+  anim breathe <layer> [<layer> ...] [--frames all] [--row int] [--move-markers]
   frame add [--after string] [--dup]
   frame duration <frame> <ms>
   frame mv <frame> <to>
   frame rm <frame>
-  frame shift-layer <layer> [<layer> ...] <by> [--frames all]
+  frame shift-layer <layer> [<layer> ...] <by> [--frames all] [--move-markers]
   frame use <frame>
   onion <on|off> [--before int] [--after int]
-  tween <layer> [<layer> ...] <by> [--frames all] [--ease linear|in|out|in-out]
+  tween <layer> [<layer> ...] <by> [--frames all] [--ease linear|in|out|in-out] [--move-markers]
 cels:
   cel link <layer> <frames> <from>
   cel unlink <layer> <frames>

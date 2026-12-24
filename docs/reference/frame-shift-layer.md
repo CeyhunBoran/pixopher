@@ -14,6 +14,7 @@ pxo frame shift-layer <layer> [<layer> ...] <by> [flags]
 ## Flags
 
 - `--frames <string>`: a range `<from>-<to>`, a frame, `tag:<name>` for all frames of a tag, or all (default `all`)
+- `--move-markers`: move the anchors along, whatever layer they are for; of several calls that move one figure, give it to one
 
 ## Common flags
 
@@ -39,7 +40,7 @@ In a `pxo run` script, write the same line without `pxo` and without the common 
 
 ```sh
 pxo frame shift-layer body 0,-1 --frames 2-3
-pxo frame shift-layer arm sword 1,0 --frames 1
+pxo frame shift-layer arm sword 1,0 --frames 1 --move-markers
 ```
 
 Related: `anim blink`, `anim bob`, `anim breathe`, `frame add`, `frame duration`, `frame mv`, `frame rm`, `frame use`, `onion`, `tween`

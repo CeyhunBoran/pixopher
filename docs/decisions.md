@@ -4013,3 +4013,25 @@ sketch `new --tile` with `tile = true` that drawing.md had.
   document and makes another, which no op does. `new` and `import` read none, and
   an op changes the one it is run on. Over MCP it is a tool of its own,
   `pixopher_autotile`.
+
+**D172: `changed_frames` in `look`, and flags for markers, a breath's row and ramps by name** (2026-12-24)
+*Status*: current.
+From the open questions settled before 0.6. The user agreed to each fix, and the shapes and
+names were chosen while building.
+- **`look --json` has `changed_frames`**, a list of frame numbers beside `compared`: every frame
+  that looks different than at the last look, and new ones. `[]` means none, and it is absent
+  when there is nothing to compare with. Rejected: objects with a pixel count for each frame (nothing
+  needs the count, and `look --frame` gives it), and making `changed` a total (it would stop
+  matching the picture beside it). It uses the same pairs of frames as `compared`, so
+  after frames were added it is the same guess.
+- **`--move-markers` on `frame shift-layer`, `tween`, `anim bob` and `anim breathe`** means what
+  it does on the transforms: all anchors in the area that moves, whatever layer they are for.
+  Rejected: a flag that names the anchors (another meaning for the same need), and moving
+  them always (scripts that set them by hand would break).
+  *Cost*: two calls that move one figure move the anchors twice when both have it.
+  `tween` sets the anchors from the first frame, because it does that with the picture.
+- **`anim breathe --row`** is a row of the canvas, as every other coordinate is. Rejected:
+  counting from the top of the figure, which nothing else does.
+- **`palette load --remap --match-ramps`** is a flag of its own that needs `--remap`.
+  Rejected: `--remap ramps` (`--remap` takes no value today, and scripts use it so), and making it the
+  default (one name doesn't always mean the same colors).

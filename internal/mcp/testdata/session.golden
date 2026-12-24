@@ -16,7 +16,7 @@
 
 > look {"file": "art/potion.pxo", "zoom": "4", "variants": false, "out": "look.png"}
 (image)
-{"ok":true,"path":"look.png","rev":3,"frame":0,"size":[264,174],"zoom":4,"since":2,"changed":1,"compared":{"rev":2,"frame":0},"tiles":[{"name":"dark","rect":[8,18,64,64]},{"name":"light","rect":[80,18,64,64]},{"name":"grid","rect":[152,18,64,64]},{"name":"1x","rect":[224,18,16,16]},{"name":"2x","rect":[224,52,32,32]},{"name":"silhouette","rect":[8,102,64,64]},{"name":"changes","rect":[80,102,64,64]}],"warnings":[]}
+{"ok":true,"path":"look.png","rev":3,"frame":0,"size":[264,174],"zoom":4,"since":2,"changed":1,"compared":{"rev":2,"frame":0},"changed_frames":[0],"tiles":[{"name":"dark","rect":[8,18,64,64]},{"name":"light","rect":[80,18,64,64]},{"name":"grid","rect":[152,18,64,64]},{"name":"1x","rect":[224,18,16,16]},{"name":"2x","rect":[224,52,32,32]},{"name":"silhouette","rect":[8,102,64,64]},{"name":"changes","rect":[80,102,64,64]}],"warnings":[]}
 
 > show {"file": "art/potion.pxo", "region": [4, 7, 8, 4]}
     0     1
