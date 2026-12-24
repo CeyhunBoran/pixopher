@@ -268,3 +268,20 @@ func TestLookCritique(t *testing.T) {
 	s.sh("look clean.pxo --critique")
 	want(t, s.out.String(), ".pixopher/look.png\n", "no findings\n")
 }
+
+// TestLookCompared: --json names the frame that the changes were counted
+// against, at the rev it had.
+func TestLookCompared(t *testing.T) {
+	s, _ := lookSession(t, []string{
+		"new m.pxo --size 24x16", "rect 2,2 6,9 #b13e53", "frame add --dup", "shift 9,0 --frame 1", "look",
+		"frame add --after 0 --dup", "px 20,1 #b13e53 --frame 2",
+	})
+	want(t, s.last("look --frame 2"), `"since":3,"changed":1,"compared":{"rev":3,"frame":1}`)
+	s.sh("frame add --after 0 --dup")
+	s.sh("px 0,0 #b13e53 --frame 1")
+	want(t, s.last("look --frame 1"), `"since":5,"changed":1,"compared":{"rev":7,"frame":0}`)
+	s.sh("new fresh.pxo --size 4x4")
+	if got := s.last("look fresh.pxo"); strings.Contains(got, `"compared"`) {
+		t.Errorf("a first look compares with something:\n%s", got)
+	}
+}

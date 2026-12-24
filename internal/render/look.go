@@ -1,6 +1,7 @@
 package render
 
 import (
+	"bytes"
 	"fmt"
 	"image"
 	"image/color"
@@ -44,7 +45,11 @@ type Sheet struct {
 	Image   *image.NRGBA // opaque
 	Tiles   []Tile       // in the order of docs/agent-workflow.md
 	Zoom    int          // zoom of the large tiles
-	Changed int          // canvas pixels that differ from the base
+	Changed int          // canvas pixels that differ from the frame compared with
+	// Against is the frame that the changes tile compares with: one of the
+	// base, or of the document itself when Own is set.
+	Against int
+	Own     bool
 
 	scale  int    // font scale of the labels, 0 without them
 	labels []Tile // the text of each label, and the rect it is drawn in
@@ -90,8 +95,8 @@ func lookBand(fs int) int { return (GlyphH + 2) * fs }
 // Look draws the preview sheet of frame of d: the large tiles dark, light,
 // grid, silhouette and changes, the small ones 1x and 2x, and, with two or
 // more frames, a strip of them all. base is the document to find changes
-// against, nil for none; a frame it doesn't have yet is compared with the one
-// before it in d. The large tiles are at o.Zoom, or at the largest
+// against, nil for none; pairFrames says with which of its frames, and a frame it
+// doesn't have yet is compared with the one before it in d. The large tiles are at o.Zoom, or at the largest
 // lower zoom at which they fit LookMaxSide.
 func Look(d *doc.Doc, frame int, base *doc.Doc, o LookOptions) Sheet {
 	w, h := d.W, d.H
@@ -109,13 +114,20 @@ func Look(d *doc.Doc, frame int, base *doc.Doc, o LookOptions) Sheet {
 	fillRect(img, img.Rect, lookGapColor)
 
 	cur := Composite(d, frame)
-	was, wasFrame, label := base, frame, "changes"
-	if base != nil && frame >= len(base.Frames) && frame > 0 {
-		// Against nothing, all of a new frame would be a change.
-		was, wasFrame, label = d, frame-1, fmt.Sprintf("vs frame %d", frame-1)
+	was, wasFrame, own, label := base, frame, false, "changes"
+	if base != nil {
+		switch at := pairFrames(d, base)[frame]; {
+		case at >= 0:
+			if wasFrame = at; at != frame {
+				label = fmt.Sprintf("was frame %d", at)
+			}
+		case frame > 0:
+			// Against nothing, all of a new frame would be a change.
+			was, wasFrame, own, label = d, frame-1, true, fmt.Sprintf("vs frame %d", frame-1)
+		}
 	}
 	changed, n := changedPixels(cur, was, wasFrame)
-	sheet := Sheet{Image: img, Zoom: z, Changed: n, scale: fs}
+	sheet := Sheet{Image: img, Zoom: z, Changed: n, Against: wasFrame, Own: own, scale: fs}
 	band := lookBand(fs)
 	// tile records a tile and its label, which is cut to room pixels.
 	tile := func(name, label string, at image.Point, scale, room int) image.Point {
@@ -288,6 +300,83 @@ func lookLayout(w, h, z, frames, fs int) layout {
 	}
 	l.size = image.Pt(width, y2+row2+p)
 	return l
+}
+
+// pairFrames returns for each frame of d the frame of base it was, or -1 for a
+// new one. With as many frames as before they are the ones of the same number.
+// Otherwise frames were added or removed, and the pairs are those that keep the
+// order, leave no frame of the shorter document out and differ in the fewest
+// pixels; of equal ones, those with the lowest numbers in the longer one.
+func pairFrames(d, base *doc.Doc) []int {
+	n, m := len(d.Frames), len(base.Frames)
+	pairs := make([]int, n)
+	if n == m {
+		for i := range pairs {
+			pairs[i] = i
+		}
+		return pairs
+	}
+	composites := func(d *doc.Doc) []*image.NRGBA {
+		out := make([]*image.NRGBA, len(d.Frames))
+		for f := range out {
+			out[f] = Composite(d, f)
+		}
+		return out
+	}
+	long, short := composites(d), composites(base)
+	if n < m {
+		long, short = short, long
+	}
+	// cost[i][s] is the least cost of pairing the frames from i on of the
+	// shorter one when s frames of the longer one were passed over before i,
+	// and skip[i][s] how many are by then when i has its partner.
+	spare := len(long) - len(short)
+	cost := make([][]int, len(short)+1)
+	skip := make([][]int, len(short))
+	cost[len(short)] = make([]int, spare+1)
+	for i := len(short) - 1; i >= 0; i-- {
+		cost[i], skip[i] = make([]int, spare+1), make([]int, spare+1)
+		for s := spare; s >= 0; s-- {
+			cost[i][s] = differing(long[i+s], short[i]) + cost[i+1][s]
+			skip[i][s] = s
+			if s < spare && cost[i][s+1] < cost[i][s] {
+				cost[i][s], skip[i][s] = cost[i][s+1], skip[i][s+1]
+			}
+		}
+	}
+	for i := range pairs {
+		pairs[i] = -1
+	}
+	s := 0
+	for i := range short {
+		s = skip[i][s]
+		if n > m {
+			pairs[i+s] = i
+		} else {
+			pairs[i] = i + s
+		}
+	}
+	if pairs[0] < 0 {
+		pairs[0] = 0 // no frame is before it, so its number has to do
+	}
+	return pairs
+}
+
+// differing counts the pixels in which a and b differ, as changedPixels does.
+func differing(a, b *image.NRGBA) int {
+	if a.Rect == b.Rect && bytes.Equal(a.Pix, b.Pix) {
+		return 0
+	}
+	r := a.Rect.Union(b.Rect)
+	n := 0
+	for y := range r.Dy() {
+		for x := range r.Dx() {
+			if a.NRGBAAt(x, y) != b.NRGBAAt(x, y) {
+				n++
+			}
+		}
+	}
+	return n
 }
 
 // changedPixels marks the pixels of cur that differ from the composite of

@@ -412,3 +412,67 @@ func TestLookSilhouetteWithoutReference(t *testing.T) {
 	}
 	t.Error("no silhouette tile")
 }
+
+// TestPairFrames: frames added or removed in the middle leave the others with
+// the frame they were, also when one of those changed a little.
+func TestPairFrames(t *testing.T) {
+	// A letter is a frame with its own column, and a capital that with a dot
+	// more.
+	build := func(frames string) *doc.Doc {
+		d := lookDoc(t, 8, 8, len(frames))
+		clear(d.Cels)
+		for f, c := range frames {
+			x := int(c|0x20) - 'a'
+			for y := range 6 {
+				d.SetPixel(0, f, x, y, ink(d))
+			}
+			if c < 'a' {
+				d.SetPixel(0, f, x, 7, ink(d))
+			}
+		}
+		return d
+	}
+	for _, tt := range []struct {
+		base, cur string
+		want      []int
+	}{
+		{"abc", "abc", []int{0, 1, 2}},
+		{"abc", "cab", []int{0, 1, 2}}, // as many as before: by number
+		{"abc", "abcd", []int{0, 1, 2, -1}},
+		{"abc", "agbc", []int{0, -1, 1, 2}},
+		{"abc", "aAbC", []int{0, -1, 1, 2}},
+		{"abc", "abbc", []int{0, 1, -1, 2}},
+		{"abc", "gabhc", []int{0, 0, 1, -1, 2}},
+		{"a", "aaaa", []int{0, -1, -1, -1}},
+		{"abcd", "acD", []int{0, 2, 3}},
+		{"abcd", "d", []int{3}},
+	} {
+		if got := pairFrames(build(tt.cur), build(tt.base)); !slices.Equal(got, tt.want) {
+			t.Errorf("%s to %s: %v, want %v", tt.base, tt.cur, got, tt.want)
+		}
+	}
+}
+
+// TestLookComparedLabel: the changes tile says so when it doesn't compare with
+// the frame of the same number.
+func TestLookComparedLabel(t *testing.T) {
+	base := lookDoc(t, 24, 24, 2)
+	cur := lookDoc(t, 24, 24, 3) // the frame added in the middle is a copy of the first
+	clear(base.Cels)
+	clear(cur.Cels)
+	base.SetPixel(0, 1, 9, 9, ink(base))
+	cur.SetPixel(0, 2, 9, 9, ink(cur))
+	for frame, want := range []struct {
+		label   string
+		against int
+		own     bool
+	}{{"changes", 0, false}, {"vs frame 0", 0, true}, {"was frame 1", 1, false}} {
+		s := Look(cur, frame, base, LookOptions{Zoom: 8, Labels: true})
+		if !slices.ContainsFunc(s.labels, func(l Tile) bool { return l.Name == want.label }) {
+			t.Errorf("frame %d: no label %q in %v", frame, want.label, s.labels)
+		}
+		if s.Against != want.against || s.Own != want.own || s.Changed != 0 {
+			t.Errorf("frame %d: against %d, own %v, changed %d", frame, s.Against, s.Own, s.Changed)
+		}
+	}
+}

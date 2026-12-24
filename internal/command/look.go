@@ -47,21 +47,29 @@ var LookSpec = ops.Spec{
 
 // LookResult is the --json output of look.
 type LookResult struct {
-	OK      bool       `json:"ok"`
-	Path    string     `json:"path,omitempty"` // where the sheet was written; the caller sets it
-	Rev     int        `json:"rev"`
-	Frame   int        `json:"frame"`
-	Size    [2]int     `json:"size"`              // of the sheet, in pixels
-	Zoom    int        `json:"zoom"`              // of the large tiles
-	Since   *int       `json:"since,omitempty"`   // rev of the last look; absent when unknown
-	Changed *int       `json:"changed,omitempty"` // canvas pixels changed since then, or for a new frame, that differ from the frame before it
-	Tiles   []lookTile `json:"tiles"`
+	OK      bool   `json:"ok"`
+	Path    string `json:"path,omitempty"` // where the sheet was written; the caller sets it
+	Rev     int    `json:"rev"`
+	Frame   int    `json:"frame"`
+	Size    [2]int `json:"size"`              // of the sheet, in pixels
+	Zoom    int    `json:"zoom"`              // of the large tiles
+	Since   *int   `json:"since,omitempty"`   // rev of the last look; absent when unknown
+	Changed *int   `json:"changed,omitempty"` // canvas pixels changed since then, or for a new frame, that differ from the frame before it
+	// The frame that changed counts against; absent when Since is.
+	Compared *lookFrame `json:"compared,omitempty"`
+	Tiles    []lookTile `json:"tiles"`
 	// With --critique, what `lint` reports for the frame; findings is then
 	// written even when there are none.
 	Findings []lint.Finding  `json:"findings,omitzero"`
 	Counts   *ops.LintCounts `json:"counts,omitempty"`
 	Disabled []string        `json:"disabled,omitempty"`
 	Warnings []string        `json:"warnings"`
+}
+
+// lookFrame is a frame of the document at a rev.
+type lookFrame struct {
+	Rev   int `json:"rev"`
+	Frame int `json:"frame"`
 }
 
 type lookTile struct {
@@ -140,6 +148,10 @@ func Look(b engine.Backend, reg *ops.Registry, path string, args ops.Args) (*She
 	}
 	if l.Base != nil {
 		res.Since, res.Changed = &l.Since, &sheet.Changed
+		res.Compared = &lookFrame{l.Since, sheet.Against}
+		if sheet.Own {
+			res.Compared.Rev = d.Rev
+		}
 	}
 	if report != nil {
 		res.Findings, res.Counts, res.Disabled = report.Findings, &report.Counts, report.Disabled
