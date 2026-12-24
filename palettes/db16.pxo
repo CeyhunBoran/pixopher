@@ -1,0 +1,36 @@
+# DB16 by DawnBringer (see README.md), with keys, names and ramps of pixopher's own.
+#
+# title: DB16
+# by: DawnBringer
+# source: https://pixeljoint.com/forum/forum_posts.asp?TID=12795
+# license: free to use
+# tags: muted, earthy, all-purpose
+# good for: natural game art, such as dirt, stone, plants and characters, in few colors
+pixopher = 1
+size = [1, 1]
+
+[palette]
+k = ["#140c1c", "ink"]
+p = ["#442434", "plum"]
+n = ["#30346d", "navy"]
+d = ["#4e4a4e", "dark_gray"]
+u = ["#854c30", "brown"]
+f = ["#346524", "dark_green"]
+r = ["#d04648", "red"]
+a = ["#757161", "gray"]
+b = ["#597dce", "blue"]
+o = ["#d27d2c", "orange"]
+t = ["#8595a1", "steel"]
+g = ["#6daa2c", "green"]
+s = ["#d2aa99", "sand"]
+i = ["#6dc2ca", "sky"]
+y = ["#dad45e", "yellow"]
+w = ["#deeed6", "white"]
+
+[ramps]
+bone = { steps = ["t", "w"], base = "w" }
+fire = ["p", "r", "o", "y"]
+leaf = ["f", "g", "y"]
+skin = { steps = ["p", "u", "s", "w"], base = "s" }
+stone = ["k", "d", "a", "t", "w"]
+water = ["n", "b", "i", "w"]

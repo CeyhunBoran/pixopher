@@ -1,0 +1,19 @@
+# Handheld green, a palette of pixopher's own.
+#
+# title: Handheld green
+# by: pixopher
+# source: https://github.com/CeyhunBoran/pixopher
+# license: MIT
+# tags: 4-shade, retro-console
+# good for: sprites in the look of an early handheld console
+pixopher = 1
+size = [1, 1]
+
+[palette]
+k = ["#0f2a1d", "ink"]
+d = ["#2f5d3a", "dark"]
+l = ["#7fa650", "light"]
+w = ["#d3e29a", "lightest"]
+
+[ramps]
+shades = { steps = ["k", "d", "l", "w"], base = "l" }

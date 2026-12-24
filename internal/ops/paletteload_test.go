@@ -398,7 +398,7 @@ func TestTidyChosenName(t *testing.T) {
 // TestUnknownPaletteHint: only new takes none.
 func TestUnknownPaletteHint(t *testing.T) {
 	_, err := create(t, "nosuch")
-	if e, ok := errors.AsType[*errs.Error](err); !ok || !strings.HasPrefix(e.Hint, "use default, none for an empty palette, a file ending in") {
+	if e, ok := errors.AsType[*errs.Error](err); !ok || !strings.HasPrefix(e.Hint, "use default, 1bit, ") || !strings.Contains(e.Hint, "none for an empty palette, a file ending in") {
 		t.Errorf("new: %+v", err)
 	}
 	c, _ := call(t, "palette load nosuch")

@@ -307,7 +307,7 @@ Flags:
       --force            replace an existing document and remove its history
   -h, --help             help for new
       --no-server        don't forward to a running serve daemon
-      --palette string   palette to start with: a built-in one (default or none for an empty palette), a file ending in .hex, .gpl, .pal, .ase or .png, or a list such as '#1a1c2c=ink,#b13e53' (default "default")
+      --palette string   palette to start with: a built-in one (default, 1bit, aap64, apollo, axulart32, db16, db32, ember, endesga32, endesga64, frost, gameboy, na16, pastel, pico8, resurrect64 or none for an empty palette), a file ending in .hex, .gpl, .pal, .ase or .png, or a list such as '#1a1c2c=ink,#b13e53' (default "default")
       --ramps enum       auto groups the colors that are in no ramp into ramps, by hue and from dark to light, so that they can be shaded (one of: none, auto) (default none)
       --size size        canvas size, up to 1024x1024 (default 32x32)
 
@@ -370,7 +370,7 @@ Global Flags:
 $ pxo new pal.pxo --size 4x4 --palette nosuch --json
 exit 1
 --- stdout
-{"ok":false,"error":{"code":"usage","message":"no built-in palette \"nosuch\"","hint":"use default, none for an empty palette, a file ending in .hex, .gpl, .pal, .ase or .png, or a list such as '#1a1c2c=ink,#b13e53'","arg":"palette"}}
+{"ok":false,"error":{"code":"usage","message":"no built-in palette \"nosuch\"","hint":"use default, 1bit, aap64, apollo, axulart32, db16, db32, ember, endesga32, endesga64, frost, gameboy, na16, pastel, pico8, resurrect64, none for an empty palette, a file ending in .hex, .gpl, .pal, .ase or .png, or a list such as '#1a1c2c=ink,#b13e53'","arg":"palette"}}
 
 $ pxo new pal.pxo --size 4x4 --bg ink --json
 exit 0
@@ -487,6 +487,7 @@ Usage:
 
 Available Commands:
   add         Add a palette entry at the end
+  library     List the built-in palettes, or show one with its colors and ramps
   list        List the palette entries (key, color, name) and the ramps
   load        Replace the palette with another one; colors the drawing uses stay, unless --remap repaints them
   rename      Rename a palette entry

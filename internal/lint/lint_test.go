@@ -79,7 +79,7 @@ func TestRulesAreUnique(t *testing.T) {
 	if _, ok := Lookup("nope"); ok {
 		t.Error("Lookup found a rule that does not exist")
 	}
-	if !slices.Equal(IDs(), []string{"palette-overflow", "off-palette", "near-duplicate-color", "low-contrast-ramp", "unused-color", "orphan-pixel", "jaggy-line", "doubled-line", "outline-gap", "banding", "pillow-shading", "light-inconsistency", "stray-alpha", "silhouette-noise", "symmetry-break", "empty-layer", "empty-frame", "frame-jitter"}) {
+	if !slices.Equal(IDs(), []string{"palette-overflow", "many-colors", "off-palette", "near-duplicate-color", "low-contrast-ramp", "unused-color", "orphan-pixel", "jaggy-line", "doubled-line", "outline-gap", "banding", "pillow-shading", "light-inconsistency", "stray-alpha", "silhouette-noise", "symmetry-break", "empty-layer", "empty-frame", "frame-jitter"}) {
 		t.Errorf("IDs() = %v", IDs())
 	}
 }
@@ -171,6 +171,41 @@ func TestPaletteOverflow(t *testing.T) {
 	}
 }
 
+// TestManyColors: the rule starts above one and a half colors per pixel of the
+// side, never under 17, and leaves a document with a limit to palette-overflow.
+func TestManyColors(t *testing.T) {
+	for _, tc := range []struct{ w, h, want int }{{1, 1, 16}, {8, 8, 16}, {11, 11, 16}, {16, 16, 24}, {32, 32, 48}, {64, 64, 96}, {64, 16, 48}, {24, 24, 36}, {1024, 1024, 1536}} {
+		if got := ManyColors(tc.w, tc.h); got != tc.want {
+			t.Errorf("%dx%d accepts %d colors, want %d", tc.w, tc.h, got, tc.want)
+		}
+	}
+	d, _ := doc.New(16, 16)
+	draw := func(n int) {
+		for i := d.Palette.Len(); i <= n; i++ {
+			d.Palette.Entries = append(d.Palette.Entries, doc.Entry{Key: "k" + itoa(i), Name: "n" + itoa(i), Color: doc.RGBA{R: uint8(i), A: 255}})
+			d.SetPixel(0, 0, i%16, i/16, doc.Index(i))
+		}
+	}
+	in := &Input{Doc: d}
+	draw(24)
+	if fs := only(in, "many-colors"); len(fs) != 0 {
+		t.Errorf("24 colors: %+v", fs)
+	}
+	draw(25)
+	fs := only(in, "many-colors")
+	if len(fs) != 1 || fs[0].Severity != Info || fs[0].At != nil || fs[0].Message != "25 colors used, and 16x16 has room for about 24 that can be told apart" {
+		t.Errorf("25 colors: %+v", fs)
+	}
+	d.Lint.MaxColors = 64
+	if fs := only(in, "many-colors"); len(fs) != 0 {
+		t.Errorf("with a limit: %+v", fs)
+	}
+	d.Lint.MaxColors, d.Layers[0].Reference = 0, true
+	if fs := only(in, "many-colors"); len(fs) != 0 {
+		t.Errorf("on a reference layer: %+v", fs)
+	}
+}
+
 // The palette rules read the whole document: a color used only on a hidden
 // layer, on another frame or in a part is used, and what is linted is only
 // the pixels in Input.Pix.
@@ -232,11 +267,11 @@ func TestUnusedColor(t *testing.T) {
 	}
 }
 
-// TestUnusedColorDefault: the colors that are as the default palette has them
+// TestUnusedColorDefault: the colors that are as a built-in palette has them
 // are not reported, and a renamed or recolored one is.
 func TestUnusedColorDefault(t *testing.T) {
 	_, in := grid(t, "a......")
-	in.Default = slices.Clone(in.Doc.Palette.Entries)
+	in.BuiltIn = [][]doc.Entry{nil, slices.Clone(in.Doc.Palette.Entries)}
 	if fs := only(in, "unused-color"); len(fs) != 0 {
 		t.Errorf("an untouched default palette: %+v", fs)
 	}

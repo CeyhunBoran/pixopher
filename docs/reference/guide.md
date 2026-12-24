@@ -113,6 +113,7 @@ transforms:
   shift <by> [--wrap] [--region rect] [--all] [--move-markers] *
 palette:
   palette add <key> <color> <name>
+  palette library [name]
   palette list
   palette load <palette> [--remap] [--ramps none|auto]
   palette rename <entry> <name>

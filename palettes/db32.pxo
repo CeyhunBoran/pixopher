@@ -1,0 +1,55 @@
+# DB32 by DawnBringer (see README.md), with keys, names and ramps of pixopher's own.
+#
+# title: DB32
+# by: DawnBringer
+# source: https://pixeljoint.com/forum/forum_posts.asp?TID=16247
+# license: none stated
+# tags: muted, earthy, all-purpose
+# good for: game sprites and tiles of many materials: wood, skin, plants, water and stone
+pixopher = 1
+size = [1, 1]
+
+[palette]
+a = ["#000000", "ink"]
+b = ["#222034", "sea_0"]
+c = ["#45283c", "wood_0"]
+d = ["#663931", "wood_1"]
+e = ["#8f563b", "wood_2"]
+f = ["#df7126", "fire_1"]
+g = ["#d9a066", "wood_3"]
+h = ["#eec39a", "wood_4"]
+i = ["#fbf236", "fire_2"]
+j = ["#99e550", "leaf_3"]
+k = ["#6abe30", "leaf_2"]
+l = ["#37946e", "green"]
+m = ["#4b692f", "leaf_1"]
+n = ["#524b24", "olive_0"]
+o = ["#323c39", "leaf_0"]
+p = ["#3f3f74", "sky_0"]
+q = ["#306082", "sea_1"]
+r = ["#5b6ee1", "sky_1"]
+s = ["#639bff", "sky_2"]
+t = ["#5fcde4", "sky_3"]
+u = ["#cbdbfc", "sky_4"]
+v = ["#ffffff", "stone_4"]
+w = ["#9badb7", "stone_3"]
+x = ["#847e87", "stone_2"]
+y = ["#696a6a", "gray"]
+z = ["#595652", "stone_1"]
+A = ["#76428a", "pink_0"]
+B = ["#ac3232", "red_1"]
+C = ["#d95763", "red_2"]
+D = ["#d77bba", "pink_1"]
+E = ["#8f974a", "olive_2"]
+F = ["#8a6f30", "olive_1"]
+
+[ramps]
+fire = ["d", "f", "i"]
+leaf = { steps = ["o", "m", "k", "j"], base = "k" }
+olive = ["n", "F", "E"]
+pink = ["A", "D", "u"]
+red = ["d", "B", "C"]
+sea = ["b", "q", "t"]
+sky = ["p", "r", "s", "t", "u"]
+stone = ["a", "z", "x", "w", "v"]
+wood = ["c", "d", "e", "g", "h"]

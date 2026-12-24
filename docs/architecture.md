@@ -133,7 +133,7 @@ internal/
   server/     serve daemon and its client backend: socket RPC, SSE events and the web viewer's routes over HTTP
   webui/      embedded static web viewer (embed.FS), no build step required
   tui/        `watch` and `replay` terminal viewers
-  command/    specs and work of the commands outside the registry (run, undo, log, look, export, palette save), shared by cli and mcp
+  command/    specs and work of the commands outside the registry (run, undo, log, look, export, palette save, palette library), shared by cli and mcp
   mcp/        MCP stdio server: a few tools over the registry and command, and the --root check
   guide/      schema, reference pages and agent manual, from the specs of every command + hand-written craft notes
   cli/        cobra command tree generated from the registry + the fixed list of non-op commands
@@ -155,8 +155,8 @@ uses `ops` and `pxofile` (for the log entries). `render`, `export`,
 `lint` and `importer` depend on `doc` and `color` only; `lint` also reads
 `raster`, for the distance transform it shares with `fx`, and `export` uses
 `jpeg444`. `pxofile` depends on
-`doc` and `color`. `palettes` (the embedded built-ins) depends on `doc` and
-`pxofile`, and `ops` imports it. `ops` also imports `render`, for
+`doc` and `color`. `palettes` (the embedded built-ins) depends on `doc`,
+`color` and `pxofile`, and `ops` imports it. `ops` also imports `render`, for
 `show --ansi`; `render` needs nothing above `doc`, so there is no cycle.
 `ops` imports `importer` for palette files and images, whose bytes the
 command hands it (`ops.Inline`): an op never opens a file, because it may run
@@ -170,10 +170,10 @@ fine because a logged line is never run again.
 `tui` reads `pxofile` and `history` for the caption bar, and draws with `render` and `ops`. `engine`
 draws timelapse frames with `render` and encodes them with `export`, so
 `export --timelapse` and the web viewer's Record give the same bytes.
-`guide` imports `ops` and `color` only: `command` hands it the catalogue of
+`guide` imports `ops`, `color` and `palettes` only: `command` hands it the catalogue of
 commands, because the specs of those outside the registry live there.
 `command` does the work of a command up to the point of printing: it also uses
-`lint`, `render`, `export` and `importer`, and returns files instead of writing them, so
+`lint`, `render`, `export`, `importer` and `palettes`, and returns files instead of writing them, so
 that `mcp` can check their paths first. `cli` imports `mcp` and hands it the
 backend, so changes reach a running server. `mcp` also uses `script`, to split
 a line, `pxofile`, for the name of a log, `guide` and `palettes`.

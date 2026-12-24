@@ -40,7 +40,10 @@ var (
 )
 
 // Names of the sets in CommonFlags that are not an op's guide.Kind.
-const viewFlags = "view"
+const (
+	viewFlags = "view"
+	jsonFlags = "json" // for a command that reads no document
+)
 
 // CommonFlags are the sets of flags that commands take besides their own,
 // by guide.Kind for ops.
@@ -50,6 +53,7 @@ var CommonFlags = map[string][]ops.ArgSpec{
 	string(guide.Read):   {FileFlag, JSONFlag},
 	string(guide.Create): append([]ops.ArgSpec{JSONFlag}, createFlags...),
 	viewFlags:            {FileFlag},
+	jsonFlags:            {JSONFlag},
 }
 
 // Options turns the parsed common flags of a mutating command into engine
@@ -82,6 +86,7 @@ func Catalog(reg *ops.Registry) *guide.Catalog {
 	exp.Args = append(append([]ops.ArgSpec{}, exp.Args...), OutFlag)
 	entries = append(entries,
 		guide.Entry{Spec: LogSpec, Kind: guide.Command, Common: string(guide.Read)},
+		guide.Entry{Spec: PaletteLibrarySpec, Kind: guide.Command, Common: jsonFlags},
 		guide.Entry{Spec: PaletteSaveSpec, Kind: guide.Command, Common: string(guide.Read)},
 		guide.Entry{Spec: LookSpec, Kind: guide.Command, Common: string(guide.Read)},
 		guide.Entry{Spec: exp, Kind: guide.Command, Common: string(guide.Read), Usage: ExportUsage},

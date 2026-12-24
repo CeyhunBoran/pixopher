@@ -1362,7 +1362,8 @@ and it adds no dependency.
 binaries. The CI matrix already runs Windows.
 
 **D76: Built-in palettes need the author's permission or license** (2026-11-29)
-*Status*: current.
+*Status*: overtaken by D169: palettes whose author has published no terms ship
+too, with credit.
 A built-in palette ships only when its author's own terms allow
 redistribution, or the author agrees when asked. Every one is credited in
 `palettes/README.md`. `default` keeps the Sweetie 16 colors while GrafxKid
@@ -1438,7 +1439,7 @@ GitHub are enough feedback.
 *Consequences*: vision.md lists it as a non-goal.
 
 **D82: `default` keeps Sweetie 16, with credit** (2026-11-29)
-*Status*: current.
+*Status*: current; D169 extends the exception to the other palettes.
 Settles the Sweetie 16 open question and makes an exception to D76 for
 `default`. An email asking GrafxKid for permission bounced, and the author
 looks inactive. `default` keeps the Sweetie 16 colors, credited to
@@ -1566,7 +1567,7 @@ equals the default would be invisible and would drag the frame along when
 the default moves.
 
 **D87: Palette choice is metadata plus a written rule, not a command** (2026-12-01)
-*Status*: current.
+*Status*: current; D169 settles the command's grammar and JSON.
 Each built-in palette carries metadata next to its colors: the color count,
 tags (`warm`, `cool`, `muted`, `bright`, `high-contrast`, `retro-console`,
 `4-shade`, ...), a one-line "good for", and its ramps. `palette library
@@ -1582,7 +1583,8 @@ inside public API.
 too-many-colors warning.
 
 **D88: Palette tags are a fixed list, kept in the palette files, with a lint rule for too many colors** (2026-12-01)
-*Status*: current.
+*Status*: current; D169 settles the rule for too many colors, which has no
+threshold key of its own.
 - **Tags** come from a fixed list documented in `palettes.md`. A test over
   the embedded palettes rejects an unknown tag.
 - **Metadata** (D87) lives in each embedded palette file, next to its
@@ -3919,3 +3921,32 @@ reports.
     pixel, and `rows` only the new one.
 *Consequences*: `light-inconsistency` still judges by the stored lights, so it can
 report a layer that was lit with `--no-region-lights`.
+
+**D169: The palette library: what ships, `palette library`, and `many-colors`** (2026-12-24)
+*Status*: current.
+First slice of M10, on D76, D82, D87 and D88. The user chose each of these on
+2026-12-24.
+- **All ten candidates ship, with credit**: `pico8`, `axulart32`, `db16`, `db32`,
+  `aap64`, `resurrect64`, `endesga32`, `endesga64`, `apollo` and `na16`. Only the
+  first two have a license (CC0, CC BY 4.0). For the others the author's words are
+  an invitation to use the palette, or there are none; `license` then says `free to
+  use` or `none stated`, in the command as in `palettes/README.md`. A palette goes
+  if its author objects. Rejected: only those with a license (nothing with 64
+  colors, no muted one), and those plus the two whose author invites everyone.
+- **Five of our own**: `gameboy` and `1bit`, and three moods of 8 colors, `ember`,
+  `frost` and `pastel`.
+- **`palette library [name]`**: without a name every palette in short (`name`,
+  `title`, `colors`, `tags`, `good_for`, `by`, `source`, `license`, `ramp_names`),
+  with one that palette with `key_width`, `entries` and `ramps` as `palette list`
+  has them. `ramp_names` and `ramps` are two keys because they have two types.
+  `pixopher://palettes` is the second form for all of them. Rejected: always
+  everything (about 430 colors in each answer), and a `--full` flag.
+- **`many-colors`** (info) starts above 1.5 times the side of a square with as many
+  pixels, and always accepts 16 colors. When `max_colors` is set it replaces the rule, so there is no new
+  key in the file. *Cost*: to loosen it you have to set a hard limit. Rejected: a
+  key under `[lint]`, which older versions could not open, and no rule.
+- **`shade` takes a color in several ramps as a step of the one whose base it is**,
+  and only then of the first by name. Palettes share their light and dark colors
+  between ramps, and white fur took the pink shadow of whichever ramp came first.
+*Consequences*: names and keys of the built-in palettes are what scripts draw
+with, so changing one later breaks scripts.

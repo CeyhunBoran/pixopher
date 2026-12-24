@@ -1,5 +1,12 @@
 # The default palette of new documents: the Sweetie 16 colors (see README.md)
 # with one-letter keys that recall their names, and suggested ramps.
+#
+# title: Sweetie 16
+# by: GrafxKid
+# source: https://lospec.com/palette-list/sweetie-16
+# license: none stated
+# tags: bright, all-purpose
+# good for: any sprite; the balanced set that new documents start with
 pixopher = 1
 size = [1, 1]
 

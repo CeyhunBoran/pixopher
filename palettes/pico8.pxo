@@ -1,0 +1,37 @@
+# PICO-8 by Lexaloffle Games (see README.md), with keys, names and ramps of pixopher's own.
+#
+# title: PICO-8
+# by: Lexaloffle Games
+# source: https://www.lexaloffle.com/pico-8.php?page=faq
+# license: CC0-1.0
+# tags: bright, high-contrast, retro-console
+# good for: small, loud game sprites and icons that must read at a glance
+pixopher = 1
+size = [1, 1]
+
+[palette]
+k = ["#000000", "ink"]
+n = ["#1d2b53", "dark_blue"]
+p = ["#7e2553", "dark_purple"]
+f = ["#008751", "dark_green"]
+u = ["#ab5236", "brown"]
+d = ["#5f574f", "dark_gray"]
+a = ["#c2c3c7", "light_gray"]
+w = ["#fff1e8", "white"]
+r = ["#ff004d", "red"]
+o = ["#ffa300", "orange"]
+y = ["#ffec27", "yellow"]
+g = ["#00e436", "green"]
+b = ["#29adff", "blue"]
+l = ["#83769c", "lavender"]
+i = ["#ff77a8", "pink"]
+e = ["#ffccaa", "peach"]
+
+[ramps]
+bone = { steps = ["a", "w"], base = "w" }
+candy = { steps = ["p", "l", "i", "w"], base = "i" }
+fire = ["p", "r", "o", "y"]
+leaf = { steps = ["n", "f", "g", "y"], base = "g" }
+skin = { steps = ["p", "u", "e", "w"], base = "e" }
+stone = { steps = ["k", "d", "a", "w"], base = "a" }
+water = ["n", "b", "w"]

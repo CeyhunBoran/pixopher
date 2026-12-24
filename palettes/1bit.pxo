@@ -1,0 +1,17 @@
+# 1-bit, a palette of pixopher's own.
+#
+# title: 1-bit
+# by: pixopher
+# source: https://github.com/CeyhunBoran/pixopher
+# license: MIT
+# tags: 1-bit, high-contrast
+# good for: icons, silhouettes and dithered art in two colors
+pixopher = 1
+size = [1, 1]
+
+[palette]
+o = ["#1a1c2c", "ink"]
+w = ["#f4f4f4", "white"]
+
+[ramps]
+mono = ["o", "w"]

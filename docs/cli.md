@@ -313,6 +313,7 @@ See [palettes.md](palettes.md). The `palette`, `ramp`, `variant` and
 
 ```
 pxo palette list | add <key> <#hex> <name> | set <entry> <#hex> | rename <entry> <name> | rm <entry> [--replace color]
+pxo palette library [name]
 pxo palette load <file.(hex|gpl|pal|ase|aseprite)|built-in|'#hex=name,#hex'> [--remap]
 pxo palette save <out.(hex|gpl|pal|ase|png)>
 pxo palette tidy [--unused]

@@ -10,6 +10,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/doc"
 	"github.com/CeyhunBoran/pixopher/internal/errs"
 	"github.com/CeyhunBoran/pixopher/internal/lint"
+	"github.com/CeyhunBoran/pixopher/palettes"
 )
 
 func init() { Default.Register(lintFixOp{}) }
@@ -350,7 +351,7 @@ func mergeNearDuplicates(ctx *Ctx) (int, error) {
 	d := ctx.Doc
 	for n := 0; ; n++ {
 		merged := false
-		for _, p := range lint.NearDuplicates(d) {
+		for _, p := range lint.NearDuplicates(d, palettes.Entries()) {
 			if lint.Protected(d, p.B) {
 				continue
 			}

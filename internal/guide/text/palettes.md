@@ -2,7 +2,7 @@
 
 How to choose colors, build ramps and make recolored variants.
 
-A document starts with 16 named colors and the ramps `blue`, `gray`, `green` and `warm`. `pxo palette list` prints them. Use the colors the user names; otherwise start from these and add ramps for the materials the sprite needs.
+A document starts with 16 named colors and the ramps `blue`, `gray`, `green` and `warm`, or with another built-in palette. `pxo palette list` prints what it has. Use the colors the user names; otherwise [choose a palette](#choosing-a-built-in-palette) and add ramps for the materials the sprite needs.
 
 ```sh
 pxo new gem.pxo --size 16x16
@@ -35,17 +35,42 @@ pxo export 'gem-{variant}.png' --variants all
 
 `pxo recolor ruby=blue` repaints the pixels themselves. Both ways map step to step, so the two ramps need the same number of steps.
 
+## Choosing a built-in palette
+
+The first that fits:
+
+1. The palette the user names.
+2. One whose tags or "good for" match the user's words: "retro" is `retro-console`, "cozy" is `warm` or `muted`.
+3. One of a fitting size: 4 to 16 colors for a sprite up to 32x32, 32 to 64 for a scene.
+4. `default`.
+
+When several fit, prefer the one whose "good for" is closest, then the smaller one.
+
+{{library}}
+```sh
+pxo palette library na16
+pxo new fox.pxo --palette na16
+pxo ellipse 16,16 9,7 fire -f fox.pxo
+pxo palette load db16 --remap -f fox.pxo
+```
+
+- Each has ramps, so `shade` works at once. From 16 colors up most are materials, such as `skin`, `leaf`, `water` and `fire`. `palette library NAME` shows them.
+- The dark color for outlines is `ink` in all of them.
+- **A color can be in several ramps.** `shade` uses the one it is the base of, else the first by name. So fill with a ramp's name (`skin`), and white fur or cloth with `bone` where there is one.
+- When you change palettes, a ramp of the drawing that stays keeps its name, and the new palette's comes as `fire_db16`. Keys and names can differ from the library's (`orange_2`): run `palette list` before you draw on.
+- **Stay in one palette**, so that everything in the sprite looks lit by the same light. Use 3 or 4 steps for each material, also from a big one. `lint` reports `many-colors` when a small canvas has too many.
+
 ## Palettes from elsewhere
 
 ```sh
-pxo palette save gem.gpl
+pxo palette save gem.gpl -f gem.pxo
 pxo new hero.pxo --palette gem.gpl
 pxo ellipse 8,8 6,6 cream -f hero.pxo
 pxo palette load '#1a1c2c=ink,#b13e53=red,#ffcd75=gold' --remap -f hero.pxo
 ```
 
 - Files can be `.hex`, `.gpl`, `.pal`, `.ase`, or a `.png` with one pixel per color. A list of hex colors works in their place, with a name after `=` when you want to choose it.
-- `palette load` keeps the colors you have already drawn with, so the sprite looks the same. `--remap` repaints it with the closest new colors, and keeps the steps of a ramp apart where it can. Look at it afterwards, and read the warnings: close shades can become one.
+- `palette load` keeps the colors you have already drawn with, so the sprite looks the same. `--remap` repaints it with the closest new colors, and keeps the steps of a ramp apart where it can. Look at it, and read the warnings: close shades can become one.
 - A palette file holds no ramps. An old ramp stays when you drew with two or more of its steps; a warning names each one that goes though you had drawn with it. With `--remap` it stays when its new colors still go from dark to light. Add `--ramps auto` to have the colors grouped by hue (`blues`, `browns`), then run `palette list` for the new keys and ramps. It is a guess: `ramp add` your own for each material, dark to light, where it is off.
 - `palette save` is a command of its own, not a script line; over MCP it is `pixopher_export` with such a file name, where a `.png` is the drawing. `.gpl` and `.ase` keep the names; `.hex`, `.pal` and `.png` hold just the colors.
 - Over 82 colors need two-character keys: `palette widen` doubles every key (`o` becomes `oo`).

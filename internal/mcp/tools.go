@@ -79,6 +79,9 @@ func (s *Server) manualTools() map[string]guide.Tool {
 	out["palette save"] = guide.Tool{Call: "`pixopher_export`", Returns: returns["export"], Fields: []ops.ArgSpec{fileField, {
 		Name: "out", Kind: ops.KindString, Required: true, Help: "the palette file, ending in .hex, .gpl, .pal or .ase; a .png would be the drawing",
 	}}}
+	out["palette library"] = guide.Tool{Call: "the resource `pixopher://palettes`",
+		Returns: "The resource `pixopher://palettes` has every built-in palette with its colors and ramps, and the topic `palettes` of `pixopher_guide` has the list to choose from. " +
+			"A document made with one shows its colors with `palette list`."}
 	return out
 }
 

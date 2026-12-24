@@ -1,0 +1,162 @@
+$ pxo palette library
+exit 0
+--- stdout
+default  16 colors  bright, all-purpose
+  good for: any sprite; the balanced set that new documents start with
+  ramps: blue, gray, green, warm
+  Sweetie 16 by GrafxKid, license: none stated, https://lospec.com/palette-list/sweetie-16
+
+1bit  2 colors  1-bit, high-contrast
+  good for: icons, silhouettes and dithered art in two colors
+  ramps: mono
+  1-bit by pixopher, license: MIT, https://github.com/CeyhunBoran/pixopher
+
+aap64  64 colors  earthy, all-purpose
+  good for: scenes of natural materials: rock, sand, wood, skin, grass and water
+  ramps: clay, coral, earth, fire, leaf, mauve, sea, skin, sky, steel, water, wood
+  AAP-64 by Adigun A. Polack, license: free to use, https://pixeljoint.com/pixelart/119466.htm
+
+apollo  46 colors  muted, all-purpose
+  good for: moody scenes and characters with smooth, natural ramps
+  ramps: blue, gray, leaf, purple, red, skin, wood
+  Apollo by AdamCYounis, license: none stated, https://lospec.com/palette-list/apollo
+
+axulart32  32 colors  bright, retro-console, all-purpose
+  good for: handheld-console style characters, magic and clear skies
+  ramps: berry, clay, gold, leaf, lilac, orchid, sand, teal, violet, water
+  AxulArt 32 by AxulArt, license: CC-BY-4.0, https://axulart.itch.io/axulart-32-color-palette
+
+db16  16 colors  muted, earthy, all-purpose
+  good for: natural game art, such as dirt, stone, plants and characters, in few colors
+  ramps: bone, fire, leaf, skin, stone, water
+  DB16 by DawnBringer, license: free to use, https://pixeljoint.com/forum/forum_posts.asp?TID=12795
+
+db32  32 colors  muted, earthy, all-purpose
+  good for: game sprites and tiles of many materials: wood, skin, plants, water and stone
+  ramps: fire, leaf, olive, pink, red, sea, sky, stone, wood
+  DB32 by DawnBringer, license: none stated, https://pixeljoint.com/forum/forum_posts.asp?TID=16247
+
+ember  8 colors  warm, high-contrast
+  good for: fire, lava, autumn and sunset sprites
+  ramps: ash, bone, fire
+  Ember by pixopher, license: MIT, https://github.com/CeyhunBoran/pixopher
+
+endesga32  32 colors  bright, high-contrast, all-purpose
+  good for: vivid characters, items and effects with strong outlines
+  ramps: berry, fire, leaf, rust, skin, steel, water, wood
+  Endesga 32 by ENDESGA, license: none stated, https://lospec.com/palette-list/endesga-32
+
+endesga64  64 colors  bright, high-contrast
+  good for: large, saturated scenes with glow, magic and many materials
+  ramps: gold, gray, leaf, magenta, red, rust, skin, steel, violet, water
+  Endesga 64 by ENDESGA, license: none stated, https://lospec.com/palette-list/endesga-64
+
+frost  8 colors  cool
+  good for: ice, water, night and winter sprites
+  ramps: ice, slate
+  Frost by pixopher, license: MIT, https://github.com/CeyhunBoran/pixopher
+
+gameboy  4 colors  4-shade, retro-console
+  good for: sprites in the look of an early handheld console
+  ramps: shades
+  Handheld green by pixopher, license: MIT, https://github.com/CeyhunBoran/pixopher
+
+na16  16 colors  muted, warm
+  good for: cozy scenes and characters with soft contrast in few colors
+  ramps: berry, bone, dusk, fire, leaf, skin, water
+  NA16 by Nauris, license: none stated, https://lospec.com/palette-list/na16
+
+pastel  8 colors  pastel, bright
+  good for: cute, soft characters, sweets and flowers
+  ramps: air, blush, meadow
+  Pastel by pixopher, license: MIT, https://github.com/CeyhunBoran/pixopher
+
+pico8  16 colors  bright, high-contrast, retro-console
+  good for: small, loud game sprites and icons that must read at a glance
+  ramps: bone, candy, fire, leaf, skin, stone, water
+  PICO-8 by Lexaloffle Games, license: CC0-1.0, https://www.lexaloffle.com/pico-8.php?page=faq
+
+resurrect64  64 colors  warm, all-purpose
+  good for: rich scenes and characters, and painterly shading with long ramps
+  ramps: berry, blue, dust, fire, leaf, moss, olive, pink, purple, rust, stone, teal, wood
+  Resurrect 64 by Kerrie Lake, license: none stated, https://lospec.com/palette-list/resurrect-64
+
+$ pxo palette library --json
+exit 0
+--- stdout
+{"ok":true,"palettes":[{"name":"default","title":"Sweetie 16","colors":16,"tags":["bright","all-purpose"],"good_for":"any sprite; the balanced set that new documents start with","by":"GrafxKid","source":"https://lospec.com/palette-list/sweetie-16","license":"none stated","ramp_names":["blue","gray","green","warm"]},{"name":"1bit","title":"1-bit","colors":2,"tags":["1-bit","high-contrast"],"good_for":"icons, silhouettes and dithered art in two colors","by":"pixopher","source":"https://github.com/CeyhunBoran/pixopher","license":"MIT","ramp_names":["mono"]},{"name":"aap64","title":"AAP-64","colors":64,"tags":["earthy","all-purpose"],"good_for":"scenes of natural materials: rock, sand, wood, skin, grass and water","by":"Adigun A. Polack","source":"https://pixeljoint.com/pixelart/119466.htm","license":"free to use","ramp_names":["clay","coral","earth","fire","leaf","mauve","sea","skin","sky","steel","water","wood"]},{"name":"apollo","title":"Apollo","colors":46,"tags":["muted","all-purpose"],"good_for":"moody scenes and characters with smooth, natural ramps","by":"AdamCYounis","source":"https://lospec.com/palette-list/apollo","license":"none stated","ramp_names":["blue","gray","leaf","purple","red","skin","wood"]},{"name":"axulart32","title":"AxulArt 32","colors":32,"tags":["bright","retro-console","all-purpose"],"good_for":"handheld-console style characters, magic and clear skies","by":"AxulArt","source":"https://axulart.itch.io/axulart-32-color-palette","license":"CC-BY-4.0","ramp_names":["berry","clay","gold","leaf","lilac","orchid","sand","teal","violet","water"]},{"name":"db16","title":"DB16","colors":16,"tags":["muted","earthy","all-purpose"],"good_for":"natural game art, such as dirt, stone, plants and characters, in few colors","by":"DawnBringer","source":"https://pixeljoint.com/forum/forum_posts.asp?TID=12795","license":"free to use","ramp_names":["bone","fire","leaf","skin","stone","water"]},{"name":"db32","title":"DB32","colors":32,"tags":["muted","earthy","all-purpose"],"good_for":"game sprites and tiles of many materials: wood, skin, plants, water and stone","by":"DawnBringer","source":"https://pixeljoint.com/forum/forum_posts.asp?TID=16247","license":"none stated","ramp_names":["fire","leaf","olive","pink","red","sea","sky","stone","wood"]},{"name":"ember","title":"Ember","colors":8,"tags":["warm","high-contrast"],"good_for":"fire, lava, autumn and sunset sprites","by":"pixopher","source":"https://github.com/CeyhunBoran/pixopher","license":"MIT","ramp_names":["ash","bone","fire"]},{"name":"endesga32","title":"Endesga 32","colors":32,"tags":["bright","high-contrast","all-purpose"],"good_for":"vivid characters, items and effects with strong outlines","by":"ENDESGA","source":"https://lospec.com/palette-list/endesga-32","license":"none stated","ramp_names":["berry","fire","leaf","rust","skin","steel","water","wood"]},{"name":"endesga64","title":"Endesga 64","colors":64,"tags":["bright","high-contrast"],"good_for":"large, saturated scenes with glow, magic and many materials","by":"ENDESGA","source":"https://lospec.com/palette-list/endesga-64","license":"none stated","ramp_names":["gold","gray","leaf","magenta","red","rust","skin","steel","violet","water"]},{"name":"frost","title":"Frost","colors":8,"tags":["cool"],"good_for":"ice, water, night and winter sprites","by":"pixopher","source":"https://github.com/CeyhunBoran/pixopher","license":"MIT","ramp_names":["ice","slate"]},{"name":"gameboy","title":"Handheld green","colors":4,"tags":["4-shade","retro-console"],"good_for":"sprites in the look of an early handheld console","by":"pixopher","source":"https://github.com/CeyhunBoran/pixopher","license":"MIT","ramp_names":["shades"]},{"name":"na16","title":"NA16","colors":16,"tags":["muted","warm"],"good_for":"cozy scenes and characters with soft contrast in few colors","by":"Nauris","source":"https://lospec.com/palette-list/na16","license":"none stated","ramp_names":["berry","bone","dusk","fire","leaf","skin","water"]},{"name":"pastel","title":"Pastel","colors":8,"tags":["pastel","bright"],"good_for":"cute, soft characters, sweets and flowers","by":"pixopher","source":"https://github.com/CeyhunBoran/pixopher","license":"MIT","ramp_names":["air","blush","meadow"]},{"name":"pico8","title":"PICO-8","colors":16,"tags":["bright","high-contrast","retro-console"],"good_for":"small, loud game sprites and icons that must read at a glance","by":"Lexaloffle Games","source":"https://www.lexaloffle.com/pico-8.php?page=faq","license":"CC0-1.0","ramp_names":["bone","candy","fire","leaf","skin","stone","water"]},{"name":"resurrect64","title":"Resurrect 64","colors":64,"tags":["warm","all-purpose"],"good_for":"rich scenes and characters, and painterly shading with long ramps","by":"Kerrie Lake","source":"https://lospec.com/palette-list/resurrect-64","license":"none stated","ramp_names":["berry","blue","dust","fire","leaf","moss","olive","pink","purple","rust","stone","teal","wood"]}]}
+
+$ pxo palette library gameboy
+exit 0
+--- stdout
+gameboy  4 colors  4-shade, retro-console
+good for: sprites in the look of an early handheld console
+Handheld green by pixopher, license: MIT, https://github.com/CeyhunBoran/pixopher
+
+k  #0f2a1d  ink
+d  #2f5d3a  dark
+l  #7fa650  light
+w  #d3e29a  lightest
+ramp shades  k d [l] w
+
+$ pxo palette library gameboy --json
+exit 0
+--- stdout
+{"ok":true,"name":"gameboy","title":"Handheld green","colors":4,"tags":["4-shade","retro-console"],"good_for":"sprites in the look of an early handheld console","by":"pixopher","source":"https://github.com/CeyhunBoran/pixopher","license":"MIT","key_width":1,"entries":[{"key":"k","name":"ink","color":"#0f2a1d"},{"key":"d","name":"dark","color":"#2f5d3a"},{"key":"l","name":"light","color":"#7fa650"},{"key":"w","name":"lightest","color":"#d3e29a"}],"ramps":{"shades":{"steps":["k","d","l","w"],"base":2}}}
+
+$ pxo palette library db61
+exit 1
+--- stderr
+error[usage]: no built-in palette "db61"
+hint: did you mean "db16"?
+
+$ pxo palette library nothing-like-it --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"no built-in palette \"nothing-like-it\"","hint":"they are default, 1bit, aap64, apollo, axulart32, db16, db32, ember, endesga32, endesga64, frost, gameboy, na16, pastel, pico8, resurrect64","arg":"name"}}
+
+$ pxo palette library db16 db32
+exit 1
+--- stderr
+error[usage]: unexpected argument "db32"
+hint: see `pixopher palette library --help`
+
+$ pxo palette library -f a.pxo
+exit 1
+--- stderr
+error[usage]: unknown flag -f
+hint: see `pixopher palette library --help`
+
+$ pxo new fox.pxo --size 8x8 --palette na16
+exit 0
+--- stdout
+ok rev 0  +0px
+
+$ pxo rect 1,1 6,6 fire
+exit 0
+--- stdout
+ok rev 1  +36px  bbox 1,1 6,6
+
+$ pxo lint
+exit 0
+--- stdout
+no findings
+
+$ pxo palette load db15
+exit 1
+--- stderr
+error[usage]: no built-in palette "db15"
+hint: did you mean "db16"?
+
+$ pxo palette load ember --remap
+exit 0
+--- stdout
+ok rev 2  +36px  bbox 1,1 6,6
+--- stderr
+warning: the drawing keeps its own ramps of these names, so the palette's are called: fire_ember
+
+$ pxo undo
+exit 0
+--- stdout
+ok rev 3  +36px  bbox 1,1 6,6  undid t_0002
+

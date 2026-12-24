@@ -178,9 +178,9 @@ using only MCP tools, with viewers updating live.
 
 ## M10: Libraries and helpers → release 0.6
 
-- [ ] Built-in palette library with suggested ramps and attributions, and the rule for choosing one in `guide palettes`
-- [ ] Animation helpers: `tween`, `anim breathe/bob/blink`, `frame shift-layer`, and `layer import --frames` for an animated reference, with a rule for frames the document lacks
-- [ ] Tile mode: wrap drawing, 3x3 preview, `lint seam`, `tileset autotile`, and `guide tiles`
+- [x] Slice 1: built-in palette library with suggested ramps and attributions, `palette library`, the rule for choosing one in `guide palettes`, and `lint many-colors`
+- [ ] Slice 2: animation helpers: `tween`, `anim breathe/bob/blink`, `frame shift-layer`, and `layer import --frames` for an animated reference, with a rule for frames the document lacks
+- [ ] Slice 3: tile mode: wrap drawing, 3x3 preview, `lint seam`, `tileset autotile`, and `guide tiles`
 
 ## M11: Distribution and 1.0
 

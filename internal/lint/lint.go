@@ -63,10 +63,10 @@ type Input struct {
 	// a region is not wrongly flagged; the caller keeps only the findings at
 	// positions inside it.
 	Region doc.Rect
-	// Default is the palette a new document starts with. Nobody chose its
-	// colors, so unused-color doesn't report the ones that are still as they
-	// are here.
-	Default []doc.Entry
+	// BuiltIn is the entries of each palette that ships with pixopher. Nobody
+	// chose their colors one by one, so unused-color doesn't report the ones that
+	// are still as they are here, and near-duplicate-color no pair of one palette.
+	BuiltIn [][]doc.Entry
 }
 
 // Inside reports whether x,y is in the region, or anywhere when there is none.

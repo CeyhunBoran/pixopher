@@ -1,0 +1,25 @@
+# Pastel, a palette of pixopher's own.
+#
+# title: Pastel
+# by: pixopher
+# source: https://github.com/CeyhunBoran/pixopher
+# license: MIT
+# tags: pastel, bright
+# good for: cute, soft characters, sweets and flowers
+pixopher = 1
+size = [1, 1]
+
+[palette]
+p = ["#4a4063", "ink"]
+l = ["#8a76a8", "lilac"]
+r = ["#d991b0", "rose"]
+c = ["#f4b8a8", "peach"]
+y = ["#f8e0ac", "butter"]
+g = ["#b5d9a6", "mint"]
+s = ["#94c6d8", "sky"]
+w = ["#fdf6ec", "white"]
+
+[ramps]
+air = { steps = ["p", "l", "s", "w"], base = "s" }
+blush = { steps = ["p", "r", "c", "y"], base = "c" }
+meadow = ["l", "g", "w"]

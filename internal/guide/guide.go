@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/CeyhunBoran/pixopher/internal/ops"
+	"github.com/CeyhunBoran/pixopher/palettes"
 )
 
 //go:embed text/*.md
@@ -23,7 +24,18 @@ func Topic(name string) (string, bool) {
 	if !slices.Contains(topics, name) {
 		return "", false
 	}
-	return read(name), true
+	return strings.Replace(read(name), "{{library}}\n", library(), 1), true
+}
+
+// library is the table of built-in palettes to choose from.
+func library() string {
+	var b strings.Builder
+	b.WriteString("| Name | Colors | Tags | Good for |\n| --- | --- | --- | --- |\n")
+	for _, name := range palettes.Names() {
+		p, _ := palettes.Describe(name)
+		fmt.Fprintf(&b, "| `%s` | %d | %s | %s |\n", p.Name, p.Colors, strings.Join(p.Tags, ", "), p.GoodFor)
+	}
+	return b.String()
 }
 
 // topicSummary is the first paragraph of a topic, below its title.

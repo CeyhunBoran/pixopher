@@ -1,0 +1,25 @@
+# Ember, a palette of pixopher's own.
+#
+# title: Ember
+# by: pixopher
+# source: https://github.com/CeyhunBoran/pixopher
+# license: MIT
+# tags: warm, high-contrast
+# good for: fire, lava, autumn and sunset sprites
+pixopher = 1
+size = [1, 1]
+
+[palette]
+o = ["#1f1420", "ink"]
+p = ["#4a1f33", "wine"]
+r = ["#87293a", "red"]
+c = ["#c4472f", "rust"]
+a = ["#e8822e", "orange"]
+y = ["#f7bd4a", "gold"]
+w = ["#fbe8a6", "cream"]
+s = ["#7a5a55", "taupe"]
+
+[ramps]
+ash = ["p", "s", "w"]
+bone = { steps = ["y", "w"], base = "w" }
+fire = ["o", "p", "r", "c", "a", "y", "w"]

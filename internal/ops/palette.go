@@ -177,7 +177,10 @@ func rampReport(d *doc.Doc, r doc.Ramp) PaletteRamp {
 }
 
 // Observe lists the palette and ramps.
-func (paletteListOp) Observe(d *doc.Doc, _ Args) (Report, error) {
+func (paletteListOp) Observe(d *doc.Doc, _ Args) (Report, error) { return ReportPalette(d), nil }
+
+// ReportPalette is the palette and ramps of d as palette list shows them.
+func ReportPalette(d *doc.Doc) *PaletteReport {
 	r := PaletteReport{KeyWidth: d.KeyWidth, Entries: []PaletteEntry{}, Ramps: map[string]PaletteRamp{}}
 	for _, e := range d.Palette.Entries[1:] {
 		r.Entries = append(r.Entries, PaletteEntry{Key: e.Key, Name: e.Name, Color: color.Hex(e.Color)})
@@ -185,7 +188,7 @@ func (paletteListOp) Observe(d *doc.Doc, _ Args) (Report, error) {
 	for name, rp := range d.Ramps {
 		r.Ramps[name] = rampReport(d, rp)
 	}
-	return &r, nil
+	return &r
 }
 
 // Text is the human form: one line per entry, then one per ramp with its

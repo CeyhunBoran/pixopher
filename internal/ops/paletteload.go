@@ -33,6 +33,7 @@ func swatchText(list []importer.Swatch) string {
 // source is a palette to load: a built-in one, or a list of colors.
 type source struct {
 	builtin *doc.Doc // its palette and ramps, or nil
+	name    string   // of the built-in one
 	list    []importer.Swatch
 }
 
@@ -51,10 +52,13 @@ func paletteSource(arg, text string, more ...string) (source, error) {
 				return source{}, errs.New(errs.UnsupportedFormat, "can't read a palette from %q: unknown format %q", text, ext).
 					WithHint("use a file ending in %s", importer.PaletteFiles).WithArg(arg)
 			}
-			return source{}, errs.New(errs.Usage, "no built-in palette %q", text).
-				WithHint("use %s, a file ending in %s, or a list such as '#1a1c2c=ink,#b13e53'", strings.Join(append(palettes.Names(), more...), ", "), importer.PaletteFiles).WithArg(arg)
+			e := errs.New(errs.Usage, "no built-in palette %q", text).WithArg(arg)
+			if best := palettes.Closest(text); best != "" {
+				return source{}, e.WithHint("did you mean %q?", best)
+			}
+			return source{}, e.WithHint("use %s, a file ending in %s, or a list such as '#1a1c2c=ink,#b13e53'", strings.Join(append(palettes.Names(), more...), ", "), importer.PaletteFiles)
 		}
-		return source{builtin: pal}, nil
+		return source{builtin: pal, name: text}, nil
 	}
 	var list []importer.Swatch
 	seen := map[doc.RGBA]bool{}
@@ -295,7 +299,7 @@ func (paletteLoadOp) Apply(ctx *Ctx, args Args) error {
 		m := newMatcher(entries)
 		for _, name := range doc.SortedKeys(d.Ramps) {
 			steps := d.Ramps[name].Steps
-			drawn := slices.DeleteFunc(slices.Clone(steps), func(s doc.Index) bool { return !used[s] })
+			drawn := drawnSteps(d.Ramps[name], used)
 			if len(drawn) > 0 {
 				// The steps nobody drew with fit in around the others.
 				m.matchRamp(drawn, old, to)
@@ -308,7 +312,8 @@ func (paletteLoadOp) Apply(ctx *Ctx, args Args) error {
 			}
 		}
 	}
-	var lost []string // ramps the drawing uses that go
+	var lost []string                     // ramps the drawing uses that go
+	lostSteps := map[string][]doc.Index{} // their drawn steps
 	for _, name := range doc.SortedKeys(d.Ramps) {
 		if rampSurvives(d.Ramps[name], used, old, entries, to) {
 			continue
@@ -317,8 +322,8 @@ func (paletteLoadOp) Apply(ctx *Ctx, args Args) error {
 			return errs.New(errs.InUse, "ramp %q would go, and variant %q recolors it", name, v).
 				WithHint("remove the variant first (variant rm %s), or load without --remap", v).WithArg("remap")
 		}
-		if slices.ContainsFunc(d.Ramps[name].Steps, func(s doc.Index) bool { return used[s] }) {
-			lost = append(lost, name)
+		if drawn := drawnSteps(d.Ramps[name], used); len(drawn) > 0 {
+			lost, lostSteps[name] = append(lost, name), drawn
 		}
 		delete(d.Ramps, name)
 	}
@@ -334,7 +339,9 @@ func (paletteLoadOp) Apply(ctx *Ctx, args Args) error {
 	}
 	ctx.setPalette(entries, to)
 	if src.builtin != nil {
-		addRamps(d, src.builtin)
+		if other := addRamps(d, src); len(other) > 0 {
+			ctx.Warn("the drawing keeps its own ramps of these names, so the palette's are called: %s", strings.Join(other, ", "))
+		}
 	}
 	nameNew(d)
 	renamed := map[string]string{}
@@ -354,8 +361,20 @@ func (paletteLoadOp) Apply(ctx *Ctx, args Args) error {
 	if merged := mergedColors(d, used, old, to); merged != "" {
 		ctx.Warn("colors that became one: %s", merged)
 	}
-	// A built-in palette may have brought a ramp of the same name.
-	lost = slices.DeleteFunc(lost, func(name string) bool { _, ok := d.Ramps[name]; return ok })
+	// A built-in palette may have brought a ramp of the same name, which only
+	// makes up for the old one when the colors are in a ramp again.
+	inRamp := d.RampPositions()
+	lost = slices.DeleteFunc(lost, func(name string) bool {
+		if _, ok := d.Ramps[name]; !ok {
+			return false
+		}
+		for _, s := range lostSteps[name] {
+			if _, ok := inRamp[to[s]]; !ok {
+				return false
+			}
+		}
+		return true
+	})
 	if args.String("ramps") == rampsAuto {
 		autoRamps(d)
 	}
@@ -363,6 +382,11 @@ func (paletteLoadOp) Apply(ctx *Ctx, args Args) error {
 		ctx.Warn("ramps that are gone though the drawing uses their colors: %s; make new ones with ramp add or --ramps auto", strings.Join(lost, ", "))
 	}
 	return nil
+}
+
+// drawnSteps is the steps of r that are in used.
+func drawnSteps(r doc.Ramp, used map[doc.Index]bool) []doc.Index {
+	return slices.DeleteFunc(slices.Clone(r.Steps), func(s doc.Index) bool { return !used[s] })
 }
 
 // withRamps is used with all the steps of each ramp that the drawing has two or
@@ -513,17 +537,30 @@ func rampSurvives(r doc.Ramp, used map[doc.Index]bool, old, entries []doc.Entry,
 	return true
 }
 
-// addRamps adds the ramps of a built-in palette whose name is free. Its
-// colors are all in the palette of d by now.
-func addRamps(d *doc.Doc, pal *doc.Doc) {
-	for name, r := range pal.Ramps {
-		if _, ok := d.Ramps[name]; ok {
-			continue
-		}
+// addRamps adds the ramps of a built-in palette, whose colors are all in the
+// palette of d by now. One whose name d has for other steps is called after the
+// palette too (fire_db16); those names are returned.
+func addRamps(d *doc.Doc, src source) []string {
+	var other []string
+	for _, name := range doc.SortedKeys(src.builtin.Ramps) {
+		r := src.builtin.Ramps[name]
 		steps := make([]doc.Index, len(r.Steps))
 		for i, s := range r.Steps {
-			steps[i], _ = d.Palette.ByColor(pal.Palette.Entries[s].Color)
+			steps[i], _ = d.Palette.ByColor(src.builtin.Palette.Entries[s].Color)
 		}
-		d.Ramps[name] = doc.Ramp{Steps: steps, Base: r.Base}
+		as := name
+		if have, ok := d.Ramps[as]; ok {
+			if slices.Equal(have.Steps, steps) {
+				continue
+			}
+			as = name + "_" + src.name
+			if have, ok := d.Ramps[as]; ok && slices.Equal(have.Steps, steps) {
+				continue
+			}
+			as = freeName(as, takenNames(d))
+			other = append(other, as)
+		}
+		d.Ramps[as] = doc.Ramp{Steps: steps, Base: r.Base}
 	}
+	return other
 }

@@ -1,0 +1,24 @@
+# Frost, a palette of pixopher's own.
+#
+# title: Frost
+# by: pixopher
+# source: https://github.com/CeyhunBoran/pixopher
+# license: MIT
+# tags: cool
+# good for: ice, water, night and winter sprites
+pixopher = 1
+size = [1, 1]
+
+[palette]
+o = ["#101527", "ink"]
+n = ["#1f2f56", "navy"]
+b = ["#2f5488", "blue"]
+c = ["#3f86b5", "azure"]
+s = ["#6cbccf", "sky"]
+i = ["#aee3df", "mist"]
+w = ["#f0fbf6", "snow"]
+a = ["#6b6f96", "lavender"]
+
+[ramps]
+ice = ["o", "n", "b", "c", "s", "i", "w"]
+slate = ["n", "a", "w"]

@@ -127,9 +127,9 @@ func TestRawPolylineIsFlagged(t *testing.T) {
 
 // TestBuiltInPalettesAreQuiet: a fresh document from every built-in
 // palette, with every color used, gets no near-duplicate-color or
-// low-contrast-ramp finding. The default thresholds sit below
-// the closest pair and the closest ramp neighbors of the palettes pixopher
-// ships, because an agent would "fix" a palette it was handed.
+// low-contrast-ramp finding. The ramps keep
+// their steps above the default threshold, and a pair that an author put into one
+// palette is no duplicate, because an agent would "fix" a palette it was handed.
 func TestBuiltInPalettesAreQuiet(t *testing.T) {
 	for _, name := range palettes.Names() {
 		d, ok := palettes.Load(name)
@@ -142,7 +142,7 @@ func TestBuiltInPalettesAreQuiet(t *testing.T) {
 		for i := 1; i < n; i++ {
 			d.SetPixel(0, 0, i, 0, doc.Index(i))
 		}
-		in := &lint.Input{Doc: d, Pix: d.Pixels(0, 0)}
+		in := &lint.Input{Doc: d, Pix: d.Pixels(0, 0), BuiltIn: palettes.Entries()}
 		if fs := lint.Run(in, []string{"near-duplicate-color", "low-contrast-ramp"}); len(fs) != 0 {
 			t.Errorf("palette %q: %s", name, fs[0].Message)
 		}

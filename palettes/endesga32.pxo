@@ -1,0 +1,54 @@
+# Endesga 32 by ENDESGA (see README.md), with keys, names and ramps of pixopher's own.
+#
+# title: Endesga 32
+# by: ENDESGA
+# source: https://lospec.com/palette-list/endesga-32
+# license: none stated
+# tags: bright, high-contrast, all-purpose
+# good for: vivid characters, items and effects with strong outlines
+pixopher = 1
+size = [1, 1]
+
+[palette]
+a = ["#be4a2f", "rust_1"]
+b = ["#d77643", "rust_2"]
+c = ["#ead4aa", "wood_4"]
+d = ["#e4a672", "wood_3"]
+e = ["#b86f50", "wood_2"]
+f = ["#733e39", "wood_1"]
+g = ["#3e2731", "wood_0"]
+h = ["#a22633", "fire_0"]
+i = ["#e43b44", "fire_1"]
+j = ["#f77622", "fire_2"]
+k = ["#feae34", "fire_3"]
+l = ["#fee761", "fire_4"]
+m = ["#63c74d", "leaf_3"]
+n = ["#3e8948", "leaf_2"]
+o = ["#265c42", "leaf_1"]
+p = ["#193c3e", "leaf_0"]
+q = ["#124e89", "water_1"]
+r = ["#0099db", "water_2"]
+s = ["#2ce8f5", "water_3"]
+t = ["#ffffff", "steel_6"]
+u = ["#c0cbdc", "steel_5"]
+v = ["#8b9bb4", "steel_4"]
+w = ["#5a6988", "steel_3"]
+x = ["#3a4466", "steel_2"]
+y = ["#262b44", "steel_1"]
+z = ["#181425", "ink"]
+A = ["#ff0044", "neon_red"]
+B = ["#68386c", "berry_0"]
+C = ["#b55088", "berry_1"]
+D = ["#f6757a", "berry_2"]
+E = ["#e8b796", "skin_2"]
+F = ["#c28569", "skin_1"]
+
+[ramps]
+berry = ["B", "C", "D"]
+fire = ["h", "i", "j", "k", "l"]
+leaf = ["p", "o", "n", "m"]
+rust = ["f", "a", "b"]
+skin = ["f", "F", "E"]
+steel = ["z", "y", "x", "w", "v", "u", "t"]
+water = { steps = ["y", "q", "r", "s"], base = "r" }
+wood = ["g", "f", "e", "d", "c"]

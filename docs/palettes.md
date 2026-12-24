@@ -41,6 +41,7 @@ commands (`'#ff8800'`). Batch scripts don't need quotes.
 ## Palette commands
 
 ```
+pxo palette library [name]             # the built-in palettes   [done]
 pxo palette list                       # keys, names, hex, ramps; --json   [done]
 pxo palette add k '#ffcc99' skin       # key, color, name   [done]
 pxo palette set skin '#ffd0a0'         # change a color (all pixels using it change)   [done]
@@ -174,7 +175,9 @@ called like the new name, because a variant can't hold one name twice.
   folder, is the step's caption, unless `-m` or a `---` line gives one or the
   step does more than this load. The names of the file that
   can be entry names are kept, in lowercase with `_`; the rest are generated.
-- A **built-in** palette brings its ramps.
+- A **built-in** palette brings its ramps. A ramp of the drawing that stays keeps
+  its name, and the palette's ramp of that name is called after the palette
+  (`fire_db16`), with a warning.
 
 `new --palette` takes the same three, or `none`. A list or file of more than
 82 colors starts the new document at key width 2.
@@ -329,32 +332,71 @@ pxo recolor --variant night         # the palette takes night's colors
 - `--variant` only changes palette colors, so it takes no pairs and no
   `--region`. The variant stays.
 
-## Built-in palette library [wip]
+## Built-in palette library [done]
 
-`default` is **[done]**: the 16 colors of Sweetie 16 by GrafxKid, with
-the ramps `warm`, `green`, `blue` and `gray`, and keys that recall the names
-(`o` ink, `r` red, `c` coral, `y` yellow, `l` lime, `g` green, `t` teal, `n`
-navy, `b` blue, `s` sky, `i` ice, `w` white, `f` fog, `a` ash, `d` dusk, `p`
-plum). `pxo new` starts from `default`; `--palette none` gives an empty
-palette.
+```
+pxo palette library                    # every built-in palette in short
+pxo palette library db16               # one, with its colors and ramps
+pxo new hero.pxo --palette db16        # start with it
+pxo palette load db16 [--remap]        # change to it
+```
 
-The rest is **[planned]**: ship a set of well-known, freely licensed palettes embedded in the binary.
-Only palettes whose authors allow redistribution get included, and the
-attribution goes in `palettes/README.md`. Candidates:
+`palettes/README.md` lists the palettes with their authors, the authors' terms
+and where they published them. `default` is what `pxo new` starts from: the 16
+colors of Sweetie 16 by GrafxKid, with the ramps `warm`, `green`, `blue` and
+`gray`, and keys that recall the names (`o` ink, `r` red, `c` coral, `y` yellow,
+`l` lime, `g` green, `t` teal, `n` navy, `b` blue, `s` sky, `i` ice, `w` white,
+`f` fog, `a` ash, `d` dusk, `p` plum). `--palette none` gives an empty palette.
 
-- `endesga32`, `endesga64`, `resurrect64`, `apollo`, `na16`,
-  `db16`, `db32`, `pico8`, `gameboy` (4-shade green), `1bit`.
-- Each built-in palette ships with **suggested ramps**, so shading works
-  right away.
+- **Colors** are the author's, unchanged and in the author's order. A palette
+  whose author has published no terms is included with credit, and its license
+  reads `none stated`. It is removed if the author objects.
+- **Ramps** are pixopher's suggestion, so that shading works right away. They
+  are named after materials, and common ones have the same name in most palettes
+  (`skin`, `leaf`, `water`, `stone`, `fire`, `wood`). Neighbors are at least the
+  default `low_contrast_delta_e` apart. A color can be in more than one ramp, mostly
+  at the dark or light end. No two have the same base, because `shade` goes by
+  that. `bone` is there to shade something white.
+- **Names**: every palette has an `ink`, a dark color for outlines. Up to 16
+  colors, each has a word (`navy`). In the larger palettes a
+  color is named after its first ramp and its place there, dark to light
+  (`water_2`), as `ramp gen` does, and one in no ramp has a word. No name is also
+  a ramp's, except in `default`.
+- **Tags** are a fixed list: `warm`, `cool`, `muted`, `bright`, `pastel`,
+  `earthy`, `high-contrast`, `retro-console`, `4-shade`, `1-bit`, `all-purpose`.
+  A test compares it with the palettes.
+- The description is in the comment that each palette's own file starts with,
+  because a document has no such fields.
 
-`pxo palette library` lists them with swatches (rendered in the terminal).
-Each palette also carries metadata for agents **[planned, M10]**: its
-color count, tags such as `warm`, `muted`, `retro-console` or `4-shade`, a
-one-line "good for", and its ramps. `palette library --json` and
-`pixopher://palettes` return it, and `guide palettes` gives the rule for
-choosing: the palette the user names, else tags matching the request's style
-words, else a size that fits the sprite (4-16 colors for small sprites,
-32-64 for scenes), else `default`. There is no `palette suggest`. Tags come from a fixed list kept in this doc and checked by a test, and the metadata lives in each palette's own file. A [lint](lint.md) rule flags a document that uses far more colors than its size suggests.
+`palette library` reads no document, so it takes no `-f` and is no script line.
+In a terminal it also shows the colors, unless `NO_COLOR` is set. `--json` is one
+line (wrapped here), `default` first and then by name:
 
-A built-in palette loads with `palette load <name>`, like a
-[palette file](#palette-files-done).
+```json
+{"ok": true, "palettes": [{"name": "db16", "title": "DB16", "colors": 16,
+ "tags": ["muted", "earthy", "all-purpose"], "good_for": "natural game art, ...",
+ "by": "DawnBringer", "source": "https://...", "license": "free to use",
+ "ramp_names": ["fire", "leaf", "skin", "stone", "water"]}]}
+```
+
+With a name it is that palette alone: the same fields, but `key_width`, `entries`
+and `ramps` as in [`palette list`](#palette-commands) instead of `ramp_names`:
+
+```json
+{"ok": true, "name": "db16", "title": "DB16", "colors": 16, "tags": [...], "good_for": "...",
+ "by": "DawnBringer", "source": "https://...", "license": "free to use", "key_width": 1,
+ "entries": [{"key": "k", "name": "black", "color": "#140c1c"}],
+ "ramps": {"leaf": {"steps": ["f", "g", "y"], "base": 1}}}
+```
+
+A name that is no built-in palette is `usage`. The hint also knows them by title
+and without regard to case (`NA16`, `sweetie 16`). The MCP resource
+`pixopher://palettes` has every palette in the second form.
+
+**Choosing one** is a written rule in `guide palettes`, next to a table of the
+palettes, and not a command: the palette the user names, else one whose tags or
+"good for" match the request's words, else a size that fits (4 to 16 colors for a
+sprite up to 32x32, 32 to 64 for a scene), else `default`. [Lint](lint.md)
+reports `many-colors` when a drawing uses far more colors than its size needs.
+
+A palette that isn't built in loads from a [file](#palette-files-done).

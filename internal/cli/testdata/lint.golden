@@ -94,7 +94,7 @@ no findings
 $ pxo lint --rule nope --json
 exit 1
 --- stdout
-{"ok":false,"error":{"code":"usage","message":"there is no lint rule \"nope\"","hint":"the rules are palette-overflow, off-palette, near-duplicate-color, low-contrast-ramp, unused-color, orphan-pixel, jaggy-line, doubled-line, outline-gap, banding, pillow-shading, light-inconsistency, stray-alpha, silhouette-noise, symmetry-break, empty-layer, empty-frame, frame-jitter","arg":"rule"}}
+{"ok":false,"error":{"code":"usage","message":"there is no lint rule \"nope\"","hint":"the rules are palette-overflow, many-colors, off-palette, near-duplicate-color, low-contrast-ramp, unused-color, orphan-pixel, jaggy-line, doubled-line, outline-gap, banding, pillow-shading, light-inconsistency, stray-alpha, silhouette-noise, symmetry-break, empty-layer, empty-frame, frame-jitter","arg":"rule"}}
 
 $ pxo lint --layer main --composite --json
 exit 1
@@ -284,7 +284,7 @@ warn  stray-alpha   1,1  2 pixels use "glass", which is only 128/255 opaque
 warn  stray-alpha   6,5  1 pixel uses "haze", which is only 40/255 opaque
       hint: make the color solid with `palette set h #ffffff`, or `lint fix` to erase them, or if see-through is deliberate allow it with `lint config set allow_alpha haze`
 info  unused-color  -    1 palette color has no pixels: sky
-      hint: keep them for later, or remove one with `palette rm <entry>`; `lint fix --rule unused-color` removes every color and ramp that nothing uses, the default palette's too
+      hint: keep them for later, or remove one with `palette rm <entry>`; `lint fix --rule unused-color` removes every color and ramp that nothing uses, the built-in palette's too
 4 findings (3 warn, 1 info)
 
 $ pxo lint --all-frames
@@ -299,7 +299,7 @@ warn  stray-alpha   f0 6,5  1 pixel uses "haze", which is only 40/255 opaque
 warn  stray-alpha   f1 0,0  1 pixel uses "glass", which is only 128/255 opaque
       hint: make the color solid with `palette set g #60a0e0`, or `lint fix` to repaint them with the solid "sky", or if see-through is deliberate allow it with `lint config set allow_alpha glass`
 info  unused-color  -       1 palette color has no pixels: sky
-      hint: keep them for later, or remove one with `palette rm <entry>`; `lint fix --rule unused-color` removes every color and ramp that nothing uses, the default palette's too
+      hint: keep them for later, or remove one with `palette rm <entry>`; `lint fix --rule unused-color` removes every color and ramp that nothing uses, the built-in palette's too
 5 findings (4 warn, 1 info)
 
 $ pxo lint --all-frames --json --rule stray-alpha,orphan-pixel

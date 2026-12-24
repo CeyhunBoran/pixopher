@@ -89,6 +89,14 @@
         "help": "replace an existing document and remove its history"
       }
     ],
+    "json": [
+      {
+        "name": "json",
+        "type": "bool",
+        "flag": true,
+        "help": "machine-readable output, one line of JSON"
+      }
+    ],
     "read": [
       {
         "name": "file",
@@ -369,7 +377,7 @@
           "type": "string",
           "flag": true,
           "default": "default",
-          "help": "palette to start with: a built-in one (default or none for an empty palette), a file ending in .hex, .gpl, .pal, .ase or .png, or a list such as '#1a1c2c=ink,#b13e53'"
+          "help": "palette to start with: a built-in one (default, 1bit, aap64, apollo, axulart32, db16, db32, ember, endesga32, endesga64, frost, gameboy, na16, pastel, pico8, resurrect64 or none for an empty palette), a file ending in .hex, .gpl, .pal, .ase or .png, or a list such as '#1a1c2c=ink,#b13e53'"
         },
         {
           "name": "ramps",
@@ -2326,6 +2334,28 @@
       ]
     },
     {
+      "name": "palette library",
+      "group": "palette",
+      "kind": "command",
+      "script": false,
+      "summary": "List the built-in palettes, or show one with its colors and ramps",
+      "usage": "pxo palette library [name]",
+      "args": [
+        {
+          "name": "name",
+          "type": "string",
+          "flag": false,
+          "help": "the palette to show; without it, all of them in short"
+        }
+      ],
+      "common": "json",
+      "examples": [
+        "pxo palette library",
+        "pxo palette library db16",
+        "pxo palette library --json"
+      ]
+    },
+    {
       "name": "palette list",
       "group": "palette",
       "kind": "read",
@@ -2352,7 +2382,7 @@
           "type": "string",
           "flag": false,
           "required": true,
-          "help": "a file ending in .hex, .gpl, .pal, .ase or .png, a built-in palette (default), or a list such as '#1a1c2c=ink,#b13e53'"
+          "help": "a file ending in .hex, .gpl, .pal, .ase or .png, a built-in palette (default, 1bit, aap64, apollo, axulart32, db16, db32, ember, endesga32, endesga64, frost, gameboy, na16, pastel, pico8, resurrect64), or a list such as '#1a1c2c=ink,#b13e53'"
         },
         {
           "name": "remap",

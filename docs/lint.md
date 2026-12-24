@@ -2,9 +2,8 @@
 
 `pxo lint` checks a document for common pixel art mistakes and reports them
 with coordinates. It gives agents an objective feedback loop: draw, lint,
-fix. Slices 1 to 4 of M5 built the runner, `lint fix` and seventeen rules (marked
-**[done]** in the table below). The two rules that wait for features of later
-milestones are marked with the milestone.
+fix. The rules that are built are marked **[done]** in the table below. `seam` waits
+for tile mode and is marked with its milestone.
 
 ```
 $ pxo lint
@@ -171,7 +170,7 @@ needs it (`lint config set`), or switch the rule off (`lint config disable`).
 
 | Key | Rule | Default | Unit |
 | --- | --- | --- | --- |
-| `max_colors` | `palette-overflow` | no limit | colors |
+| `max_colors` | `palette-overflow`; when set, `many-colors` is silent | no limit | colors |
 | `near_duplicate_delta_e` | `near-duplicate-color` | 3 | ΔE: flags a pair closer than this |
 | `low_contrast_delta_e` | `low-contrast-ramp` | 8 | ΔE: flags neighbor steps closer than this |
 | `jaggy_tolerance` | `jaggy-line` | 1 | pixels: a step may differ from its neighbors by this much |
@@ -197,6 +196,7 @@ the two pixels left still touch at their corners).
 | Rule | Default severity | Checks | Fixable |
 | --- | --- | --- | --- |
 | `palette-overflow` [done] | error | more colors used than `max_colors` | no |
+| `many-colors` [done] | info | far more colors used than a canvas of this size needs | no |
 | `off-palette` [done] | warn | auto entries from raw hex colors | `palette tidy` |
 | `near-duplicate-color` [done] | warn | two palette colors with ΔE (OKLab) below threshold | merge |
 | `low-contrast-ramp` [done] | warn | neighboring ramp steps too close to tell apart | no |
@@ -222,17 +222,23 @@ drawn from scratch in the tests.
 
 ### How the finished rules read
 
-- The **palette rules** (`palette-overflow`, `off-palette`, `unused-color`)
+- The **palette rules** (`palette-overflow`, `many-colors`, `off-palette`, `unused-color`)
   look at the whole document: every layer (hidden ones too), every frame and
   every part. `--layer` and `--frame` don't narrow them, so a color used
   only on a hidden layer is never reported as unused. Transparent is not a
   color. `off-palette` only reports auto entries (named `auto_<hex>`) that
   have pixels.
 - `unused-color` is **one finding** that lists the first six names. It leaves out
-  the colors that are as the default palette has them (key, name and color),
-  because nobody chose those, so a fresh document has no finding. One that was
+  the colors that are as a [built-in palette](palettes.md#built-in-palette-library-done)
+  has them (name and color), because nobody chose those one by one, so a
+  fresh document has no finding. One that was
   renamed or recolored counts. When none of the colors can be removed, because
   they are steps of a ramp in use or colors of a variant, the hint says so.
+- `many-colors` accepts one and a half times the side of a square canvas with as
+  many pixels, and always 16: 24 colors at 16x16, 48 at 32x32, 96 at
+  64x64. Colors of reference layers don't count. It has no key of its own: a
+  document with `max_colors` has a limit that someone chose, so then only
+  `palette-overflow` speaks. It can also be switched off.
 - `orphan-pixel` looks at the pixels being linted (the composite by
   default). It needs all eight neighbors on the canvas, all one **opaque**
   color that differs from the pixel. So it never flags a pixel on the canvas
@@ -270,7 +276,9 @@ drawn from scratch in the tests.
 - `near-duplicate-color` compares **used** colors only (a color nobody uses is
   `unused-color`'s business) and reads the whole document like the other
   palette rules. It makes one finding per pair, in palette order, with no
-  position. A pair needs the same alpha to count as a duplicate. The hint is
+  position. A pair needs the same alpha to count as a duplicate. Two colors of one
+  built-in palette, by name and color, are no pair, because its author wants both;
+  `lint fix` leaves them too. The hint is
   `palette rm <b> --replace <a>`, or `palette set` when one of them is in a
   ramp, because `palette rm` refuses a ramp step (`in_use`).
 - `low-contrast-ramp` checks every ramp, used or not, comparing each step to

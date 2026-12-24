@@ -269,16 +269,17 @@ func TestManualIsForTools(t *testing.T) {
 	}
 	// A command that is a tool is described with the tool's own fields.
 	for topic, want := range map[string]struct{ has, not string }{
-		"run":          {"`script`: text; required; one op per line", "stdin"},
-		"look":         {"also write the sheet", ".pixopher/look.png"},
-		"undo":         {"default mcp", "PIXOPHER_AUTHOR"},
-		"rect":         {"default mcp", "PIXOPHER_AUTHOR"},
-		"export":       {".gpl", "<out>"},
-		"lint":         {"pixopher_lint", "fail"},
-		"show":         {"The grid as text", "`ansi`"},
-		"import":       {`"scale":4`, "--json"},
-		"palette save": {"pixopher_export", "--json"},
-		"palette list": {"pixopher_read", "--json"},
+		"run":             {"`script`: text; required; one op per line", "stdin"},
+		"look":            {"also write the sheet", ".pixopher/look.png"},
+		"undo":            {"default mcp", "PIXOPHER_AUTHOR"},
+		"rect":            {"default mcp", "PIXOPHER_AUTHOR"},
+		"export":          {".gpl", "<out>"},
+		"lint":            {"pixopher_lint", "fail"},
+		"show":            {"The grid as text", "`ansi`"},
+		"import":          {`"scale":4`, "--json"},
+		"palette save":    {"pixopher_export", "--json"},
+		"palette list":    {"pixopher_read", "--json"},
+		"palette library": {"pixopher://palettes", "terminal"},
 	} {
 		text := c.ok("guide", `{"topic": "`+topic+`"}`)
 		if !strings.Contains(text, want.has) || strings.Contains(text, want.not) {
@@ -388,7 +389,7 @@ func TestGuideAndResources(t *testing.T) {
 		}
 	}
 	if len(got) != 3 || got["pixopher://guide"] != guide || !strings.Contains(got["pixopher://schema"], `"layer add"`) ||
-		!strings.HasPrefix(got["pixopher://palettes"], `{"palettes":[{"name":"default",`) {
+		!strings.HasPrefix(got["pixopher://palettes"], `{"palettes":[{"name":"default",`) || !strings.Contains(got["pixopher://palettes"], `"license":"CC0-1.0"`) {
 		t.Errorf("resources are %d: %.80q", len(got), got)
 	}
 }

@@ -28,8 +28,9 @@ type Pair struct {
 
 // NearDuplicates returns the pairs of used palette colors closer than the
 // document's near_duplicate_delta_e, in palette order. It is what the rule
-// reports and what `lint fix` merges.
-func NearDuplicates(d *doc.Doc) []Pair {
+// reports and what `lint fix` merges. Two colors of one of the builtIn palettes
+// are no pair: their author put both there.
+func NearDuplicates(d *doc.Doc, builtIn [][]doc.Entry) []Pair {
 	limit := orDefault(d.Lint.NearDuplicateDE, DefaultNearDuplicateDE)
 	used := usage(d, false)
 	var out []Pair
@@ -39,13 +40,25 @@ func NearDuplicates(d *doc.Doc) []Pair {
 			if used[i] == 0 || used[j] == 0 || !colorsComparable(a, b) {
 				continue
 			}
-			if de := color.DeltaE(a.Color, b.Color); de < limit {
+			if de := color.DeltaE(a.Color, b.Color); de < limit && !together(builtIn, a, b) {
 				out = append(out, Pair{A: doc.Index(i), B: doc.Index(j), DE: de})
 			}
 		}
 	}
 	return out
 }
+
+// together reports whether one of the palettes has both a and b.
+func together(palettes [][]doc.Entry, a, b doc.Entry) bool {
+	return slices.ContainsFunc(palettes, func(p []doc.Entry) bool {
+		return slices.ContainsFunc(p, func(o doc.Entry) bool { return sameEntry(o, a) }) &&
+			slices.ContainsFunc(p, func(o doc.Entry) bool { return sameEntry(o, b) })
+	})
+}
+
+// sameEntry reports whether a and b have the same name and color. Their keys
+// can differ: a load keeps the key of a color that the document had already.
+func sameEntry(a, b doc.Entry) bool { return a.Name == b.Name && a.Color == b.Color }
 
 // Unused returns the palette entries no pixel uses, in palette order.
 func Unused(d *doc.Doc) []doc.Index {
@@ -154,7 +167,7 @@ func nearDuplicateColor(in *Input) []Finding {
 		}
 	}
 	var out []Finding
-	for _, p := range NearDuplicates(d) {
+	for _, p := range NearDuplicates(d, in.BuiltIn) {
 		a, b := d.Palette.Entries[p.A], d.Palette.Entries[p.B]
 		hint := fmt.Sprintf("merge them with `palette rm %s --replace %s` (or `lint fix`), or lower the limit with `lint config set near_duplicate_delta_e <n>` if both are deliberate", b.Key, a.Key)
 		if inRamp[p.A] || inRamp[p.B] {

@@ -121,6 +121,9 @@ reference.
   their own colors, a reduced set or a palette of yours. `--detect-scale`
   brings enlarged pixel art in at its real size, `--pixelate` shrinks photos, and a reference layer is
   there to draw over and left out of exports.
+- **Built-in palettes**: 16 of them, from 2 to 64 colors, with ramps for common
+  materials so that shading works at once. `palette library` lists what each is
+  good for and [who made it](palettes/README.md).
 - **Recolor variants**: palette swaps stored in the document, previewed by
   `look --variants` and exported with `export --variants all`.
 - **Server mode**: `pxo serve` keeps documents in memory, and other commands
@@ -129,7 +132,8 @@ reference.
 
 ## Planned
 
-- A built-in palette library.
+- Animation helpers: tweens and ready-made breathing, bobbing and blinking.
+- A tile mode that wraps drawing around the edges and checks the seams.
 
 ## License
 
@@ -139,3 +143,5 @@ Timelapse captions use the Spleen 5x8 font by Frederic Cambus, under the BSD
 2-Clause license in [third_party/spleen/LICENSE](third_party/spleen/LICENSE). The JPEG encoder is
 based on the one of the Go project, under the BSD 3-Clause license in
 [internal/jpeg444/LICENSE](internal/jpeg444/LICENSE).
+The built-in palettes are their authors' work, credited with their terms in
+[palettes/README.md](palettes/README.md).

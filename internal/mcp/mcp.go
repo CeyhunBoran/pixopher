@@ -225,14 +225,14 @@ func (s *Server) addResources() error {
 	if err != nil {
 		return err
 	}
-	pals, err := s.palettes()
+	pals, err := libraryJSON()
 	if err != nil {
 		return err
 	}
 	for _, r := range []struct{ name, title, mime, desc, text string }{
 		{"guide", "Agent guide", "text/markdown", "How to draw with pixopher: the loop, script syntax, every command and pixel art rules. The pixopher_guide tool returns the same text.", s.guideText()},
 		{"schema", "Command schema", "application/json", "Every command with its arguments, types and defaults, as `pxo schema --json` prints it. It is large; the pixopher_guide tool explains one command.", schema[0].(*sdk.TextContent).Text},
-		{"palettes", "Built-in palettes", "application/json", "The palettes that pixopher_new can start a document with: their colors and ramps.", pals},
+		{"palettes", "Built-in palettes", "application/json", "The palettes that pixopher_new can start a document with: what each is good for, its colors and its ramps.", pals},
 	} {
 		uri := "pixopher://" + r.name
 		s.mcp.AddResource(&sdk.Resource{URI: uri, Name: r.name, Title: r.title, Description: r.desc, MIMEType: r.mime},
@@ -243,23 +243,17 @@ func (s *Server) addResources() error {
 	return nil
 }
 
-// palettes lists the built-in palettes, each as `palette list` shows it.
-func (s *Server) palettes() (string, error) {
-	type entry struct {
-		Name string `json:"name"`
-		*ops.PaletteReport
-	}
+// libraryJSON lists the built-in palettes, each as `palette library <name>` shows it.
+func libraryJSON() (string, error) {
 	list := struct {
-		Palettes []entry `json:"palettes"`
-	}{[]entry{}}
-	op, _ := s.cfg.Ops.Lookup("palette list")
+		Palettes []*command.LibraryPalette `json:"palettes"`
+	}{}
 	for _, name := range palettes.Names() {
-		d, _ := palettes.Load(name)
-		rep, err := ops.Observe(op.(ops.Observer), d, ops.Args{})
+		p, err := command.LibraryEntry(name)
 		if err != nil {
 			return "", err
 		}
-		list.Palettes = append(list.Palettes, entry{name, rep.(*ops.PaletteReport)})
+		list.Palettes = append(list.Palettes, p)
 	}
 	line, err := jsonLine(list)
 	if err != nil {

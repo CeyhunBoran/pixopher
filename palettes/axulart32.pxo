@@ -1,0 +1,56 @@
+# AxulArt 32 by AxulArt (see README.md), with keys, names and ramps of pixopher's own.
+#
+# title: AxulArt 32
+# by: AxulArt
+# source: https://axulart.itch.io/axulart-32-color-palette
+# license: CC-BY-4.0
+# tags: bright, retro-console, all-purpose
+# good for: handheld-console style characters, magic and clear skies
+pixopher = 1
+size = [1, 1]
+
+[palette]
+a = ["#000000", "ink"]
+b = ["#fcfcfc", "lilac_3"]
+c = ["#c4c7ee", "lilac_2"]
+d = ["#9a8fe0", "lilac_1"]
+e = ["#635d96", "lilac_0"]
+f = ["#292f65", "water_1"]
+g = ["#1b1d34", "water_0"]
+h = ["#ffe3ae", "sand_2"]
+i = ["#cdbbab", "sand_1"]
+j = ["#a6858f", "sand_0"]
+k = ["#cf5d8b", "berry_1"]
+l = ["#964968", "berry_0"]
+m = ["#ffb482", "clay_2"]
+n = ["#dd867d", "clay_1"]
+o = ["#b2696f", "clay_0"]
+p = ["#f6c65e", "gold_2"]
+q = ["#e49057", "gold_1"]
+r = ["#c46833", "gold_0"]
+s = ["#b0d07e", "leaf_3"]
+t = ["#66aa5d", "leaf_2"]
+u = ["#52b5ab", "teal_2"]
+v = ["#2a8379", "leaf_1"]
+w = ["#1c5659", "leaf_0"]
+x = ["#7be1f6", "water_5"]
+y = ["#589ffc", "water_4"]
+z = ["#5069e4", "water_3"]
+A = ["#2e44ae", "water_2"]
+B = ["#8056d4", "violet_1"]
+C = ["#5a3b96", "violet_0"]
+D = ["#ffbae1", "berry_3"]
+E = ["#e687c5", "berry_2"]
+F = ["#a759b9", "orchid_1"]
+
+[ramps]
+berry = ["l", "k", "E", "D"]
+clay = ["o", "n", "m", "h"]
+gold = ["r", "q", "p"]
+leaf = { steps = ["w", "v", "t", "s"], base = "t" }
+lilac = ["e", "d", "c", "b"]
+orchid = ["C", "F", "E", "D"]
+sand = ["j", "i", "h"]
+teal = { steps = ["w", "v", "u", "x"], base = "u" }
+violet = ["C", "B", "d", "c"]
+water = ["g", "f", "A", "z", "y", "x"]

@@ -114,7 +114,7 @@ $ pxo lint --all-frames
 exit 0
 --- stdout
 info  unused-color  -  1 palette color has no pixels: haze
-      hint: keep them for later, or remove one with `palette rm <entry>`; `lint fix --rule unused-color` removes every color and ramp that nothing uses, the default palette's too
+      hint: keep them for later, or remove one with `palette rm <entry>`; `lint fix --rule unused-color` removes every color and ramp that nothing uses, the built-in palette's too
 1 finding (1 info)
 
 $ pxo undo
@@ -159,7 +159,7 @@ exit 1
 $ pxo lint config disable glare --json
 exit 1
 --- stdout
-{"ok":false,"error":{"code":"usage","message":"there is no lint rule \"glare\"","hint":"the rules are palette-overflow, off-palette, near-duplicate-color, low-contrast-ramp, unused-color, orphan-pixel, jaggy-line, doubled-line, outline-gap, banding, pillow-shading, light-inconsistency, stray-alpha, silhouette-noise, symmetry-break, empty-layer, empty-frame, frame-jitter","arg":"name"}}
+{"ok":false,"error":{"code":"usage","message":"there is no lint rule \"glare\"","hint":"the rules are palette-overflow, many-colors, off-palette, near-duplicate-color, low-contrast-ramp, unused-color, orphan-pixel, jaggy-line, doubled-line, outline-gap, banding, pillow-shading, light-inconsistency, stray-alpha, silhouette-noise, symmetry-break, empty-layer, empty-frame, frame-jitter","arg":"name"}}
 
 $ pxo lint config disable bandng --json
 exit 1

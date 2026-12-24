@@ -11,6 +11,7 @@ import (
 // rules is every rule, in the order docs/lint.md builds them.
 var rules = []Rule{
 	{ID: "palette-overflow", Whole: true, Severity: Error, Summary: "more colors used than [lint] max_colors", check: paletteOverflow},
+	{ID: "many-colors", Whole: true, Severity: Info, Summary: "far more colors used than a canvas of this size needs", check: manyColors},
 	{ID: "off-palette", Whole: true, Severity: Warn, Summary: "a used color that was added for a raw hex color and never named", check: offPalette},
 	{ID: "near-duplicate-color", Fixable: true, Whole: true, Severity: Warn, Summary: "two used palette colors too close to tell apart", check: nearDuplicateColor},
 	{ID: "low-contrast-ramp", Whole: true, Severity: Warn, Summary: "neighboring ramp steps too close to tell apart", check: lowContrastRamp},
@@ -63,18 +64,55 @@ func paletteOverflow(in *Input) []Finding {
 	if limit <= 0 {
 		return nil
 	}
-	used := 0
-	for _, n := range usage(in.Doc, false)[1:] {
-		if n > 0 {
-			used++
-		}
-	}
+	used := usedColors(in.Doc)
 	if used <= limit {
 		return nil
 	}
 	return []Finding{{
 		Message: fmt.Sprintf("%d colors used, limit is %d", used, limit),
 		Hint:    "merge close colors with `palette rm <entry> --replace <color>`, or allow more with `lint config set max_colors <n>`",
+	}}
+}
+
+// usedColors is how many colors the art has, without transparent.
+func usedColors(d *doc.Doc) int {
+	used := 0
+	for _, n := range usage(d, false)[1:] {
+		if n > 0 {
+			used++
+		}
+	}
+	return used
+}
+
+// fewColors is how many colors any canvas may have before many-colors speaks:
+// as many as the default palette.
+const fewColors = 16
+
+// ManyColors is the most colors many-colors accepts on a canvas of w x h: one
+// and a half times the side of a square with as many pixels, so 24 at 16x16, 48
+// at 32x32 and 96 at 64x64, and never under fewColors.
+func ManyColors(w, h int) int {
+	n := fewColors
+	for 4*(n+1)*(n+1) <= 9*w*h {
+		n++
+	}
+	return n
+}
+
+// manyColors: far more colors are in use than the canvas has room to show
+// apart. A document with [lint] max_colors has a limit that someone chose, so
+// it is palette-overflow's business.
+func manyColors(in *Input) []Finding {
+	d := in.Doc
+	limit := ManyColors(d.W, d.H)
+	used := usedColors(d)
+	if d.Lint.MaxColors > 0 || used <= limit {
+		return nil
+	}
+	return []Finding{{
+		Message: fmt.Sprintf("%d colors used, and %dx%d has room for about %d that can be told apart", used, d.W, d.H, limit),
+		Hint:    "use fewer: draw with 3 or 4 steps per material, or `palette load <palette> --remap` to a smaller palette; or say how many are fine with `lint config set max_colors <n>`",
 	}}
 }
 
@@ -97,7 +135,7 @@ func offPalette(in *Input) []Finding {
 }
 
 // unusedColor: palette entries no pixel uses, auto entries too, except those
-// that are as the default palette has them (Input.Default): nobody chose
+// that are as a built-in palette has them (Input.BuiltIn): nobody chose
 // them. All of them are one finding, so a large palette gets one line of
 // advice.
 func unusedColor(in *Input) []Finding {
@@ -106,8 +144,8 @@ func unusedColor(in *Input) []Finding {
 	goes := false // whether lint fix would remove one of them
 	for _, k := range Unused(d) {
 		e := d.Palette.Entries[k]
-		if slices.ContainsFunc(in.Default, func(o doc.Entry) bool {
-			return o.Name == e.Name && o.Color == e.Color && doc.SameKey(o.Key, e.Key)
+		if slices.ContainsFunc(in.BuiltIn, func(p []doc.Entry) bool {
+			return slices.ContainsFunc(p, func(o doc.Entry) bool { return sameEntry(o, e) })
 		}) {
 			continue
 		}
@@ -125,7 +163,7 @@ func unusedColor(in *Input) []Finding {
 	if len(names) == 1 {
 		count = "1 palette color has"
 	}
-	hint := "keep them for later, or remove one with `palette rm <entry>`; `lint fix --rule unused-color` removes every color and ramp that nothing uses, the default palette's too"
+	hint := "keep them for later, or remove one with `palette rm <entry>`; `lint fix --rule unused-color` removes every color and ramp that nothing uses, the built-in palette's too"
 	if !goes {
 		hint = "keep them: they are steps of a ramp in use or colors of a variant, so `lint fix --rule unused-color` leaves them too"
 	}

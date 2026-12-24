@@ -243,8 +243,8 @@ sprite done.
    palette limit, use clusters rather than noise.
 
 `pxo guide <topic>` (`scripts`, `palettes`, `shading`, `animation`) prints
-deeper sections. `tiles` comes with tile mode [M10], and `palettes` gets the
-rule for choosing a built-in palette with the palette library [M10].
+deeper sections. `palettes` has the table of built-in palettes and the rule for
+choosing one. `tiles` comes with tile mode [M10].
 
 A test runs every command in the `sh` blocks of the guide and its topics.
 
@@ -313,8 +313,8 @@ Resources: `pixopher://guide` (the agent guide, after a table of how its
 commands map to tools; the same text as `pixopher_guide`). Its page of a
 command that is a tool lists the fields of the tool. The other resources are
 `pixopher://schema` (what `pxo schema --json` prints) and
-`pixopher://palettes` (the built-in palettes, each as `palette list` shows
-it). Many clients never show resources to the model, which is why the guide
+`pixopher://palettes` (the built-in palettes, each as `palette library <name>`
+shows it). Many clients never show resources to the model, which is why the guide
 is a tool too, and the server's instructions point at it.
 
 **`--root`** is the only directory whose files may be opened or written, and

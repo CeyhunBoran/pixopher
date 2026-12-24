@@ -80,6 +80,7 @@ Start with the [guide](guide.md). `pxo schema --json` has the same facts for pro
 ## Palette
 
 - [palette add](palette-add.md): Add a palette entry at the end
+- [palette library](palette-library.md): List the built-in palettes, or show one with its colors and ramps
 - [palette list](palette-list.md): List the palette entries (key, color, name) and the ramps
 - [palette load](palette-load.md): Replace the palette with another one; colors the drawing uses stay, unless --remap repaints them
 - [palette rename](palette-rename.md): Rename a palette entry

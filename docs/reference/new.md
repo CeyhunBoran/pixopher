@@ -14,7 +14,7 @@ pxo new <file> [flags]
 
 - `--size <size>`: canvas size, up to 1024x1024 (default `32x32`)
 - `--bg <color>`: fill the canvas with this color (a #hex color adds an entry)
-- `--palette <string>`: palette to start with: a built-in one (default or none for an empty palette), a file ending in .hex, .gpl, .pal, .ase or .png, or a list such as '#1a1c2c=ink,#b13e53' (default `default`)
+- `--palette <string>`: palette to start with: a built-in one (default, 1bit, aap64, apollo, axulart32, db16, db32, ember, endesga32, endesga64, frost, gameboy, na16, pastel, pico8, resurrect64 or none for an empty palette), a file ending in .hex, .gpl, .pal, .ase or .png, or a list such as '#1a1c2c=ink,#b13e53' (default `default`)
 - `--ramps <enum>`: one of none, auto; auto groups the colors that are in no ramp into ramps, by hue and from dark to light, so that they can be shaded (default `none`)
 
 ## Common flags

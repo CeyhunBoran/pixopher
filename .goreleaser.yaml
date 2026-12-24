@@ -47,6 +47,8 @@ archives:
         dst: LICENSE.spleen
       - src: internal/jpeg444/LICENSE
         dst: LICENSE.jpeg444
+      - src: palettes/README.md
+        dst: PALETTES.md
 
 checksum:
   name_template: "{{ .ProjectName }}_{{ .Version }}_checksums.txt"

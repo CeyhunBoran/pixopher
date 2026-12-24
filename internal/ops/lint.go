@@ -122,7 +122,6 @@ func (lintOp) Observe(d *doc.Doc, args Args) (Report, error) {
 	if len(only) == 0 {
 		r.Disabled = d.Lint.Disable
 	}
-	start, _ := palettes.Load(palettes.Default)
 	if hasRegion {
 		r.Region = &[4]int{region.X, region.Y, region.W, region.H}
 	}
@@ -150,7 +149,7 @@ func (lintOp) Observe(d *doc.Doc, args Args) (Report, error) {
 				r.Frame = &view.frame
 			}
 		}
-		in := &lint.Input{Doc: d, Pix: view.pix, Default: start.Palette.Entries}
+		in := &lint.Input{Doc: d, Pix: view.pix, BuiltIn: palettes.Entries()}
 		if hasRegion {
 			in.Region = region
 		}

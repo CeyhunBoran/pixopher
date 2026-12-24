@@ -1,0 +1,37 @@
+# NA16 by Nauris (see README.md), with keys, names and ramps of pixopher's own.
+#
+# title: NA16
+# by: Nauris
+# source: https://lospec.com/palette-list/na16
+# license: none stated
+# tags: muted, warm
+# good for: cozy scenes and characters with soft contrast in few colors
+pixopher = 1
+size = [1, 1]
+
+[palette]
+l = ["#8c8fae", "lavender"]
+v = ["#584563", "violet_gray"]
+p = ["#3e2137", "plum"]
+u = ["#9a6348", "brown"]
+t = ["#d79b7d", "tan"]
+c = ["#f5edba", "cream"]
+g = ["#c0c741", "lime"]
+m = ["#647d34", "moss"]
+o = ["#e4943a", "orange"]
+r = ["#9d303b", "red"]
+s = ["#d26471", "rose"]
+x = ["#70377f", "purple"]
+a = ["#7ec4c1", "aqua"]
+e = ["#34859d", "teal"]
+d = ["#17434b", "pine"]
+k = ["#1f0e1c", "ink"]
+
+[ramps]
+berry = { steps = ["p", "r", "s", "t"], base = "s" }
+bone = { steps = ["t", "c"], base = "c" }
+dusk = ["p", "v", "l"]
+fire = { steps = ["p", "r", "o", "c"], base = "o" }
+leaf = ["d", "m", "g", "c"]
+skin = { steps = ["p", "u", "t", "c"], base = "t" }
+water = ["d", "e", "a"]
