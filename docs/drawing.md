@@ -160,8 +160,9 @@ every layer, so a region should fit the part it lights.
 one light everywhere for that call, and the region lights stay stored. It is for
 a layer that reaches into a region but isn't lit by its lamp, such as a hat over
 a lit face. The lint rule doesn't know about it, and can report
-`light-inconsistency` for such a layer. A light belongs to a region and never to a
-layer: the file would need a new form that older versions couldn't open.
+`light-inconsistency` for such a layer. The document doesn't remember which layers
+were lit that way: a light belongs to a region and never to a layer. The file would
+need a new form for it that older versions couldn't open, to silence one finding.
 
 The style effects take no symmetry, so mirroring never turns a lit side
 around. They take `--layer`, `--frame` and `--mask`.
@@ -364,6 +365,11 @@ bottom) or `xy`. `pxo tile off` ends it. It is stored in the document
   a point outside is still `out_of_bounds`, and regions, masks and
   anchors. Patterns of `dither` and `gradient` continue across the seam only
   when the canvas is a multiple of the pattern (2, 4 or 8 pixels).
+- **A region or a part never reaches over the edge**, because it is one rectangle on the
+  canvas. For a stone that lies on the seam, `shift 8,0 --wrap` it to the middle, `part
+  save` it, and shift back.
+- **To keep one call from wrapping**, run `tile off` before it and `tile xy` after it. There
+  is no flag for that. An imported tile isn't in tile mode either: run `tile xy` once.
 - **Transforms don't wrap** by themselves: `shift` still needs `--wrap`.
   `rotate 90 --all` turns `x` into `y`.
 - `look` adds a `repeat 3x3` picture, and `watch` and the web viewer show the

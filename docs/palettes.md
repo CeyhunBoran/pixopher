@@ -156,7 +156,8 @@ called like the new name, because a variant can't hold one name twice.
   off, such as another hue. Any other color goes to the closest one. The ramp goes
   along when its steps are still different colors from dark to light, and
   goes otherwise, with a warning. A ramp the drawing doesn't use stays only if
-  none of its colors change. Another warning lists the drawn colors that became
+  none of its colors change. In a small palette several ramps can end up with the same
+  steps. They are not made one, because a script may name any of them. Another warning lists the drawn colors that became
   one. A variant that recolors something that would go is
   `in_use`. Locked layers are repainted too, as `palette rm --replace` does.
 - `--remap` takes no pairs of colors. To choose where one goes, `recolor` it
@@ -348,7 +349,9 @@ colors of Sweetie 16 by GrafxKid, with the ramps `warm`, `green`, `blue` and
 `l` lime, `g` green, `t` teal, `n` navy, `b` blue, `s` sky, `i` ice, `w` white,
 `f` fog, `a` ash, `d` dusk, `p` plum). `--palette none` gives an empty palette.
 
-- **Colors** are the author's, unchanged and in the author's order. A palette
+- **Colors** are the author's, unchanged and in the author's order. So a ramp's
+  lightest step can look harsh as a highlight, such as the white over the blue of
+  `pico8`, when the palette has nothing closer. A palette
   whose author has published no terms is included with credit, and its license
   reads `none stated`. It is removed if the author objects.
 - **Ramps** are pixopher's suggestion, so that shading works right away. They
@@ -391,12 +394,16 @@ and `ramps` as in [`palette list`](#palette-commands) instead of `ramp_names`:
 
 A name that is no built-in palette is `usage`. The hint also knows them by title
 and without regard to case (`NA16`, `sweetie 16`). The MCP resource
-`pixopher://palettes` has every palette in the second form.
+`pixopher://palettes` has every palette in the second form. No tool gives a model the
+colors of one palette before it is loaded: the table in `guide palettes` is enough to
+choose, and `palette list` shows them once the document has them.
 
 **Choosing one** is a written rule in `guide palettes`, next to a table of the
 palettes, and not a command: the palette the user names, else one whose tags or
 "good for" match the request's words, else a size that fits (4 to 16 colors for a
 sprite up to 32x32, 32 to 64 for a scene), else `default`. [Lint](lint.md)
-reports `many-colors` when a drawing uses far more colors than its size needs.
+reports `many-colors` when a drawing uses far more colors than its size needs. The page
+is close to the 8 KB that a topic may have, so more palettes need a topic of their own
+or a shorter table.
 
 A palette that isn't built in loads from a [file](#palette-files-done).

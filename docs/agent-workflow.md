@@ -178,7 +178,9 @@ one frame: the active one, or `--frame`.
   are matched by number as long as there are as many as before. When some were
   added or removed, they are matched in order so that the fewest pixels differ,
   and a label such as `was frame 1` says when the number is another. That is a
-  guess: a copy that you then drew on may be taken for the old frame.
+  guess: a copy that you then drew on may be taken for the old frame, and frames that
+  only changed places are compared by number. Following each frame through the log
+  would be exact, but would have to follow undo, redo and tags as well.
   A new first frame has none before it and is compared with the old first one.
   `compared` in the JSON always has the frame that was used.
 - The **frames strip** shows every frame in reading order, at the largest

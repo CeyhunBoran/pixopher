@@ -187,6 +187,7 @@ using only MCP tools, with viewers updating live.
 - [ ] Homebrew tap (goreleaser), Docker image (headless, for CI agents)
 - [ ] `.deb` / `.rpm` (goreleaser nfpm) and AUR package
 - [ ] `completion --name`, and shell completion for both `pixopher` and `pxo`, installed by the packages above
+- [ ] Tileset files that say which tile is for which neighbors, for the game editors that testers use (once they say which)
 - [ ] Format version frozen at `pixopher = 1`, with a stability promise for the CLI, error codes and atlas JSON
 - [ ] Full docs pass: every `[planned]` marker is `[done]` or moved to a post-1.0 list
 
@@ -194,4 +195,5 @@ using only MCP tools, with viewers updating live.
 
 A named style anchor stored in `[meta]`, asset library tags and projects, export of one asset in every format from one command, parts with color slots, style presets, sprite templates, `.aseprite` import,
 animated WebP, several drawings in one ICO, RotSprite rotation, `lint --compare ref`, a plugin hook for
-custom lint rules.
+custom lint rules, more than one `fill` tile in an autotile sheet and animated ones,
+`layer import --frames` from a frame other than the first or from a sprite sheet (if someone asks).

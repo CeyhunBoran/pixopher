@@ -210,7 +210,9 @@ was not enlarged).
   timing, and a warning names those where the GIF's is another. When the
   document has more frames than the GIF, a `--reference` starts again from the
   GIF's first frame, so that a cycle goes on, and a normal layer stays empty
-  there, with a warning. An image with one frame is `usage`.
+  there, with a warning. A frame that `frame add` makes later repeats the
+  reference's picture of the frame before it and doesn't go on with the GIF.
+  An image with one frame is `usage`.
 - `--sheet` needs columns and rows that divide the image's size. Clear cells at
   the end are left out. The frames take the default duration.
 - An animated WebP is `unsupported_format`.

@@ -398,7 +398,7 @@ sheet. Errors: `usage` for a missing `--out`, one that doesn't end in `.pxo` or 
 the document itself, a canvas that is not five tiles wide (each at least 2x2), and an
 empty layer; `file_exists` without `--force`; `too_large` for tiles over
 128 pixels wide or 170 high (`wang16`: 256 each way); `locked` when a `serve` holds the document to
-replace.
+replace: stop that `serve` first.
 
 ### Masks [done]
 

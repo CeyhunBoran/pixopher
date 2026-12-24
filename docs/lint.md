@@ -100,8 +100,9 @@ fixed order:
    what [`palette tidy --unused`](palettes.md) removes. This one runs **only when
    named** (`--rule unused-color`): a new document has a palette of colors nobody
    has used yet, and fixing it by default would throw it away. For the same
-   reason it takes the unused colors of the default palette too, though the rule
-   doesn't report those: naming it asks for all of them.
+   reason it takes the unused colors of a built-in palette too, though the rule
+   doesn't report those: naming it asks for all of them. So the two counts can
+   differ, and that is on purpose.
 
 With `--rule`, a named rule runs even if `[lint] disable` lists it; a rule
 with no fix (`jaggy-line`, `off-palette`, ...) is a `usage` error, and for
@@ -289,7 +290,8 @@ borders between two columns (or rows) **inside** the tile:
 It can't tell a line that jumps by one pixel at the edge from one that is
 drawn in steps, and it misses a line that ends one pixel short. A single odd row or
 column at the edge isn't reported either, because a joint between bricks looks the
-same. The `repeat` picture of `look` shows all three.
+same. Following single lines over the edge would find these, and report many good
+textures too. The `repeat` picture of `look` shows all three.
 
 `doubled-line` looks across the seam too, so `lint fix` doesn't clear a pixel
 that a line needs on the other side. The other rules judge the canvas alone.
