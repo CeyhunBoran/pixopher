@@ -44,7 +44,7 @@ pxo export potion.png --scale 8
 
 - **Point** `x,y`: no space, `0,0` is the top-left pixel. `-2,-2` is fine; shapes are clipped to the canvas.
 - **Rect** `x,y w,h`: top-left and **size**, not two corners. In a flag, write it as one token: `--region 2,2,12,8`.
-- **Centers** of `ellipse`, `circle` and `poly` name pixel edges: `8,8` is the middle of a 16x16 canvas and gives an even width, `8.5,8.5` is the middle of pixel 8,8 and gives an odd one. `ellipse` takes `rx,ry`, `circle` one whole number.
+- **Centers** of `ellipse`, `circle` and `poly` name pixel edges: `8,8` is the middle of a 16x16 canvas and gives an even width, `8.5,8.5` is the middle of pixel 8,8 and gives an odd one. `ellipse` takes `rx,ry` and `circle` one number, all whole: for an odd height use a `.5` center, not a `.5` radius.
 - **Color**: a palette key `o`, a name `ink`, a ramp `green` (its base step), a step `green:0` (darkest) or `green:-1` (lightest), a neighbor `green+1` (lighter) or `green-1` (darker), or `.` for transparent. Hex works, quoted in a shell: `'#ff8800'`. A color name wins over a ramp of the same name.
 - **Names for places**: after `region set head 4,2 8,8` and `anchor set eye 6,5`, use `%head`, `%head.center` and `@eye+1,0` wherever a rect or point goes.
 - **Grid**: rows of palette keys, `.` leaves a pixel alone, `_` erases it. Best for faces, hands and other small detail:
@@ -190,13 +190,14 @@ output:
 ## Pixel art rules
 
 1. **Silhouette first.** Fill the whole shape with flat color and make it readable before any detail. The silhouette tile of `look` tests it.
-2. **Use few colors, in ramps.** A ramp is one material from dark to light. 4 to 16 colors are enough for a small sprite. `ramp gen` makes a ramp whose hue shifts as it gets darker, which looks livelier than adding black.
+2. **Use few colors, in ramps.** A ramp is one material from dark to light. 4 to 16 colors are enough for a small sprite. `ramp gen` makes a ramp whose hue shifts as it gets darker, which looks livelier than adding black. The color you give it is the base, usually a middle step; a very light or dark one lands at the end, with no `+1` or `-1` beyond it, so start from the middle tone of the material.
 3. **Pick one light and keep it**, usually `top-left`. Shade by form: light on the side that faces it, dark on the other. Shading that follows the outline evenly on all sides ("pillow shading") looks flat. `shade` lights every shape like a ball, and `highlight` adds a glint where it faces the light: right for heads, bottles and fruit, wrong for boxes, walls and furniture. Shade those by plane, with `wood+1` on the top and `wood-1` on the far side.
 4. **Draw clean lines.** One pixel thick, no doubled corner pixels, and steps whose length stays the same or changes steadily: 2-2-2 or 1-2-3, not 1-3-1.
 5. **Clusters, not noise.** Every pixel belongs to a patch of its color. Lone pixels read as dirt, except an eye or a glint.
 6. **Outline with purpose.** Dark ink all around is bold; `outline --selective` uses each material's own dark steps, lighter toward the light, and is softer. It needs a ramp with two steps below the base (`ramp gen --steps 5`), or the shadow swallows it.
 7. **Judge it at 1x.** Detail that can't be seen at real size is noise. Remove it.
 8. **Mirror what is symmetric.** `sym x` mirrors every draw op, so you draw half. Turn it off (`sym off`) for the details that make it alive.
+9. **One style per game.** Sprites that will stand next to each other share ramps, light and one kind of outline. `pxo guide shading` shows how to keep them together.
 
 ## More
 
