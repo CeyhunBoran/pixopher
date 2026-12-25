@@ -40,6 +40,9 @@ func bayer(k int) Pattern {
 	return Pattern{size: size, m: m, n: size * size}
 }
 
+// Size is how many pixels the pattern is wide and high.
+func (p Pattern) Size() int { return p.size }
+
 // Second reports whether the pixel at (x, y) takes the second color at
 // level num/den (0 is all first color, 1 all second). The pixel's
 // threshold is (t+0.5)/n for its matrix value t, and the second color

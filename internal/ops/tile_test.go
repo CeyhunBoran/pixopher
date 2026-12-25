@@ -3,9 +3,11 @@ package ops
 import (
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/CeyhunBoran/pixopher/internal/doc"
+	"github.com/CeyhunBoran/pixopher/internal/fx"
 )
 
 // tileDoc is an empty 16x16 document with the default palette in tile mode.
@@ -139,5 +141,113 @@ func TestTileHugeShapes(t *testing.T) {
 	run(t, d, "circle 0,0 16384 red", "rect -100000,-100000 200000,200000 blue", "line -500000,-500000 500000,499000 red --width 64")
 	if slices.Contains(d.Pixels(0, 0), doc.Transparent) {
 		t.Error("the tile isn't covered")
+	}
+}
+
+// TestTilePatternWarnings: a dither that is on both sides of an edge that
+// repeats says so when it doesn't fit there, and only then.
+func TestTilePatternWarnings(t *testing.T) {
+	const ramp = "ramp add r ink red yellow"
+	for _, tt := range []struct {
+		size, mode, line string
+		want             []string // a part of each warning
+	}{
+		{"16x16", "xy", "dither 0,0 16,16 red blue --pattern bayer8 --level 0.3", nil},
+		{"12x12", "xy", "dither 0,0 12,12 red blue --pattern bayer8 --level 0.3", []string{
+			"12 px wide and bayer8 repeats every 8, so the pattern breaks where the left and the right edge meet: make it a multiple of 8 wide, or use --pattern bayer4",
+			"12 px high and bayer8 repeats every 8, so the pattern breaks where the top and the bottom edge meet: make it a multiple of 8 high, or use --pattern bayer4"}},
+		{"12x12", "x", "dither 0,0 12,12 red blue --pattern bayer8 --level 0.3", []string{"left and the right"}},
+		{"12x12", "off", "dither 0,0 12,12 red blue --pattern bayer8 --level 0.3", nil},
+		// Half and half is a checkerboard, and all of one color has no pattern.
+		{"10x10", "xy", "dither 0,0 10,10 red blue", nil},
+		{"9x10", "xy", "dither 0,0 9,10 red blue", []string{"9 px wide and bayer4 repeats every 2"}},
+		{"9x9", "xy", "dither 0,0 9,9 red blue --level 0", nil},
+		{"9x9", "xy", "dither 0,0 9,9 red blue --level 1", nil},
+		// A pattern that is one color at this level is no advice.
+		{"6x6", "x", "dither 0,0 6,6 red blue --level 0.1", []string{"make it a multiple of 4 wide"}},
+		// Only the lines that are drawn count: these have no pattern, or fit.
+		{"6x6", "x", "dither 0,1 6,1 red blue --level 0.1", nil},
+		{"6x8", "x", "gradient 0,4 6,1 r2 --dither bayer8", nil},
+		// Only an area that meets itself, or lies over the edge.
+		{"10x10", "xy", "dither 1,1 8,8 red blue --level 0.3", nil},
+		{"10x10", "xy", "dither 0,2 9,4 red blue --level 0.3", nil},
+		{"10x10", "xy", "dither 8,2 4,4 red blue --level 0.3", []string{"left and the right"}},
+		{"10x10", "xy", "dither -1,2 4,4 red blue --level 0.3", []string{"left and the right"}},
+		{"10x10", "xy", "dither 0,0 10,10 red blue --level 0.3 --mask %m", nil},
+
+		{"10x10", "xy", "gradient 0,0 10,10 r", nil},
+		{"12x12", "xy", "gradient 0,0 12,12 r --dither bayer4", nil},
+		// Down the tile the ramp starts over, whatever the pattern does.
+		{"10x20", "x", "gradient 0,0 10,20 r --dither bayer4", []string{"make it a multiple of 4 wide, or use --dither bayer2"}},
+		{"20x10", "xy", "gradient 0,0 20,10 r --dither bayer4 --dir left", []string{"top and the bottom"}},
+		{"10x10", "xy", "gradient 2,6 4,8 r --dither bayer4", []string{"top and the bottom"}},
+		{"10x10", "y", "gradient 0,0 10,10 r --dither bayer4", nil},
+	} {
+		d := tileDoc(t, "xy")
+		run(t, d, "resize "+tt.size, "tile "+tt.mode, "region set m 2,2 4,4", ramp, "ramp add r2 ink red")
+		c, err := call(t, tt.line)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ctx := NewCtx(d, 0, 0)
+		if err := Run(ctx, c); err != nil {
+			t.Fatal(err)
+		}
+		got := ctx.Warnings()
+		ok := len(got) == len(tt.want)
+		for i := range tt.want {
+			ok = ok && strings.Contains(got[i], tt.want[i]) && (!strings.Contains(tt.line, "--level 0.1") || !strings.Contains(got[i], "or use"))
+		}
+		if !ok {
+			t.Errorf("%s, tile %s, %s:\n%s\nwant\n%s", tt.size, tt.mode, tt.line, strings.Join(got, "\n"), strings.Join(tt.want, "\n"))
+		}
+	}
+}
+
+// TestTilePatternWarningsAreTrue: there is a warning just when the same call on
+// a wider canvas goes on differently after the tile's width than it began.
+func TestTilePatternWarningsAreTrue(t *testing.T) {
+	warned, quiet := 0, 0
+	for w := 1; w <= 13; w++ {
+		for _, pattern := range fx.PatternNames {
+			for _, line := range []string{
+				"dither 0,Y W,H red blue --level 0.1 --pattern ", "dither 0,Y W,H red blue --level 0.3 --pattern ", "dither 0,Y W,H red blue --level 0.5 --pattern ",
+				"gradient 0,Y W,H r --dither ", "gradient 0,Y W,H r --dir up --dither ",
+			} {
+				for _, area := range [][2]int{{0, 12}, {3, 1}, {5, 4}} {
+					at := func(width int) string {
+						return strings.NewReplacer("Y", fmt.Sprint(area[0]), "W", fmt.Sprint(width), "H", fmt.Sprint(area[1])).Replace(line) + pattern
+					}
+					tile, wide := tileDoc(t, "x"), tileDoc(t, "x")
+					run(t, tile, fmt.Sprintf("resize %dx12", w), "ramp add r ink red yellow")
+					run(t, wide, fmt.Sprintf("resize %dx12", w+8), "tile off", "ramp add r ink red yellow", at(w+8))
+					breaks := false
+					for y := range 12 {
+						for x := range 8 {
+							breaks = breaks || wide.Pixel(0, 0, x, y) != wide.Pixel(0, 0, w+x, y)
+						}
+					}
+					c, err := call(t, at(w))
+					if err != nil {
+						t.Fatal(err)
+					}
+					ctx := NewCtx(tile, 0, 0)
+					if err := Run(ctx, c); err != nil {
+						t.Fatal(err)
+					}
+					if got := len(ctx.Warnings()) > 0; got != breaks {
+						t.Errorf("%d wide, %s: warnings %q, but breaks is %v", w, at(w), ctx.Warnings(), breaks)
+					}
+					if breaks {
+						warned++
+					} else {
+						quiet++
+					}
+				}
+			}
+		}
+	}
+	if warned < 50 || quiet < 50 {
+		t.Errorf("only %d cases that break and %d that don't", warned, quiet)
 	}
 }

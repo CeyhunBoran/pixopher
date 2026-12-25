@@ -28,7 +28,8 @@ pxo lint -f wall.pxo
 - **No landmark.** One bright stone in a tile makes a dotted grid of bright stones. Spread the detail evenly, keep its contrast low, and leave the strong colors to the characters.
 - **No long straight lines** in grass, sand or stone, because they join up into stripes. Bricks and planks want them.
 - `shade` needs shapes with empty pixels around them. On a full tile nothing sticks out, so it changes nothing: shade the stones on a layer of their own, above the ground. Leave a gap between stones over the edge too, or two are shaded as one lump.
-- `lint` has a rule for it: `seam` finds an edge where the colors jump more than they do inside the tile. It can't see everything, so look too.
+- `lint` has a rule for it: `seam` finds an edge where the colors jump more than they do inside the tile. It can't see everything, so look too. The rules about lines, outlines and shading read the tile repeated.
+- A `dither` over the edge needs a tile that is a multiple of its pattern: 8x8 and 16x16 always fit. A warning says when it doesn't.
 - `tile xy` turns it on for a document that exists, and `tile off` turns it off.
 
 ## A terrain that ends

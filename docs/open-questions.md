@@ -17,8 +17,6 @@ when it is fixed or turned down.
 - Nothing shows an autotile sheet as a map. The sheet alone doesn't show whether the
   tiles fit. Options: a `--preview map.png` of a made-up map, a tile in `look`,
   or leave it to the game's editor.
-- `gradient --dither` and `dither` leave a seam when the canvas isn't a multiple of the pattern
-  (8 pixels at most), and nothing warns.
 - `lint` on an autotile sheet can report a `silhouette-noise` hole where the notches of
   tiles that have nothing to do with each other meet. Options: judge each tile alone,
   leave gaps on the sheet, or switch the rule off in the document that is made.

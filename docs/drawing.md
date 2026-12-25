@@ -395,8 +395,14 @@ bottom) or `xy`. `pxo tile off` ends it. It is stored in the document
   what is farther out is cut off.
 - **These stay on the canvas**: `px` and the start of a `fill`, where
   a point outside is still `out_of_bounds`, and regions, masks and
-  anchors. Patterns of `dither` and `gradient` continue across the seam only
-  when the canvas is a multiple of the pattern (2, 4 or 8 pixels).
+  anchors.
+- **Patterns of `dither` and `gradient --dither`** continue across the seam only when the
+  canvas is a multiple of the pattern (2, 4 or 8 pixels). A call that draws on both
+  sides of an edge where that shows gets a **warning** with the number and, when there is
+  one, a pattern that fits. What counts is what was drawn there: half and half is a
+  checkerboard with every pattern, which fits every even size. Along its
+  direction a gradient that ends at the edge starts over there anyway, so that edge
+  gets no warning. Two calls that meet at the edge get none either.
 - **A region or a part never reaches over the edge**, because it is one rectangle on the
   canvas. For a stone that lies on the seam, `shift 8,0 --wrap` it to the middle, `part
   save` it, and shift back.
