@@ -57,57 +57,92 @@ type shadeChain struct {
 // on one side and a highlight on the other, are no run. A run wraps when
 // each of its layers has at least a tenth of its pixels in each of the four
 // quadrants around the shape's center, which only a ring does.
+//
+// In tile mode shapes go on across the edges, and distances are measured there
+// too. A shape that has pixels in every column has no center from left to right,
+// only halves above and below, so its layers must be in both of those; the same
+// for the rows. One that has both goes on in all directions: its layers never wrap.
 func shadeChains(in *Input) []shadeChain {
 	d := in.Doc
-	v := lineView{w: d.W, h: d.H, pix: in.Pix}
-	d2 := raster.DistanceSquared(d.W, d.H, v.empty)
+	v := tiledView(d, in.Pix)
+	d2 := v.edgeDistance()
 	if d2 == nil {
 		return nil
 	}
 	seen := make([]bool, d.W*d.H)
+	cols, rows := newAxis(d.W, v.wrapX), newAxis(d.H, v.wrapY)
 	var out []shadeChain
 	for i := range in.Pix {
 		if seen[i] || in.Pix[i] == doc.Transparent {
 			continue
 		}
-		// Flood the shape from its first pixel in reading order.
-		shape := []int{i}
-		seen[i] = true
-		for k := 0; k < len(shape); k++ {
-			x, y := shape[k]%d.W, shape[k]/d.W
-			for dy := -1; dy <= 1; dy++ {
-				for dx := -1; dx <= 1; dx++ {
-					if v.occupied(x+dx, y+dy) && !seen[(y+dy)*d.W+x+dx] {
-						seen[(y+dy)*d.W+x+dx] = true
-						shape = append(shape, (y+dy)*d.W+x+dx)
-					}
-				}
-			}
-		}
+		shape := v.shape(seen, i)
 		if len(shape) < shadeMinArea {
 			continue
 		}
 		slices.Sort(shape) // reading order, so "first" is the same on every run
-		if c, ok := chainOf(d, in.Pix, d2, shape); ok {
+		if c, ok := chainOf(d, v, d2, shape, cols, rows); ok {
 			out = append(out, c)
 		}
 	}
 	return out
 }
 
-// chainOf finds the longest run of layers in one shape (see shadeChains).
-func chainOf(d *doc.Doc, pix []doc.Index, d2 []int, shape []int) (shadeChain, bool) {
-	sx0, sy0, sx1, sy1 := d.W, d.H, -1, -1
-	for _, i := range shape {
-		sx0, sy0, sx1, sy1 = min(sx0, i%d.W), min(sy0, i/d.W), max(sx1, i%d.W), max(sy1, i/d.W)
+// edgeDistance is the squared distance of each pixel to the nearest empty one,
+// or nil when there is none.
+func (v lineView) edgeDistance() []int {
+	// On an axis that repeats, the nearest one is at most half a canvas away.
+	mx, my := 0, 0
+	if v.wrapX {
+		mx = v.w/2 + 1
 	}
-	cx2, cy2 := sx0+sx1, sy0+sy1 // the shape's center, doubled
+	if v.wrapY {
+		my = v.h/2 + 1
+	}
+	pw := v.w + 2*mx
+	all := raster.DistanceSquared(pw, v.h+2*my, func(x, y int) bool { return v.empty(x-mx, y-my) })
+	if all == nil || mx == 0 && my == 0 {
+		return all
+	}
+	out := make([]int, v.w*v.h)
+	for i := range out {
+		out[i] = all[(i/v.w+my)*pw+i%v.w+mx]
+	}
+	return out
+}
+
+// chainOf finds the longest run of layers in one shape (see shadeChains). cols
+// and rows are its to use.
+func chainOf(d *doc.Doc, v lineView, d2 []int, shape []int, cols, rows *axis) (shadeChain, bool) {
+	pix := v.pix
+	cols.reset()
+	rows.reset()
+	for _, i := range shape {
+		cols.add(i%d.W, false)
+		rows.add(i/d.W, false)
+	}
+	// halves says which halves of the shape along an axis have position p: the
+	// first, the second, none for the middle, or both where it has no middle.
+	halves := func(a *axis) func(p int) [2]bool {
+		cuts := a.cuts()
+		if len(cuts) == 0 {
+			return func(int) [2]bool { return [2]bool{true, true} }
+		}
+		lo, hi := a.extent(cuts[0])
+		return func(p int) [2]bool {
+			p = a.from(cuts[0], p)
+			return [2]bool{2*p < lo+hi, 2*p > lo+hi}
+		}
+	}
+	across, down := halves(cols), halves(rows)
+	everywhere := len(cols.cuts()) == 0 && len(rows.cuts()) == 0
 	stats := map[doc.Index]*layerStat{}
 	touch := map[[2]doc.Index]bool{} // two colors that are 4-neighbors somewhere in the shape
 	for _, i := range shape {
 		x, y := i%d.W, i/d.W
-		for _, j := range [2]int{i + 1, i + d.W} {
-			if j == i+1 && x+1 >= d.W || j >= len(pix) || pix[j] == doc.Transparent || pix[i] == Blended || pix[j] == Blended || pix[j] == pix[i] {
+		for _, n := range [2][2]int{{x + 1, y}, {x, y + 1}} {
+			j, ok := v.index(n[0], n[1])
+			if !ok || pix[j] == doc.Transparent || pix[i] == Blended || pix[j] == Blended || pix[j] == pix[i] {
 				continue
 			}
 			touch[[2]doc.Index{pix[i], pix[j]}], touch[[2]doc.Index{pix[j], pix[i]}] = true, true
@@ -125,15 +160,10 @@ func chainOf(d *doc.Doc, pix []doc.Index, d2 []int, shape []int) (shadeChain, bo
 		s.n++
 		s.sum += dist
 		s.lo, s.hi = min(s.lo, dist), max(s.hi, dist)
-		if x2, y2 := 2*x, 2*y; x2 != cx2 && y2 != cy2 {
-			q := 0
-			if x2 > cx2 {
-				q++
+		for q := range s.quad {
+			if across(x)[q%2] && down(y)[q/2] {
+				s.quad[q]++
 			}
-			if y2 > cy2 {
-				q += 2
-			}
-			s.quad[q]++
 		}
 	}
 	var layers []*layerStat
@@ -143,7 +173,7 @@ func chainOf(d *doc.Doc, pix []doc.Index, d2 []int, shape []int) (shadeChain, bo
 		}
 		s.mean = s.sum / float64(s.n)
 		s.lightness = color.ToLab(d.Palette.Entries[s.color].Color).L
-		s.wraps = true
+		s.wraps = !everywhere
 		for _, q := range s.quad {
 			s.wraps = s.wraps && q*100 >= wrapPercent*s.n
 		}

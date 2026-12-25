@@ -7,18 +7,21 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/doc"
 )
 
-// occupied reports whether x,y is on the canvas and holds a pixel. A Blended
+// occupied reports whether x,y is on the canvas, or on a copy of it past an
+// edge that repeats, and holds a pixel. A Blended
 // pixel is occupied: coverage is all these rules look at, so they can read a
 // composite without caring what color it blended to.
 func (v lineView) occupied(x, y int) bool {
-	return x >= 0 && y >= 0 && x < v.w && y < v.h && v.pix[y*v.w+x] != doc.Transparent
+	i, ok := v.index(x, y)
+	return ok && v.pix[i] != doc.Transparent
 }
 
-// empty reports whether x,y is on the canvas and transparent. Off the
+// empty is occupied for a transparent pixel. Off the
 // canvas is neither empty nor occupied: a shape cut by the edge of the
 // canvas is not known to end there.
 func (v lineView) empty(x, y int) bool {
-	return x >= 0 && y >= 0 && x < v.w && y < v.h && v.pix[y*v.w+x] == doc.Transparent
+	i, ok := v.index(x, y)
+	return ok && v.pix[i] == doc.Transparent
 }
 
 // bump describes one way a pixel can stick out of a flat edge: the side it
@@ -54,13 +57,14 @@ var bumps = []bump{
 //     the 5x5 around it are solid. The hole of a small ring is the ring's
 //     whole inside and is left alone.
 //
-// A pixel on the edge of the canvas has no full neighborhood and is skipped.
+// A pixel on an edge of the canvas that doesn't repeat has no full
+// neighborhood and is never one.
 // Deliberate ones (a horn, a ring, an eyelet) are why this is info. At
 // most symmetryListed are listed; more are summed up in a finding without a
 // position, which comes first among the rule's findings.
 func silhouetteNoise(in *Input) []Finding {
 	d := in.Doc
-	v := lineView{w: d.W, h: d.H, pix: in.Pix}
+	v := tiledView(d, in.Pix)
 	var out []Finding
 	total := 0
 	add := func(x, y int, msg, hint string) {
@@ -69,8 +73,8 @@ func silhouetteNoise(in *Input) []Finding {
 			out = append(out, Finding{At: &[2]int{x, y}, Message: msg, Hint: hint})
 		}
 	}
-	for y := 1; y < d.H-1; y++ {
-		for x := 1; x < d.W-1; x++ {
+	for y := range d.H {
+		for x := range d.W {
 			if !in.Inside(x, y) {
 				continue
 			}
@@ -163,7 +167,7 @@ const (
 // pixel.
 func outlineGap(in *Input) []Finding {
 	d := in.Doc
-	v := lineView{w: d.W, h: d.H, pix: in.Pix}
+	v := tiledView(d, in.Pix)
 	exposed := make([]bool, d.W*d.H)
 	counts := map[doc.Index]int{} // exposed pixels of each color
 	all := map[doc.Index]int{}    // every pixel of each color
@@ -195,8 +199,10 @@ func outlineGap(in *Input) []Finding {
 	if best < outlineMin || best*100 < outlineShare*n || best*100 < outlineExposed*all[o] {
 		return nil
 	}
-	isExp := func(x, y int) bool { return x >= 0 && y >= 0 && x < d.W && y < d.H && exposed[y*d.W+x] }
-	isO := func(x, y int) bool { return isExp(x, y) && in.Pix[y*d.W+x] == o }
+	isO := func(x, y int) bool {
+		i, ok := v.index(x, y)
+		return ok && exposed[i] && in.Pix[i] == o
+	}
 
 	pos := d.RampPositions()
 	seen := make([]bool, d.W*d.H)
@@ -208,6 +214,7 @@ func outlineGap(in *Input) []Finding {
 				continue
 			}
 			// Collect the run: exposed pixels of colors that are not the outline.
+			// Its positions go on past an edge that repeats.
 			run := [][2]int{{x, y}}
 			seen[i] = true
 			blended := false
@@ -215,19 +222,20 @@ func outlineGap(in *Input) []Finding {
 				for dy := -1; dy <= 1; dy++ {
 					for dx := -1; dx <= 1; dx++ {
 						px, py := run[k][0]+dx, run[k][1]+dy
-						if !isExp(px, py) || isO(px, py) || seen[py*d.W+px] {
+						j, ok := v.index(px, py)
+						if !ok || !exposed[j] || in.Pix[j] == o || seen[j] {
 							continue
 						}
-						if in.Pix[py*d.W+px] == Blended {
+						if in.Pix[j] == Blended {
 							blended = true
 							continue
 						}
-						seen[py*d.W+px] = true
+						seen[j] = true
 						run = append(run, [2]int{px, py})
 					}
 				}
 			}
-			if blended || len(run) > outlineGapMax || !flanked(run, isO) || selout(in, run, pos, o, exposed) || !in.Inside(x, y) {
+			if blended || len(run) > outlineGapMax || !flanked(run, isO) || selout(v, run, pos, o, exposed) || !in.Inside(x, y) {
 				continue
 			}
 			pix, verb := "pixels", "touch"
@@ -249,25 +257,24 @@ func outlineGap(in *Input) []Finding {
 // in color o and not a hole in it: it is in o's ramp, and a pixel of that
 // ramp inside the shape next to it is lighter still. A real gap shows the
 // fill, so it is no darker than what is behind it.
-func selout(in *Input, run [][2]int, pos map[doc.Index]doc.RampPos, o doc.Index, exposed []bool) bool {
-	d := in.Doc
+func selout(v lineView, run [][2]int, pos map[doc.Index]doc.RampPos, o doc.Index, exposed []bool) bool {
 	line, ok := pos[o]
 	if !ok {
 		return false
 	}
 	for _, p := range run {
-		at, ok := pos[in.Pix[p[1]*d.W+p[0]]]
+		at, ok := pos[v.at(p[0], p[1])]
 		if !ok || at.Name != line.Name {
 			return false
 		}
 		lighter := false
 		for dy := -1; dy <= 1; dy++ {
 			for dx := -1; dx <= 1; dx++ {
-				x, y := p[0]+dx, p[1]+dy
-				if x < 0 || y < 0 || x >= d.W || y >= d.H || exposed[y*d.W+x] {
+				i, ok := v.index(p[0]+dx, p[1]+dy)
+				if !ok || exposed[i] {
 					continue
 				}
-				n, ok := pos[in.Pix[y*d.W+x]]
+				n, ok := pos[v.pix[i]]
 				lighter = lighter || ok && n.Name == at.Name && n.Step > at.Step
 			}
 		}

@@ -13,13 +13,104 @@ import (
 // ramp in a shape before light-inconsistency judges where its light sits.
 const lightMinPixels = 3
 
-// lightGroup is what one ramp does inside one shape. Positions are sums, so
-// that the centers stay in integers.
+// lightGroup is what one ramp does inside one shape.
 type lightGroup struct {
-	n, sx, sy   int // every pixel of the ramp
-	lit, lx, ly int // those above the ramp's base step
-	x0, y0, x1  int
-	y1, at      int // at is the first light pixel in reading order
+	n, lit     int   // its pixels, and those above the ramp's base step
+	cols, rows *axis // where they are
+	at         int   // the first light pixel in reading order
+}
+
+// axis is how many pixels a shape has in each column, or in each row.
+type axis struct {
+	n, lit  []int // every pixel, and the light ones
+	lo, hi  int   // the first and the last position with pixels
+	repeats bool  // the last position is beside the first
+}
+
+func newAxis(size int, repeats bool) *axis {
+	return &axis{n: make([]int, size), lit: make([]int, size), lo: size, hi: -1, repeats: repeats}
+}
+
+func (a *axis) add(p int, light bool) {
+	a.n[p]++
+	if light {
+		a.lit[p]++
+	}
+	a.lo, a.hi = min(a.lo, p), max(a.hi, p)
+}
+
+// reset empties a for the next shape. It is quick for a small one.
+func (a *axis) reset() {
+	if a.hi >= 0 {
+		clear(a.n[a.lo : a.hi+1])
+		clear(a.lit[a.lo : a.hi+1])
+	}
+	a.lo, a.hi = len(a.n), -1
+}
+
+// cuts is where to start counting positions so that the pixels are not torn
+// apart: at 0 on an axis that doesn't repeat, and else after the widest empty
+// stretch, or each of them when several are as wide. There is none when every
+// position has pixels: then the first is no more on one side than the last.
+func (a *axis) cuts() []int {
+	if !a.repeats {
+		return []int{0}
+	}
+	var out []int
+	widest := 1
+	last := a.hi - len(a.n) // the pixel before the first one
+	for p := a.lo; p <= a.hi; p++ {
+		if a.n[p] == 0 {
+			continue
+		}
+		step := p - last
+		last = p
+		if step > widest {
+			widest, out = step, nil
+		}
+		if step == widest && step > 1 {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// from is position p counted from cut.
+func (a *axis) from(cut, p int) int {
+	if p < cut {
+		p += len(a.n)
+	}
+	return p - cut
+}
+
+// extent is the first and the last position with pixels, counted from cut.
+func (a *axis) extent(cut int) (lo, hi int) {
+	lo, hi = len(a.n), -1
+	for p := a.lo; p <= a.hi; p++ {
+		if a.n[p] > 0 {
+			lo, hi = min(lo, a.from(cut, p)), max(hi, a.from(cut, p))
+		}
+	}
+	return lo, hi
+}
+
+// lean is how far the center of the light pixels is from the center of all of
+// them toward v, times lit*n, as the most over all cuts, and the extent. It is 0
+// where there are no cuts.
+func (a *axis) lean(cuts []int, v, lit, n int) (most, extent int) {
+	for i, cut := range cuts {
+		all, light := 0, 0
+		for p := a.lo; p <= a.hi; p++ {
+			all += a.from(cut, p) * a.n[p]
+			light += a.from(cut, p) * a.lit[p]
+		}
+		if l := (light*n - all*lit) * v; i == 0 || l > most {
+			most = l
+		}
+		lo, hi := a.extent(cut)
+		extent = hi - lo + 1
+	}
+	return most, extent
 }
 
 // lightInconsistency: the document says where its light comes from, and in
@@ -34,6 +125,11 @@ type lightGroup struct {
 // Where regions have lights of their own (shade --region-light), a shape's
 // pixels are judged in one group per light, each against the light it had.
 // Pixels where two lights meet are left out: shade blends its levels there.
+//
+// In tile mode shapes go on across the edges, and are measured whole. In a
+// shape with pixels in every column, such as the ground, the ramp's own pixels
+// say where to measure from; when they are in every column too, they have no
+// left or right side, and only up and down counts. The same for the rows.
 func lightInconsistency(in *Input) []Finding {
 	d := in.Doc
 	if d.Meta.Light == "" && len(d.Meta.RegionLights) == 0 {
@@ -41,52 +137,66 @@ func lightInconsistency(in *Input) []Finding {
 	}
 	type groupKey struct{ ramp, light string }
 	pos := d.RampPositions()
+	v := tiledView(d, in.Pix)
 	seen := make([]bool, d.W*d.H)
+	cols, rows := newAxis(d.W, v.wrapX), newAxis(d.H, v.wrapY)
+	var spare []*lightGroup // of earlier shapes, to use again
 	var out []Finding
 	for i := range in.Pix {
 		if seen[i] || in.Pix[i] == doc.Transparent {
 			continue
 		}
-		seen[i] = true
-		shape := []int{i}
+		shape := v.shape(seen, i)
+		if len(shape) < 2*lightMinPixels {
+			continue
+		}
 		groups := map[groupKey]*lightGroup{}
-		for k := 0; k < len(shape); k++ {
-			x, y := shape[k]%d.W, shape[k]/d.W
-			for dy := -1; dy <= 1; dy++ {
-				for dx := -1; dx <= 1; dx++ {
-					nx, ny := x+dx, y+dy
-					if nx >= 0 && ny >= 0 && nx < d.W && ny < d.H && in.Pix[ny*d.W+nx] != doc.Transparent && !seen[ny*d.W+nx] {
-						seen[ny*d.W+nx] = true
-						shape = append(shape, ny*d.W+nx)
-					}
-				}
-			}
-			at, ok := pos[in.Pix[shape[k]]]
+		cols.reset()
+		rows.reset()
+		for _, j := range shape {
+			x, y := j%d.W, j/d.W
+			cols.add(x, false)
+			rows.add(y, false)
+			at, ok := pos[in.Pix[j]]
 			if !ok {
 				continue
 			}
-			light, _ := d.LightAt(x, y)
-			if light == "" || lightBorder(in, x, y, light) {
+			from, _ := d.LightAt(x, y)
+			if from == "" || lightBorder(d, v, x, y, from) {
 				continue
 			}
-			key := groupKey{at.Name, light}
+			key := groupKey{at.Name, from}
 			g := groups[key]
 			if g == nil {
-				g = &lightGroup{x0: x, y0: y, x1: x, y1: y}
+				if k := len(spare) - 1; k >= 0 {
+					g, spare = spare[k], spare[:k]
+				} else {
+					g = &lightGroup{cols: newAxis(d.W, v.wrapX), rows: newAxis(d.H, v.wrapY)}
+				}
 				groups[key] = g
 			}
-			g.n, g.sx, g.sy = g.n+1, g.sx+x, g.sy+y
-			g.x0, g.y0, g.x1, g.y1 = min(g.x0, x), min(g.y0, y), max(g.x1, x), max(g.y1, y)
-			if at.Step > at.Ramp.Base {
-				if g.lit == 0 || shape[k] < g.at {
-					g.at = shape[k]
+			light := at.Step > at.Ramp.Base
+			g.n++
+			g.cols.add(x, light)
+			g.rows.add(y, light)
+			if light {
+				if g.lit == 0 || j < g.at {
+					g.at = j
 				}
-				g.lit, g.lx, g.ly = g.lit+1, g.lx+x, g.ly+y
+				g.lit++
 			}
 		}
 		keys := slices.SortedFunc(maps.Keys(groups), func(a, b groupKey) int {
 			return cmp.Or(cmp.Compare(a.ramp, b.ramp), cmp.Compare(a.light, b.light))
 		})
+		// A shape that ends somewhere is measured from there, and else each group
+		// is from where it ends itself.
+		cuts := func(shape, group *axis) []int {
+			if c := shape.cuts(); len(c) > 0 {
+				return c
+			}
+			return group.cuts()
+		}
 		for _, key := range keys {
 			g := groups[key]
 			vx, vy := doc.LightVector(key.light)
@@ -95,8 +205,9 @@ func lightInconsistency(in *Input) []Finding {
 			}
 			// How far the light pixels' center is toward the light from the
 			// center of all of them, times 1024 * lit * n.
-			toward := (g.lx*g.n-g.sx*g.lit)*vx + (g.ly*g.n-g.sy*g.lit)*vy
-			far := max(1024, max(g.x1-g.x0+1, g.y1-g.y0+1)*1024/10)
+			tx, w := g.cols.lean(cuts(cols, g.cols), vx, g.lit, g.n)
+			ty, h := g.rows.lean(cuts(rows, g.rows), vy, g.lit, g.n)
+			toward, far := tx+ty, max(1024, max(w, h)*1024/10)
 			x, y := g.at%d.W, g.at/d.W
 			if toward > -far*g.lit*g.n || !in.Inside(x, y) {
 				continue
@@ -111,20 +222,29 @@ func lightInconsistency(in *Input) []Finding {
 				Hint:    "move the lighter pixels toward the light, or " + relight,
 			})
 		}
+		for _, g := range groups {
+			g.n, g.lit = 0, 0
+			g.cols.reset()
+			g.rows.reset()
+			spare = append(spare, g)
+		}
 	}
 	return out
 }
 
 // lightBorder reports whether a drawn neighbor of (x, y), which has light,
 // has another one.
-func lightBorder(in *Input, x, y int, light string) bool {
-	d := in.Doc
+func lightBorder(d *doc.Doc, v lineView, x, y int, light string) bool {
 	if len(d.Meta.RegionLights) == 0 {
 		return false
 	}
-	for ny := max(y-1, 0); ny <= min(y+1, d.H-1); ny++ {
-		for nx := max(x-1, 0); nx <= min(x+1, d.W-1); nx++ {
-			if l, _ := d.LightAt(nx, ny); l != light && in.Pix[ny*d.W+nx] != doc.Transparent {
+	for ny := y - 1; ny <= y+1; ny++ {
+		for nx := x - 1; nx <= x+1; nx++ {
+			i, ok := v.index(nx, ny)
+			if !ok || v.pix[i] == doc.Transparent {
+				continue
+			}
+			if l, _ := d.LightAt(i%d.W, i/d.W); l != light {
 				return true
 			}
 		}

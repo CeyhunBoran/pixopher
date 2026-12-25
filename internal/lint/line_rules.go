@@ -25,13 +25,38 @@ func tiledView(d *doc.Doc, pix []doc.Index) lineView {
 
 // fold is the pixel of the canvas that x,y repeats, or x,y itself.
 func (v lineView) fold(x, y int) (int, int) {
-	if v.wrapX {
+	if v.wrapX && (x < 0 || x >= v.w) {
 		x = (x%v.w + v.w) % v.w
 	}
-	if v.wrapY {
+	if v.wrapY && (y < 0 || y >= v.h) {
 		y = (y%v.h + v.h) % v.h
 	}
 	return x, y
+}
+
+// index is where pix has the pixel at x,y, and false when that is off the canvas.
+func (v lineView) index(x, y int) (int, bool) {
+	x, y = v.fold(x, y)
+	return y*v.w + x, x >= 0 && y >= 0 && x < v.w && y < v.h
+}
+
+// shape collects the 8-connected area of solid pixels around pixel i, as
+// indexes into pix, and marks it seen. It goes on across the edges that repeat.
+func (v lineView) shape(seen []bool, i int) []int {
+	out := []int{i}
+	seen[i] = true
+	for k := 0; k < len(out); k++ {
+		x, y := out[k]%v.w, out[k]/v.w
+		for dy := -1; dy <= 1; dy++ {
+			for dx := -1; dx <= 1; dx++ {
+				if j, ok := v.index(x+dx, y+dy); ok && v.pix[j] != doc.Transparent && !seen[j] {
+					seen[j] = true
+					out = append(out, j)
+				}
+			}
+		}
+	}
+	return out
 }
 
 // at returns the color at x,y, or Transparent off the canvas.
@@ -193,10 +218,13 @@ func (r run) pixels() int { return r.count + 1 }
 // ends of a line, and where its direction changes, are cut short by
 // the end or the bend, so they count as at least their length: they can
 // make a neighbor too short, never too long.
+//
+// In tile mode a line goes on across the edges. One that meets itself in the
+// next copy has no ends.
 func jaggyLine(in *Input) []Finding {
 	d := in.Doc
 	tol := orDefault(d.Lint.JaggyTolerance, DefaultJaggyTolerance)
-	v := lineView{w: d.W, h: d.H, pix: in.Pix}
+	v := tiledView(d, in.Pix)
 	seen := make([]bool, d.W*d.H)
 	var out []Finding
 	for y := range d.H {
@@ -215,8 +243,11 @@ func jaggyLine(in *Input) []Finding {
 }
 
 // thinPath collects the 8-connected component of the pixel at x,y (marking
-// it seen) and returns it as a walk from one end, or around a loop. It
-// returns nil when the component is not a plain 1-px line.
+// it seen) and returns it as a walk from one end, or around a loop, whose
+// first pixel then comes again at the end. It returns nil when the component is
+// not a plain 1-px line. The walk doesn't fold: past an edge that repeats it goes
+// on in the next copy, so a line that meets itself there ends in another
+// place than it started.
 func thinPath(v lineView, seen []bool, x0, y0 int) (path [][2]int, closed bool) {
 	c := v.at(x0, y0)
 	neighbors := func(x, y int) [][2]int {
@@ -236,9 +267,9 @@ func thinPath(v lineView, seen []bool, x0, y0 int) (path [][2]int, closed bool) 
 	seen[y0*v.w+x0] = true
 	for i := 0; i < len(comp); i++ {
 		for _, n := range neighbors(comp[i][0], comp[i][1]) {
-			if !seen[n[1]*v.w+n[0]] {
-				seen[n[1]*v.w+n[0]] = true
-				comp = append(comp, n)
+			if j, _ := v.index(n[0], n[1]); !seen[j] {
+				seen[j] = true
+				comp = append(comp, [2]int{j % v.w, j / v.w})
 			}
 		}
 	}
@@ -273,10 +304,15 @@ func thinPath(v lineView, seen []bool, x0, y0 int) (path [][2]int, closed bool) 
 			}
 		}
 	}
+	closed = ends == 0
+	size := len(comp)
+	if closed {
+		size++
+	}
 	path = [][2]int{start}
-	prev := [2]int{-1, -1}
+	prev := [2]int{-9, -9} // no neighbor of any pixel
 	cur := start
-	for len(path) < len(comp) {
+	for len(path) < size {
 		var next *[2]int
 		for _, n := range neighbors(cur[0], cur[1]) {
 			if n != prev {
@@ -290,7 +326,7 @@ func thinPath(v lineView, seen []bool, x0, y0 int) (path [][2]int, closed bool) 
 		prev, cur = cur, *next
 		path = append(path, cur)
 	}
-	return path, ends == 0
+	return path, closed
 }
 
 func abs(n int) int {
@@ -302,14 +338,14 @@ func abs(n int) int {
 
 // jaggySteps finds the uneven steps of one walked line.
 func jaggySteps(d *doc.Doc, v lineView, path [][2]int, closed bool, tol int) []Finding {
-	n := len(path)
-	moves := make([]move, 0, n)
-	for i := 0; i+1 < n; i++ {
+	moves := make([]move, 0, len(path))
+	for i := 0; i+1 < len(path); i++ {
 		moves = append(moves, move{path[i+1][0] - path[i][0], path[i+1][1] - path[i][1]})
 	}
-	first := 0 // path index the moves start from
+	first := 0                // path index the moves start from
+	from, to := 0, len(moves) // the moves whose steps are judged
 	if closed {
-		moves = append(moves, move{path[0][0] - path[n-1][0], path[0][1] - path[n-1][1]})
+		path = path[:len(path)-1]
 		// Start at a bend, so no run is split in two by where the walk began.
 		k := 0
 		for k < len(moves) && moves[k] == moves[(k+len(moves)-1)%len(moves)] {
@@ -320,6 +356,10 @@ func jaggySteps(d *doc.Doc, v lineView, path [][2]int, closed bool, tol int) []F
 		}
 		moves = slices.Concat(moves[k:], moves[:k])
 		first = k
+		// Three times around, to judge the steps of the middle one: then it
+		// makes no difference where the walk began.
+		from, to = len(path), 2*len(path)
+		moves = slices.Concat(moves, moves, moves)
 	}
 	var runs []run
 	for i, m := range moves {
@@ -336,7 +376,12 @@ func jaggySteps(d *doc.Doc, v lineView, path [][2]int, closed bool, tol int) []F
 	var group []run
 	var diag move
 	flush := func() {
-		out = append(out, uneven(d, v, path, first, group, tol)...)
+		for _, i := range uneven(group, tol) {
+			if s := group[i].start; s >= from && s < to {
+				x, y := v.fold(path[(first+s)%len(path)][0], path[(first+s)%len(path)][1])
+				out = append(out, unevenStep(d, v.at(x, y), x, y, group[i-1].pixels(), group[i].pixels(), group[i+1].pixels(), tol))
+			}
+		}
 		group, diag = nil, move{}
 	}
 	for i := 0; i < len(runs); i++ {
@@ -347,7 +392,14 @@ func jaggySteps(d *doc.Doc, v lineView, path [][2]int, closed bool, tol int) []F
 		if len(group) > 0 {
 			// runs[i-1] is what lies between the last run in the group and this one.
 			between := runs[i-1]
-			if !between.m.diagonal() || r.m != group[0].m || diag != (move{}) && between.m != diag {
+			bend := !between.m.diagonal() || r.m != group[0].m || runs[i-2].m.diagonal()
+			if !bend && diag != (move{}) && between.m != diag {
+				// The line turns back here, and the last run ends both stairs.
+				last := group[len(group)-1]
+				flush()
+				group = append(group, last)
+			}
+			if bend {
 				flush()
 			} else {
 				diag = between.m
@@ -362,12 +414,9 @@ func jaggySteps(d *doc.Doc, v lineView, path [][2]int, closed bool, tol int) []F
 	return out
 }
 
-// uneven returns the findings for one stair, a list of straight runs.
-func uneven(d *doc.Doc, v lineView, path [][2]int, first int, group []run, tol int) []Finding {
-	if len(group) < 3 {
-		return nil
-	}
-	var out []Finding
+// uneven returns which steps of one stair, a list of straight runs, are jaggy.
+func uneven(group []run, tol int) []int {
+	var out []int
 	last := len(group) - 1
 	for i := 1; i < last; i++ {
 		l, p, n := group[i].pixels(), group[i-1].pixels(), group[i+1].pixels()
@@ -375,17 +424,21 @@ func uneven(d *doc.Doc, v lineView, path [][2]int, first int, group []run, tol i
 		// A neighbor at the end of the stair is cut short, so it proves a
 		// step is too short but not too long.
 		spike := l > p+tol && l > n+tol && i-1 > 0 && i+1 < last
-		if !dip && !spike {
-			continue
+		if dip || spike {
+			out = append(out, i)
 		}
-		pt := path[(first+group[i].start)%len(path)]
-		want := (p + n + 1) / 2
-		out = append(out, Finding{
-			At:      &[2]int{pt[0], pt[1]},
-			Message: fmt.Sprintf("uneven step on a line of %q: %d px between steps of %d and %d px", d.Palette.Entries[v.at(pt[0], pt[1])].Name, l, p, n),
-			Hint: fmt.Sprintf("make this step about %d px so the steps run %d, %d, %d; a step may differ from its neighbors by %d px, or leave it if the bump is deliberate",
-				want, p, want, n, tol),
-		})
 	}
 	return out
+}
+
+// unevenStep is the finding for the step of l pixels at x,y on a line of color
+// c, between steps of p and n.
+func unevenStep(d *doc.Doc, c doc.Index, x, y, p, l, n, tol int) Finding {
+	want := (p + n + 1) / 2
+	return Finding{
+		At:      &[2]int{x, y},
+		Message: fmt.Sprintf("uneven step on a line of %q: %d px between steps of %d and %d px", d.Palette.Entries[c].Name, l, p, n),
+		Hint: fmt.Sprintf("make this step about %d px so the steps run %d, %d, %d; a step may differ from its neighbors by %d px, or leave it if the bump is deliberate",
+			want, p, want, n, tol),
+	}
 }

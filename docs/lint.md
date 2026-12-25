@@ -293,8 +293,27 @@ column at the edge isn't reported either, because a joint between bricks looks t
 same. Following single lines over the edge would find these, and report many good
 textures too. The `repeat` picture of `look` shows all three.
 
-`doubled-line` looks across the seam too, so `lint fix` doesn't clear a pixel
-that a line needs on the other side. The other rules judge the canvas alone.
+### Lint in tile mode [done]
+
+In [tile mode](drawing.md#tile-mode-done) these rules read the art **repeated**, so
+where the canvas is cut makes no difference (a test scrolls tiles to every
+place and compares): `doubled-line`, `jaggy-line`, `outline-gap`,
+`silhouette-noise`, `banding`, `pillow-shading` and `light-inconsistency`. A finding
+is at a pixel of the canvas as always. In `x` or `y` mode that holds for the two
+edges that repeat.
+
+- A shape that lies over the edge is **one shape**, measured whole.
+- A line that meets itself in the next copy has **no ends**, so each of its
+  steps is judged.
+- A shape with pixels in every column, such as a strip of ground, has **no left or
+  right side**. For `light-inconsistency` the pixels of the ramp then say where
+  to measure from, so a stone in the ground is still judged; when they are in every
+  column too, only up and down counts. For `pillow-shading` the layers must then be
+  above and below. The same holds for rows. A shape that has both never has
+  `pillow-shading`, but it can have `banding`.
+
+`orphan-pixel` and `symmetry-break` judge the canvas alone. The first skips the
+pixels on its edge, so it misses a speck there.
 
 ### How the style rules read
 
@@ -343,7 +362,7 @@ that a line needs on the other side. The other rules judge the canvas alone.
   ellipse and a floating pixel such as a star are not bumps. A **hole** is
   an empty pixel with all eight neighbors solid and at least 18 of the 24
   pixels around it solid, so the inside of a small ring is not a hole.
-  Pixels on the canvas edge are skipped, and a list is capped at 16 like
+  Pixels on a canvas edge that doesn't repeat are skipped, and a list is capped at 16 like
   `symmetry-break` (a first finding without a position gives the total).
   A deliberate horn or eyelet is why it is info.
 - `outline-gap` takes the most common color among the **exposed** pixels (a

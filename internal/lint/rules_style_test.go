@@ -78,6 +78,8 @@ func TestJaggyLine(t *testing.T) {
 		{"tolerance 1 flags a step of 2 between 4s", stair(4, 4, 2, 4, 4), 0, []string{"jaggy-line@8,2"}},
 		{"tolerance 2 allows a step of 2 between 4s", stair(4, 4, 2, 4, 4), 2, nil},
 		{"tolerance 2 still flags a step of 1 between 4s", stair(4, 4, 1, 4, 4), 2, []string{"jaggy-line@8,2"}},
+		{"positive: a dip right after a bend", []string{"ccc.........cccc", "...ccc....cc....", "......cccc......"}, 0, []string{"jaggy-line@10,1"}},
+		{"negative: the point of a V", []string{"...c......", "ccc.ccc...", ".......ccc"}, 0, nil},
 		{"negative: a filled area is not a line", []string{"cccc", "cccc", "cccc", "cccc"}, 0, nil},
 		{"negative: a line with a doubled corner is doubled-line's", []string{"ccc...", "..cc..", "...cc.", "....cc", "..c..."}, 0, nil},
 		{"negative: a branching line", []string{"ccc.ccc", "..c.c..", "..ccc.."}, 0, nil},

@@ -11,10 +11,6 @@ There are none right now.
 Found while building or trying things out, and not fixed yet. Delete a line
 when it is fixed or turned down.
 
-- `light-inconsistency`, `outline-gap`, `jaggy-line`, `silhouette-noise` and
-  `pillow-shading` don't look across the seam of a tile, so they can miss or
-  misjudge what is at its edge. Options: read the art repeated as `doubled-line`
-  does, or skip findings at the edges.
 - `tileset autotile` doesn't check that the five tiles fit together at the middle and
   at the edges. Options: a warning that names the first pixel that differs, a lint
   rule for it, or leave it to the eye.

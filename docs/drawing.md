@@ -406,7 +406,8 @@ bottom) or `xy`. `pxo tile off` ends it. It is stored in the document
   `rotate 90 --all` turns `x` into `y`.
 - `look` adds a `repeat 3x3` picture, and `watch` and the web viewer show the
   tile nine times with `t` ([live-view.md](live-view.md)).
-- The lint rule [`seam`](lint.md#how-seam-reads) looks for edges that don't meet.
+- The lint rule [`seam`](lint.md#how-seam-reads) looks for edges that don't meet, and
+  the rules about shapes and lines [read the tile repeated](lint.md#lint-in-tile-mode-done).
 
 ### Autotile [done]
 
