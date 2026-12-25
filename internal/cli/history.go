@@ -49,6 +49,7 @@ func historyCmd(st *state, spec ops.Spec, common []ops.ArgSpec,
 		Example:            examples(spec),
 		Args:               cobra.ArbitraryArgs,
 		DisableFlagParsing: true,
+		ValidArgsFunction:  st.completeArgs(spec.Args, common),
 		RunE: func(cmd *cobra.Command, tokens []string) error {
 			if wantsHelp(tokens) {
 				return cmd.Help()

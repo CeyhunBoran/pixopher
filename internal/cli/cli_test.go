@@ -3,10 +3,12 @@ package cli
 import (
 	"bytes"
 	"runtime/debug"
+	"slices"
 	"strings"
 	"testing"
 
 	_ "github.com/CeyhunBoran/pixopher/internal/golden" // registers -update
+	"github.com/CeyhunBoran/pixopher/internal/ops"
 )
 
 func run(t *testing.T, info BuildInfo, args ...string) (code int, stdout, stderr string) {
@@ -167,5 +169,49 @@ func TestUnknownCommandIsUsageError(t *testing.T) {
 	}
 	if !strings.Contains(errOut, "unknown command") {
 		t.Fatalf("stderr %q does not mention the unknown command", errOut)
+	}
+}
+
+// TestCompletionOfArguments asks for completions as the scripts do.
+func TestCompletionOfArguments(t *testing.T) {
+	t.Chdir(t.TempDir())
+	s := &session{t: t, env: map[string]string{}, ops: ops.Default}
+	for _, l := range []string{"new a.pxo --size 8x8", "layer add hat", "region set brim 0,0 2,2"} {
+		if s.sh(l) != 0 {
+			t.Fatal(s.out.String())
+		}
+	}
+	for _, tt := range []struct {
+		line      []string
+		want, not string
+	}{
+		{[]string{"rect", "--"}, "--outline", "--quality"},
+		{[]string{"rect", "--layer", "hat", "--"}, "--mask", "hat"},
+		{[]string{"rect", "--layer", ""}, "hat", "--mask"},
+		{[]string{"rect", "a.pxo", "-l", ""}, "", "--mask"},
+		{[]string{"rect", "--mask", ""}, "%brim", "ink"},
+		{[]string{"rect", "--mask="}, "--mask=%brim", ""},
+		{[]string{"rect", "a.pxo", "0,0", "2,2", ""}, "ink", "--mask"},
+		{[]string{"rect", "%brim", ""}, "ink", ""},
+		{[]string{"rect", "0,0,2,2", ""}, "ink", ""},
+		{[]string{"shade", "--style", ""}, "rim", "hat"},
+		{[]string{"layer", "blend", "a.pxo", "hat", ""}, "multiply", "hat"},
+		{[]string{"export", "--"}, "--atlas-format", "--mask"},
+		{[]string{"export", "--atlas-format", ""}, "aseprite", ""},
+		{[]string{"undo", "--"}, "--as", ""},
+		{[]string{"log", "--"}, "--limit", ""},
+		{[]string{"lint", "--"}, "--fail-on", ""},
+		{[]string{"lint", "f"}, "fix", ""},
+		{[]string{"serve", "--"}, "--help", ""},
+		{[]string{"rect", "nope.pxo", "--mask", ""}, "", "%brim"},
+	} {
+		var out, errOut bytes.Buffer
+		cfg := testConfig(nil)
+		cfg.ops = ops.Default
+		execute(BuildInfo{}, cfg, append([]string{"__completeNoDesc"}, tt.line...), &out, &errOut)
+		lines := strings.Split(out.String(), "\n")
+		if tt.want != "" && !slices.Contains(lines, tt.want) || tt.not != "" && slices.Contains(lines, tt.not) {
+			t.Errorf("%q: want %q and not %q in %q (%s)", tt.line, tt.want, tt.not, lines, errOut.String())
+		}
 	}
 }

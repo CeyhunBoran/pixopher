@@ -1144,7 +1144,8 @@ it. An alias of your own works too, as long as it has only letters, digits,
 the name becomes code in the script. `--no-descriptions` completes names
 without their descriptions. The Homebrew, deb, rpm and AUR packages install
 the scripts for both names ([packaging](packaging.md)). Completion offers
-commands, not the flags of the drawing commands.
+commands, flags, the values of a flag or argument that takes one of a few, and
+from the document the names of layers, colors and regions.
 
 `version` prints one line, `pixopher <version> (commit <sha>, built <date>)`.
 `pxo --version` prints the same line, always as plain text, and only on the

@@ -56,6 +56,7 @@ func addOpCommand(root *cobra.Command, op ops.Op, st *state) {
 		// arguments the same way and negative coordinates (-2,-2) are not
 		// mistaken for flags. The flag set below only feeds help.
 		DisableFlagParsing: true,
+		ValidArgsFunction:  st.completeArgs(spec.Args, common),
 		RunE: func(cmd *cobra.Command, tokens []string) error {
 			return st.runOp(cmd, op, common, tokens)
 		},
