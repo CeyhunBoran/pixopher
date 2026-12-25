@@ -89,17 +89,17 @@ stamp blade 58,9
 stamp blade 74,9
 EOF
 pxo look -f grass.pxo
-pxo tileset autotile grass -f grass.pxo -o grass-tiles.pxo --json
-pxo look -f grass-tiles.pxo
+pxo tileset autotile grass -f grass.pxo -o grass-tiles.pxo --preview grass-map.png --json
 pxo export grass-tiles.png -f grass-tiles.pxo
 ```
 
 - **Edges must line up.** Keep the same distance from the border in all five tiles, here 2 px, and the notch as deep as the edge is.
 - **The middle must match.** A tile is cut at its middle, 8 px here, and its quarters come from different tiles. What touches the two middle lines must be the same in all five.
+- **A warning names the first pixel** where two tiles don't fit, in both of them. Repair it in the five tiles, not on the sheet. One or two rows in a texture such as speckled grass can be harmless: the map shows it.
+- **Look at the map** that `--preview` draws: a wide area, holes, bends and paths one tile wide, with every tile. The sheet alone doesn't show whether they fit.
 - Draw the edges yourself, as here. `outline` and `shade` see the five tiles as one picture and would put an edge where the terrain should go on.
 - `--json` gives each tile's `rect` on the sheet and the `neighbors` it is for: `n`, `ne`, `e` and so on clockwise. A diagonal counts only when both sides next to it are there. `mask` is the same as a number: bit 0 is `n`, bit 7 is `nw`.
 - `--template wang16` makes 16 tiles from the four sides only, for paths, pipes and fences one tile wide, or a game that knows only the sides. It draws every inner corner, so a wide area gets a notch where four tiles meet: take `blob47` there. The fill tile isn't used, but its place has to be there.
-- To see whether the tiles fit, lay out a small map with a hole, a bend and a path one tile wide. The sheet alone doesn't show it.
 - The sheet is a new document. Touch up single tiles there; running the command again needs `--force` and replaces them.
 - Leave the ground under the terrain empty, or draw it on another layer: only the layer you name is used.
 

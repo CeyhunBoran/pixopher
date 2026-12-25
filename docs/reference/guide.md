@@ -186,7 +186,7 @@ history:
 output:
   export [doc.pxo] <out> [flags: pxo help export]
   look [-o string] [--zoom int] [--frame string] [--critique] [--variants] [--no-labels]
-  tileset autotile <layer> -o <out.pxo> [--template blob47|wang16] [--frame string]
+  tileset autotile <layer> -o <out.pxo> [--template blob47|wang16] [--preview string] [--frame string]
 ```
 
 ## Pixel art rules

@@ -174,11 +174,16 @@ func TestSession(t *testing.T) {
 	}
 	c.ok("autotile", `{"file": "art/path.pxo", "layer": "main", "out": "sheets/path.pxo", "template": "", "frame": ""}`)
 	c.fails("autotile", `{"file": "art/path.pxo", "layer": "main", "out": "sheets/path.pxo"}`, "file_exists")
+	c.fails("autotile", `{"file": "art/path.pxo", "layer": "main", "out": "sheets/map.pxo", "preview": "../map.png"}`, "outside_root")
+	c.fails("autotile", `{"file": "art/path.pxo", "layer": "main", "out": "sheets/map.pxo", "preview": "map.pxo"}`, "unsupported_format")
+	if _, img, isErr := c.call("autotile", `{"file": "art/path.pxo", "layer": "main", "out": "sheets/map.pxo", "preview": "maps/path.png"}`); isErr || img == nil {
+		t.Error("autotile returned no map")
+	}
 	c.ok("look", `{"file": "sheets/path.pxo"}`)
 	c.ok("list", `{}`)
 	c.fails("import", `{"image": "out/potion.png", "file": "art/copy.pxo"}`, "file_exists")
 	c.fails("import", `{"image": "out/nope.png", "file": "art/x.pxo"}`, "io")
-	for _, f := range []string{"out/potion.png", "out/potion.gif", "out/potion.gpl", "look.png"} {
+	for _, f := range []string{"out/potion.png", "out/potion.gif", "out/potion.gpl", "look.png", "maps/path.png"} {
 		if _, err := os.Stat(f); err != nil {
 			t.Errorf("%s was not written", f)
 		}

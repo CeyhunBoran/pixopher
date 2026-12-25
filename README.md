@@ -129,7 +129,7 @@ reference.
 - **Animation helpers**: tweens and ready-made breathing, bobbing and blinking.
 - **Tiles**: a tile mode that wraps drawing around the edges, shows the tile
   repeated and checks the seams, and `tileset autotile`, which makes the 47 (or 16)
-  tiles of a terrain from five.
+  tiles of a terrain from five and can draw a map with them.
 - **Server mode**: `pxo serve` keeps documents in memory, and other commands
   find it by themselves, with the same output. It streams what they draw to
   viewers as Server-Sent Events, stroke by stroke with `run --pace`.

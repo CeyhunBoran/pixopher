@@ -3985,7 +3985,7 @@ Second slice of M10. The user chose the first four on 2026-12-24.
   removed. Decided while building; it extends D105.
 
 **D171: Tile mode, and what `tileset autotile` reads and makes** (2026-12-24)
-*Status*: current.
+*Status*: current; extended by D173 (`--preview`).
 Third slice of M10. The user chose the first four on 2026-12-24. It replaces the
 sketch `new --tile` with `tile = true` that drawing.md had.
 - **`[meta] tile` is a direction**, `"x"`, `"y"` or `"xy"`, set by `new --tile` or
@@ -4035,3 +4035,17 @@ names were chosen while building.
 - **`palette load --remap --match-ramps`** is a flag of its own that needs `--remap`.
   Rejected: `--remap ramps` (`--remap` takes no value today, and scripts use it so), and making it the
   default (one name doesn't always mean the same colors).
+
+**D173: `tileset autotile --preview`** (2026-12-25)
+*Status*: current. It extends D171.
+From the open questions settled before 0.6. The user agreed to a flag that writes a map; the
+rest was chosen while building.
+- **`--preview map.png` writes a PNG** beside the sheet, and `--json` has its path as `preview`, only
+  when it was asked for. Rejected: a tile in `look` (which doesn't know that a document
+  is a sheet, and forgets the masks), and a command of its own (it would have to read
+  them back from the sheet).
+  *Cost*: a sheet that was touched up by hand can't be shown as a map.
+- **The map is always the same**, 18x11 cells, and has every tile of either template. Rejected:
+  a map that the caller draws (a second file format for one picture), and a random one
+  (output is deterministic).
+- **Over MCP the map comes back as an image**, as the sheet of `look` does.

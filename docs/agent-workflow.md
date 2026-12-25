@@ -292,7 +292,7 @@ the batch script language does the heavy lifting:
 | `pixopher_info` | none | JSON |
 | `pixopher_read` | `command`: one command that only reads and has no tool of its own, such as `palette list` or `diff --grid` (`show`, `lint` and `info` work here too) | JSON |
 | `pixopher_history` | `action` (`log`, `undo`, `redo`, `checkpoint`, `restore`), the arguments of that command, and the common ones | JSON |
-| `pixopher_autotile` | those of `tileset autotile`; `out` is needed | JSON: each tile's rect and neighbors |
+| `pixopher_autotile` | those of `tileset autotile`; `out` is needed | JSON: each tile's rect and neighbors; with `preview`, the map as an **image** before it |
 | `pixopher_export` | those of `export`; an `out` ending in `.hex`, `.gpl`, `.pal` or `.ase` saves the palette, and takes no other field | JSON (the paths written) |
 
 - **Fields** are the arguments of the command, generated from its spec, with

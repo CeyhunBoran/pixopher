@@ -67,7 +67,7 @@ func (s *Server) manualTools() map[string]guide.Tool {
 	}
 	autotile := s.autotileTool()
 	out[command.AutotileSpec.Name] = guide.Tool{Call: "`pixopher_" + autotile.name + "`", Fields: append([]ops.ArgSpec{fileField}, autotile.fields...),
-		Returns: "One line of JSON that starts with `\"ok\":true` and has the `rect` of every tile with the neighbors it is for."}
+		Returns: "One line of JSON that starts with `\"ok\":true` and has the `rect` of every tile with the neighbors it is for. With `preview`, the map as an image comes first."}
 	history := s.historyTool().fields
 	for _, spec := range historyCommands {
 		fields := []ops.ArgSpec{fileField}
@@ -617,7 +617,7 @@ func (s *Server) autotileTool() tool {
 	return tool{
 		name: "autotile", title: "Make a tileset", destructive: true,
 		desc: "Make a new .pxo document with every tile that a terrain needs (blob47 or wang16) from five tiles drawn side by side: island, column, row, cross, fill. " +
-			"Read the topic tiles of pixopher_guide first.",
+			"With preview it also shows a map made of them. Read the topic tiles of pixopher_guide first.",
 		fields: append(args, common...),
 		run: func(file string, in input) ([]sdk.Content, error) {
 			args, err := in.args(command.AutotileSpec.Args)
@@ -633,6 +633,11 @@ func (s *Server) autotileTool() tool {
 					return nil, err
 				}
 			}
+			if args.Has("preview") {
+				if args["preview"], err = s.root.file(args.String("preview"), "preview"); err != nil {
+					return nil, err
+				}
+			}
 			if err := makeDir(args.String("out"), "out", c.Bool("dry-run")); err != nil {
 				return nil, err
 			}
@@ -640,7 +645,11 @@ func (s *Server) autotileTool() tool {
 			if err != nil {
 				return nil, err
 			}
-			return jsonLine(res)
+			line, err := jsonLine(res)
+			if err != nil || res.Map == nil {
+				return line, err
+			}
+			return append([]sdk.Content{&sdk.ImageContent{Data: res.Map, MIMEType: "image/png"}}, line...), nil
 		},
 	}
 }

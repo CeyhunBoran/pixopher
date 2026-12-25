@@ -377,12 +377,13 @@ argument, not a common flag, so it is kept in the logged line.
 ### Tilesets [done]
 
 ```
-pxo tileset autotile <layer> -o <out.pxo> [--template blob47|wang16] [--frame F] [--dry-run] [--force]   every tile of a terrain from five   [done]
+pxo tileset autotile <layer> -o <out.pxo> [--template blob47|wang16] [--preview <map.png>] [--frame F] [--dry-run] [--force]   every tile of a terrain from five   [done]
 ```
 
 It reads the document and makes another one
 ([drawing.md](drawing.md#autotile-done)), so it is no op: a script can't have it,
-and it writes no history. It prints `sheet.pxo  47 tiles of 16x16, 8 in a row, 128x96`,
+and it writes no history. It prints `sheet.pxo  47 tiles of 16x16, 8 in a row, 128x96`, with
+`--preview` also `map.png  a map of 18x11 cells, 864x528`,
 or with `--json`, wrapped here for reading:
 
 ```json
@@ -395,11 +396,13 @@ or with `--json`, wrapped here for reading:
 
 The outer `neighbors` names the bits of `mask`, from bit 0. A tile is for a cell
 of a map whose `neighbors` have the same terrain. `rect` is `[x,y,w,h]` on the
-sheet. Errors: `usage` for a missing `--out`, one that doesn't end in `.pxo` or is
+sheet. With `--preview` there is a `"preview": "map.png"` after `path`. Tiles that are
+empty or don't fit together are `warnings`. Errors: `unsupported_format` for a
+preview that doesn't end in `.png`; `usage` for a missing `--out`, one that doesn't end in `.pxo` or is
 the document itself, a canvas that is not five tiles wide (each at least 2x2), and an
 empty layer; `file_exists` without `--force`; `too_large` for tiles over
 128 pixels wide or 170 high (`wang16`: 256 each way); `locked` when a `serve` holds the document to
-replace: stop that `serve` first.
+replace: stop that `serve` first. A preview that can't be written is `io`, and then there is no sheet either.
 
 ### Masks [done]
 

@@ -8,7 +8,7 @@
     "openWorldHint": false,
     "readOnlyHint": false
    },
-   "description": "Make a new .pxo document with every tile that a terrain needs (blob47 or wang16) from five tiles drawn side by side: island, column, row, cross, fill. Read the topic tiles of pixopher_guide first.",
+   "description": "Make a new .pxo document with every tile that a terrain needs (blob47 or wang16) from five tiles drawn side by side: island, column, row, cross, fill. With preview it also shows a map made of them. Read the topic tiles of pixopher_guide first.",
    "inputSchema": {
     "additionalProperties": false,
     "properties": {
@@ -34,6 +34,10 @@
      },
      "out": {
       "description": "the document to make, ending in .pxo (needed)",
+      "type": "string"
+     },
+     "preview": {
+      "description": "also draw a made-up map with every tile of the sheet, to see whether they fit, and write it to this .png file",
       "type": "string"
      },
      "template": {

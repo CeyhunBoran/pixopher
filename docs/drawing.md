@@ -444,8 +444,30 @@ tiles drawn in a row, so for 16x16 tiles from an 80x16 canvas:
   `n`=1, `e`=2, `s`=4, `w`=8 for `wang16`. The tiles are in the order of their
   masks. `--json` lists them ([cli.md](cli.md#tilesets-done)).
 - The sheet is a **new document** with one layer, named like the terrain's, and
-  the palette, ramps, variants, light and lint settings of the first. It isn't
-  in tile mode. Touch up single tiles there, and `export` it. Running
+  the palette, ramps, variants, light and lint settings of the first. The rule
+  `silhouette-noise` is off in it, because the notches of tiles that have nothing to do
+  with each other meet on the sheet and look like holes. It isn't in tile mode. Touch up single tiles there, and `export` it. Running
   the command again needs `--force`, which replaces what was touched up.
 - Only the named layer is read, in the active frame or `--frame`. An
   empty tile that the template needs is a warning.
+- **Tiles that don't fit together are a warning** too, with how many rows or
+  columns differ and the first pixel that does, in both tiles. Only the tiles that the
+  template puts together are compared:
+
+  | Place | Compared with each other |
+  | --- | --- |
+  | the middle, between left and right halves | island and row; column, cross and fill |
+  | the middle, between upper and lower halves | island and column; row, cross and fill |
+  | the left and the right edge | row and cross |
+  | the top and the bottom edge | column and cross |
+
+  In the middle a row or column fits when one of the two pixels at the cut is the same in both
+  tiles, because the halves then meet as they do in one of them. It doesn't when the pixel
+  across the cut differs in the next row or column: that is a diagonal line. At an edge the
+  pixels must be the same. A column, a row or a fill that doesn't fit beside **itself** is found as
+  [`seam`](lint.md#how-seam-reads) does it. An empty tile isn't compared, and `wang16`
+  leaves out the fill.
+- **`--preview map.png`** also draws a made-up map with every tile of the sheet, on
+  the gray of `look` and enlarged up to 8 times while it fits 1024 pixels (the map of large tiles is larger than that): a wide area,
+  holes, bends and paths one tile wide. The map is always the same. It replaces the file
+  that is there, and `--dry-run` writes neither file.

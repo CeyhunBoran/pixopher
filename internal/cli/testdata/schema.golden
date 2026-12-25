@@ -4730,6 +4730,12 @@
           "help": "the document to make, ending in .pxo (needed)"
         },
         {
+          "name": "preview",
+          "type": "string",
+          "flag": true,
+          "help": "also draw a made-up map with every tile of the sheet, to see whether they fit, and write it to this .png file"
+        },
+        {
           "name": "frame",
           "type": "string",
           "flag": true,
@@ -4739,6 +4745,7 @@
       "common": "make",
       "examples": [
         "pxo tileset autotile grass -o grass-tiles.pxo",
+        "pxo tileset autotile grass -o grass-tiles.pxo --preview grass-map.png",
         "pxo tileset autotile rock --template wang16 -o rock-tiles.pxo --json"
       ]
     }

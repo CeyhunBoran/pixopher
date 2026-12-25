@@ -158,6 +158,23 @@ exit 1
 error[usage]: bad mode "z"
 hint: use one of: off, x, y, xy
 
+$ pxo new odd.pxo --size 10x8 --tile xy
+exit 0
+--- stdout
+ok rev 0  +0px
+
+$ pxo dither 0,0 10,8 red blue --level 0.3 --file odd.pxo
+exit 0
+--- stdout
+ok rev 1  +80px  bbox 0,0 10,8
+--- stderr
+warning: the tile is 10 px wide and bayer4 repeats every 4, so the pattern breaks where the left and the right edge meet: make it a multiple of 4 wide, or use --pattern bayer2
+
+$ pxo dither 0,0 10,8 red blue --level 0.3 --pattern bayer2 --file odd.pxo --json
+exit 0
+--- stdout
+{"ok":true,"rev":2,"changed":6,"bbox":[1,1,9,5],"warnings":[]}
+
 $ pxo px 8,0 red --file wall.pxo
 exit 2
 --- stderr
@@ -202,11 +219,13 @@ tiles.pxo  47 tiles of 4x4, 8 in a row, 32x24
 --- stderr
 warning: the cross tile (x 12-15) is empty
 warning: the fill tile (x 16-19) is empty
+warning: the island and row tiles don't fit in the middle, where left and right halves meet: 2 of 4 rows differ, first red at 1,1 and yellow at 9,1
+warning: the island and column tiles don't fit in the middle, where upper and lower halves meet: 2 of 4 columns differ, first red at 1,1 and coral at 5,1
 
 $ pxo tileset autotile main -o tiles.pxo --template wang16 --json
 exit 0
 --- stdout
-{"ok":true,"path":"tiles.pxo","template":"wang16","size":[16,16],"tile_size":[4,4],"cols":4,"neighbors":["n","e","s","w"],"tiles":[{"index":0,"mask":0,"neighbors":[],"rect":[0,0,4,4]},{"index":1,"mask":1,"neighbors":["n"],"rect":[4,0,4,4]},{"index":2,"mask":2,"neighbors":["e"],"rect":[8,0,4,4]},{"index":3,"mask":3,"neighbors":["n","e"],"rect":[12,0,4,4]},{"index":4,"mask":4,"neighbors":["s"],"rect":[0,4,4,4]},{"index":5,"mask":5,"neighbors":["n","s"],"rect":[4,4,4,4]},{"index":6,"mask":6,"neighbors":["e","s"],"rect":[8,4,4,4]},{"index":7,"mask":7,"neighbors":["n","e","s"],"rect":[12,4,4,4]},{"index":8,"mask":8,"neighbors":["w"],"rect":[0,8,4,4]},{"index":9,"mask":9,"neighbors":["n","w"],"rect":[4,8,4,4]},{"index":10,"mask":10,"neighbors":["e","w"],"rect":[8,8,4,4]},{"index":11,"mask":11,"neighbors":["n","e","w"],"rect":[12,8,4,4]},{"index":12,"mask":12,"neighbors":["s","w"],"rect":[0,12,4,4]},{"index":13,"mask":13,"neighbors":["n","s","w"],"rect":[4,12,4,4]},{"index":14,"mask":14,"neighbors":["e","s","w"],"rect":[8,12,4,4]},{"index":15,"mask":15,"neighbors":["n","e","s","w"],"rect":[12,12,4,4]}],"warnings":["the cross tile (x 12-15) is empty"]}
+{"ok":true,"path":"tiles.pxo","template":"wang16","size":[16,16],"tile_size":[4,4],"cols":4,"neighbors":["n","e","s","w"],"tiles":[{"index":0,"mask":0,"neighbors":[],"rect":[0,0,4,4]},{"index":1,"mask":1,"neighbors":["n"],"rect":[4,0,4,4]},{"index":2,"mask":2,"neighbors":["e"],"rect":[8,0,4,4]},{"index":3,"mask":3,"neighbors":["n","e"],"rect":[12,0,4,4]},{"index":4,"mask":4,"neighbors":["s"],"rect":[0,4,4,4]},{"index":5,"mask":5,"neighbors":["n","s"],"rect":[4,4,4,4]},{"index":6,"mask":6,"neighbors":["e","s"],"rect":[8,4,4,4]},{"index":7,"mask":7,"neighbors":["n","e","s"],"rect":[12,4,4,4]},{"index":8,"mask":8,"neighbors":["w"],"rect":[0,8,4,4]},{"index":9,"mask":9,"neighbors":["n","w"],"rect":[4,8,4,4]},{"index":10,"mask":10,"neighbors":["e","w"],"rect":[8,8,4,4]},{"index":11,"mask":11,"neighbors":["n","e","w"],"rect":[12,8,4,4]},{"index":12,"mask":12,"neighbors":["s","w"],"rect":[0,12,4,4]},{"index":13,"mask":13,"neighbors":["n","s","w"],"rect":[4,12,4,4]},{"index":14,"mask":14,"neighbors":["e","s","w"],"rect":[8,12,4,4]},{"index":15,"mask":15,"neighbors":["n","e","s","w"],"rect":[12,12,4,4]}],"warnings":["the cross tile (x 12-15) is empty","the island and row tiles don't fit in the middle, where left and right halves meet: 2 of 4 rows differ, first red at 1,1 and yellow at 9,1","the island and column tiles don't fit in the middle, where upper and lower halves meet: 2 of 4 columns differ, first red at 1,1 and coral at 5,1"]}
 
 $ pxo rect 12,0 4,4 green
 exit 0
@@ -234,6 +253,15 @@ $ pxo tileset autotile main -o tiles.pxo --template wang16 --force
 exit 0
 --- stdout
 tiles.pxo  16 tiles of 4x4, 4 in a row, 16x16
+--- stderr
+warning: the island and row tiles don't fit in the middle, where left and right halves meet: 2 of 4 rows differ, first red at 1,1 and yellow at 9,1
+warning: the column and cross tiles don't fit in the middle, where left and right halves meet: 4 of 4 rows differ, first coral at 5,0 and green at 13,0
+warning: the island and column tiles don't fit in the middle, where upper and lower halves meet: 2 of 4 columns differ, first red at 1,1 and coral at 5,1
+warning: the row and cross tiles don't fit in the middle, where upper and lower halves meet: 4 of 4 columns differ, first yellow at 8,1 and green at 12,1
+warning: the row and cross tiles don't fit at the left edge: 4 of 4 rows differ, first empty at 8,0 and green at 12,0
+warning: the row and cross tiles don't fit at the right edge: 4 of 4 rows differ, first empty at 11,0 and green at 15,0
+warning: the column and cross tiles don't fit at the top edge: 4 of 4 columns differ, first empty at 4,0 and green at 12,0
+warning: the column and cross tiles don't fit at the bottom edge: 4 of 4 columns differ, first empty at 4,3 and green at 12,3
 
 $ pxo show --file tiles.pxo
 exit 0
@@ -258,12 +286,25 @@ ggc.ggc.gggggggg
 $ pxo info --json --file tiles.pxo
 exit 0
 --- stdout
-{"ok":true,"rev":0,"size":[16,16],"key_width":1,"palette":20,"symmetry":{"mode":"off","axis_x":8,"axis_y":8},"layers":[{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal","active":true}],"frames":[{"duration_ms":100,"active":true}],"tags":[],"regions":{},"anchors":{}}
+{"ok":true,"rev":0,"size":[16,16],"key_width":1,"palette":20,"symmetry":{"mode":"off","axis_x":8,"axis_y":8},"layers":[{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal","active":true}],"frames":[{"duration_ms":100,"active":true}],"tags":[],"regions":{},"anchors":{},"lint":{"disable":["silhouette-noise"]}}
 
 $ pxo tileset autotile 0 -o blob.pxo
 exit 0
 --- stdout
 blob.pxo  47 tiles of 4x4, 8 in a row, 32x24
+--- stderr
+warning: the island and row tiles don't fit in the middle, where left and right halves meet: 2 of 4 rows differ, first red at 1,1 and yellow at 9,1
+warning: the column and cross tiles don't fit in the middle, where left and right halves meet: 4 of 4 rows differ, first coral at 5,0 and green at 13,0
+warning: the column and fill tiles don't fit in the middle, where left and right halves meet: 4 of 4 rows differ, first coral at 5,0 and blue at 17,0
+warning: the cross and fill tiles don't fit in the middle, where left and right halves meet: 4 of 4 rows differ, first green at 13,0 and blue at 17,0
+warning: the island and column tiles don't fit in the middle, where upper and lower halves meet: 2 of 4 columns differ, first red at 1,1 and coral at 5,1
+warning: the row and cross tiles don't fit in the middle, where upper and lower halves meet: 4 of 4 columns differ, first yellow at 8,1 and green at 12,1
+warning: the row and fill tiles don't fit in the middle, where upper and lower halves meet: 4 of 4 columns differ, first yellow at 8,1 and blue at 16,1
+warning: the cross and fill tiles don't fit in the middle, where upper and lower halves meet: 4 of 4 columns differ, first green at 12,1 and blue at 16,1
+warning: the row and cross tiles don't fit at the left edge: 4 of 4 rows differ, first empty at 8,0 and green at 12,0
+warning: the row and cross tiles don't fit at the right edge: 4 of 4 rows differ, first empty at 11,0 and green at 15,0
+warning: the column and cross tiles don't fit at the top edge: 4 of 4 columns differ, first empty at 4,0 and green at 12,0
+warning: the column and cross tiles don't fit at the bottom edge: 4 of 4 columns differ, first empty at 4,3 and green at 12,3
 
 $ pxo show --file blob.pxo
 exit 0
@@ -297,6 +338,55 @@ $ pxo log --file blob.pxo
 exit 0
 --- stdout
 no history
+
+$ pxo info --file blob.pxo
+exit 0
+--- stdout
+size     32x24
+rev      0
+palette  20 colors, key width 1
+symmetry off
+layers   main
+frames   1 (100 ms)
+regions  none
+anchors  none
+lint     disable silhouette-noise
+
+$ pxo tileset autotile main -o map.pxo --preview maps/map.png
+exit 0
+--- stdout
+map.pxo  47 tiles of 4x4, 8 in a row, 32x24
+maps/map.png  a map of 18x11 cells, 576x352
+--- stderr
+warning: the island and row tiles don't fit in the middle, where left and right halves meet: 2 of 4 rows differ, first red at 1,1 and yellow at 9,1
+warning: the column and cross tiles don't fit in the middle, where left and right halves meet: 4 of 4 rows differ, first coral at 5,0 and green at 13,0
+warning: the column and fill tiles don't fit in the middle, where left and right halves meet: 4 of 4 rows differ, first coral at 5,0 and blue at 17,0
+warning: the cross and fill tiles don't fit in the middle, where left and right halves meet: 4 of 4 rows differ, first green at 13,0 and blue at 17,0
+warning: the island and column tiles don't fit in the middle, where upper and lower halves meet: 2 of 4 columns differ, first red at 1,1 and coral at 5,1
+warning: the row and cross tiles don't fit in the middle, where upper and lower halves meet: 4 of 4 columns differ, first yellow at 8,1 and green at 12,1
+warning: the row and fill tiles don't fit in the middle, where upper and lower halves meet: 4 of 4 columns differ, first yellow at 8,1 and blue at 16,1
+warning: the cross and fill tiles don't fit in the middle, where upper and lower halves meet: 4 of 4 columns differ, first green at 12,1 and blue at 16,1
+warning: the row and cross tiles don't fit at the left edge: 4 of 4 rows differ, first empty at 8,0 and green at 12,0
+warning: the row and cross tiles don't fit at the right edge: 4 of 4 rows differ, first empty at 11,0 and green at 15,0
+warning: the column and cross tiles don't fit at the top edge: 4 of 4 columns differ, first empty at 4,0 and green at 12,0
+warning: the column and cross tiles don't fit at the bottom edge: 4 of 4 columns differ, first empty at 4,3 and green at 12,3
+
+$ pxo tileset autotile main -o map.pxo --preview maps/other.png
+exit 2
+--- stderr
+error[file_exists]: map.pxo already exists
+hint: pass --force to replace it (its history is removed too)
+
+$ pxo tileset autotile main -o dry.pxo --preview maps/dry.png --dry-run --json --template wang16
+exit 0
+--- stdout
+{"ok":true,"path":"dry.pxo","preview":"maps/dry.png","template":"wang16","size":[16,16],"tile_size":[4,4],"cols":4,"neighbors":["n","e","s","w"],"tiles":[{"index":0,"mask":0,"neighbors":[],"rect":[0,0,4,4]},{"index":1,"mask":1,"neighbors":["n"],"rect":[4,0,4,4]},{"index":2,"mask":2,"neighbors":["e"],"rect":[8,0,4,4]},{"index":3,"mask":3,"neighbors":["n","e"],"rect":[12,0,4,4]},{"index":4,"mask":4,"neighbors":["s"],"rect":[0,4,4,4]},{"index":5,"mask":5,"neighbors":["n","s"],"rect":[4,4,4,4]},{"index":6,"mask":6,"neighbors":["e","s"],"rect":[8,4,4,4]},{"index":7,"mask":7,"neighbors":["n","e","s"],"rect":[12,4,4,4]},{"index":8,"mask":8,"neighbors":["w"],"rect":[0,8,4,4]},{"index":9,"mask":9,"neighbors":["n","w"],"rect":[4,8,4,4]},{"index":10,"mask":10,"neighbors":["e","w"],"rect":[8,8,4,4]},{"index":11,"mask":11,"neighbors":["n","e","w"],"rect":[12,8,4,4]},{"index":12,"mask":12,"neighbors":["s","w"],"rect":[0,12,4,4]},{"index":13,"mask":13,"neighbors":["n","s","w"],"rect":[4,12,4,4]},{"index":14,"mask":14,"neighbors":["e","s","w"],"rect":[8,12,4,4]},{"index":15,"mask":15,"neighbors":["n","e","s","w"],"rect":[12,12,4,4]}],"warnings":["the island and row tiles don't fit in the middle, where left and right halves meet: 2 of 4 rows differ, first red at 1,1 and yellow at 9,1","the column and cross tiles don't fit in the middle, where left and right halves meet: 4 of 4 rows differ, first coral at 5,0 and green at 13,0","the island and column tiles don't fit in the middle, where upper and lower halves meet: 2 of 4 columns differ, first red at 1,1 and coral at 5,1","the row and cross tiles don't fit in the middle, where upper and lower halves meet: 4 of 4 columns differ, first yellow at 8,1 and green at 12,1","the row and cross tiles don't fit at the left edge: 4 of 4 rows differ, first empty at 8,0 and green at 12,0","the row and cross tiles don't fit at the right edge: 4 of 4 rows differ, first empty at 11,0 and green at 15,0","the column and cross tiles don't fit at the top edge: 4 of 4 columns differ, first empty at 4,0 and green at 12,0","the column and cross tiles don't fit at the bottom edge: 4 of 4 columns differ, first empty at 4,3 and green at 12,3"]}
+
+$ pxo tileset autotile main -o no.pxo --preview map.gif
+exit 2
+--- stderr
+error[unsupported_format]: the preview is a PNG, not "map.gif"
+hint: use a path that ends in .png
 
 $ pxo tileset autotile main
 exit 1
