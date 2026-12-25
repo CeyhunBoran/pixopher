@@ -162,6 +162,16 @@ func TestAutotileKeepsDisabledRules(t *testing.T) {
 			if code := s.sh("tileset autotile main -o no.pxo --preview b.pxo/map.png"); code != 4 {
 				t.Errorf("a preview below a file: exit %d", code)
 			}
+			if out := s.out.String(); !strings.Contains(out, "can't write the preview b.pxo/map.png: ") || strings.Contains(out, ".preview-") {
+				t.Errorf("the error: %s", out)
+			}
+			// And a sheet that can't be made leaves no directory for the preview.
+			if code := s.sh("tileset autotile main -o b.pxo --preview new/map.png"); code != 2 {
+				t.Errorf("a sheet that is there: exit %d", code)
+			}
+			if _, err := os.Stat("new"); err == nil {
+				t.Error("a directory was made for no preview")
+			}
 			if _, err := os.Stat("no.pxo"); err == nil {
 				t.Error("the sheet was made without its preview")
 			}

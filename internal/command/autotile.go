@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -156,6 +157,16 @@ func Autotile(b engine.Backend, path string, args ops.Args, opt engine.Options) 
 		r := t.Rect
 		res.Tiles = append(res.Tiles, AutotileTile{Index: i, Mask: t.Mask, Neighbors: t.Neighbors, Rect: [4]int{r.X, r.Y, r.W, r.H}})
 	}
+	// Always in this process: a daemon only makes documents with the ops it
+	// knows. One that serves the sheet has its lock, so replacing it then
+	// fails with locked.
+	create := func(opt engine.Options) error {
+		_, err := (engine.Direct{}).Create(out, ops.Call{Op: madeDoc{d: made}}, opt)
+		if e, ok := errors.AsType[*errs.Error](err); ok && e.Arg == "file" {
+			e.Arg = "out"
+		}
+		return err
+	}
 	if args.Has("preview") {
 		res.Preview = preview
 		if err := res.drawMap(made, tiles); err != nil {
@@ -164,18 +175,17 @@ func Autotile(b engine.Backend, path string, args ops.Args, opt engine.Options) 
 		// Looked at before the sheet is made, so that a path that doesn't work
 		// leaves no sheet behind.
 		if !opt.DryRun {
+			dry := opt
+			dry.DryRun = true
+			if err := create(dry); err != nil {
+				return nil, err // before a directory is made for the preview
+			}
 			if err := canWrite(preview); err != nil {
-				return nil, errs.New(errs.IO, "can't write the preview: %s", err).WithArg("preview")
+				return nil, errs.New(errs.IO, "can't write the preview %s: %s", preview, reason(err)).WithArg("preview")
 			}
 		}
 	}
-	// Always in this process: a daemon only makes documents with the ops it
-	// knows. One that serves the sheet has its lock, so replacing it then
-	// fails with locked.
-	if _, err := (engine.Direct{}).Create(out, ops.Call{Op: madeDoc{d: made}}, opt); err != nil {
-		if e, ok := errors.AsType[*errs.Error](err); ok && e.Arg == "file" {
-			e.Arg = "out"
-		}
+	if err := create(opt); err != nil {
 		return nil, err
 	}
 	if res.Map != nil && !opt.DryRun {
@@ -191,7 +201,7 @@ func Autotile(b engine.Backend, path string, args ops.Args, opt engine.Options) 
 // leaves a file that is there alone.
 func canWrite(path string) error {
 	if i, err := os.Stat(path); err == nil && i.IsDir() {
-		return fmt.Errorf("%s is a directory", path)
+		return errors.New("it is a directory")
 	}
 	dir := filepath.Dir(path)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -202,6 +212,15 @@ func canWrite(path string) error {
 		return err
 	}
 	return errors.Join(f.Close(), os.Remove(f.Name()))
+}
+
+// reason is err without the path it is about, which can be that of a file that
+// was only made to try.
+func reason(err error) string {
+	if e, ok := errors.AsType[*fs.PathError](err); ok {
+		return e.Err.Error()
+	}
+	return err.Error()
 }
 
 // drawMap draws the preview from the sheet.
