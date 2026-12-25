@@ -23,7 +23,7 @@ swaps the palette, and hidden layers with `add` blending hold the light.
 under tmux, follows the document and shows the step's caption. Recorded from a
 real terminal by [`docs/media/record.sh`](docs/media/record.sh).*
 
-> **Status: 0.5.** You can create a document, draw with primitives, symmetry,
+> **Status: 0.6.** You can create a document, draw with primitives, symmetry,
 > regions, anchors and parts on layers and animation frames, undo and redo,
 > and watch it all live with `watch` in the terminal or `serve` in the
 > browser. Agents read the work back with `show`, `get`, `stats`, `diff` and
@@ -32,8 +32,10 @@ real terminal by [`docs/media/record.sh`](docs/media/record.sh).*
 > exchange palettes with other programs. Export to PNG, WebP, JPEG, SVG, GIF,
 > ICO, spritesheets with an atlas, or JSON. `outline`, `shade` and `highlight`
 > light a flat-colored sprite, `ramp gen` builds hue-shifted ramps and recolor
-> variants export in one go. Transforms flip, turn, shift, lean, scale, resize
-> and crop. `checkpoint` and `restore` mark and return to a point in the
+> variants export in one go. `palette library` lists 16 built-in palettes,
+> `tween` and `anim` make in-between frames and small movements, and tile mode
+> with `tileset autotile` makes tiles that repeat. Transforms flip, turn, shift,
+> lean, scale, resize and crop. `checkpoint` and `restore` mark and return to a point in the
 > history, `replay` plays it back, and `export --timelapse` turns it into a
 > GIF. `mcp` gives agent applications all of it as tools, and `guide` teaches
 > agents how to draw with it. The design lives in [`docs/`](docs/README.md),
