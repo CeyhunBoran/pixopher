@@ -164,7 +164,8 @@ homebrew_casks:
     repository:
       owner: CeyhunBoran
       name: homebrew-tap
-      token: '{{ envOrDefault "HOMEBREW_TAP_TOKEN" "" }}'
+      # Only this exact form works here, and only a real release evaluates it.
+      token: '{{ .Env.HOMEBREW_TAP_TOKEN }}'
 
 aurs:
   - name: pixopher-bin
