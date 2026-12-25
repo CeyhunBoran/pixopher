@@ -67,8 +67,7 @@ func Follow(path string, b engine.Backend, poll time.Duration) (*Follower, error
 		if w != nil {
 			_ = w.Close()
 		}
-		return nil, (&errs.Error{Code: errs.IO, Message: "can't watch " + filepath.Dir(abs) + " for changes: " + err.Error()}).
-			WithHint("the system may be out of file watches (on Linux, raise fs.inotify.max_user_watches)")
+		return nil, engine.WatchErr(filepath.Dir(abs), err)
 	}
 	return &Follower{path: path, b: b, w: w, base: base, poll: poll, kick: make(chan struct{}, 1)}, nil
 }

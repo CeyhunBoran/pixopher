@@ -102,8 +102,10 @@ The server holds the file lock of each document for as long as it serves it.
 The lock doesn't stop an editor or `git`, so before each transaction the
 server compares the file's bytes with the ones it parsed, and reads the file
 again when they differ. It also watches the file, so that viewers hear of such
-an edit at once. After it answers, it parses the new file, ready for
-the next command.
+an edit at once. All its documents share one file watcher, because Linux gives
+a user few of them (often 128, for all programs together). When none is left,
+`serve` and `watch` fail with `io` and a hint that names the limit. After it
+answers, it parses the new file, ready for the next command.
 
 ### Concurrency
 

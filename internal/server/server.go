@@ -99,6 +99,9 @@ type Server struct {
 	token  string        // the viewer's, for the routes
 	done   chan struct{} // closed by Close, to end the waits of paced runs
 
+	watcher *fsnotify.Watcher    // for edits from outside, of all documents; nil before the first
+	watched map[string][]*served // who is told about a file; not written once watch runs
+
 	mu      sync.Mutex
 	reading map[net.Conn]bool // connections the server waits on: for the request, or for the client to close
 	closing bool
@@ -113,7 +116,7 @@ type served struct {
 	pointer   string // a port file for clients without XDG_RUNTIME_DIR; "" for none
 	lock      *engine.DocLock
 	listener  net.Listener
-	watcher   *fsnotify.Watcher // for edits from outside
+	changed   chan struct{} // the file may have been edited from outside
 
 	mu      sync.Mutex // one transaction at a time
 	cache   engine.Cache
@@ -136,6 +139,10 @@ func Listen(cfg Config) (*Server, error) {
 	if err := s.listenHTTP(); err != nil {
 		_ = s.Close()
 		return nil, err
+	}
+	if s.watcher != nil {
+		docs := s.docs // Close drops s.docs
+		s.wg.Go(func() { s.watch(docs) })
 	}
 	// Answer only now: an events request needs the HTTP address and token.
 	for _, d := range s.docs {
@@ -160,7 +167,10 @@ func (s *Server) Addresses() []Address {
 func (s *Server) Close() error {
 	var errList []error
 	for _, d := range s.docs {
-		errList = append(errList, d.listener.Close(), d.watcher.Close())
+		errList = append(errList, d.listener.Close())
+	}
+	if s.watcher != nil {
+		errList = append(errList, s.watcher.Close())
 	}
 	s.events.close()
 	if s.http != nil {
@@ -563,40 +573,33 @@ func (s *Server) follow(d *served) error {
 	}
 	d.seen, d.rev = data, parsed.Rev
 
+	if s.watcher == nil {
+		if s.watcher, err = fsnotify.NewWatcher(); err != nil {
+			s.watcher = nil
+			return engine.WatchErr(d.File, err)
+		}
+		s.watched = map[string][]*served{}
+	}
 	// A symlinked document can change under either of its two names.
-	names := map[string]bool{d.path: true}
-	if target, err := filepath.EvalSymlinks(d.path); err == nil {
-		names[target] = true
+	names := []string{watchName(d.path)}
+	if target, err := filepath.EvalSymlinks(d.path); err == nil && target != names[0] {
+		names = append(names, target)
 	}
-	w, err := fsnotify.NewWatcher()
-	for name := range names {
-		if err == nil {
-			err = w.Add(filepath.Dir(name))
+	for _, name := range names {
+		if err := s.watcher.Add(filepath.Dir(name)); err != nil {
+			return engine.WatchErr(d.File, err)
 		}
 	}
-	if err != nil {
-		if w != nil {
-			_ = w.Close()
-		}
-		return errs.New(errs.IO, "can't watch %s for changes: %v", d.File, err).
-			WithHint("the system may be out of file watches (on Linux, raise fs.inotify.max_user_watches)")
+	for _, name := range names {
+		s.watched[name] = append(s.watched[name], d)
 	}
-	d.watcher = w
+	d.changed = make(chan struct{}, 1)
 	s.wg.Go(func() {
 		for {
 			select {
-			case ev, ok := <-w.Events:
-				if !ok {
-					return
-				}
-				if ev.Op == fsnotify.Chmod || !names[filepath.Clean(ev.Name)] {
-					continue
-				}
-			case _, ok := <-w.Errors:
-				if !ok {
-					return
-				}
-				// Events may have been lost: look at the file.
+			case <-s.done:
+				return
+			case <-d.changed:
 			}
 			d.mu.Lock()
 			s.reread(d)
@@ -604,6 +607,51 @@ func (s *Server) follow(d *served) error {
 		}
 	})
 	return nil
+}
+
+// watchName is path with the links of its directory followed. The system gives
+// one directory one name in its events, whichever ones it is watched by, so two
+// documents that reach it by different names must agree on it.
+func watchName(path string) string {
+	if dir, err := filepath.EvalSymlinks(filepath.Dir(path)); err == nil {
+		return filepath.Join(dir, filepath.Base(path))
+	}
+	return path
+}
+
+// watch passes the events of the watcher on until it closes. All documents
+// share one, because a user can have only so many (128 on many Linux systems).
+// It never waits for a document: a paced run holds one for minutes, and the
+// others must hear of their edits meanwhile.
+func (s *Server) watch(docs []*served) {
+	tell := func(d *served) {
+		select {
+		case d.changed <- struct{}{}:
+		default: // it has yet to look, and will see this change too
+		}
+	}
+	for {
+		select {
+		case ev, ok := <-s.watcher.Events:
+			if !ok {
+				return
+			}
+			if ev.Op == fsnotify.Chmod {
+				continue
+			}
+			for _, d := range s.watched[filepath.Clean(ev.Name)] {
+				tell(d)
+			}
+		case _, ok := <-s.watcher.Errors:
+			if !ok {
+				return
+			}
+			// Events may have been lost: look at every file.
+			for _, d := range docs {
+				tell(d)
+			}
+		}
+	}
 }
 
 // reread tells the subscribers to reload when the file of d no longer holds
