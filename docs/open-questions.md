@@ -14,7 +14,7 @@ when it is fixed or turned down.
 - **Completion doesn't offer the flags of drawing commands**, only command names. Packages
   install completion, so more people will notice. Options: complete flags from the op registry;
   also values such as layer and palette names; or leave it.
-- **The macOS cask depends on removing the quarantine mark**, and has not been tried on a Mac.
+- **The macOS cask depends on removing the quarantine mark**.
   If Apple or Homebrew closes that way, the options are signing (a yearly fee) or a
   formula built from source.
 - **There is no apt or dnf repository.** deb and rpm users download each new version by hand.

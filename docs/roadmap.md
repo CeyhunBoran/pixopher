@@ -186,7 +186,7 @@ using only MCP tools, with viewers updating live.
 
 ## M11: Distribution and 1.0
 
-- [ ] Homebrew tap (the cask installs on Linux, a Mac is untested), Docker image (headless, for CI agents; built and checked): see [packaging](packaging.md); open until published
+- [ ] Homebrew tap, Docker image (headless, for CI agents): built and checked: see [packaging](packaging.md); open until published
 - [x] `.deb` / `.rpm` packages (goreleaser nfpm)
 - [ ] AUR package `pixopher-bin`: built and checked; open until published
 - [x] `completion --name`, and shell completion for both `pixopher` and `pxo`, installed by the packages above

@@ -8,7 +8,7 @@ set up once by the owner of the repository. The config is
 ## What a release publishes [wip]
 
 The deb, rpm, AUR package and image install in containers. The Homebrew cask
-installs on Linux; on a Mac no one has installed it yet. The parts that need an account
+installs on macOS and Linux. The parts that need an account
 have not been published.
 
 | Where | Install | Needs |
@@ -61,7 +61,9 @@ and exports a sprite, and uninstalls. Name some to run only those:
 cask with `packaging/check-cask.sh` on a Mac and on Linux.
 Leave out `--skip=docker` where `docker buildx` is installed.
 
-Not covered: anything on macOS, the arm64 packages, and the uploads.
+Not covered: the arm64 deb, rpm, AUR package and image, Macs with an Intel
+processor, and the uploads. The Mac job sometimes gets no machine from GitHub
+and is cancelled after 15 minutes; run it again.
 
 ## One-time setup
 
