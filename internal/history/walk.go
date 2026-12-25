@@ -91,12 +91,15 @@ func PixelCount(e pxofile.Entry) (int, error) {
 // mirror of revert, in the order of ops.Reapply. Every earlier entry
 // has been applied, so the After values are written as they are.
 func forward(d *doc.Doc, e pxofile.Entry, each func(n, of int)) error {
-	pixels, err := pxofile.DecodePixels(e.Undo.Pixels)
+	pixels, width, err := pxofile.DecodePixelsWidth(e.Undo.Pixels)
 	if err != nil {
 		return err
 	}
 	meta, err := pxofile.DecodeMeta(e.Undo.Meta)
 	if err != nil {
+		return err
+	}
+	if err := checkWidth(d, e, meta, width); err != nil {
 		return err
 	}
 	links := pxofile.DecodeLinks(e.Undo.Links)

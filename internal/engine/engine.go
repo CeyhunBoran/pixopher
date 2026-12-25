@@ -241,7 +241,7 @@ func (b Direct) Apply(path string, steps []Step, opt Options) (Result, error) {
 		if tx == "" {
 			tx = TxID(d.Rev)
 		}
-		e, err := entry(d, ch, lines, st.Msg, tx, "", opt.Author)
+		e, err := entry(d, d.W, ch, lines, st.Msg, tx, "", opt.Author)
 		if err != nil {
 			return Result{}, err
 		}
@@ -323,6 +323,7 @@ func (b Direct) Undo(path string, req history.Request, opt Options) (Result, err
 	if req.Author == "" {
 		req.Author = opt.Author
 	}
+	width := d.W // of the canvas that each step in turn leaves
 	steps, err := history.Run(d, chain, req)
 	if err != nil {
 		return Result{}, err
@@ -340,7 +341,10 @@ func (b Direct) Undo(path string, req history.Request, opt Options) (Result, err
 	)
 	for _, st := range steps {
 		d.Rev++
-		e, err := entry(d, st.Change, nil, opt.Message, tx, ts, opt.Author)
+		if st.Change.Meta != nil {
+			width = st.Change.Meta.After.W
+		}
+		e, err := entry(d, width, st.Change, nil, opt.Message, tx, ts, opt.Author)
 		if err != nil {
 			return Result{}, err
 		}
@@ -384,7 +388,7 @@ func (b Direct) Checkpoint(path, name string, opt Options) (Result, error) {
 		warnings = append(warnings, fmt.Sprintf("checkpoint %q moves from rev %d", name, old))
 	}
 	d.Rev++
-	e, err := entry(d, ops.Change{}, nil, opt.Message, TxID(d.Rev), opt.Now().UTC().Format(time.RFC3339), opt.Author)
+	e, err := entry(d, d.W, ops.Change{}, nil, opt.Message, TxID(d.Rev), opt.Now().UTC().Format(time.RFC3339), opt.Author)
 	if err != nil {
 		return Result{}, err
 	}
@@ -425,7 +429,7 @@ func (b Direct) Restore(path, to string, opt Options) (Result, error) {
 		return res, nil
 	}
 	d.Rev++
-	e, err := entry(d, ch, []string{fmt.Sprintf("restore %d", rev)}, opt.Message, TxID(d.Rev),
+	e, err := entry(d, d.W, ch, []string{fmt.Sprintf("restore %d", rev)}, opt.Message, TxID(d.Rev),
 		opt.Now().UTC().Format(time.RFC3339), opt.Author)
 	if err != nil {
 		return Result{}, err
@@ -625,14 +629,16 @@ func checkCreate(path string, force bool) error {
 // rev: "t_" and the rev, zero-padded to four digits.
 func TxID(rev int) string { return fmt.Sprintf("t_%04d", rev) }
 
-func entry(d *doc.Doc, ch ops.Change, lines []string, msg, tx, ts, author string) (pxofile.Entry, error) {
+// entry is the log entry of the change ch, which left d at its rev. width is
+// that of the canvas ch left: undo writes its entries after all of its steps
+// have run, when d can already have another one.
+func entry(d *doc.Doc, width int, ch ops.Change, lines []string, msg, tx, ts, author string) (pxofile.Entry, error) {
 	meta, err := pxofile.EncodeMeta(ch.Meta)
 	if err != nil {
 		return pxofile.Entry{}, err
 	}
 	// A step that changes the canvas size has pixels on both canvases, so
 	// they are encoded for the wider one.
-	width := d.W
 	if ch.Meta != nil {
 		width = max(ch.Meta.Before.W, ch.Meta.After.W)
 	}

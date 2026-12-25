@@ -62,14 +62,32 @@ func noReach(rev int, back []pxofile.Entry) error {
 	return e.WithHint("its entries run from rev %d; without them only later revs can be compared", back[0].Rev)
 }
 
+// checkWidth fails with no_history when the pixels of e were packed for a canvas
+// of another width than the one it was made on, d's or the wider one of a step
+// that resized it: they would land in the wrong places.
+func checkWidth(d *doc.Doc, e pxofile.Entry, meta *doc.MetaDelta, width int) error {
+	want := d.W
+	if meta != nil {
+		want = max(meta.Before.W, meta.After.W)
+	}
+	if width == 0 || width == want {
+		return nil
+	}
+	return errs.New(errs.NoHistory, "rev %d (%s) has pixels for a canvas %d wide, not %d", e.Rev, e.Tx, width, want).
+		WithHint("the history log is out of step with the document").WithArg("since")
+}
+
 // revert undoes entry e on d, which holds the state e left.
 func revert(d *doc.Doc, e pxofile.Entry) error {
-	pixels, err := pxofile.DecodePixels(e.Undo.Pixels)
+	pixels, width, err := pxofile.DecodePixelsWidth(e.Undo.Pixels)
 	if err != nil {
 		return err
 	}
 	meta, err := pxofile.DecodeMeta(e.Undo.Meta)
 	if err != nil {
+		return err
+	}
+	if err := checkWidth(d, e, meta, width); err != nil {
 		return err
 	}
 	links := pxofile.DecodeLinks(e.Undo.Links)

@@ -330,7 +330,10 @@ the file is append-only.
   frame, before, after]`, where the frames are the link targets and `-1` means
   "not linked". A step that changes the canvas size (`resize`,
   `crop`, ...) encodes its pixels for the wider of the two canvases, and a
-  pixel off one of them is transparent on that side.
+  pixel off one of them is transparent on that side. Any other step encodes them
+  for the canvas it was made on, also when an undo of several steps goes on to
+  resize it. An entry with another width is refused (`no_history`). Versions 0.3 to 0.6
+  could write such entries.
   `undo.shifted` is left out, or gives the layer and frame slots whose cels a
   step moved as `[layer from, layer to, frame from, frame to]`, half-open and
   `from = to` for none.
