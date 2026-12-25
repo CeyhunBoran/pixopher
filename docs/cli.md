@@ -1126,8 +1126,18 @@ sped up.
 ### Misc [done]
 
 ```
-pxo version | completion <bash|zsh|fish|powershell> | help <cmd>   [M0]
+pxo version | help <cmd>
+pxo completion <bash|zsh|fish|powershell> [--name pxo] [--no-descriptions]
 ```
+
+`completion` prints the script that makes a shell complete commands. A script
+works for one command name: `--name` says which, and it is `pixopher` without
+it. An alias of your own works too, as long as it has only letters, digits,
+`-` and `_` and doesn't start with a sign; anything else is `usage`, because
+the name becomes code in the script. `--no-descriptions` completes names
+without their descriptions. The Homebrew, deb, rpm and AUR packages install
+the scripts for both names ([packaging](packaging.md)). Completion offers
+commands, not the flags of the drawing commands.
 
 `version` prints one line, `pixopher <version> (commit <sha>, built <date>)`.
 `pxo --version` prints the same line, always as plain text, and only on the

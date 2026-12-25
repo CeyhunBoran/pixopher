@@ -102,17 +102,61 @@ func TestResolve(t *testing.T) {
 	}
 }
 
+// TestCompletion checks that each script is registered for the name it was
+// asked for and no other: a script for the wrong name completes nothing.
 func TestCompletion(t *testing.T) {
-	for _, shell := range []string{"bash", "zsh", "fish", "powershell"} {
-		t.Run(shell, func(t *testing.T) {
-			code, out, errOut := run(t, BuildInfo{}, "completion", shell)
-			if code != 0 {
-				t.Fatalf("exit %d, stderr %q", code, errOut)
-			}
-			if !strings.Contains(out, "pixopher") {
-				t.Fatalf("completion script does not mention pixopher:\n%s", out)
-			}
-		})
+	registers := map[string]string{
+		"bash":       "__start_NAME NAME\n",
+		"zsh":        "#compdef NAME\n",
+		"fish":       "complete -c NAME ",
+		"powershell": "-CommandName 'NAME'",
+	}
+	for shell, line := range registers {
+		for _, name := range []string{"", "pixopher", "pxo", "my-pxo_2"} {
+			t.Run(shell+"/"+name, func(t *testing.T) {
+				args := []string{"completion", shell}
+				want := "pixopher"
+				if name != "" {
+					args = append(args, "--name", name)
+					want = name
+				}
+				code, out, errOut := run(t, BuildInfo{}, args...)
+				if code != 0 || errOut != "" {
+					t.Fatalf("exit %d, stderr %q", code, errOut)
+				}
+				if l := strings.ReplaceAll(line, "NAME", want); !strings.Contains(out, l) {
+					t.Fatalf("script has no %q:\n%.600s", l, out)
+				}
+				if want != "pixopher" && strings.Contains(out, "pixopher") {
+					t.Fatalf("script for %s mentions pixopher", want)
+				}
+				// Text also with --json: a shell reads it.
+				if _, js, _ := run(t, BuildInfo{}, append(args, "--json")...); js != out {
+					t.Fatal("--json changes the script")
+				}
+				if _, short, _ := run(t, BuildInfo{}, append(args, "--no-descriptions")...); short == out {
+					t.Fatal("--no-descriptions changes nothing")
+				}
+			})
+		}
+	}
+}
+
+func TestCompletionRefuses(t *testing.T) {
+	for _, args := range [][]string{
+		{"bash", "--name", ""},
+		{"bash", "--name", "a b"},
+		{"zsh", "--name", "pxo;id"},
+		{"fish", "--name", "$(id)"},
+		{"bash", "--name", "-pxo"},
+		{"bash", "--name", "pxo\nid"},
+		{"bash", "pxo"},
+		{"tcsh"},
+	} {
+		code, out, errOut := run(t, BuildInfo{}, append([]string{"completion"}, args...)...)
+		if code != 1 || out != "" || !strings.Contains(errOut, "usage") {
+			t.Errorf("completion %q: exit %d, stdout %.80q, stderr %q", args, code, out, errOut)
+		}
 	}
 }
 

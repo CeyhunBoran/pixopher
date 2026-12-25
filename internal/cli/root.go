@@ -104,6 +104,7 @@ func newRoot(info BuildInfo, st *state) *cobra.Command {
 	groupCommand(root, "tileset").AddCommand(newAutotileCmd(st))
 	root.AddCommand(newExportCmd(st), newLookCmd(st), newRunCmd(st), newWatchCmd(st), newReplayCmd(st), newServeCmd(info, st), newMCPCmd(info, st))
 	root.AddCommand(newSchemaCmd(st), newGuideCmd(st), newDocsCmd(st))
+	addCompletionCmds(root)
 	root.SetHelpCommand(newHelpCmd(st))
 	for _, op := range st.cfg.ops.All() {
 		addOpCommand(root, op, st)

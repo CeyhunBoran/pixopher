@@ -3,7 +3,7 @@
 pixopher (`pxo`) is a pixel art command line for AI agents to draw with while humans watch live.
 
 Start with the [guide](guide.md). `pxo schema --json` has the same facts for programs, and `pxo help <command>` prints one page.
-`use`, `serve`, `watch`, `version`, `schema`, `guide` and `docs` have no page here; see their `--help`.
+`use`, `serve`, `watch`, `version`, `completion`, `schema`, `guide` and `docs` have no page here; see their `--help`.
 
 ## Guide
 

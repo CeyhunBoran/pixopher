@@ -21,7 +21,7 @@ func (c *Catalog) Reference() []File {
 	var index, llms strings.Builder
 	index.WriteString("# pixopher command reference\n\n" + about + "\n\n" +
 		"Start with the [guide](guide.md). `pxo schema --json` has the same facts for programs, and `pxo help <command>` prints one page.\n" +
-		"`use`, `serve`, `watch`, `version`, `schema`, `guide` and `docs` have no page here; see their `--help`.\n")
+		"`use`, `serve`, `watch`, `version`, `completion`, `schema`, `guide` and `docs` have no page here; see their `--help`.\n")
 	llms.WriteString("# pixopher\n\n> " + about + "\n\n" +
 		"Read the guide first. Each command has its own page, with arguments, value syntax and examples.\n")
 	both := func(format string, a ...any) {

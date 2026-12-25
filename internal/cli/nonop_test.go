@@ -10,7 +10,7 @@ import (
 // four reasons applies; anything that only reads or changes the document
 // through Apply or Observe is an op and belongs in internal/ops.
 var nonOpCommands = []string{
-	"checkpoint", "docs", "export", "guide", "log", "look", "mcp", "palette library", "palette save", "redo", "replay", "restore", "run", "schema", "serve", "tileset autotile", "undo", "use", "version", "watch",
+	"checkpoint", "completion bash", "completion fish", "completion powershell", "completion zsh", "docs", "export", "guide", "log", "look", "mcp", "palette library", "palette save", "redo", "replay", "restore", "run", "schema", "serve", "tileset autotile", "undo", "use", "version", "watch",
 }
 
 func TestNonOpCommandsAreListed(t *testing.T) {
