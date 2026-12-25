@@ -406,11 +406,6 @@ exit 1
 error[usage]: path.pxo is the document with the five tiles
 hint: name another one, so the tiles aren't lost
 
-$ pxo tileset autotile main -o no/tiles.pxo
-exit 4
---- stderr
-error[io]: stat no: no such file or directory
-
 $ pxo tileset autotile nope -o x.pxo
 exit 2
 --- stderr

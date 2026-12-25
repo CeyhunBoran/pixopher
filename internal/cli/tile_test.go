@@ -68,7 +68,6 @@ func TestTileTranscript(t *testing.T) {
 		"tileset autotile main",
 		"tileset autotile main -o tiles.png",
 		"tileset autotile main -o path.pxo --force",
-		"tileset autotile main -o no/tiles.pxo",
 		"tileset autotile nope -o x.pxo",
 		"tileset autotile main -o x.pxo --frame 3",
 		"tileset autotile main -o x.pxo --template blob",
@@ -83,7 +82,13 @@ func TestTileTranscript(t *testing.T) {
 		s.sh(l)
 	}
 	golden.Check(t, filepath.Join(testdata, "tile.golden"), []byte(s.out.String()))
-	for path, there := range map[string]bool{"maps/map.png": true, "maps/other.png": false, "maps/dry.png": false, "dry.pxo": false, "no.pxo": false} {
+	// Not in the golden file: the reason is worded by the system.
+	s.sh("resize 20x4")
+	s.out.Reset()
+	if code := s.sh("tileset autotile main -o no/tiles.pxo"); code != 4 || !strings.Contains(s.out.String(), "error[io]: ") {
+		t.Errorf("a sheet in a directory that isn't there: exit %d\n%s", code, s.out.String())
+	}
+	for path, there := range map[string]bool{"maps/map.png": true, "maps/other.png": false, "maps/dry.png": false, "dry.pxo": false, "no.pxo": false, "no": false} {
 		if _, err := os.Stat(path); (err == nil) != there {
 			t.Errorf("%s: %v", path, err)
 		}
