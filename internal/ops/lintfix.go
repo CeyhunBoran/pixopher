@@ -242,7 +242,8 @@ func warnLeft(ctx *Ctx, args Args, rules []string) error {
 			}
 			if fixes[l] == nil {
 				fixes[l] = map[spot]bool{}
-				pixelFixes(d, l, ctx.Frame, rules, func(rule string, x, y int, _ doc.Index) {
+				// On a copy, because one fix can make way for the next.
+				repeatFixes(NewCtx(d.Clone(), l, ctx.Frame), rules, func(rule string, x, y int) {
 					fixes[l][spot{rule, x, y}] = true
 				})
 			}
@@ -401,12 +402,41 @@ func fixPixels(ctx *Ctx, rules []string, count map[string]int) error {
 			return err
 		}
 	}
-	pixelFixes(d, ctx.Layer, ctx.Frame, rules, func(rule string, x, y int, v doc.Index) {
-		if ctx.Set(x, y, v) {
+	counted := map[int]bool{} // a pixel fixed twice counts once
+	done := repeatFixes(ctx, rules, func(rule string, x, y int) {
+		if i := y*d.W + x; !counted[i] {
+			counted[i] = true
 			count[rule]++
 		}
 	})
+	if !done {
+		ctx.Warn("lint fix stopped after %d rounds, with more to fix: run it again", maxFixRounds)
+	}
 	return nil
+}
+
+// maxFixRounds is a limit on the rounds of repeatFixes. Each round ends with
+// fewer borders between colors or fewer pixels, so the rounds do end, but a
+// long staircase could take one for every step.
+const maxFixRounds = 100
+
+// repeatFixes applies pixelFixes to the target cel of ctx until a round changes
+// nothing, since a fix can uncover another finding: the corner behind a corner.
+// It calls fixed for each pixel changed, and returns false when it gave up.
+func repeatFixes(ctx *Ctx, rules []string, fixed func(rule string, x, y int)) bool {
+	for range maxFixRounds {
+		changed := false
+		pixelFixes(ctx.Doc, ctx.Layer, ctx.Frame, rules, func(rule string, x, y int, v doc.Index) {
+			if ctx.Set(x, y, v) {
+				changed = true
+				fixed(rule, x, y)
+			}
+		})
+		if !changed {
+			return true
+		}
+	}
+	return false
 }
 
 // pixelFixes lints the cel (layer, frame) with rules and calls fix for every

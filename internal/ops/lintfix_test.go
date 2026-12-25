@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"math/rand/v2"
 	"reflect"
 	"slices"
 	"testing"
@@ -460,5 +461,52 @@ func TestLintFixWarnsOfOtherLayers(t *testing.T) {
 		if got := LeftWarnings(c, ctx.Left()); !slices.Equal(got, tt.want) {
 			t.Errorf("%s: warnings %q, want %q", tt.line, got, tt.want)
 		}
+	}
+}
+
+// TestLintFixUntilNothingIsLeft: one fix can uncover the next finding, and one
+// call repairs them all, on any drawing. Undo takes it back as one step.
+func TestLintFixUntilNothingIsLeft(t *testing.T) {
+	names := []string{".", "ink", "white"}
+	rounds := 0
+	for seed := range uint64(1500) {
+		r := rand.New(rand.NewPCG(seed, 7))
+		d := fixture(t, "default")
+		ctx := NewCtx(d, 0, 0)
+		for y := range d.H {
+			for x := range d.W {
+				k, _ := d.Palette.ByName(names[r.IntN(len(names))])
+				if r.IntN(2) > 0 && x > 0 {
+					k = d.Pixel(0, 0, x-1, y)
+				}
+				ctx.Set(x, y, k)
+			}
+		}
+		before := rows(d, 0, 0)
+		one := NewCtx(d.Clone(), 0, 0)
+		pixelFixes(one.Doc, 0, 0, fixedRules, func(_ string, x, y int, v doc.Index) { one.Set(x, y, v) })
+		ch, err := runLine(t, d, "lint fix")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if rows(d, 0, 0) != rows(one.Doc, 0, 0) {
+			rounds++
+		}
+		after := rows(d, 0, 0)
+		if again, err := runLine(t, d, "lint fix"); err != nil || !again.Empty() {
+			t.Fatalf("seed %d: a second lint fix changed\n%s\nto\n%s", seed, after, rows(d, 0, 0))
+		}
+		for _, p := range ch.Pixels {
+			if d.Pixel(p.Layer, p.Frame, p.X, p.Y) != p.After {
+				t.Fatalf("seed %d: the change doesn't lead to the result", seed)
+			}
+			NewCtx(d, 0, 0).Set(p.X, p.Y, p.Before)
+		}
+		if rows(d, 0, 0) != before {
+			t.Fatalf("seed %d: undone, the drawing differs", seed)
+		}
+	}
+	if rounds == 0 {
+		t.Error("no drawing needed a second round, so this tests nothing")
 	}
 }

@@ -60,8 +60,10 @@ code 5 and the error `lint_failed`. The findings still print (see
 
 `lint fix` is its own command, not a flag of `lint`, because `lint` only
 reads and `lint fix` writes. It is one undoable step, with the usual
-`-m`, `--dry-run` and `--expect-rev`. A second `lint fix` changes nothing and
-doesn't bump the rev.
+`-m`, `--dry-run` and `--expect-rev`. One fix can uncover the
+next finding, such as the corner behind a corner, so it repeats until nothing is
+left to fix: a second `lint fix` changes nothing and doesn't bump the rev. After
+100 rounds it stops with a warning.
 
 ```
 pxo lint fix [--rule r,r] [--layer L] [--frame n|tag:name|--all-frames] [--mask %r|layer]
