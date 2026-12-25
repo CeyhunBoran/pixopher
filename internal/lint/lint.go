@@ -55,7 +55,8 @@ type Finding struct {
 type Input struct {
 	Doc *doc.Doc
 	// Pix is the pixels being linted, row-major with len W*H: one cel, or a
-	// composite. It holds Blended for composite pixels that are no palette color.
+	// composite. None at all, as an empty cel has, stands for all transparent.
+	// It holds Blended for composite pixels that are no palette color.
 	Pix []doc.Index
 	// Region, when it has an area, limits where a rule that counts or lists
 	// pixels (stray-alpha, symmetry-break) looks. Rules still read the whole
@@ -136,6 +137,11 @@ func Run(in *Input, only []string) []Finding { return RunScoped(in, only, AllRul
 // RunScoped is Run limited to the rules in scope. Findings from several
 // calls, one per frame, are put in order with Sort.
 func RunScoped(in *Input, only []string, scope Scope) []Finding {
+	if len(in.Pix) == 0 {
+		blank := *in
+		blank.Pix = make([]doc.Index, in.Doc.W*in.Doc.H)
+		in = &blank
+	}
 	var out []Finding
 	for _, r := range rules {
 		if scope == WholeRules && !r.Whole || scope == PixelRules && r.Whole {

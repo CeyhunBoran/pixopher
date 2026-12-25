@@ -575,3 +575,10 @@ func TestOpenRoot(t *testing.T) {
 		}
 	}
 }
+
+// TestLintOfAnEmptyLayer must answer, because a crash ends the server.
+func TestLintOfAnEmptyLayer(t *testing.T) {
+	c := connect(t)
+	c.ok("new", `{"file": "a.pxo", "size": "8x8"}`)
+	c.ok("lint", `{"file": "a.pxo", "layer": "main"}`)
+}

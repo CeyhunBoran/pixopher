@@ -334,3 +334,16 @@ func TestFindingJSON(t *testing.T) {
 		t.Error(string(b))
 	}
 }
+
+// TestEmptyCel: an empty cel has no pixels at all, and every rule takes it.
+func TestEmptyCel(t *testing.T) {
+	d, in := grid(t, "...", "...", "...")
+	d.Meta.Tile = doc.TileXY
+	want := ids(Run(in, nil))
+	if got := ids(Run(&Input{Doc: d}, nil)); !slices.Equal(got, want) {
+		t.Errorf("without pixels %v, all transparent %v", got, want)
+	}
+	for _, r := range rules {
+		_ = only(&Input{Doc: d}, r.ID)
+	}
+}
