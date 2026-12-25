@@ -179,7 +179,8 @@ const unusedListed = 6
 // canvas edge have no full ring of neighbors and are skipped, and so is
 // every pixel next to a Blended one, whose color can't be compared. A lone
 // pixel in transparent space is not an orphan: stars and sparkles are
-// drawn that way, and floating specks are for a later rule.
+// drawn that way, and floating specks are for a later rule. A pixel of a
+// dither pattern is one of many on purpose (dithered).
 func orphanPixel(in *Input) []Finding {
 	d, pix := in.Doc, in.Pix
 	var out []Finding
@@ -202,7 +203,7 @@ func orphanPixel(in *Input) []Finding {
 					}
 				}
 			}
-			if !ring {
+			if !ring || dithered(in, x, y, p, around) {
 				continue
 			}
 			pe, ae := d.Palette.Entries[p], d.Palette.Entries[around]
@@ -215,4 +216,49 @@ func orphanPixel(in *Input) []Finding {
 		}
 	}
 	return out
+}
+
+// ditherSteps are the distances at which the ordered patterns of `dither` and
+// `gradient --dither` repeat a lone pixel: 2 for bayer2, up to 4 for bayer4
+// and up to 8 for bayer8.
+var ditherSteps = []int{2, 4, 8}
+
+// dithered reports whether the lone pixel of color p in an area of color
+// around, at x,y, belongs to a dither pattern: it is one of three such
+// pixels in a row or a column, or of four in a square, at a distance of
+// ditherSteps. Two are not enough, because a pair of eyes is that too.
+func dithered(in *Input, x, y int, p, around doc.Index) bool {
+	d := in.Doc
+	// The others may be at the edge of the canvas or touch what is drawn over
+	// the pattern, so they need no full ring.
+	lone := func(x, y int) bool {
+		if x < 0 || y < 0 || x >= d.W || y >= d.H || in.Pix[y*d.W+x] != p {
+			return false
+		}
+		n := 0
+		for j := max(y-1, 0); j <= min(y+1, d.H-1); j++ {
+			for i := max(x-1, 0); i <= min(x+1, d.W-1); i++ {
+				switch in.Pix[j*d.W+i] {
+				case p:
+					if i != x || j != y {
+						return false
+					}
+				case around:
+					n++
+				}
+			}
+		}
+		return n >= 3 // all that a corner of the canvas has
+	}
+	for _, s := range ditherSteps {
+		left, right, up, down := lone(x-s, y), lone(x+s, y), lone(x, y-s), lone(x, y+s)
+		switch {
+		case left && (right || lone(x-2*s, y)), right && lone(x+2*s, y),
+			up && (down || lone(x, y-2*s)), down && lone(x, y+2*s),
+			left && up && lone(x-s, y-s), left && down && lone(x-s, y+s),
+			right && up && lone(x+s, y-s), right && down && lone(x+s, y+s):
+			return true
+		}
+	}
+	return false
 }

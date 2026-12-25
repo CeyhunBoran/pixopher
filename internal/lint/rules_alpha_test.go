@@ -115,6 +115,15 @@ func TestSymmetryBreak(t *testing.T) {
 			t.Errorf("findings %+v", fs)
 		}
 	})
+	t.Run("two steps of one ramp are shading, other colors are not", func(t *testing.T) {
+		d, in := grid(t, "ab.ba", "bb.aa", "ca.aa")
+		d.Ramps["skin"] = doc.Ramp{Steps: []doc.Index{2, 1}}
+		d.Ramps["dark"] = doc.Ramp{Steps: []doc.Index{3, 2}}
+		sym(d, doc.SymX, 2.5, 1)
+		if got := ids(only(in, "symmetry-break")); !slices.Equal(got, []string{"symmetry-break@0,2"}) {
+			t.Errorf("findings %v", got)
+		}
+	})
 	t.Run("positive: empty against color", func(t *testing.T) {
 		d, in := grid(t, "...a")
 		sym(d, doc.SymX, 2, 2)

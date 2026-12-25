@@ -101,7 +101,8 @@ const symmetryListed = 16
 // anything drawn with symmetry on passes. A pair is reported once, at the
 // pixel that comes first in reading order, against the first mirror that
 // differs; a pixel whose mirror falls off the canvas, a pixel on the axis
-// and a Blended pixel have nothing to compare. At most symmetryListed
+// and a Blended pixel have nothing to compare. Two steps of one ramp are no
+// break: light from a side makes the halves differ that way. At most symmetryListed
 // pixels are listed; more are summed up in a finding without a position,
 // which comes first among the rule's findings.
 func symmetryBreak(in *Input) []Finding {
@@ -126,7 +127,7 @@ func symmetryBreak(in *Input) []Finding {
 					continue
 				}
 				j := q.Y*d.W + q.X
-				if j <= i || in.Pix[j] == Blended || in.Pix[j] == p {
+				if j <= i || in.Pix[j] == Blended || in.Pix[j] == p || shades(d, p, in.Pix[j]) {
 					continue
 				}
 				total++
@@ -148,4 +149,14 @@ func symmetryBreak(in *Input) []Finding {
 		}}, out...)
 	}
 	return out
+}
+
+// shades reports whether a and b are steps of the same ramp.
+func shades(d *doc.Doc, a, b doc.Index) bool {
+	for _, r := range d.Ramps {
+		if slices.Contains(r.Steps, a) && slices.Contains(r.Steps, b) {
+			return true
+		}
+	}
+	return false
 }

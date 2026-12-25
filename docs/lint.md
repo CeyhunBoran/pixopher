@@ -203,7 +203,7 @@ the two pixels left still touch at their corners).
 | `near-duplicate-color` [done] | warn | two palette colors with ΔE (OKLab) below threshold | merge |
 | `low-contrast-ramp` [done] | warn | neighboring ramp steps too close to tell apart | no |
 | `unused-color` [done] | info | palette entries with no pixels | yes (remove), only when named |
-| `orphan-pixel` [done] | warn | a single pixel whose 8 neighbors are all one other color (noise) | yes (absorb) |
+| `orphan-pixel` [done] | warn | a single pixel whose 8 neighbors are all one other color (noise), unless it is part of a dither pattern | yes (absorb) |
 | `jaggy-line` [done] | warn | 1-px line runs with inconsistent step lengths | no (hint gives a pattern) |
 | `doubled-line` [done] | warn | L-shaped corners in 1-px outlines that can be removed without breaking the outline: an L-corner pixel none of whose 4-neighbors is an L-corner too. Doubles that symmetry forces (a 2x2 block of mirror images) are not flagged, so pixopher's own shapes pass | yes (clear), unless it could make a hole |
 | `outline-gap` [done] | warn | a short break (up to 3 pixels) in an outline that otherwise encloses the shape | no |
@@ -212,7 +212,7 @@ the two pixels left still touch at their corners).
 | `light-inconsistency` [done] | info | light pixels on the side facing away from `[meta] light`, or from their region's own light | no |
 | `stray-alpha` [done] | warn | pixels of a palette color with alpha not 0 or 255, unless `allow_alpha` lists the color | yes (snap) |
 | `silhouette-noise` [done] | info | the silhouette at 1x has single-pixel bumps on a flat edge or single-pixel holes | no |
-| `symmetry-break` [done] | info | with symmetry on, pixels that differ from their mirror image | no |
+| `symmetry-break` [done] | info | with symmetry on, pixels that differ from their mirror image other than by shading along one ramp | no |
 | `empty-layer` [done] | info | a layer with no pixels in any frame | no |
 | `empty-frame` [done] | info | a frame with no pixels in any layer | no |
 | `seam` [done] | warn | in [tile mode](drawing.md#tile-mode-done), the edges that touch when the tile repeats don't match | no |
@@ -249,6 +249,11 @@ drawn from scratch in the tests.
   because a star or a sparkle looks the same. A deliberate one-pixel detail, an eye
   in a face, is flagged too: that is why the hint offers to leave it, and
   why `[lint] disable` exists.
+  **Dithering** is not reported, so `lint fix` leaves it: a pixel is part of a
+  pattern when it is one of three lone pixels of its color in a row or a column,
+  or of four in a square, 2, 4 or 8 pixels apart, as `dither` and `gradient --dither`
+  place them. A pair is still reported. So are the last one or two pixels of
+  a pattern that something else covers.
 
 ### How the alpha and symmetry rules read
 
@@ -265,8 +270,11 @@ drawn from scratch in the tests.
   go to another see-through color (`--replace`), that color takes its place.
 - `symmetry-break` does nothing while the document's symmetry is off. With
   it on, it uses the same mirror maps drawing uses (`sym x`, `y`, `xy`, any
-  axis), so what pixopher draws with symmetry on never triggers it (a test
-  draws shapes in every mode). A pair is reported once, at the pixel that
+  axis), so shapes that pixopher draws with symmetry on never trigger it (a test
+  draws them in every mode). Two steps of one ramp are no break, because
+  `shade`, `highlight` and `outline --selective` light one half more than the
+  other. So a pixel that is only a wrong step of the right ramp is not
+  found. A pair is reported once, at the pixel that
   comes first in reading order, naming its mirror. A pixel on the axis, a
   pixel whose mirror falls off the canvas, and a blended pixel have nothing
   to compare. With `xy` one odd pixel is reported by each of the three that

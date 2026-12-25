@@ -265,6 +265,63 @@ func TestOwnDrawingPassesSymmetryBreak(t *testing.T) {
 	}
 }
 
+// rampDoc is an empty square document with a ramp of four steps, sea.
+func rampDoc(t *testing.T, side int) *doc.Doc {
+	t.Helper()
+	d, err := doc.New(side, side)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := runLine(t, d, "ramp gen sea #3b5dc9 --steps 4"); err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
+// TestOwnShadingPassesSymmetryBreak: light from a side makes the halves of a
+// symmetric shape differ, which is no mistake.
+func TestOwnShadingPassesSymmetryBreak(t *testing.T) {
+	for _, light := range []string{"shade --light top-left", "shade --light right --style soft", "shade --strength 2", "outline --selective", "highlight"} {
+		d := rampDoc(t, 32)
+		if _, err := runLine(t, d, "sym x", "circle 16,16 11 sea", light); err != nil {
+			t.Fatal(err)
+		}
+		if got := lintCel(d, "symmetry-break"); len(got) != 0 {
+			t.Errorf("%s: %d findings, first %+v", light, len(got), got[0])
+		}
+	}
+}
+
+// TestOwnDitherPassesLint: the patterns that gradient and dither draw are not
+// specks, so lint doesn't report them and lint fix leaves them.
+func TestOwnDitherPassesLint(t *testing.T) {
+	for _, pattern := range []string{"checker", "bayer2", "bayer4", "bayer8"} {
+		lines := []string{}
+		for _, dir := range []string{"down", "up", "left", "right"} {
+			lines = append(lines, "gradient 0,0 64,64 sea --dir "+dir+" --dither "+pattern)
+		}
+		for _, level := range []string{"0.02", "0.0625", "0.125", "0.25", "0.5", "0.75", "0.95"} {
+			lines = append(lines, "dither 0,0 32,32 sea_0 sea_3 --pattern "+pattern+" --level "+level)
+		}
+		for _, line := range lines {
+			d := rampDoc(t, 64)
+			if _, err := runLine(t, d, line); err != nil {
+				t.Fatal(err)
+			}
+			if got := lintCel(d, "orphan-pixel"); len(got) != 0 {
+				t.Errorf("%s: %d findings, first %+v", line, len(got), got[0])
+			}
+			before := slices.Clone(d.Pixels(0, 0))
+			if _, err := runLine(t, d, "lint fix --rule orphan-pixel"); err != nil {
+				t.Fatal(err)
+			}
+			if !slices.Equal(before, d.Pixels(0, 0)) {
+				t.Errorf("%s: lint fix changed the pattern", line)
+			}
+		}
+	}
+}
+
 // TestLintFixAllowsAlpha: a see-through color that allow_alpha lists stays
 // when lint fix snaps an accidental one in the same cel.
 func TestLintFixAllowsAlpha(t *testing.T) {

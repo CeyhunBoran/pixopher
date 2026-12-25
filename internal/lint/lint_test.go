@@ -137,6 +137,28 @@ func TestOrphanPixel(t *testing.T) {
 			}
 		})
 	}
+	for _, tt := range []struct {
+		name string
+		rows []string
+		want []string
+	}{
+		{"a row of a dither pattern", []string{"aaaaaaaaaaa", "abaaabaaaba", "aaaaaaaaaaa"}, nil},
+		{"a column of one", []string{"aaa", "aba", "aaa", "aba", "aaa", "aba", "aaa"}, nil},
+		{"a square of one", []string{"aaaaa", "ababa", "aaaaa", "ababa", "aaaaa"}, nil},
+		{"one that starts at the edge", []string{"aaaaaaaaaa", "baaabaaaba", "aaaaaaaaaa"}, nil},
+		{"one that something is drawn over", []string{"aaaaaaaaaac", "abaaabaaabc", "aaaaaaaaaac"}, nil},
+		{"a pair, such as eyes", []string{"aaaaaaa", "abaaaba", "aaaaaaa"}, []string{"orphan-pixel@1,1", "orphan-pixel@5,1"}},
+		{"three unevenly apart", []string{"aaaaaaaaaaa", "ababaaaaaba", "aaaaaaaaaaa"}, []string{"orphan-pixel@1,1", "orphan-pixel@3,1", "orphan-pixel@9,1"}},
+		{"three of different colors", []string{"aaaaaaa", "abacada", "aaaaaaa"}, []string{"orphan-pixel@1,1", "orphan-pixel@3,1", "orphan-pixel@5,1"}},
+		{"a speck next to a pattern", []string{"aaaaaaaaaaaaaa", "abaaabaaabaaca", "aaaaaaaaaaaaaa"}, []string{"orphan-pixel@12,1"}},
+	} {
+		t.Run("dither: "+tt.name, func(t *testing.T) {
+			_, in := grid(t, tt.rows...)
+			if got := ids(only(in, "orphan-pixel")); !slices.Equal(got, tt.want) {
+				t.Errorf("findings %v, want %v", got, tt.want)
+			}
+		})
+	}
 	t.Run("blended pixels are skipped, never read as a palette index", func(t *testing.T) {
 		_, in := grid(t,
 			"aaaaa",
