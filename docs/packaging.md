@@ -9,7 +9,8 @@ set up once by the owner of the repository. The config is
 
 The deb, rpm, AUR package and image install in containers. The Homebrew cask
 installs on macOS and Linux. The parts that need an account
-have not been published.
+have not been published. The AUR package waits until the AUR, which has paused
+new accounts, takes them again; releases skip it until then.
 
 | Where | Install | Needs |
 | --- | --- | --- |
