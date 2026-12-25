@@ -103,13 +103,14 @@ func (s *Server) listenHTTP() error {
 	mux.HandleFunc("GET "+infoPath, guard(s.observer("info", nil)))
 	mux.HandleFunc("GET "+palettePth, guard(s.observer("palette list", nil)))
 	mux.HandleFunc("GET "+lintPath, guard(s.observer("lint", func(q url.Values) ([]string, error) {
+		all := []string{"--limit", "0"} // the page has room for every finding
 		if !q.Has("frame") {
-			return nil, nil
+			return all, nil
 		}
 		if n, err := strconv.Atoi(q.Get("frame")); err != nil || n < 0 {
 			return nil, errs.New(errs.Usage, "frame must be 0 or more").WithArg("frame")
 		}
-		return []string{"--frame", q.Get("frame")}, nil
+		return append(all, "--frame", q.Get("frame")), nil
 	})))
 	mux.HandleFunc("GET "+logPath, guard(s.log))
 	mux.HandleFunc("GET "+framePath, guard(s.frame))

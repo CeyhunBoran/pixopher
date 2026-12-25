@@ -1616,6 +1616,7 @@ var observeCases = []struct{ name, fixture, line string }{
 	{"lint-symmetry-many-region", "lintsym", "lint --rule symmetry-break --region 0,0,4,20"},
 	{"lint-symmetry-region-few", "lintsym", "lint --rule symmetry-break --region 0,3,4,4"},
 	{"lint-symmetry-many-all-frames", "lintsym", "lint --rule symmetry-break --all-frames"},
+	{"lint-symmetry-limit-none", "lintsym", "lint --rule symmetry-break --all-frames --limit 0"},
 	{"lint-clean", "blank", "lint --rule orphan-pixel,off-palette,palette-overflow"},
 	{"lint-potion", "potion", "lint"},
 	{"lint-shape", "lintshape", "lint"},
@@ -1678,6 +1679,45 @@ func TestGetErrors(t *testing.T) {
 			e.Hint != "canvas is 16x16; valid "+tc.msg[:1]+" is 0..15" {
 			t.Errorf("get %s: %#v", tc.at, err)
 		}
+	}
+}
+
+// TestLintLimit: at most --limit findings of a rule are listed, new ones before
+// the repeats of other frames, and the totals and --fail-on cover them all.
+func TestLintLimit(t *testing.T) {
+	d := observeFixture(t, "lintsym")
+	// Frame 1 breaks symmetry in row 0 in a way that frame 0 doesn't.
+	d.SetPixel(0, 1, 0, 0, doc.Transparent)
+	d.SetPixel(0, 1, 3, 0, 1)
+	op, _ := Default.Lookup("lint")
+	lintWith := func(line string) *LintReport {
+		t.Helper()
+		_, rest := lookupLine(t, line)
+		args, err := Parse(op.Spec().Args, rest)
+		if err != nil {
+			t.Fatal(err)
+		}
+		rep, err := Observe(op.(Observer), d, args)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return rep.(*LintReport)
+	}
+	const base = "lint --rule symmetry-break --all-frames"
+	all := lintWith(base + " --limit 0")
+	if len(all.Findings) != 34 || all.Omitted != nil || all.Counts.Info != 34 {
+		t.Fatalf("all: %d findings, omitted %v, counts %+v", len(all.Findings), all.Omitted, all.Counts)
+	}
+	if got := lintWith(base); len(got.Findings) != LintLimit || got.Omitted["symmetry-break"] != 34-LintLimit || got.Counts != all.Counts {
+		t.Errorf("default: %d findings, omitted %v, counts %+v", len(got.Findings), got.Omitted, got.Counts)
+	}
+	// 17 findings of frame 0, and the one that only frame 1 has.
+	got := lintWith(base + " --limit 18")
+	if n := len(got.Findings); n != 18 || *got.Findings[16].Frame != 0 || *got.Findings[17].Frame != 1 || got.Findings[17].At[1] != 0 {
+		t.Errorf("limit 18 lists %d, the last %+v", n, got.Findings[n-1])
+	}
+	if e := lintWith(base + " --limit 1 --fail-on info").Failure(); e == nil || !strings.HasPrefix(e.Message, "34 findings") {
+		t.Errorf("--fail-on with a limit: %+v", e)
 	}
 }
 

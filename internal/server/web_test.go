@@ -169,8 +169,8 @@ func TestWebObservationsAreTheJSONOfTheCommands(t *testing.T) {
 	}{
 		{infoPath, "info", nil, nil},
 		{palettePth, "palette list", nil, nil},
-		{lintPath, "lint", nil, nil},
-		{lintPath, "lint", []string{"frame", "0"}, []string{"--frame", "0"}},
+		{lintPath, "lint", nil, []string{"--limit", "0"}},
+		{lintPath, "lint", []string{"frame", "0"}, []string{"--frame", "0", "--limit", "0"}},
 	} {
 		op, _ := ops.Default.Lookup(c.op)
 		args, err := ops.Parse(op.Spec().Args, c.tokens)

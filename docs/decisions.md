@@ -4111,3 +4111,16 @@ Found by testing before 0.7. The user chose the first two.
 - **Checkpoint names and authors must be UTF-8**, else `usage`: the log is JSON and would keep another name.
 - **`mcp` answers a line that is no message** with JSON-RPC -32700 or -32600 and goes on, batches included.
   The end of the input ends it only once every call is answered.
+
+**D177: `lint` lists ten findings of a rule** (2026-12-25)
+*Status*: current. The user chose it.
+A finished scene of 192x128 with 8 frames gave 55 KB of findings, mostly the same ones in every frame.
+- **`--limit <n>` is per rule, 10 by default, and 0 lists all**, like `log --limit`. `counts` and `--fail-on`
+  cover every finding, and a new key, `omitted`, has the number left out by rule. `look --critique`
+  has the same limit for its list, and still boxes every finding.
+  *Cost*: a script that needs every finding must pass `--limit 0`.
+- **Findings that differ come before repeats of other frames**, so the ten say as much as they can.
+- Rejected: one finding with a list of frames (it changes `frame`, and doesn't help a single frame),
+  each hint once per rule (it takes `hint` out of the finding, and many name a color), and both
+  the limit and merged frames (the same break, for little more).
+- **The web viewer asks for all of them**, so `/api/lint` is `lint --limit 0 --json`.

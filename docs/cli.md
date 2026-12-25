@@ -592,7 +592,7 @@ pxo get <x,y>                                        key, color and name at a pi
 pxo stats [--layer L|--composite] [--frame n]  filled count, coverage, bbox, color counts   [done]
 pxo diff [<rev>|<checkpoint>|<file>] [--grid] [--layer L|--composite] [--frame n]   what changed since then   [done]
 pxo look [-o file.png] [--zoom 8] [--frame n|tag:name] [--critique] [--variants] [--no-labels]   preview sheet for multimodal agents   [done]
-pxo lint [--rule r,r] [--fail-on warn] [--layer L|--composite] [--frame n|tag:name|--all-frames] [--region rect|%r]   see lint.md   [wip]
+pxo lint [--rule r,r] [--fail-on warn] [--layer L|--composite] [--frame n|tag:name|--all-frames] [--region rect|%r] [--limit 10]   see lint.md   [wip]
 pxo lint fix [--rule r,r] [--layer L] [--frame n|tag:name|--all-frames] [--mask %r|layer]   repairs the target cel and palette   [done]
 pxo lint config set <key> <value> | reset <key> | disable <rule,...> | enable <rule,...>   the document's lint settings, see lint.md   [done]
 ```
@@ -649,7 +649,8 @@ labels.
 `--critique` [done] adds what `lint --frame n` reports for the frame shown
 large, and boxes the findings that have a position on the grid tile.
 `--json` gets two more keys, `findings` and `counts`, with the shapes of
-[`lint --json`](lint.md), and `disabled` when rules are switched off;
+[`lint --json`](lint.md), `omitted` when a rule has more than 10 findings (the
+sheet has a box for each one all the same), and `disabled` when rules are switched off;
 `findings` is `[]` when there are none, and all
 are left out without the flag. Without `--json`, the findings follow the
 path on stdout, in `lint`'s human form (`no findings` when clean). The exit

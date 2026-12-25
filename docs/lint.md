@@ -37,14 +37,20 @@ the first rule that needs one will add it as `[x, y, w, h]`.
 Flags [done]: `--rule a,b` (a comma-separated list; an unknown id is a
 `usage` error), `--layer L` (that layer's cel) or `--composite` (the visible
 layers without [references](export-import.md#reference-layers-done), the
-default), `--frame n|tag:name` (default: the active frame), and
-`--fail-on error|warn|info`.
+default), `--frame n|tag:name` (default: the active frame),
+`--fail-on error|warn|info`, and `--limit n`.
 
 `--fail-on` has no default: lint exits 0 whatever it finds, unless you pass
 it. With it, a finding of that severity or a more serious one makes the exit
 code 5 and the error `lint_failed`. The findings still print (see
 [cli.md](cli.md#exit-codes-done)).
 
+- `--limit n` [done] lists at most `n` findings of each rule, 10 by default, so
+  a large drawing doesn't fill an agent's context; `0` lists all. `counts` and
+  `--fail-on` always cover every finding. What was left out is in `omitted`, by
+  rule, such as `"omitted":{"orphan-pixel":32}`, which is missing when nothing was. The
+  human form says `not listed: 32 orphan-pixel` below the summary. With `--all-frames`,
+  a finding that comes back in other frames is listed once before any repeats are.
 - `--all-frames` [done] lints every frame. The rules about the whole document
   (the palette rules) run once, so they are not repeated per frame; the
   human form shows a pixel finding's frame as `f1 12,7`. It can't be combined
@@ -278,7 +284,7 @@ drawn from scratch in the tests.
   comes first in reading order, naming its mirror. A pixel on the axis, a
   pixel whose mirror falls off the canvas, and a blended pixel have nothing
   to compare. With `xy` one odd pixel is reported by each of the three that
-  differ from it. At most 16 pixels are listed; if there are more, a first
+  differ from it. At most 16 pixels get a finding; if there are more, a first
   finding without a position gives the total.
 
 ### How `seam` reads

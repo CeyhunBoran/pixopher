@@ -64,6 +64,7 @@ type LookResult struct {
 	// With --critique, what `lint` reports for the frame; findings is then
 	// written even when there are none.
 	Findings []lint.Finding  `json:"findings,omitzero"`
+	Omitted  map[string]int  `json:"omitted,omitempty"`
 	Counts   *ops.LintCounts `json:"counts,omitempty"`
 	Disabled []string        `json:"disabled,omitempty"`
 	Warnings []string        `json:"warnings"`
@@ -125,6 +126,7 @@ func Look(b engine.Backend, reg *ops.Registry, path string, args ops.Args) (*She
 				marks = append(marks, image.Pt(f.At[0], f.At[1]))
 			}
 		}
+		report.Limit(ops.LintLimit) // the sheet has a box for each one all the same
 	}
 	sheet := render.Look(d, frame, l.Base, render.LookOptions{Zoom: zoom, Labels: !args.Bool("no-labels"), Marks: marks})
 	sheet.AddRepeat(d, frame)
@@ -159,7 +161,7 @@ func Look(b engine.Backend, reg *ops.Registry, path string, args ops.Args) (*She
 		}
 	}
 	if report != nil {
-		res.Findings, res.Counts, res.Disabled = report.Findings, &report.Counts, report.Disabled
+		res.Findings, res.Omitted, res.Counts, res.Disabled = report.Findings, report.Omitted, &report.Counts, report.Disabled
 	}
 	for _, t := range sheet.Tiles {
 		res.Tiles = append(res.Tiles, lookTile{t.Name, [4]int{t.Rect.Min.X, t.Rect.Min.Y, t.Rect.Dx(), t.Rect.Dy()}})
@@ -176,7 +178,7 @@ func (s *Sheet) Seen(path string) {
 	}
 }
 
-// critique is the report of the lint op for frame, so that look --critique
+// critique is the report of the lint op for frame, with every finding, so that look --critique
 // and lint can't disagree.
 func critique(reg *ops.Registry, d *doc.Doc, frame int) (*ops.LintReport, error) {
 	op, _ := reg.Lookup("lint")

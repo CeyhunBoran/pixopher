@@ -214,6 +214,22 @@ func TestLookSizeWarnings(t *testing.T) {
 	want(t, s.last("look big.pxo"), `"zoom":1`, "larger than 1024")
 }
 
+// TestLookCritiqueLimit: the list stops at ten findings of a rule, like
+// lint's, and the text says how to see the rest.
+func TestLookCritiqueLimit(t *testing.T) {
+	s, _ := lookSession(t, []string{
+		"new m.pxo --size 32x32",
+		"rect 0,0 32,32 #b13e53",
+		"px 2,2 #1a1c2c 5,3 #1a1c2c 9,2 #1a1c2c 14,3 #1a1c2c 20,2 #1a1c2c 27,3 #1a1c2c 2,9 #1a1c2c 7,10 #1a1c2c 13,9 #1a1c2c 20,10 #1a1c2c 28,9 #1a1c2c 5,17 #1a1c2c",
+	})
+	got := s.last("look --critique")
+	want(t, got, `"omitted":{"orphan-pixel":2}`)
+	want(t, got, `"counts":{"error":0,"warn":12`)
+	s.out.Reset()
+	s.sh("look --critique")
+	want(t, s.out.String(), "not listed: 2 orphan-pixel; `lint --limit 0` lists all")
+}
+
 // TestLookCritique is look --critique: the findings of the frame shown large
 // are lint's own, the ones with a position are boxed on the sheet, and
 // without the flag the output has neither.

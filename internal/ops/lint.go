@@ -26,7 +26,11 @@ var lintArgs = []ArgSpec{
 	{Name: "frame", Kind: KindString, Flag: true, Help: "lint this frame (index or tag:<name>); default: the active frame"},
 	{Name: "all-frames", Kind: KindBool, Flag: true, Help: "lint every frame; the rules about the whole palette run once, and each finding about pixels names its frame; can't be combined with --frame"},
 	{Name: "region", Kind: KindRect, Flag: true, Help: "only report findings about pixels inside this rect or %region (clipped to the canvas); findings about the whole document are left out"},
+	{Name: "limit", Kind: KindInt, Flag: true, Default: strconv.Itoa(LintLimit), Help: "how many findings of each rule to list; 0 lists all. The counts always cover every finding"},
 }
+
+// LintLimit is how many findings of each rule lint lists by default.
+const LintLimit = 10
 
 type lintOp struct{}
 
@@ -35,7 +39,7 @@ func (lintOp) Spec() Spec {
 		Name: "lint", Group: "observe",
 		Summary:  "Check the document for common pixel art mistakes and print findings with coordinates",
 		Args:     lintArgs,
-		Examples: []string{"lint", "lint --json", "lint --fail-on warn", "lint --rule orphan-pixel", "lint --layer body --frame 1", "lint --all-frames --fail-on warn", "lint --region %head"},
+		Examples: []string{"lint", "lint --json", "lint --fail-on warn", "lint --rule orphan-pixel", "lint --layer body --frame 1", "lint --all-frames --fail-on warn", "lint --region %head", "lint --limit 0 --json"},
 	}
 }
 
@@ -43,12 +47,13 @@ func (lintOp) Spec() Spec {
 // `pxo lint` (docs/lint.md); with --fail-on it is also the
 // details of the lint_failed error.
 type LintReport struct {
-	Frame    *int           `json:"frame,omitempty"`  // the frame linted; omitted with --all-frames
-	Frames   int            `json:"frames,omitempty"` // with --all-frames, how many frames were linted
-	Layer    string         `json:"layer,omitempty"`  // the layer linted; omitted for the composite
-	Region   *[4]int        `json:"region,omitempty"` // with --region, the rect as [x, y, w, h], clipped to the canvas
-	Findings []lint.Finding `json:"findings"`         // most serious first (lint.Sort)
-	Counts   LintCounts     `json:"counts"`
+	Frame    *int           `json:"frame,omitempty"`    // the frame linted; omitted with --all-frames
+	Frames   int            `json:"frames,omitempty"`   // with --all-frames, how many frames were linted
+	Layer    string         `json:"layer,omitempty"`    // the layer linted; omitted for the composite
+	Region   *[4]int        `json:"region,omitempty"`   // with --region, the rect as [x, y, w, h], clipped to the canvas
+	Findings []lint.Finding `json:"findings"`           // most serious first (lint.Sort)
+	Omitted  map[string]int `json:"omitted,omitempty"`  // by rule, how many findings --limit left out
+	Counts   LintCounts     `json:"counts"`             // of every finding, the omitted ones too
 	Disabled []string       `json:"disabled,omitempty"` // the rules that didn't run because [lint] disable lists them; none with --rule
 	failOn   lint.Severity
 }
@@ -106,6 +111,12 @@ func (lintOp) Observe(d *doc.Doc, args Args) (Report, error) {
 	if args.Bool("all-frames") && args.Has("frame") {
 		return nil, errs.New(errs.Usage, "--all-frames and --frame can't be combined").
 			WithHint("--frame lints one frame; --all-frames lints every one").WithArg("all-frames")
+	}
+	limit := 0 // called without parsed args: every finding
+	if args.Has("limit") {
+		if limit = args.Int("limit"); limit < 0 {
+			return nil, errs.New(errs.Usage, "limit must be 0 or more, not %d", limit).WithArg("limit")
+		}
 	}
 	region, hasRegion, err := regionArg(d, args)
 	if err != nil {
@@ -178,7 +189,51 @@ func (lintOp) Observe(d *doc.Doc, args Args) (Report, error) {
 	}
 	c := lint.Count(r.Findings)
 	r.Counts = LintCounts{Error: c[lint.Error], Warn: c[lint.Warn], Info: c[lint.Info]}
+	r.Limit(limit)
 	return r, nil
+}
+
+// Limit keeps at most n findings of each rule and notes in Omitted how many
+// it drops; 0 keeps all. With --all-frames the same finding often comes back
+// in every frame, so findings that say something new are kept before repeats.
+// The order stays that of lint.Sort.
+func (r *LintReport) Limit(n int) {
+	if n <= 0 {
+		return
+	}
+	type same struct {
+		rule, at, message string
+	}
+	seen, kept := map[same]bool{}, map[string]int{}
+	keep := make([]bool, len(r.Findings))
+	take := func(i int) {
+		if f := r.Findings[i]; !keep[i] && kept[f.Rule] < n {
+			keep[i] = true
+			kept[f.Rule]++
+		}
+	}
+	for i, f := range r.Findings {
+		f.Frame = nil
+		if k := (same{f.Rule, at(f), f.Message}); !seen[k] {
+			seen[k] = true
+			take(i)
+		}
+	}
+	for i := range r.Findings {
+		take(i)
+	}
+	listed := []lint.Finding{}
+	for i, f := range r.Findings {
+		if keep[i] {
+			listed = append(listed, f)
+			continue
+		}
+		if r.Omitted == nil {
+			r.Omitted = map[string]int{}
+		}
+		r.Omitted[f.Rule]++
+	}
+	r.Findings = listed
 }
 
 // Failure returns the lint_failed error when --fail-on was given and a
@@ -189,9 +244,9 @@ func (r *LintReport) Failure() *errs.Error {
 		return nil
 	}
 	n := 0
-	for _, f := range r.Findings {
-		if f.Severity.AtLeast(r.failOn) {
-			n++
+	for s, c := range map[lint.Severity]int{lint.Error: r.Counts.Error, lint.Warn: r.Counts.Warn, lint.Info: r.Counts.Info} {
+		if s.AtLeast(r.failOn) {
+			n += c
 		}
 	}
 	if n == 0 {
@@ -208,11 +263,12 @@ func plural(n int, noun string) string {
 }
 
 // Text is the human form: one line per finding with its hint on the next,
-// then a summary, and the rules that are switched off.
+// then a summary, what --limit left out, and the rules that are switched off.
 //
 //	warn  orphan-pixel  12,7  single pixel of "skin_dark" surrounded by "skin"
 //	      hint: paint it skin to clean it up, or leave it ...
-//	1 finding (1 warn)
+//	12 findings (12 warn)
+//	not listed: 2 orphan-pixel; `lint --limit 0` lists all
 //	disabled: banding
 func (r *LintReport) Text() string {
 	off := ""
@@ -242,7 +298,14 @@ func (r *LintReport) Text() string {
 			parts = append(parts, fmt.Sprintf("%d %s", p.n, p.name))
 		}
 	}
-	fmt.Fprintf(&b, "%s (%s)\n", plural(len(r.Findings), "finding"), strings.Join(parts, ", "))
+	fmt.Fprintf(&b, "%s (%s)\n", plural(r.Counts.Error+r.Counts.Warn+r.Counts.Info, "finding"), strings.Join(parts, ", "))
+	if len(r.Omitted) > 0 {
+		var more []string
+		for _, rule := range doc.SortedKeys(r.Omitted) {
+			more = append(more, fmt.Sprintf("%d %s", r.Omitted[rule], rule))
+		}
+		fmt.Fprintf(&b, "not listed: %s; `lint --limit 0` lists all\n", strings.Join(more, ", "))
+	}
 	b.WriteString(off)
 	return b.String()
 }

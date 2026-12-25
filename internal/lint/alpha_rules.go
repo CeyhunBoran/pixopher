@@ -144,7 +144,7 @@ func symmetryBreak(in *Input) []Finding {
 	}
 	if total > symmetryListed {
 		out = append([]Finding{{
-			Message: fmt.Sprintf("%d pixels differ from their mirror image; the first %d are listed", total, symmetryListed),
+			Message: fmt.Sprintf("%d pixels differ from their mirror image; only the first %d get a finding", total, symmetryListed),
 			Hint:    "compare the two halves with `show --rulers`, or turn symmetry off with `sym off` if the drawing is not meant to be symmetric",
 		}}, out...)
 	}

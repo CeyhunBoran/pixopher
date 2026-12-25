@@ -204,6 +204,7 @@ func TestLintRejectsBadFlags(t *testing.T) {
 	}{
 		{"lint --all-frames --frame 0", errs.Usage, "all-frames"},
 		{"lint --region 20,20,3,3", errs.OutOfBounds, "region"},
+		{"lint --limit -1", errs.Usage, "limit"},
 		{"lint --region %nope", errs.UnknownRegion, "region"},
 	} {
 		_, rest := lookupLine(t, tt.line)

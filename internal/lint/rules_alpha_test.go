@@ -180,7 +180,7 @@ func TestSymmetryBreak(t *testing.T) {
 		sym(d, doc.SymX, 2, 10)
 		fs := only(in, "symmetry-break")
 		if len(fs) != symmetryListed+1 || fs[0].At != nil ||
-			fs[0].Message != "20 pixels differ from their mirror image; the first 16 are listed" || fs[1].At == nil {
+			fs[0].Message != "20 pixels differ from their mirror image; only the first 16 get a finding" || fs[1].At == nil {
 			t.Errorf("%d findings, first %+v", len(fs), fs[0])
 		}
 	})

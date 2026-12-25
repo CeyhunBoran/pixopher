@@ -287,7 +287,7 @@ document, `?file=` (the name it was served as).
 | `GET /`, `/app.js`, `/app.css` | the page (no token) |
 | `GET /api/files` | `{"ok":true,"files":[...],"read_only":false}` |
 | `GET /api/info`, `/api/palette` | the `--json` of `info` and `palette list` |
-| `GET /api/lint[?frame=n]` | the `--json` of `lint` for that frame |
+| `GET /api/lint[?frame=n]` | the `--json` of `lint --limit 0` for that frame |
 | `GET /api/log[?limit=n]` | the `--json` of `log` |
 | `GET /frame.png[?frame=n][&onion=off\|doc\|B,A]` | one frame as a PNG at one pixel per pixel, with the layer the document solos |
 | `POST /api/undo[?redo=1]` | undoes (or redoes) the newest change; `{"ok":true,"rev":n}` |

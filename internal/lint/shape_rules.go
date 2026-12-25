@@ -96,7 +96,7 @@ func silhouetteNoise(in *Input) []Finding {
 	}
 	if total > symmetryListed {
 		out = append([]Finding{{
-			Message: fmt.Sprintf("%d single-pixel bumps and holes in the silhouette; the first %d are listed", total, symmetryListed),
+			Message: fmt.Sprintf("%d single-pixel bumps and holes in the silhouette; only the first %d get a finding", total, symmetryListed),
 			Hint:    "look at the shape with `look` at 1x, or `lint config disable silhouette-noise` if the edge is meant to be rough",
 		}}, out...)
 	}

@@ -171,7 +171,7 @@ tags:
 observe:
   diff [since] [--grid] [--layer string] [--composite] [--frame string]
   get <at> [--layer string] [--composite] [--frame string]
-  lint [--rule string] [--fail-on error|warn|info] [--layer string] [--composite] [--frame string] [--all-frames] [--region rect]
+  lint [--rule string] [--fail-on error|warn|info] [--layer string] [--composite] [--frame string] [--all-frames] [--region rect] [--limit 10]
   show [--grid] [--rulers] [--legend] [--full] [--region rect] [--ansi] [--bg checker|dark|light] [--zoom int] [--layer string] [--composite] [--frame string]
   stats [--layer string] [--composite] [--frame string]
 batch:

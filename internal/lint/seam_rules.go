@@ -210,7 +210,7 @@ func (s seamSide) check() []Finding {
 	}
 	if total > symmetryListed {
 		out = append([]Finding{{
-			Message: fmt.Sprintf("%d breaks between the %s and the %s edge; the first %d are listed", total, s.last, s.first, symmetryListed),
+			Message: fmt.Sprintf("%d breaks between the %s and the %s edge; only the first %d get a finding", total, s.last, s.first, symmetryListed),
 			Hint:    hint,
 		}}, out...)
 	}

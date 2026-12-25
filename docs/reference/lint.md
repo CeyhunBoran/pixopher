@@ -15,6 +15,7 @@ pxo lint [flags]
 - `--frame <string>`: lint this frame (index or `tag:<name>`); default: the active frame
 - `--all-frames`: lint every frame; the rules about the whole palette run once, and each finding about pixels names its frame; can't be combined with --frame
 - `--region <rect>`: only report findings about pixels inside this rect or %region (clipped to the canvas); findings about the whole document are left out
+- `--limit <int>`: how many findings of each rule to list; 0 lists all. The counts always cover every finding (default `10`)
 
 ## Common flags
 
@@ -39,6 +40,7 @@ pxo lint --rule orphan-pixel
 pxo lint --layer body --frame 1
 pxo lint --all-frames --fail-on warn
 pxo lint --region %head
+pxo lint --limit 0 --json
 ```
 
 Related: `diff`, `get`, `show`, `stats`

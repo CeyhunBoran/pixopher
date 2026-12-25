@@ -462,6 +462,11 @@
       "description": "lint this layer's cel instead of the composite (name or index)",
       "type": "string"
      },
+     "limit": {
+      "default": 10,
+      "description": "how many findings of each rule to list; 0 lists all. The counts always cover every finding",
+      "type": "integer"
+     },
      "region": {
       "description": "only report findings about pixels inside this rect or %region (clipped to the canvas); findings about the whole document are left out; as x,y,w,h or %name",
       "type": "string"

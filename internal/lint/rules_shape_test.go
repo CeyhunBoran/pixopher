@@ -116,7 +116,7 @@ func TestSilhouetteNoise(t *testing.T) {
 			put(in, 2+k, 10+k%2*2, doc.Transparent)
 		}
 		fs := only(in, "silhouette-noise")
-		if len(fs) != symmetryListed+1 || fs[0].At != nil || !strings.HasPrefix(fs[0].Message, "36 single-pixel bumps and holes in the silhouette; the first 16") {
+		if len(fs) != symmetryListed+1 || fs[0].At != nil || !strings.HasPrefix(fs[0].Message, "36 single-pixel bumps and holes in the silhouette; only the first 16") {
 			t.Fatalf("%d findings; first %+v", len(fs), fs[0])
 		}
 	})
