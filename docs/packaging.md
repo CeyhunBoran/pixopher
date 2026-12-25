@@ -8,7 +8,7 @@ set up once by the owner of the repository. The config is
 ## What a release publishes [wip]
 
 The deb, rpm, AUR package and image install in containers. The Homebrew cask
-is generated, but no one has installed it yet. The parts that need an account
+installs on Linux; on a Mac no one has installed it yet. The parts that need an account
 have not been published.
 
 | Where | Install | Needs |

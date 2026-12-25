@@ -51,7 +51,7 @@ From 0.7 on there are packages too, with shell completion
 for both names:
 
 ```sh
-brew install --cask ceyhunboran/tap/pixopher       # macOS
+brew install --cask ceyhunboran/tap/pixopher       # macOS and Linux
 sudo apt install ./pixopher_*_linux_amd64.deb      # from the releases page
 sudo dnf install ./pixopher_*_linux_amd64.rpm
 yay -S pixopher-bin                                # Arch Linux
