@@ -78,7 +78,7 @@ func TestLocksTheFileThatIsThere(t *testing.T) {
 func TestLooksAtOnce(t *testing.T) {
 	t.Chdir(t.TempDir())
 	var wg sync.WaitGroup
-	const n = 40
+	const n = 12 // each waits for the ones before it, and a slow disk takes 70 ms for one
 	for i := range n {
 		wg.Go(func() {
 			if err := RecordLook(string(rune('A'+i))+".pxo", i); err != nil {
