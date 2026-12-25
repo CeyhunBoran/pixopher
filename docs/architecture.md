@@ -53,11 +53,16 @@ Each command:
 4. Checks `--expect-rev` if given (optimistic concurrency).
 5. Applies the ops in memory and computes the change set (changed pixels,
    bounding box, inverse ops).
-6. Writes the new file to a temp file in the same directory, then renames it
+6. Checks that the history log can be written, and that the file still has the
+   bytes it read: an editor or `git` ignores the lock, and that is a
+   `rev_conflict`. Up to here an error means that nothing was written.
+7. Writes the new file to a temp file in the same directory, then renames it
    over the original (atomic on POSIX; on Windows a rename blocked by
    another process holding the file is retried for about a second).
-7. Appends a history entry to `sprite.pxo.log`.
-8. Releases the lock and prints the result.
+8. Appends a history entry to `sprite.pxo.log`. If that fails now (a full disk),
+   the command still succeeds, with a warning that the change can't be undone,
+   because a retry would make it twice.
+9. Releases the lock and prints the result.
 
 Viewers in direct mode watch the file with `fsnotify` and re-render on change.
 They read the newest log entry to know what changed and to show the caption.

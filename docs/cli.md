@@ -78,7 +78,7 @@ See [palettes.md](palettes.md#color-syntax-everywhere-a-color-is-accepted-done).
 | `-f, --file <path>` | the document (see [file resolution](#file-resolution-done)) |
 | `-m, --message <text>` | caption for this transaction (shown live, stored in the log). Without one, `palette load` of a file takes the file's name |
 | `--as <author>` | author label (default `$PIXOPHER_AUTHOR` or `cli`) |
-| `--expect-rev <n>` | fail with `rev_conflict` unless the doc is at rev n |
+| `--expect-rev <n>` | fail with `rev_conflict` unless the doc is at rev n (a file that another program changes while a command runs is `rev_conflict` too, without the flag) |
 | `--dry-run` | compute and report the change without writing |
 | `--mask <%region\|layer>` | only affect pixels inside the mask [done] (an op argument, see below) |
 | `--json` | machine-readable output (every command, not only mutating ones) |

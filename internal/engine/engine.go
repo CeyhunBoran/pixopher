@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -157,17 +158,24 @@ var _ Backend = Direct{}
 // Load reads and parses the document at path. It takes no lock: writers
 // replace the file atomically, so a reader never sees a partial write.
 func (b Direct) Load(path string) (*doc.Doc, error) {
+	d, _, err := b.load(path)
+	return d, err
+}
+
+// load is Load that also returns the bytes it parsed.
+func (b Direct) load(path string) (*doc.Doc, []byte, error) {
 	data, err := os.ReadFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
-		return nil, noFile(path)
+		return nil, nil, noFile(path)
 	}
 	if err != nil {
-		return nil, ioErr(err)
+		return nil, nil, ioErr(err)
 	}
 	if d := b.Cache.take(path, data); d != nil {
-		return d, nil
+		return d, data, nil
 	}
-	return pxofile.Parse(data)
+	d, err := pxofile.Parse(data)
+	return d, data, err
 }
 
 func noFile(path string) error {
@@ -460,8 +468,10 @@ func (b Direct) History(path string) (*doc.Doc, history.Chain, error) {
 // txn is a transaction on one document: what begin read, for the change to be
 // made to doc and commit to write.
 type txn struct {
+	name    string // the path begin was given, for messages
 	path    string // the document's file, with a link followed
 	doc     *doc.Doc
+	data    []byte // the file as it was read
 	release func() // drops the lock; the caller of begin must call it
 }
 
@@ -477,7 +487,7 @@ func (b Direct) begin(path string, opt *Options) (*txn, error) {
 	if opt.Now == nil {
 		opt.Now = time.Now
 	}
-	t := &txn{path: pxofile.RealPath(path), release: func() {}}
+	t := &txn{name: path, path: pxofile.RealPath(path), release: func() {}}
 	if !opt.DryRun && !b.Held {
 		// Don't leave a stray lock file next to a document that isn't there.
 		if _, err := os.Stat(t.path); errors.Is(err, fs.ErrNotExist) {
@@ -490,7 +500,7 @@ func (b Direct) begin(path string, opt *Options) (*txn, error) {
 		t.release = func() { _ = l.release() }
 	}
 	var err error
-	if t.doc, err = b.Load(t.path); err != nil {
+	if t.doc, t.data, err = b.load(t.path); err != nil {
 		t.release()
 		return nil, err
 	}
@@ -504,7 +514,8 @@ func (b Direct) begin(path string, opt *Options) (*txn, error) {
 }
 
 // commit writes the document and appends entries to its log, unless
-// opt.DryRun is set, and returns res.
+// opt.DryRun is set, and returns res. An error means that nothing was
+// written.
 func (t *txn) commit(res Result, entries []pxofile.Entry, opt Options) (Result, error) {
 	data, err := pxofile.Serialize(t.doc)
 	if err != nil {
@@ -513,18 +524,35 @@ func (t *txn) commit(res Result, entries []pxofile.Entry, opt Options) (Result, 
 	if opt.DryRun {
 		return res, nil
 	}
+	log := pxofile.LogPath(t.path)
+	if err := pxofile.CheckLog(log); err != nil {
+		if e, ok := errors.AsType[*errs.Error](err); ok {
+			_ = e.WithHint("nothing was changed; make the history log writable, then retry")
+		}
+		return Result{}, err
+	}
+	// The lock doesn't stop an editor or git, and a paced run takes long
+	// enough for someone to use one.
+	if now, err := os.ReadFile(t.path); err != nil || !bytes.Equal(now, t.data) {
+		return Result{}, errs.New(errs.RevConflict, "another program changed %s while this command ran", t.name).
+			WithHint("its change was kept and nothing was written; look at the document again, then retry")
+	}
 	// The document is the source of truth, so it is written first. If the
 	// process dies before the log append, the document is intact and only
-	// those steps lack undo history.
+	// the history is cut short.
 	if err := writeAtomic(t.path, data); err != nil {
 		return Result{}, err
 	}
-	err = pxofile.AppendLog(pxofile.LogPath(t.path), entries)
-	// The document has changed even when the log could not be appended to.
+	// The document has changed even when the log can't be appended to (a full
+	// disk), so that is no error: a retry would make the change twice.
+	if err := pxofile.AppendLog(log, entries); err != nil {
+		res.Warnings = append(res.Warnings, fmt.Sprintf(
+			"the change was written, but the history log wasn't (%v), so it can't be undone and earlier revs can't be restored", err))
+	}
 	if opt.OnCommit != nil {
 		opt.OnCommit(Commit{Rev: t.doc.Rev, Data: data, Entries: entries})
 	}
-	return res, err
+	return res, nil
 }
 
 // Create runs a creating op and writes its document at rev 0, with no

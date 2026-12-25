@@ -3,6 +3,7 @@ package engine
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/CeyhunBoran/pixopher/internal/doc"
@@ -138,5 +139,65 @@ func TestCreateThroughADanglingLink(t *testing.T) {
 	}
 	if fi, err := os.Lstat(filepath.Join(dir, "real.pxo")); err != nil || !fi.Mode().IsRegular() {
 		t.Errorf("real.pxo: %v, %v", fi, err)
+	}
+}
+
+// TestUnwritableLogChangesNothing: an error must mean that a retry is safe.
+func TestUnwritableLogChangesNothing(t *testing.T) {
+	path := newFile(t)
+	if err := os.Mkdir(pxofile.LogPath(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	before := read(t, path)
+	_, err := Direct{}.Apply(path, []Step{calls(t, "px 0,0 o")}, opts())
+	if errs.CodeOf(err) != errs.IO {
+		t.Errorf("err = %v, want io", err)
+	}
+	if string(read(t, path)) != string(before) {
+		t.Error("the document changed")
+	}
+}
+
+// TestLogFailsAfterTheWrite: once the document is written the command has
+// worked, and a warning says what is lost.
+func TestLogFailsAfterTheWrite(t *testing.T) {
+	const full = "/dev/full" // opens, and fails every write as a full disk does
+	if !exists(full) {
+		t.Skip("no " + full)
+	}
+	path := newFile(t)
+	symlink(t, full, pxofile.LogPath(path))
+	committed := false
+	o := opts()
+	o.OnCommit = func(Commit) { committed = true }
+	res, err := Direct{}.Apply(path, []Step{calls(t, "px 0,0 o")}, o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Warnings) != 1 || !strings.Contains(res.Warnings[0], "can't be undone") {
+		t.Errorf("warnings %q", res.Warnings)
+	}
+	if d, err := (Direct{}).Load(path); err != nil || d.Rev != 1 || !committed {
+		t.Errorf("document %v, %v, committed %v", d, err, committed)
+	}
+}
+
+// TestOutsideEditDuringARun: a file that changed since the command read it is
+// kept, and the command fails.
+func TestOutsideEditDuringARun(t *testing.T) {
+	path := newFile(t)
+	edited := strings.Replace(string(read(t, path)), "rev = 0", "rev = 7", 1)
+	o := opts()
+	o.OnOp = func(OpEvent) {
+		if err := os.WriteFile(path, []byte(edited), 0o644); err != nil {
+			t.Error(err)
+		}
+	}
+	_, err := Direct{}.Apply(path, []Step{calls(t, "px 0,0 o")}, o)
+	if errs.CodeOf(err) != errs.RevConflict {
+		t.Errorf("err = %v, want rev_conflict", err)
+	}
+	if string(read(t, path)) != edited || exists(pxofile.LogPath(path)) {
+		t.Error("the outside edit was overwritten, or a log was written")
 	}
 }

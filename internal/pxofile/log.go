@@ -242,6 +242,19 @@ func MarshalEntries(entries []Entry) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+// CheckLog fails with io when the log at path is there but can't be written, so
+// a writer can find out before it changes the document.
+func CheckLog(path string) error {
+	f, err := os.OpenFile(path, os.O_RDWR, 0)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return ioErr(err)
+	}
+	return ioErr(f.Close())
+}
+
 // AppendLog appends entries to the log at path in a single write, creating
 // the file if needed. A partial last line left by a crash during an earlier
 // append is cut off first, so the log stays one JSON object per line.

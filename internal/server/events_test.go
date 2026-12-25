@@ -457,6 +457,35 @@ func TestSlowSubscriberIsDropped(t *testing.T) {
 	}
 }
 
+// TestOutsideEditDuringAPacedRun: the run fails, the edit stays, and viewers
+// are told to read the file again.
+func TestOutsideEditDuringAPacedRun(t *testing.T) {
+	f := newFixture(t)
+	s := f.serve(f.config())
+	v := view(t, s, "")
+	v.expect(f.reload("0"))
+	edited := strings.Replace(f.read(), "rev = 0", "rev = 7", 1)
+	done := make(chan error, 1)
+	go func() {
+		_, err := f.run(f.client(), "px 1,1 ink\npx 2,1 ink\n", engine.Options{Pace: 200 * time.Millisecond})
+		done <- err
+	}()
+	v.next() // the first stroke: the run has read the file
+	if err := os.WriteFile(f.path, []byte(edited), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	wantCode(t, <-done, errs.RevConflict)
+	if f.read() != edited {
+		t.Error("the outside edit was overwritten")
+	}
+	v.next() // the second stroke
+	for got := v.next().data; !strings.Contains(got, `"rev":7`); got = v.next().data {
+		if !strings.Contains(got, `"type":"reload"`) {
+			t.Fatalf("event %s", got)
+		}
+	}
+}
+
 // TestServedThroughALink: a client that uses the other name of the file writes
 // to the same file.
 func TestServedThroughALink(t *testing.T) {

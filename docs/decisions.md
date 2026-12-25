@@ -4076,3 +4076,22 @@ The user chose the first three.
 - **A missing token skips the tap or the AUR** and doesn't fail the release.
 - **`completion` is a command of its own in `cli`, not an op** (D153): like `version`, it is about the
   program and not a document. It replaces cobra's, which can only complete the root command's name.
+
+**D175: Links, a log that can't be written, and edits from outside during a run** (2026-12-25)
+*Status*: current. It extends the rules for writes and the log tail in D32.
+Found by testing before 0.7. The user chose the first three.
+- **A change through a symbolic link goes to the file it leads to**, with one lock and one log
+  for every name. Rejected: refusing links (a shared sprite couldn't be edited where it is
+  used), and replacing the link with a warning (the drawing splits in two).
+  *Cost*: the log is not next to the link.
+- **When a change to a document fails, nothing was written.** The log is checked before the document is written. If
+  the append still fails, the command succeeds with a warning. Rejected: putting the old
+  document back (that can fail on a full disk too), and an error with a detail that the
+  document was written (a retry would make the change twice). *Cost*: the warning can be missed.
+- **A file that another program changed while the command ran is `rev_conflict`**, and its change
+  stays. Rejected: applying the script again on top (not what viewers saw), and
+  keeping the other version in a backup file (more files to clean up).
+  *Cost*: a paced run has to be repeated.
+- **Undo entries with the wrong canvas width are refused, not repaired.** 0.3 to 0.6 wrote them when one
+  undo went past a resize. They could be worked out from the step they undid, but nobody
+  used those versions yet. *Cost*: such a log can't go back to the revs before the entry.
