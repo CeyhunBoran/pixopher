@@ -15,7 +15,7 @@ func init() { Default.Register(rampGenOp{}) }
 
 // Limits and defaults of `ramp gen`.
 const (
-	DefaultRampSteps = 4
+	DefaultRampSteps = 5
 	MaxRampSteps     = 16
 	DefaultHueShift  = "10"
 	MaxHueShift      = 60

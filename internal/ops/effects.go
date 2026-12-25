@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 
@@ -74,6 +75,19 @@ func badLight(arg, v string) error {
 func celGrid(d *doc.Doc, layer, frame int) fx.Grid {
 	tx, ty := d.Tiles()
 	return fx.Grid{W: d.W, H: d.H, Pix: slices.Clone(d.Pixels(layer, frame)), WrapX: tx, WrapY: ty}
+}
+
+// warnEmpty warns when g, the cel of layer that an effect follows, has no pixels:
+// the call then did nothing, likely because it was meant for another layer.
+func warnEmpty(ctx *Ctx, layer int, g fx.Grid) {
+	if slices.ContainsFunc(g.Pix, func(v doc.Index) bool { return v != doc.Transparent }) {
+		return
+	}
+	where := ""
+	if len(ctx.Doc.Frames) > 1 {
+		where = fmt.Sprintf(" in frame %d", ctx.Frame)
+	}
+	ctx.Warn("nothing to do: layer %s has no pixels%s; --layer names another one", Quote(ctx.Doc.Layers[layer].Name), where)
 }
 
 type outlineOp struct{}
@@ -171,12 +185,15 @@ func (outlineOp) Apply(ctx *Ctx, a Args) error {
 				}
 			}
 		}
+		warnEmpty(ctx, source, g)
 		return paint(g)
 	}
 	if err := writable(ctx); err != nil {
 		return err
 	}
-	return paint(celGrid(d, source, ctx.Frame))
+	g := celGrid(d, source, ctx.Frame)
+	warnEmpty(ctx, source, g)
+	return paint(g)
 }
 
 // outlineBrush paints the --color of outline.
@@ -275,7 +292,9 @@ func (shadeOp) Apply(ctx *Ctx, a Args) error {
 			return err
 		}
 	}
-	paints := fx.Shade(d, celGrid(d, ctx.Layer, ctx.Frame), o)
+	g := celGrid(d, ctx.Layer, ctx.Frame)
+	warnEmpty(ctx, ctx.Layer, g)
+	paints := fx.Shade(d, g, o)
 	for _, p := range paints {
 		ctx.Set(p.X, p.Y, p.V)
 	}
@@ -446,6 +465,7 @@ func (highlightOp) Apply(ctx *Ctx, a Args) error {
 		return err
 	}
 	g, lights := celGrid(d, ctx.Layer, ctx.Frame), callLights(d, a, light, d.Meta.RegionLights)
+	warnEmpty(ctx, ctx.Layer, g)
 	paints, lit := fx.Highlight(d, g, lights)
 	for _, p := range paints {
 		ctx.Set(p.X, p.Y, p.V)

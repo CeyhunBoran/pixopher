@@ -95,7 +95,7 @@ parts:
   part show <name> [--legend]
 markers:
   anchor list
-  anchor rm <name>
+  anchor rm <name> [--frame string]
   anchor set <name> <at> [--frame string]
   region list
   region rm <name>

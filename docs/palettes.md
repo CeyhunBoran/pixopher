@@ -272,7 +272,8 @@ color in OKLCH space:
 
 `<base>` is any color: `'#e0a070'`, or a palette color such as `green`, which
 the new entries copy. `--steps` is 2 to 16 and defaults to the number of
-`--keys`, else 4. A ramp or entry name that is taken is `already_exists`, and
+`--keys`, else 5: two steps below the base, so that a selective outline stays
+darker than the shadow that `shade` draws. A ramp or entry name that is taken is `already_exists`, and
 so is a taken key.
 
 The result shows the ramp with its base, as `palette list` does: `ramp skin  S

@@ -1,6 +1,6 @@
 # anchor rm
 
-Remove an anchor and every frame's position for it.
+Remove an anchor and every frame's position for it, or one frame's position.
 
 ```
 pxo anchor rm <name> [flags]
@@ -9,6 +9,10 @@ pxo anchor rm <name> [flags]
 ## Arguments
 
 - `<name>`: text; anchor name
+
+## Flags
+
+- `--frame <string>`: remove only the position this frame gave it (an index, or `tag:<name>`); there the anchor is where it is by default again
 
 ## Common flags
 
@@ -30,6 +34,7 @@ In a `pxo run` script, write the same line without `pxo` and without the common 
 
 ```sh
 pxo anchor rm eye_l
+pxo anchor rm hand_r --frame 1
 ```
 
 Related: `anchor list`, `anchor set`, `region list`, `region rm`, `region set`

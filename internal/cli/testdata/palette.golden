@@ -205,19 +205,19 @@ $ pxo ramp gen gem #c02840 -f ramps.pxo
 exit 0
 --- stdout
 ok rev 1  +0px
-ramp gem  e [h] j k
+ramp gem  e h [j] k m
 
 $ pxo ramp gen moss green --steps 3 --json -f ramps.pxo
 exit 0
 --- stdout
-{"ok":true,"rev":2,"changed":0,"ramp":{"steps":["m","q","u"],"base":1},"warnings":["palette entry green (key g) already has the base color, which is now moss_1 too; both stay, because each belongs to a ramp or a variant"]}
+{"ok":true,"rev":2,"changed":0,"ramp":{"steps":["q","u","v"],"base":1},"warnings":["palette entry green (key g) already has the base color, which is now moss_1 too; both stay, because each belongs to a ramp or a variant"]}
 
 $ pxo run load.pxs -f ramps.pxo
 exit 0
 --- stdout
 ok rev 5  +1px  bbox 0,0 1,1
 --- stderr
-warning: palette entry sky (key s) already has the base color, which is now sky_1 too; both stay, because each belongs to a ramp or a variant
+warning: palette entry sky (key s) already has the base color, which is now sky_2 too; both stay, because each belongs to a ramp or a variant
 
 $ pxo run load.pxs -m moonlight -f ramps.pxo --dry-run
 exit 0

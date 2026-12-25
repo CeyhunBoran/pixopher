@@ -145,7 +145,7 @@ func TestPaletteWarnings(t *testing.T) {
 		{"default", "ramp add wool plum coral yellow", "warm has the same base as wool, coral; shade and highlight use warm"},
 		{"default", "ramp add wool plum coral yellow --base plum", ""},
 		{"default", "palette load db16 --remap --match-ramps", "no ramp of the drawing has the name of one of the palette's, so --match-ramps changes nothing: db16 has bone, "},
-		{"default", "ramp gen moss green", "palette entry green (key g) already has the base color, which is now moss_1 too; both stay"},
+		{"default", "ramp gen moss green", "palette entry green (key g) already has the base color, which is now moss_2 too; both stay"},
 		{"potion", "palette load #123456", "ramps that are gone though the drawing uses their colors: liquid;"},
 		{"used", "palette tidy --unused", ""},
 	} {

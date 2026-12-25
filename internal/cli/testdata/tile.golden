@@ -241,7 +241,7 @@ $ pxo ramp gen moss #4a7a3a
 exit 0
 --- stdout
 ok rev 6  +0px
-ramp moss  e [h] j k
+ramp moss  e h [j] k m
 
 $ pxo tileset autotile main -o tiles.pxo --template wang16
 exit 2
@@ -286,7 +286,7 @@ ggc.ggc.gggggggg
 $ pxo info --json --file tiles.pxo
 exit 0
 --- stdout
-{"ok":true,"rev":0,"size":[16,16],"key_width":1,"palette":20,"symmetry":{"mode":"off","axis_x":8,"axis_y":8},"layers":[{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal","active":true}],"frames":[{"duration_ms":100,"active":true}],"tags":[],"regions":{},"anchors":{},"lint":{"disable":["silhouette-noise"]}}
+{"ok":true,"rev":0,"size":[16,16],"key_width":1,"palette":21,"symmetry":{"mode":"off","axis_x":8,"axis_y":8},"layers":[{"name":"main","visible":true,"locked":false,"opacity":255,"blend":"normal","active":true}],"frames":[{"duration_ms":100,"active":true}],"tags":[],"regions":{},"anchors":{},"lint":{"disable":["silhouette-noise"]}}
 
 $ pxo tileset autotile 0 -o blob.pxo
 exit 0
@@ -344,7 +344,7 @@ exit 0
 --- stdout
 size     32x24
 rev      0
-palette  20 colors, key width 1
+palette  21 colors, key width 1
 symmetry off
 layers   main
 frames   1 (100 ms)

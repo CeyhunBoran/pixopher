@@ -175,9 +175,13 @@ type anchorRmOp struct{}
 func (anchorRmOp) Spec() Spec {
 	return Spec{
 		Name: "anchor rm", Group: "markers", Mutates: true,
-		Summary:  "Remove an anchor and every frame's position for it",
-		Args:     []ArgSpec{{Name: "name", Kind: KindString, Required: true, Help: "anchor name"}},
-		Examples: []string{"anchor rm eye_l"},
+		Summary: "Remove an anchor and every frame's position for it, or one frame's position",
+		Args: []ArgSpec{
+			{Name: "name", Kind: KindString, Required: true, Help: "anchor name"},
+			{Name: "frame", Kind: KindString, Flag: true,
+				Help: "remove only the position this frame gave it (an index, or tag:<name>); there the anchor is where it is by default again"},
+		},
+		Examples: []string{"anchor rm eye_l", "anchor rm hand_r --frame 1"},
 	}
 }
 
@@ -187,15 +191,32 @@ func (anchorRmOp) Apply(ctx *Ctx, args Args) error {
 	if _, ok := d.Anchors[name]; !ok {
 		return unknownMarker(errs.UnknownAnchor, "anchor", name, doc.SortedKeys(d.Anchors), "name")
 	}
+	if args.Has("frame") {
+		f, err := frameArg(d, "frame", args.String("frame"))
+		if err != nil {
+			return err
+		}
+		if _, ok := d.Frames[f].Anchors[name]; !ok {
+			return errs.New(errs.UnknownAnchor, "frame %d has no position of its own for the anchor %q", f, name).
+				WithHint("anchor list shows the frames that move an anchor").WithArg("frame")
+		}
+		dropAnchor(&d.Frames[f], name)
+		return nil
+	}
 	delete(d.Anchors, name)
 	for i := range d.Frames {
-		fr := &d.Frames[i]
-		delete(fr.Anchors, name)
-		if len(fr.Anchors) == 0 {
-			fr.Anchors = nil
-		}
+		dropAnchor(&d.Frames[i], name)
 	}
 	return nil
+}
+
+// dropAnchor removes fr's position for the anchor called name, with nil for no
+// positions so that every state has one form.
+func dropAnchor(fr *doc.Frame, name string) {
+	delete(fr.Anchors, name)
+	if len(fr.Anchors) == 0 {
+		fr.Anchors = nil
+	}
 }
 
 type anchorListOp struct{}

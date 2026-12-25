@@ -137,10 +137,10 @@ many times the image was enlarged. The text says the same:
 
 `ramp gen` adds the ramp it made, in the form `palette list` has it: `base` is
 the position of the base step, from 0. The text gets a second line,
-`ramp gem  b [c] d e`.
+`ramp gem  b c [d] e f`.
 
 ```json
-{"ok": true, "rev": 1, "changed": 0, "ramp": {"steps": ["b", "c", "d", "e"], "base": 1}, "warnings": []}
+{"ok": true, "rev": 1, "changed": 0, "ramp": {"steps": ["b", "c", "d", "e", "f"], "base": 2}, "warnings": []}
 ```
 
 `lint fix` adds what it changed, by rule, in the order it fixes them:
@@ -159,7 +159,7 @@ are left out when there is nothing in them. The text gets a line per ramp and
 the `fixed` line.
 
 ```json
-{"ok": true, "rev": 3, "changed": 40, "bbox": [2, 2, 8, 8], "ramps": {"gem": {"steps": ["b", "c", "d", "e"], "base": 1}}, "fixed": [{"rule": "orphan-pixel", "count": 1}], "warnings": []}
+{"ok": true, "rev": 3, "changed": 40, "bbox": [2, 2, 8, 8], "ramps": {"gem": {"steps": ["b", "c", "d", "e", "f"], "base": 2}}, "fixed": [{"rule": "orphan-pixel", "count": 1}], "warnings": []}
 ```
 
 On error, with `--json`, the error envelope goes to **stdout** and nothing
@@ -325,7 +325,7 @@ pxo palette save <out.(hex|gpl|pal|ase|png)>
 pxo palette tidy [--unused]
 pxo palette widen
 pxo ramp add <name> <entry>... [--base entry] | rm <name>
-pxo ramp gen <name> <color> [--steps 4] [--hue-shift 10] [--keys "a b c d"]
+pxo ramp gen <name> <color> [--steps 5] [--hue-shift 10] [--keys "a b c d"]
 pxo variant add <name> [--ramp 'glass=#hex,...'] [--set 'entry=#hex'] [--swap 'ramp=ramp']
 pxo variant list | rm <name>
 pxo recolor <from>=<to>... [--region rect|%r] | --variant <name>
@@ -436,7 +436,7 @@ pxo part save <name> <rect|%region> [--layer L]      capture pixels as a reusabl
 pxo part add <name> <<'EOF' ... EOF                  define from a letter grid of palette keys and .   [done]
 pxo part list | show <name> [--legend] | rm <name>   [done]
 pxo region set <name> <rect> | rm <name> | list   set adds or moves; the rect must lie on the canvas   [done]
-pxo anchor set <name> <x,y> [--frame n] | rm <name> [--frame n] | list   set adds or moves, or with --frame moves it in one frame; rm drops every frame's position too   [done]  ([M4] rm --frame n drops only that frame's position)
+pxo anchor set <name> <x,y> [--frame n] | rm <name> [--frame n] | list   set adds or moves, or with --frame moves it in one frame; rm drops every frame's position too, or with --frame only that frame's   [done]
 ```
 
 `part list` prints `eye   3x2` per part, sorted by name (`no parts` when
@@ -463,8 +463,9 @@ none). Their `--json` forms are (each one line):
 ```
 
 `frames` is left out for an anchor that no frame moves. `anchor set
---frame` needs the anchor to exist (`unknown_anchor`), and a missing frame
-is `unknown_frame`. The commands are in the `markers` group.
+--frame` needs the anchor to exist (`unknown_anchor`), and `anchor rm --frame`
+the frame to have its own position for it (`unknown_anchor`, naming `frame`).
+A missing frame is `unknown_frame`. The commands are in the `markers` group.
 
 ### Style effects
 
@@ -857,9 +858,9 @@ later changes has `details` in its error. Each pixel is
 
 `log` shows the effective history newest first, one line per entry
 (`rev 3  t_0003  cli  2026-11-25T09:00:00Z  px 2,2 ink  -m 'the eyes'`).
-With `--json`:
 Control characters are shown as escapes such as `\x1b`. When an entry is missing in the
 middle, a warning names the oldest rev that can still be restored.
+With `--json`:
 
 ```json
 {"ok": true, "rev": 4, "entries": [{"rev": 4, "tx": "t_0004", "ts": "2026-11-25T09:00:00Z", "author": "cli", "kind": "undo", "target": 3, "ops": [], "bbox": [0, 7, 8, 1]}, {"rev": 3, "tx": "t_0003", "ts": "2026-11-25T09:00:00Z", "author": "bot", "ops": ["line 0,7 7,7 #38b764"], "bbox": [0, 7, 8, 1], "undone": true}], "warnings": []}

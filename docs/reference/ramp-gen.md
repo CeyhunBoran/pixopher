@@ -13,7 +13,7 @@ pxo ramp gen <name> <base> [flags]
 
 ## Flags
 
-- `--steps <int>`: how many colors, 2 to 16 (default: the number of --keys, else 4)
+- `--steps <int>`: how many colors, 2 to 16 (default: the number of --keys, else 5)
 - `--hue-shift <number>`: degrees the hue turns per step, toward blue-purple in the dark and yellow in the light, 0 to 60 (default `10`)
 - `--keys <string>`: palette keys for the steps, darkest first, such as "S s t T" (default: free keys)
 

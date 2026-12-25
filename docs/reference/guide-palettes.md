@@ -13,8 +13,8 @@ pxo shade --light top-left
 pxo palette list
 ```
 
-- **Plan by material.** One ramp each for skin, cloth, metal and so on, with 3 or 4 steps. Share the darkest color between ramps to save colors and tie the sprite together.
-- `ramp gen` makes the entries `ruby_0` (darkest) to `ruby_3` and the ramp `ruby`. The result has the ramp's keys, also when a script made it. `ramp add` makes a ramp from entries you already have, dark to light: `pxo ramp add rust plum red coral`.
+- **Plan by material.** One ramp each for skin, cloth, metal and so on, with 3 to 5 steps. Share the darkest color between ramps to save colors and tie the sprite together.
+- `ramp gen` makes the entries `ruby_0` (darkest) to `ruby_3` and the ramp `ruby`. Default: 5. The result has the ramp's keys, also when a script made it. `ramp add` makes a ramp from entries you already have, dark to light: `pxo ramp add rust plum red coral`.
 - A ramp's **base** is the step its bare name means. `palette list` shows it in brackets: `ramp warm p r [c] y`. Fill shapes with the base, so there is room to go darker and lighter. `ramp add --base` chooses it.
 - **`shade`, `highlight` and `outline --selective` need ramps.** They move a pixel along its own ramp, and leave a color that is in no ramp alone. Put one into a ramp with `ramp gen cloth KEY`, then `palette tidy`.
 - **Neighbors on a ramp must differ clearly.** `lint` reports `low-contrast-ramp` when two steps look the same at real size.
@@ -75,7 +75,7 @@ pxo palette load db16 --remap -f fox.pxo
 - The dark color for outlines is `ink` in all of them.
 - **A color can be in several ramps.** `shade` uses the one it is the base of, else the first by name. So fill with a ramp's name (`skin`), and white fur or cloth with `bone` where there is one.
 - When you change palettes, a ramp of the drawing that stays keeps its name, and the new palette's comes as `fire_db16`. `--remap --match-ramps` repaints `fire` in the new `fire`. Keys can differ from the library's: run `palette list` before you draw on.
-- **Stay in one palette**, so that everything looks lit by the same light. Use 3 or 4 steps for each material. `lint` reports `many-colors` when a small canvas has too many.
+- **Stay in one palette**, so that everything looks lit by the same light. Use 3 to 5 steps for each material. `lint` reports `many-colors` when a small canvas has too many.
 
 ## Palettes from elsewhere
 

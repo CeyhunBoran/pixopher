@@ -57,7 +57,7 @@ Start with the [guide](guide.md). `pxo schema --json` has the same facts for pro
 ## Markers
 
 - [anchor list](anchor-list.md): List the anchors with their positions, and where frames move them
-- [anchor rm](anchor-rm.md): Remove an anchor and every frame's position for it
+- [anchor rm](anchor-rm.md): Remove an anchor and every frame's position for it, or one frame's position
 - [anchor set](anchor-set.md): Name a point, adding the anchor or moving it
 - [region list](region-list.md): List the regions with their rects
 - [region rm](region-rm.md): Remove a region; its pixels stay

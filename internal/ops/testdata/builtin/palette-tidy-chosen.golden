@@ -11,13 +11,14 @@ key_width = 1
 
 [palette]
 "." = ["#00000000", "transparent"]
-a = ["#91023b", "gem_0"]
-b = ["#c02840", "ruby"]
-c = ["#e05c4f", "gem_2"]
-d = ["#fd8a65", "gem_3"]
+a = ["#5d0030", "gem_0"]
+b = ["#91023b", "gem_1"]
+c = ["#c02840", "ruby"]
+d = ["#e05c4f", "gem_3"]
+e = ["#fd8a65", "gem_4"]
 
 [ramps]
-gem = ["a", "b", "c", "d"]
+gem = ["a", "b", "c", "d", "e"]
 
 [[layers]]
 name = "main"
@@ -30,5 +31,5 @@ layer = "main"
 frame = 0
 origin = [0, 0]
 grid = '''
-b
+c
 '''

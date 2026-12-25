@@ -8,13 +8,14 @@ key_width = 1
 
 [palette]
 "." = ["#00000000", "transparent"]
-a = ["#965d4c", "skin_0"]
-b = ["#bb7d5e", "skin_1"]
-c = ["#e0a070", "skin_2"]
-d = ["#fbc894", "skin_3"]
+a = ["#703f3a", "skin_0"]
+b = ["#965d4c", "skin_1"]
+c = ["#bb7d5e", "skin_2"]
+d = ["#e0a070", "skin_3"]
+e = ["#fbc894", "skin_4"]
 
 [ramps]
-skin = { steps = ["a", "b", "c", "d"], base = "c" }
+skin = { steps = ["a", "b", "c", "d", "e"], base = "d" }
 
 [[layers]]
 name = "main"

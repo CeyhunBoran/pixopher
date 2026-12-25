@@ -729,6 +729,7 @@ var builtinCases = []struct {
 	{"anchor-set-frame", "linked", []string{"anchor set cork 8,2 --frame 1"}},
 	{"anchor-set-default-keeps-frame", "linked", []string{"anchor set cork 8,2 --frame 1", "anchor set cork 9,1"}},
 	{"anchor-rm", "potion", []string{"anchor rm cork"}},
+	{"anchor-rm-frame", "linked", []string{"anchor set cork 8,2 --frame 1", "anchor set cork 9,2 --frame 0", "anchor rm cork --frame 1"}},
 	{"anchor-rm-frames", "linked", []string{"anchor set cork 8,2 --frame 1", "anchor rm cork"}},
 	// References in the arguments of drawing ops.
 	{"ref-px", "potion", []string{"px @cork ink @cork+1,-1 shine 0,0 ink"}},
@@ -1160,6 +1161,8 @@ func TestBuiltinErrors(t *testing.T) {
 		{"potion", "anchor set cork 1,1 --frame 1", errs.UnknownFrame, "frame", "there is no frame 1"},
 		{"potion", "anchor set cork 1,1 --frame tag:nope", errs.UnknownFrame, "frame", `there is no tag "nope"`},
 		{"potion", "anchor set cork 1,1 --frame x", errs.Usage, "frame", `frame "x" is not a frame index or tag:<name>`},
+		{"potion", "anchor rm cork --frame 0", errs.UnknownAnchor, "frame", `frame 0 has no position of its own for the anchor "cork"`},
+		{"potion", "anchor rm cork --frame 9", errs.UnknownFrame, "frame", "there is no frame 9"},
 		{"potion", "anchor rm nosuch", errs.UnknownAnchor, "name", `no anchor "nosuch"`},
 		{"potion", "px @crok ink", errs.UnknownAnchor, "at", `no anchor "crok"`},
 		{"potion", "rect %flsk ink", errs.UnknownRegion, "rect", `no region "flsk"`},

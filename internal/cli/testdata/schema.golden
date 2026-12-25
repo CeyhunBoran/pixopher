@@ -1635,7 +1635,7 @@
       "group": "markers",
       "kind": "change",
       "script": true,
-      "summary": "Remove an anchor and every frame's position for it",
+      "summary": "Remove an anchor and every frame's position for it, or one frame's position",
       "usage": "pxo anchor rm <name>",
       "args": [
         {
@@ -1644,11 +1644,18 @@
           "flag": false,
           "required": true,
           "help": "anchor name"
+        },
+        {
+          "name": "frame",
+          "type": "string",
+          "flag": true,
+          "help": "remove only the position this frame gave it (an index, or tag:<name>); there the anchor is where it is by default again"
         }
       ],
       "common": "change",
       "examples": [
-        "pxo anchor rm eye_l"
+        "pxo anchor rm eye_l",
+        "pxo anchor rm hand_r --frame 1"
       ]
     },
     {
@@ -2687,7 +2694,7 @@
           "name": "steps",
           "type": "int",
           "flag": true,
-          "help": "how many colors, 2 to 16 (default: the number of --keys, else 4)"
+          "help": "how many colors, 2 to 16 (default: the number of --keys, else 5)"
         },
         {
           "name": "hue-shift",

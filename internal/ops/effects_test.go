@@ -357,8 +357,11 @@ func TestNothingToLight(t *testing.T) {
 		return strings.Join(ctx.Warnings(), "\n")
 	}
 	d := fixture(t, "default")
-	if w := warns(d, "shade") + warns(d, "highlight"); w != "" {
-		t.Errorf("an empty layer: %q", w)
+	for _, line := range []string{"shade", "highlight", "outline", "outline --to-layer line"} {
+		const empty = "nothing to do: layer main has no pixels; --layer names another one"
+		if w := warns(d.Clone(), line); w != empty {
+			t.Errorf("%s on an empty layer: %q", line, w)
+		}
 	}
 	runLines(t, NewCtx(d, 0, 0), "rect 0,0 6,6 #cc6633", "rect 0,0 6,6 ink --outline")
 	for _, line := range []string{"shade", "highlight", "shade --style rim"} {

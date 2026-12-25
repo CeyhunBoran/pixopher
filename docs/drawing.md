@@ -230,6 +230,9 @@ What `shade` leaves alone:
   ramp inside, that touches a lighter pixel. This keeps an outline drawn
   before shading. A flat shape has no line pixels, whatever its color.
 
+`shade`, `highlight` and `outline` warn when the layer has no pixels in the frame: the
+active layer is likely not the one that was meant.
+
 When `shade` or `highlight` changes nothing and most of what is drawn there, `ink` aside,
 has colors in no ramp, it warns. With `--mask` only what is inside counts. To light such
 a drawing, make a ramp around its color and let `palette tidy` put the pixels into it:

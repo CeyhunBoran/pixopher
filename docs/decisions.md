@@ -2451,7 +2451,7 @@ Second slice of M5. It records the numbers D77 asked for.
 and every number can be changed per document.
 
 **D113: `lint fix`, region and all-frames, and the alpha and symmetry rules** (2026-12-09)
-*Status*: partly overtaken by D168: `unused-color` also removes unused ramps. Also: `lint fix` now leaves a doubled corner that has color outside its bend: "nothing behind it to paint" was wrong for bands of shading. D143 and D144 settle what it left out: a per-color allow list and `--all-frames` for `lint fix` are built, and `palette tidy` is in M9.
+*Status*: partly overtaken by D168: `unused-color` also removes unused ramps, and by D176: `lint fix` repeats until nothing is left. Also: `lint fix` now leaves a doubled corner that has color outside its bend: "nothing behind it to paint" was wrong for bands of shading. D143 and D144 settle what it left out: a per-color allow list and `--all-frames` for `lint fix` are built, and `palette tidy` is in M9.
 Third slice of M5.
 - **`lint fix`, not `lint --fix`.** The roadmap said `--fix`, but an op is
   an Observer or a Mutator and never both (D38, D52), and `lint` is an
@@ -4095,3 +4095,19 @@ Found by testing before 0.7. The user chose the first three.
 - **Undo entries with the wrong canvas width are refused, not repaired.** 0.3 to 0.6 wrote them when one
   undo went past a resize. They could be worked out from the step they undid, but nobody
   used those versions yet. *Cost*: such a log can't go back to the revs before the entry.
+
+**D176: Repeated lint fixes, five ramp steps, and stricter reading** (2026-12-25)
+*Status*: current. It overtakes "Not a promise of a fixed point" in D113, and settles the error code that D86 left open.
+Found by testing before 0.7. The user chose the first two.
+- **`lint fix` repeats until nothing is left to fix**, as one step, for at most 100 rounds.
+  Rejected: saying in the docs that a second run can find more, and only a warning.
+  *Cost*: a pixel can change further than the first finding asked for. It counts once.
+- **`ramp gen` makes five steps by default**, not four, so there are two below the base and a
+  selective outline stays darker than the shadow. Rejected: a lint rule for it, and only a
+  better guide. *Cost*: one more color per material, and scripts without `--steps` give other colors.
+- **`anchor rm --frame` on a frame without its own position is `unknown_anchor`**, naming `frame`.
+- **A key of a `.pxo` file in another case, and an unknown `blend`, are `parse_error`.** Before, which of
+  two such keys counted was random. *Cost*: a hand-edited file that opened before may not now.
+- **Checkpoint names and authors must be UTF-8**, else `usage`: the log is JSON and would keep another name.
+- **`mcp` answers a line that is no message** with JSON-RPC -32700 or -32600 and goes on, batches included.
+  The end of the input ends it only once every call is answered.
