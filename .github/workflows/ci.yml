@@ -57,3 +57,27 @@ jobs:
           args: release --snapshot --clean
       - name: install each package in a container
         run: packaging/check.sh deb rpm aur docker
+      - uses: actions/upload-artifact@v7
+        with:
+          name: snapshot
+          path: |
+            dist/*.tar.gz
+            dist/homebrew
+          retention-days: 1
+
+  cask:
+    needs: packages
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: snapshot
+          path: dist
+      - name: install the cask with Homebrew
+        run: PATH="$PATH:/home/linuxbrew/.linuxbrew/bin" packaging/check-cask.sh dist

@@ -57,7 +57,8 @@ packaging/check.sh
 `check.sh` installs each package in a container of its own, all at the same
 time, then runs both commands, completes a command with the bash script, draws
 and exports a sprite, and uninstalls. Name some to run only those:
-`packaging/check.sh deb aur`. CI does the same on every push, without the cask.
+`packaging/check.sh deb aur`. CI does the same on every push, and installs the
+cask with `packaging/check-cask.sh` on a Mac and on Linux.
 Leave out `--skip=docker` where `docker buildx` is installed.
 
 Not covered: anything on macOS, the arm64 packages, and the uploads.

@@ -7,45 +7,15 @@
 #	packaging/check.sh deb aur         # or some: deb rpm aur cask docker
 #
 # Needs docker, and amd64. Nothing is published, and the containers have no
-# access to the working tree. macOS is not covered: the cask is installed on
-# Linux.
+# access to the working tree. CI installs the cask with check-cask.sh instead,
+# on a Mac and on Linux; the image for it here is a 2 GB download.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 dist=$PWD/dist
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# Runs in each container after the install: bash, zsh and fish files must be
-# at the paths in $1 $2 $3, licenses in $4, palette credits in $5, and the bash ones must complete a command.
-cat >"$work/verify.sh" <<'V'
-set -E
-trap 'echo "line $LINENO failed: $BASH_COMMAND"; exit 1' ERR
-for name in pixopher pxo; do
-	"$name" version
-	grep -q "^#compdef $name\$" "$2/_$name"
-	grep -q "complete -c $name " "$3/$name.fish"
-	grep -q "__start_$name $name\$" "$1/$name"
-	(
-		source "$1/$name"
-		# What bash-completion would fill in for "NAME outl<TAB>".
-		_init_completion() { cur=outl prev=$name words=("$name" outl) cword=1; }
-		__ltrim_colon_completions() { :; }
-		compopt() { :; } # only works inside a real completion
-		COMP_WORDS=("$name" outl) COMP_CWORD=1 COMP_LINE="$name outl" COMP_POINT=$((${#name} + 5)) COMP_TYPE=9
-		"__start_$name"
-		[[ ${COMPREPLY[*]} == outline* ]]
-	)
-done
-[[ $(grep -lis copyright "$4"/LICENSE* "$4"/copyright | wc -l) -eq 3 ]]
-grep -q CC-BY "$5/PALETTES.md" # a palette that asks for credit
-cd "$(mktemp -d)"
-pxo new a.pxo --size 8x8 >/dev/null
-pxo rect 1,1 6,6 blue >/dev/null
-pxo export a.png >/dev/null
-[[ -s a.png ]]
-V
-
-run() { docker run --rm --platform linux/amd64 -v "$dist:/dist:ro" -v "$work:/check:ro" "$@"; }
+run() { docker run --rm --platform linux/amd64 -v "$dist:/dist:ro" -v "$PWD/packaging:/check:ro" "$@"; }
 
 check_deb() {
 	run debian:stable-slim bash -ec '
@@ -81,15 +51,7 @@ RUN pacman -Sy --noconfirm fakeroot debugedit" || return 1
 }
 
 check_cask() {
-	run -e HOMEBREW_NO_AUTO_UPDATE=1 -e HOMEBREW_NO_ANALYTICS=1 ghcr.io/homebrew/brew:latest bash -ec '
-		brew tap-new --no-git check/tap >/dev/null
-		tap=$(brew --repository check/tap)
-		mkdir -p "$tap/Casks"
-		sed "s|https://github.com/.*/|file:///dist/|" /dist/homebrew/Casks/pixopher.rb >"$tap/Casks/pixopher.rb"
-		brew install --cask check/tap/pixopher
-		p=$(brew --prefix)
-		bash /check/verify.sh "$p/etc/bash_completion.d" "$p/share/zsh/site-functions" "$p/share/fish/vendor_completions.d" "$p"/Caskroom/pixopher/*[0-9a-z] "$p"/Caskroom/pixopher/*[0-9a-z]
-		brew uninstall --cask pixopher && ! command -v pxo'
+	run ghcr.io/homebrew/brew:latest bash /check/check-cask.sh /dist
 }
 
 # The image without buildx: the context goreleaser would make, for amd64.
