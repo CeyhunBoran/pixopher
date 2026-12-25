@@ -45,9 +45,11 @@ type TimelapseOptions struct {
 	MaxSide int
 }
 
-// TimelapseFrame is one frame of a timelapse, ready to encode.
+// TimelapseFrame is one frame of a timelapse. Its image has one pixel for each
+// of the art: at a large scale, a few hundred enlarged ones would take gigabytes.
 type TimelapseFrame struct {
 	Image      *image.NRGBA
+	Caption    func() *image.NRGBA // draws the strip under the enlarged image; nil without captions
 	DurationMS int
 }
 
@@ -147,15 +149,21 @@ func Timelapse(d *doc.Doc, c history.Chain, opt TimelapseOptions) ([]TimelapseFr
 		}
 	}
 	var frames []TimelapseFrame
-	var last []byte
+	var strip []byte // of the last frame
 	for _, s := range shots {
-		img := render.Captioned(pad(s.art, maxW, maxH), maxW, maxH, opt.Scale, opt.Captions, s.caption)
-		if n := len(frames); n > 0 && bytes.Equal(img.Pix, last) {
-			frames[n-1].DurationMS += delayCS * 10
+		f := TimelapseFrame{Image: pad(s.art, maxW, maxH), DurationMS: delayCS * 10}
+		same := len(frames) > 0 && bytes.Equal(f.Image.Pix, frames[len(frames)-1].Image.Pix)
+		if opt.Captions {
+			f.Caption = func() *image.NRGBA { return render.Caption(maxW, max(opt.Scale, 1), s.caption) }
+			pix := f.Caption().Pix
+			same = same && bytes.Equal(pix, strip)
+			strip = pix
+		}
+		if same {
+			frames[len(frames)-1].DurationMS += f.DurationMS
 			continue
 		}
-		frames = append(frames, TimelapseFrame{Image: img, DurationMS: delayCS * 10})
-		last = img.Pix
+		frames = append(frames, f)
 	}
 	frames[len(frames)-1].DurationMS += int(opt.HoldLast / time.Millisecond)
 	return frames, warnings, nil
@@ -254,10 +262,10 @@ func TimelapseGIF(d *doc.Doc, c history.Chain, opt TimelapseOptions, loop int) (
 	}
 	gf := make([]export.GIFFrame, len(frames))
 	for i, f := range frames {
-		gf[i] = export.GIFFrame{Image: f.Image, DurationMS: f.DurationMS, Index: i}
+		gf[i] = export.GIFFrame{Image: f.Image, Below: f.Caption, DurationMS: f.DurationMS, Index: i}
 	}
 	var buf bytes.Buffer
-	ws, err := export.GIF(&buf, gf, export.GIFOptions{Scale: 1, Loop: loop})
+	ws, err := export.GIF(&buf, gf, export.GIFOptions{Scale: opt.Scale, Loop: loop})
 	if err != nil {
 		if tm, ok := errors.AsType[*export.TooManyColorsError](err); ok {
 			return nil, nil, errs.New(errs.TooLarge, "%s", tm.Error()).

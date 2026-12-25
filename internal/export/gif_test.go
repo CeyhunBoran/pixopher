@@ -71,3 +71,45 @@ func TestGIFLongestDelay(t *testing.T) {
 		t.Errorf("warnings %q", ws)
 	}
 }
+
+// TestGIFBelow: a strip under an enlarged image gives the bytes of a picture that
+// already holds both, and a translucent pixel counts once at any scale.
+func TestGIFBelow(t *testing.T) {
+	const scale = 4
+	var parts, whole []GIFFrame
+	for f := range 3 {
+		img := image.NewNRGBA(image.Rect(0, 0, 3, 2))
+		img.SetNRGBA(f, 0, color.NRGBA{R: 200, A: 255})
+		img.SetNRGBA(f, 1, color.NRGBA{B: 90, A: 200})
+		strip := image.NewNRGBA(image.Rect(0, 0, 3*scale, 5))
+		for i := range 3 * scale * 5 {
+			strip.SetNRGBA(i%strip.Rect.Dx(), i/strip.Rect.Dx(), color.NRGBA{G: uint8(i % (2 + f) * 80), A: 255})
+		}
+		all := image.NewNRGBA(image.Rect(0, 0, 3*scale, 2*scale+5))
+		for y := range all.Rect.Dy() {
+			for x := range all.Rect.Dx() {
+				if y < 2*scale {
+					all.SetNRGBA(x, y, img.NRGBAAt(x/scale, y/scale))
+				} else {
+					all.SetNRGBA(x, y, strip.NRGBAAt(x, y-2*scale))
+				}
+			}
+		}
+		parts = append(parts, GIFFrame{Image: img, DurationMS: 100, Index: f, Below: func() *image.NRGBA { return strip }})
+		whole = append(whole, GIFFrame{Image: all, DurationMS: 100, Index: f})
+	}
+	var a, b bytes.Buffer
+	ws, err := GIF(&a, parts, GIFOptions{Scale: scale})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := GIF(&b, whole, GIFOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(a.Bytes(), b.Bytes()) {
+		t.Error("the bytes differ")
+	}
+	if len(ws) != 1 || !strings.Contains(ws[0], ": 3 pixels") {
+		t.Errorf("warnings %q", ws)
+	}
+}

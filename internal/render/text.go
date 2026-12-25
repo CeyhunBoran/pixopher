@@ -81,47 +81,15 @@ func CaptionHeight(scale int) int {
 	return (GlyphH + 2) * fs
 }
 
-// Upscale returns img with each pixel as a scale×scale block.
-func Upscale(img *image.NRGBA, scale int) *image.NRGBA {
-	if scale <= 1 {
-		return img
-	}
-	w, h := img.Rect.Dx(), img.Rect.Dy()
-	out := image.NewNRGBA(image.Rect(0, 0, w*scale, h*scale))
-	for y := range h * scale {
-		for x := range w * scale {
-			o := (y/scale)*img.Stride + (x/scale)*4
-			copy(out.Pix[y*out.Stride+x*4:], img.Pix[o:o+4])
-		}
-	}
-	return out
-}
-
-// Captioned puts art, drawn at scale, at the top left of a canvas of w×h
-// art pixels, transparent around it, and with captions on, a caption strip
-// under that holding text, cut to fit with "...".
-func Captioned(art *image.NRGBA, w, h, scale int, captions bool, text string) *image.NRGBA {
-	scale = max(scale, 1)
-	height := h * scale
-	if captions {
-		height += CaptionHeight(scale)
-	}
-	out := image.NewNRGBA(image.Rect(0, 0, w*scale, height))
-	big := Upscale(art, scale)
-	for y := range big.Rect.Dy() {
-		copy(out.Pix[y*out.Stride:], big.Pix[y*big.Stride:y*big.Stride+big.Rect.Dx()*4])
-	}
-	if !captions {
-		return out
+// Caption is the caption strip under art of w pixels drawn at scale: text, cut
+// to fit with "...".
+func Caption(w, scale int, text string) *image.NRGBA {
+	out := image.NewNRGBA(image.Rect(0, 0, w*scale, CaptionHeight(scale)))
+	for i := 0; i < len(out.Pix); i += 4 {
+		copy(out.Pix[i:], []uint8{CaptionBg.R, CaptionBg.G, CaptionBg.B, CaptionBg.A})
 	}
 	fs := CaptionScale(scale)
-	top := h * scale
-	for y := top; y < height; y++ {
-		for x := range w * scale {
-			out.SetNRGBA(x, y, CaptionBg)
-		}
-	}
 	fit := (w*scale - 2*fs) / (GlyphW * fs)
-	DrawText(out, fs, top+fs, FitText(text, fit), CaptionText, fs)
+	DrawText(out, fs, fs, FitText(text, fit), CaptionText, fs)
 	return out
 }

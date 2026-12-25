@@ -95,8 +95,12 @@ func TestTimelapseFrames(t *testing.T) {
 	if len(frames) != 7 {
 		t.Errorf("with captions: %d frames, want 7", len(frames))
 	}
-	if b := frames[0].Image.Bounds(); b.Dx() != 80 || b.Dy() != 64+render.CaptionHeight(8) {
-		t.Errorf("captioned frame is %v", b)
+	// The art stays at its own size until the frame is encoded.
+	if b := frames[0].Image.Bounds(); b.Dx() != 10 || b.Dy() != 8 {
+		t.Errorf("the art of a captioned frame is %v", b)
+	}
+	if b := frames[0].Caption().Bounds(); b.Dx() != 80 || b.Dy() != render.CaptionHeight(8) {
+		t.Errorf("the caption is %v", b)
 	}
 }
 

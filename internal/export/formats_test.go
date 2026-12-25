@@ -38,8 +38,8 @@ func frame(t *testing.T, rows ...string) *image.NRGBA {
 
 func TestGIF(t *testing.T) {
 	frames := []GIFFrame{
-		{frame(t, "r.", ".b"), 100, 0},
-		{frame(t, "bh", "rr"), 25, 3},
+		{Image: frame(t, "r.", ".b"), DurationMS: 100, Index: 0},
+		{Image: frame(t, "bh", "rr"), DurationMS: 25, Index: 3},
 	}
 	var buf bytes.Buffer
 	warnings, err := GIF(&buf, frames, GIFOptions{Scale: 2, Loop: 3})
@@ -76,7 +76,7 @@ func TestGIF(t *testing.T) {
 func TestGIFLoopValues(t *testing.T) {
 	for loop, want := range map[int]int{0: 0, 1: -1, 2: 1} {
 		var buf bytes.Buffer
-		if _, err := GIF(&buf, []GIFFrame{{frame(t, "r"), 100, 0}, {frame(t, "b"), 100, 1}}, GIFOptions{Loop: loop}); err != nil {
+		if _, err := GIF(&buf, []GIFFrame{{Image: frame(t, "r"), DurationMS: 100, Index: 0}, {Image: frame(t, "b"), DurationMS: 100, Index: 1}}, GIFOptions{Loop: loop}); err != nil {
 			t.Fatal(err)
 		}
 		g, err := gif.DecodeAll(&buf)
@@ -91,7 +91,7 @@ func TestGIFTooManyColors(t *testing.T) {
 	for x := range 300 {
 		img.SetNRGBA(x, 0, color.NRGBA{R: uint8(x), G: uint8(x >> 8), A: 255})
 	}
-	_, err := GIF(&bytes.Buffer{}, []GIFFrame{{img, 100, 0}}, GIFOptions{})
+	_, err := GIF(&bytes.Buffer{}, []GIFFrame{{Image: img, DurationMS: 100, Index: 0}}, GIFOptions{})
 	var tm *TooManyColorsError
 	if !errors.As(err, &tm) || tm.N != 300 {
 		t.Fatalf("error %v", err)

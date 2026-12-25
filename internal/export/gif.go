@@ -36,6 +36,18 @@ type GIFFrame struct {
 	Image      *image.NRGBA
 	DurationMS int
 	Index      int
+	// Below, when set, draws a strip that goes under the enlarged image, at the
+	// size it is shown: as wide as that, and as high in every frame. It is
+	// drawn when it is needed, so that no strip has to be kept.
+	Below func() *image.NRGBA
+}
+
+// parts are the pictures of f from the top down.
+func (f GIFFrame) parts() []*image.NRGBA {
+	if f.Below == nil {
+		return []*image.NRGBA{f.Image}
+	}
+	return []*image.NRGBA{f.Image, f.Below()}
 }
 
 // GIFOptions controls GIF output.
@@ -70,23 +82,28 @@ func GIF(w io.Writer, frames []GIFFrame, opt GIFOptions) ([]string, error) {
 	// art has the same colors as the enlarged frames, in the same order.
 	for _, f := range frames {
 		partial += partialPixels(f.Image)
-		for p := 0; p < len(f.Image.Pix); p += 4 {
-			px := f.Image.Pix[p : p+4 : p+4]
-			if px[3] < 128 {
-				continue
-			}
-			k := [3]uint8{px[0], px[1], px[2]}
-			if _, ok := index[k]; !ok {
-				if len(pal) > MaxGIFColors {
-					return nil, &TooManyColorsError{N: countColors(frames)}
+		for _, img := range f.parts() {
+			for p := 0; p < len(img.Pix); p += 4 {
+				px := img.Pix[p : p+4 : p+4]
+				if px[3] < 128 {
+					continue
 				}
-				index[k] = uint8(len(pal))
-				pal = append(pal, color.RGBA{R: k[0], G: k[1], B: k[2], A: 255})
+				k := [3]uint8{px[0], px[1], px[2]}
+				if _, ok := index[k]; !ok {
+					if len(pal) > MaxGIFColors {
+						return nil, &TooManyColorsError{N: countColors(frames)}
+					}
+					index[k] = uint8(len(pal))
+					pal = append(pal, color.RGBA{R: k[0], G: k[1], B: k[2], A: 255})
+				}
 			}
 		}
 	}
 	b := frames[0].Image.Rect
 	bounds := image.Rect(0, 0, b.Dx()*scale, b.Dy()*scale)
+	if f := frames[0]; f.Below != nil {
+		bounds.Max.Y += f.Below().Rect.Dy()
+	}
 	out := gifWriter{w: w, config: image.Config{ColorModel: pal, Width: bounds.Dx(), Height: bounds.Dy()}, loop: -1}
 	switch {
 	case len(frames) == 1 || opt.Loop == 1:
@@ -108,7 +125,7 @@ func GIF(w io.Writer, frames []GIFFrame, opt GIFOptions) ([]string, error) {
 			rounded = append(rounded, fmt.Sprintf("%d (%d ms to %d ms)", f.Index, f.DurationMS, cs*10))
 		}
 		reported[f.Index] = true
-		if err := out.frame(paletted(f.Image, scale, pal, index), cs); err != nil {
+		if err := out.frame(paletted(f, bounds, scale, pal, index), cs); err != nil {
 			return nil, err
 		}
 	}
@@ -134,10 +151,11 @@ func GIF(w io.Writer, frames []GIFFrame, opt GIFOptions) ([]string, error) {
 func countColors(frames []GIFFrame) int {
 	seen := map[[3]uint8]bool{}
 	for _, f := range frames {
-		img := f.Image
-		for p := 0; p < len(img.Pix); p += 4 {
-			if img.Pix[p+3] >= 128 {
-				seen[[3]uint8{img.Pix[p], img.Pix[p+1], img.Pix[p+2]}] = true
+		for _, img := range f.parts() {
+			for p := 0; p < len(img.Pix); p += 4 {
+				if img.Pix[p+3] >= 128 {
+					seen[[3]uint8{img.Pix[p], img.Pix[p+1], img.Pix[p+2]}] = true
+				}
 			}
 		}
 	}
@@ -155,12 +173,23 @@ func partialPixels(img *image.NRGBA) int {
 	return n
 }
 
-// paletted is img enlarged scale times, in the colors of pal.
-func paletted(img *image.NRGBA, scale int, pal color.Palette, index map[[3]uint8]uint8) *image.Paletted {
+// paletted is f with its image enlarged scale times, in the colors of pal.
+func paletted(f GIFFrame, bounds image.Rectangle, scale int, pal color.Palette, index map[[3]uint8]uint8) *image.Paletted {
+	out := image.NewPaletted(bounds, pal)
+	pix := out.Pix
+	for _, img := range f.parts() {
+		pix = pix[paint(pix, out.Stride, img, scale, index):]
+		scale = 1 // what is below has its size already
+	}
+	return out
+}
+
+// paint writes img enlarged scale times to the rows of pix, and returns how many
+// bytes of pix those are.
+func paint(pix []uint8, stride int, img *image.NRGBA, scale int, index map[[3]uint8]uint8) int {
 	w, h := img.Rect.Dx(), img.Rect.Dy()
-	out := image.NewPaletted(image.Rect(0, 0, w*scale, h*scale), pal)
 	for y := range h {
-		row := out.Pix[y*scale*out.Stride : (y*scale+1)*out.Stride]
+		row := pix[y*scale*stride : (y*scale+1)*stride]
 		for x := range w {
 			px := img.Pix[y*img.Stride+x*4:]
 			if px[3] < 128 {
@@ -172,10 +201,10 @@ func paletted(img *image.NRGBA, scale int, pal color.Palette, index map[[3]uint8
 			}
 		}
 		for s := 1; s < scale; s++ {
-			copy(out.Pix[(y*scale+s)*out.Stride:], row)
+			copy(pix[(y*scale+s)*stride:], row)
 		}
 	}
-	return out
+	return h * scale * stride
 }
 
 // gifWriter writes an animated GIF frame by frame. gif.EncodeAll wants every

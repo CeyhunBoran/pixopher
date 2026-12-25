@@ -19,7 +19,7 @@ when it is fixed or turned down.
 - **One lost log entry cuts off every earlier rev.** `log` and `restore` say so, but only full snapshots
   of the document in the log would bring those revs back.
 - **Memory grows with the pixels a step changes**: replacing or undoing a million takes about 0.35 GB.
-- **A timelapse holds every enlarged frame**: 1.4 GB for 250 frames of 64x64 at `--scale 16`. A plain GIF
-  export enlarges one frame at a time.
+- **A timelapse holds every frame at the size of the drawing**, 4 bytes a pixel: about 1.3 GB for 250 frames
+  of 1024x1024, but 34 MB for 64x64. The scale doesn't matter.
 - **On a file system that ignores case, `--atlas S.png` can overwrite the sheet `s.png`.**
 - **`mcp` refuses JSON-RPC batches**, which only the 2025-03-26 version of the protocol has.
