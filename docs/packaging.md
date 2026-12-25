@@ -8,8 +8,8 @@ set up once by the owner of the repository. The config is
 ## What a release publishes [wip]
 
 The deb, rpm, AUR package and image install in containers. The Homebrew cask
-installs on macOS and Linux. The parts that need an account
-have not been published. The AUR package waits until the AUR, which has paused
+installs on macOS and Linux. All but the AUR
+package are published since 0.7. The AUR package waits until the AUR, which has paused
 new accounts, takes them again; releases skip it until then.
 
 | Where | Install | Needs |
@@ -18,7 +18,7 @@ new accounts, takes them again; releases skip it until then.
 | deb, rpm | `sudo apt install ./pixopher_<version>_linux_amd64.deb`, `sudo dnf install ./...rpm` | nothing; on the same releases page |
 | Homebrew | `brew install --cask ceyhunboran/tap/pixopher` | the tap and `HOMEBREW_TAP_TOKEN` |
 | AUR | `pixopher-bin`, with any AUR helper | an AUR account and `AUR_KEY` |
-| Docker | `ghcr.io/ceyhunboran/pixopher:<version>` and `:latest` | the package made public |
+| Docker | `ghcr.io/ceyhunboran/pixopher:<version>` and `:latest` | nothing |
 
 - Every one has both commands, `pxo` and `pixopher`, and the licenses of what
   is built in, with the credits of the palettes. In the deb, rpm and AUR packages `pxo` is a link to `pixopher`.
@@ -63,7 +63,10 @@ cask with `packaging/check-cask.sh` on a Mac and on Linux.
 Leave out `--skip=docker` where `docker buildx` is installed.
 
 Not covered: the arm64 deb, rpm, AUR package and image, Macs with an Intel
-processor, and the uploads. The Mac job sometimes gets no machine from GitHub
+processor, and the uploads: a snapshot never reaches the tap or the AUR, so
+a mistake in their settings shows only in a release. The cask of 0.7.0 was
+put into the tap by hand for that reason; 0.7.1 or later is the first to test
+the upload. The Mac job sometimes gets no machine from GitHub
 and is cancelled after 15 minutes; run it again.
 
 ## One-time setup
@@ -76,5 +79,4 @@ and is cancelled after 15 minutes; run it again.
 2. **AUR**: create an account on aur.archlinux.org, add the public half of a
    new SSH key without a passphrase, and save the private half as the Actions
    secret `AUR_KEY`. The first release creates `pixopher-bin`.
-3. **Docker**: after the first release that pushes the image, open the package
-   on GitHub and set its visibility to public. Until then only you can pull it.
+3. **Docker**: nothing. The image became public with the first release.
