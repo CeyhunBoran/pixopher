@@ -4,7 +4,9 @@ Milestones are in **build order**. Each one is shippable on its own and has
 acceptance criteria that define "done". Tick the boxes as they land.
 
 Versioning: `0.x` until M11. Releases are tagged at the end of M3 (0.1), M5
-(0.2), M7 (0.3), M8 (0.4), M9 (0.5) and M10 (0.6). M11 ships **1.0**.
+(0.2), M7 (0.3), M8 (0.4), M9 (0.5) and M10 (0.6). M11 has two: 0.7 with
+the packages, so that people can install it easily before anything is frozen,
+and then **1.0**.
 
 ---
 

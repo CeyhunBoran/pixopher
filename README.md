@@ -23,7 +23,7 @@ swaps the palette, and hidden layers with `add` blending hold the light.
 under tmux, follows the document and shows the step's caption. Recorded from a
 real terminal by [`docs/media/record.sh`](docs/media/record.sh).*
 
-> **Status: 0.6.** You can create a document, draw with primitives, symmetry,
+> **Status: 0.7.** You can create a document, draw with primitives, symmetry,
 > regions, anchors and parts on layers and animation frames, undo and redo,
 > and watch it all live with `watch` in the terminal or `serve` in the
 > browser. Agents read the work back with `show`, `get`, `stats`, `diff` and
@@ -47,7 +47,7 @@ Prebuilt binaries for linux, macOS and Windows (amd64 and arm64) are on the
 [releases page](https://github.com/CeyhunBoran/pixopher/releases). Each
 archive holds both `pxo` and `pixopher`.
 
-From the release after 0.6 on, there are packages too, with shell completion
+From 0.7 on there are packages too, with shell completion
 for both names:
 
 ```sh

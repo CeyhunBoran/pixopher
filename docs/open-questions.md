@@ -4,10 +4,7 @@ Questions that are not decided yet. When one is resolved, write the answer into
 the spec doc it belongs to, or into [decisions.md](decisions.md) when it is hard
 to reverse, and delete it here.
 
-- **Which release brings the packages?** The roadmap goes from 0.6 to 1.0, but 1.0 freezes
-  the file format and the CLI. Options: a 0.7 with the packages, so that testers install
-  with one command before anything is frozen; 1.0 as the first one, with less time to change
-  things; or release candidates (`v1.0.0-rc1`), which leave the tap and the AUR alone.
+There are none right now.
 
 ## Known weak spots
 
