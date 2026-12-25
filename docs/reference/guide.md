@@ -152,7 +152,7 @@ layers:
 frames:
   anim blink <part> <at> [<at> ...] [--frames string] [--layer string] [--align tl|c|bc]
   anim bob <layer> [<layer> ...] [--by 0,-1] [--frames all] [--move-markers]
-  anim breathe <layer> [<layer> ...] [--frames all] [--row int] [--move-markers]
+  anim breathe <layer> [<layer> ...] [--frames all] [--split-row int] [--move-markers]
   frame add [--after string] [--dup]
   frame duration <frame> <ms>
   frame mv <frame> <to>

@@ -622,10 +622,10 @@ func (animBreatheOp) Spec() Spec {
 		Args: []ArgSpec{
 			{Name: "layer", Kind: KindString, Required: true, Repeat: true, Help: "layer name or index; name all layers of the figure, so that they stay together; a second run adds to the first"},
 			animFramesArg,
-			{Name: "row", Kind: KindInt, Flag: true, Help: "the canvas row that goes when the rows above it sink, such as one of plain cloth; default: the one most like the row above it, near the waist"},
+			{Name: "split-row", Kind: KindInt, Flag: true, Help: "the canvas row that goes when the rows above it sink, such as one of plain cloth; default: the one most like the row above it, near the waist"},
 			{Name: animMarkerArg.Name, Kind: KindBool, Flag: true, Help: "move the anchors above that row along, whatever layer they are for; of several calls that move one figure, give it to one"},
 		},
-		Examples: []string{"anim breathe body", "anim breathe body head hair --frames 0-3 --move-markers", "anim breathe body --row 18"},
+		Examples: []string{"anim breathe body", "anim breathe body head hair --frames 0-3 --move-markers", "anim breathe body --split-row 18"},
 	}
 }
 
@@ -651,8 +651,8 @@ func (animBreatheOp) Apply(ctx *Ctx, a Args) error {
 	// One row for all layers and frames, so that nothing jumps.
 	fig := figureOn(d, layers, low)
 	var cut int
-	if a.Has("row") {
-		cut, err = fig.givenRow(a.Int("row"))
+	if a.Has("split-row") {
+		cut, err = fig.givenRow(a.Int("split-row"))
 	} else {
 		cut, err = fig.breatheRow(d)
 	}
@@ -716,11 +716,11 @@ func (fig figure) givenRow(row int) (int, error) {
 	if fig.cels == nil || row > fig.top && row <= fig.bottom {
 		return row, nil
 	}
-	e := errs.New(errs.Usage, "row %d can't go: the figure has rows %d to %d, and one above it must be left to sink", row, fig.top, fig.bottom).WithArg("row")
+	e := errs.New(errs.Usage, "row %d can't go: the figure has rows %d to %d, and one above it must be left to sink", row, fig.top, fig.bottom).WithArg("split-row")
 	if fig.top == fig.bottom {
 		return 0, e.WithHint("move it with anim bob instead")
 	}
-	return 0, e.WithHint("use --row %d to %d, or leave it out", fig.top+1, fig.bottom)
+	return 0, e.WithHint("use --split-row %d to %d, or leave it out", fig.top+1, fig.bottom)
 }
 
 // breatheRow returns the row that goes when the figure sinks: the one most like
@@ -734,7 +734,7 @@ func (fig figure) breatheRow(d *doc.Doc) (row int, err error) {
 	h := fig.bottom - fig.top + 1
 	if h < minBreathe {
 		return 0, errs.New(errs.Usage, "the figure is %s high, too small to lose one", plural(h, "row")).
-			WithHint("move it with anim bob instead, or choose the row with --row").WithArg("layer")
+			WithHint("move it with anim bob instead, or choose the row with --split-row").WithArg("layer")
 	}
 	from, to := fig.top+h/2, fig.top+(3*h-1)/4
 	waist := fig.top + 5*h/8

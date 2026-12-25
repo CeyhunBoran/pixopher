@@ -4030,8 +4030,9 @@ names were chosen while building.
   them always (scripts that set them by hand would break).
   *Cost*: two calls that move one figure move the anchors twice when both have it.
   `tween` sets the anchors from the first frame, because it does that with the picture.
-- **`anim breathe --row`** is a row of the canvas, as every other coordinate is. Rejected:
-  counting from the top of the figure, which nothing else does.
+- **`anim breathe --split-row`** is a row of the canvas, as every other coordinate is. Rejected:
+  counting from the top of the figure, which nothing else does, and the name `--row`, which doesn't
+  say what the row is for (the user renamed it before 0.6).
 - **`palette load --remap --match-ramps`** is a flag of its own that needs `--remap`.
   Rejected: `--remap ramps` (`--remap` takes no value today, and scripts use it so), and making it the
   default (one name doesn't always mean the same colors).

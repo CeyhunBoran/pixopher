@@ -3464,7 +3464,7 @@
           "help": "a range <from>-<to>, a frame, tag:<name> for all frames of a tag, or all"
         },
         {
-          "name": "row",
+          "name": "split-row",
           "type": "int",
           "flag": true,
           "help": "the canvas row that goes when the rows above it sink, such as one of plain cloth; default: the one most like the row above it, near the waist"
@@ -3480,7 +3480,7 @@
       "examples": [
         "pxo anim breathe body",
         "pxo anim breathe body head hair --frames 0-3 --move-markers",
-        "pxo anim breathe body --row 18"
+        "pxo anim breathe body --split-row 18"
       ]
     },
     {

@@ -316,7 +316,7 @@ They change layers in several frames at once. The frames must exist:
 | `frame shift-layer <layer>... <dx,dy>` | what it has, moved by `dx,dy` |
 | `tween <layer>... <dx,dy>` | the **first** frame's picture of the layer, moved along the way: not at all in the first frame, by all of `dx,dy` in the last |
 | `anim bob <layer>... [--by 0,-1]` | what it has, moved up and back down |
-| `anim breathe <layer>... [--row 18]` | what it has, with the upper part a pixel lower in half of the frames |
+| `anim breathe <layer>... [--split-row 18]` | what it has, with the upper part a pixel lower in half of the frames |
 | `anim blink <part> <at>...` | the part of a closed eye over each eye |
 
 - **`--frames`** is a frame, a range `0-3`, `tag:<name>` for every frame of a
@@ -343,7 +343,7 @@ They change layers in several frames at once. The frames must exist:
   down; of equal ones, the one nearest to the waist. It is one row for all the
   layers and frames of the call, so **name every layer of the figure**: a head
   that is left out comes apart from the body. A figure under 4 rows is `usage`.
-  **`--row 18`** names the canvas row that disappears, for a figure where the rule takes a
+  **`--split-row 18`** names the canvas row that disappears, for a figure where the rule takes a
   belt or a pattern. It can be any row of the figure but its first, of a small figure
   too; another row is `usage`.
 - **`anim blink`** puts the part on the active layer, or on `--layer`.

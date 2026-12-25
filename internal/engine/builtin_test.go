@@ -175,7 +175,7 @@ var builtinUndoCases = []struct {
 	{"frame-shift-layer-markers", "potion", []string{"frame add --dup", "frame shift-layer body 1,0 --frames 1 --move-markers", "frame shift-layer body 0,1 --move-markers"}},
 	{"tween-markers", "potion", []string{"frame add --dup", "tween body 2,1 --move-markers", "tween body 1,0 --move-markers"}},
 	{"anim-bob-markers", "potion", []string{"frame add --dup", "frame add --dup", "anim bob body --by 0,1 --move-markers"}},
-	{"anim-breathe-markers", "potion", []string{"frame add --dup", "anim breathe body --row 1 --move-markers"}},
+	{"anim-breathe-markers", "potion", []string{"frame add --dup", "anim breathe body --split-row 1 --move-markers"}},
 	{"anim-blink", "potion", []string{"frame add --dup", "layer use body", "anim blink bubble @cork"}},
 	{"layer-merge", "potion", []string{"layer use shine", "px 3,3 o", "layer merge shine"}},
 	{"layer-flatten", "potion", []string{"layer opacity shine 128", "layer use shine", "px 3,3 o", "layer flatten"}},

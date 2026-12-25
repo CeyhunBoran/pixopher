@@ -242,17 +242,17 @@ func TestAnimMarkers(t *testing.T) {
 	}
 }
 
-// --row chooses the row that goes, also on a figure that is too small for the
+// --split-row chooses the row that goes, also on a figure that is too small for the
 // rule, and everything above it sinks.
 func TestBreatheRow(t *testing.T) {
 	d := figureDoc(t, 2)
 	was := strings.Split(rows(d, 0, 0), "\n")
-	runLines(t, NewCtx(d, 0, 0), "anim breathe body --row 7")
+	runLines(t, NewCtx(d, 0, 0), "anim breathe body --split-row 7")
 	if got := strings.Split(rows(d, 0, 1), "\n"); got[4] != "........" || !slices.Equal(got[5:8], was[4:7]) {
 		t.Errorf("row 7 goes:\n%s", strings.Join(got, "\n"))
 	}
 	d = figureDoc(t, 2)
-	runLines(t, NewCtx(d, 0, 0), "anim breathe head --row 2")
+	runLines(t, NewCtx(d, 0, 0), "anim breathe head --split-row 2")
 	if got := strings.Split(rows(d, 1, 1), "\n"); got[1] != "........" || got[2] != "..rrrr.." || got[3] != "..rrrr.." {
 		t.Errorf("row 2 of the head goes:\n%s", strings.Join(got, "\n"))
 	}

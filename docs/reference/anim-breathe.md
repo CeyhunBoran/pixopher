@@ -13,7 +13,7 @@ pxo anim breathe <layer> [<layer> ...] [flags]
 ## Flags
 
 - `--frames <string>`: a range `<from>-<to>`, a frame, `tag:<name>` for all frames of a tag, or all (default `all`)
-- `--row <int>`: the canvas row that goes when the rows above it sink, such as one of plain cloth; default: the one most like the row above it, near the waist
+- `--split-row <int>`: the canvas row that goes when the rows above it sink, such as one of plain cloth; default: the one most like the row above it, near the waist
 - `--move-markers`: move the anchors above that row along, whatever layer they are for; of several calls that move one figure, give it to one
 
 ## Common flags
@@ -37,7 +37,7 @@ In a `pxo run` script, write the same line without `pxo` and without the common 
 ```sh
 pxo anim breathe body
 pxo anim breathe body head hair --frames 0-3 --move-markers
-pxo anim breathe body --row 18
+pxo anim breathe body --split-row 18
 ```
 
 Related: `anim blink`, `anim bob`, `frame add`, `frame duration`, `frame mv`, `frame rm`, `frame shift-layer`, `frame use`, `onion`, `tween`

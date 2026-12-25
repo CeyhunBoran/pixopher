@@ -1,5 +1,5 @@
 $ frame add --dup
-$ anim breathe body --row 1
+$ anim breathe body --split-row 1
 changed 16  bbox 4,1 8,4  meta true
 --- document
 pixopher = 1
