@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -453,5 +454,36 @@ func TestSlowSubscriberIsDropped(t *testing.T) {
 	h.publish(d, strings.Repeat("x", queueBytes+1))
 	if !h.watched(d) || len(<-s.events) <= queueBytes {
 		t.Error("a large event was not delivered")
+	}
+}
+
+// TestServedThroughALink: a client that uses the other name of the file writes
+// to the same file.
+func TestServedThroughALink(t *testing.T) {
+	f := newFixture(t)
+	target := f.path
+	link := filepath.Join(t.TempDir(), "link.pxo")
+	if err := os.Symlink(target, link); err != nil {
+		t.Skip("no symbolic links here:", err)
+	}
+	for _, served := range []string{target, link} {
+		f.path = served
+		s := f.serve(f.config())
+		for _, name := range []string{target, link} {
+			f.path = name
+			f.mustApply(f.client(), "shift 1,0")
+			f.mustApply(f.client(), "rect 0,0 8,8 ink")
+			f.mustApply(f.client(), "clear")
+		}
+		if err := s.Close(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if fi, err := os.Lstat(link); err != nil || fi.Mode()&os.ModeSymlink == 0 {
+		t.Errorf("the link is gone: %v, %v", fi, err)
+	}
+	f.path = target
+	if !strings.Contains(f.read(), "rev = 8") {
+		t.Errorf("the file missed a change:\n%s", f.read())
 	}
 }

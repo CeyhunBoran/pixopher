@@ -34,14 +34,15 @@ const (
 // It watches the directory, not the file: writers replace the document by
 // renaming a temp file over it, which leaves a watch on the old file
 // pointing at nothing. Events for any other file in the directory are
-// ignored.
+// ignored. A document that is a link can change under both of its names, so both
+// directories are watched.
 type Follower struct {
 	path string
 	b    engine.Backend
 	w    *fsnotify.Watcher
-	base string
-	poll time.Duration // 0: read on events only
-	kick chan struct{} // Kick's requests to read
+	base map[string]bool // the file names of the document and its log
+	poll time.Duration   // 0: read on events only
+	kick chan struct{}   // Kick's requests to read
 }
 
 // Follow starts watching the document at path. It returns before the
@@ -53,9 +54,14 @@ func Follow(path string, b engine.Backend, poll time.Duration) (*Follower, error
 	if err != nil {
 		return nil, &errs.Error{Code: errs.IO, Message: "can't watch " + path + ": " + err.Error()}
 	}
+	base := map[string]bool{}
 	w, err := fsnotify.NewWatcher()
-	if err == nil {
-		err = w.Add(filepath.Dir(abs))
+	for _, name := range []string{abs, pxofile.RealPath(abs)} {
+		base[filepath.Base(name)] = true
+		base[filepath.Base(pxofile.LogPath(name))] = true
+		if err == nil {
+			err = w.Add(filepath.Dir(name))
+		}
 	}
 	if err != nil {
 		if w != nil {
@@ -64,7 +70,7 @@ func Follow(path string, b engine.Backend, poll time.Duration) (*Follower, error
 		return nil, (&errs.Error{Code: errs.IO, Message: "can't watch " + filepath.Dir(abs) + " for changes: " + err.Error()}).
 			WithHint("the system may be out of file watches (on Linux, raise fs.inotify.max_user_watches)")
 	}
-	return &Follower{path: path, b: b, w: w, base: filepath.Base(abs), poll: poll, kick: make(chan struct{}, 1)}, nil
+	return &Follower{path: path, b: b, w: w, base: base, poll: poll, kick: make(chan struct{}, 1)}, nil
 }
 
 // Kick asks Run to read the document again, as a change event does. The
@@ -85,8 +91,7 @@ func (f *Follower) relevant(ev fsnotify.Event) bool {
 	if ev.Op == fsnotify.Chmod {
 		return false
 	}
-	name := filepath.Base(ev.Name)
-	return name == f.base || name == f.base+".log"
+	return f.base[filepath.Base(ev.Name)]
 }
 
 // Run sends the current state, then one message after each change, until
@@ -157,7 +162,7 @@ func (f *Follower) read(ctx context.Context) tea.Msg {
 		case <-time.After(readRetryWait):
 		}
 	}
-	if log, err := pxofile.ReadLog(pxofile.LogPath(f.path)); err == nil {
+	if log, err := pxofile.ReadLog(pxofile.LogPath(pxofile.RealPath(f.path))); err == nil {
 		msg.Log = history.Build(log, msg.Doc.Rev).Entries
 	}
 	msg.At = time.Now()

@@ -2,8 +2,10 @@ package engine
 
 import (
 	"os"
+	"path/filepath"
 	"testing"
 
+	"github.com/CeyhunBoran/pixopher/internal/doc"
 	"github.com/CeyhunBoran/pixopher/internal/errs"
 	"github.com/CeyhunBoran/pixopher/internal/history"
 	"github.com/CeyhunBoran/pixopher/internal/pxofile"
@@ -77,5 +79,64 @@ func TestEntryOfAnotherWidthIsRefused(t *testing.T) {
 	}
 	if _, err := (Direct{}).Restore(path, "1", as("cli")); errs.CodeOf(err) != errs.NoHistory {
 		t.Errorf("restore: %v, want no_history", err)
+	}
+}
+
+func symlink(t *testing.T, to, link string) {
+	t.Helper()
+	if err := os.Symlink(to, link); err != nil {
+		t.Skip("no symbolic links here:", err)
+	}
+}
+
+// TestLinkedDocument: a write through a link changes the file it leads to,
+// with one lock and one log for both names.
+func TestLinkedDocument(t *testing.T) {
+	target := newFile(t)
+	dir := t.TempDir()
+	symlink(t, target, filepath.Join(dir, "far.pxo"))
+	link := filepath.Join(dir, "near.pxo")
+	symlink(t, "far.pxo", link) // relative, and a link to a link
+
+	apply(t, target, "cli", calls(t, "px 0,0 o"))
+	apply(t, link, "cli", calls(t, "px 1,1 o"))
+	d, err := Direct{}.Load(target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.Rev != 2 || d.Pixels(0, 0)[1*d.W+1] == doc.Transparent {
+		t.Errorf("the linked file is at rev %d and lacks the change", d.Rev)
+	}
+	if fi, err := os.Lstat(link); err != nil || fi.Mode()&os.ModeSymlink == 0 {
+		t.Errorf("the link is gone: %v, %v", fi, err)
+	}
+	if exists(pxofile.LogPath(link)) || exists(LockPath(link)) {
+		t.Error("a log or lock was made next to the link")
+	}
+	if _, chain, err := (Direct{}).History(link); err != nil || len(chain.Entries) != 2 {
+		t.Errorf("history through the link: %d entries, %v", len(chain.Entries), err)
+	}
+	undo(t, link, "cli", history.Request{N: 2})
+
+	release, err := Lock(link, opts().LockTimeout)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer release()
+	if _, err := (Direct{}).Apply(target, []Step{calls(t, "px 2,2 o")}, opts()); errs.CodeOf(err) != errs.Locked {
+		t.Errorf("a lock through the link doesn't hold the file: %v", err)
+	}
+}
+
+// TestCreateThroughADanglingLink makes the file that the link names.
+func TestCreateThroughADanglingLink(t *testing.T) {
+	dir := t.TempDir()
+	link := filepath.Join(dir, "link.pxo")
+	symlink(t, "real.pxo", link)
+	if _, err := (Direct{}).Create(link, newCall(t, link, "--size", "4x4"), opts()); err != nil {
+		t.Fatal(err)
+	}
+	if fi, err := os.Lstat(filepath.Join(dir, "real.pxo")); err != nil || !fi.Mode().IsRegular() {
+		t.Errorf("real.pxo: %v, %v", fi, err)
 	}
 }

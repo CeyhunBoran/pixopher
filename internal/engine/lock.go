@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/CeyhunBoran/pixopher/internal/errs"
+	"github.com/CeyhunBoran/pixopher/internal/pxofile"
 )
 
 // LockPath returns the lock file path of the document at path. The lock file
@@ -15,7 +16,7 @@ func LockPath(path string) string { return path + ".lock" }
 // Lock takes the lock of the document at path and returns what releases it.
 // `serve` holds it for as long as it serves the document.
 func Lock(path string, timeout time.Duration) (release func(), err error) {
-	l, err := acquire(LockPath(path), timeout)
+	l, err := acquire(LockPath(pxofile.RealPath(path)), timeout)
 	if err != nil {
 		return nil, err
 	}

@@ -381,7 +381,8 @@ To keep diffs readable, add `*.pxo.log -diff` to `.gitattributes`,
 and run `log --compact` if a log grows too
 large. If the log is missing, the document still opens, with no undo history.
 If its last line is incomplete (a crash during append), readers ignore that
-line and the next append cuts it off.
+line and the next append cuts it off. When the document is a symbolic link, the
+log and the lock are next to the file it leads to.
 
 Writers also create `<name>.pxo.lock`, the advisory lock file. It is
 never deleted and holds no data; add `*.pxo.lock` to `.gitignore`.

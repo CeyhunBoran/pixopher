@@ -68,9 +68,9 @@ func TestHeldLockIsNotTakenAgain(t *testing.T) {
 		t.Fatal(err)
 	}
 	var opt Options
-	_, done, err := Direct{Held: true}.begin(path, &opt)
+	held, err := Direct{Held: true}.begin(path, &opt)
 	if err != nil {
 		t.Fatal(err)
 	}
-	done()
+	held.release()
 }

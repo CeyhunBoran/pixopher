@@ -72,13 +72,18 @@ func (r root) file(path, arg string) (string, error) {
 }
 
 // document is file for a document: the lock and the history log next to it
-// are written too, so they must not be links that lead out either.
+// are written too, so they must not be links that lead out either. For a link
+// they are next to the file it leads to.
 func (r root) document(path, arg string) (string, error) {
 	rel, err := r.file(path, arg)
 	if err != nil {
 		return "", err
 	}
-	for _, side := range []string{pxofile.LogPath(rel), engine.LockPath(rel)} {
+	file := pxofile.RealPath(filepath.Join(string(r), filepath.FromSlash(rel)))
+	if in, ok := r.relative(file); ok {
+		file = in // errors name it as the answers do
+	}
+	for _, side := range []string{pxofile.LogPath(file), engine.LockPath(file)} {
 		if _, err := r.file(side, arg); err != nil {
 			return "", err
 		}

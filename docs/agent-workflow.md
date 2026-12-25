@@ -335,7 +335,8 @@ is a tool too, and the server's instructions point at it.
 paths are relative to it. Answers write them with forward slashes on every OS.
 A path that leads out of it is `outside_root`,
 whether by `..`, as an absolute path or through a symbolic link. This also
-covers the lock and the history log next to a document, the file `diff`
+covers the lock and the history log next to a document (or next to the file it
+links to), the file `diff`
 compares with, and export paths after their placeholders are filled in; when
 one of several outputs is refused, none is written. The default is the
 working directory, unless that is the root of the file system, where some

@@ -200,3 +200,20 @@ func TestPollReadsWithoutEvents(t *testing.T) {
 		})
 	}
 }
+
+// TestFollowerOfALink hears of a write to the file the link leads to, which is
+// in another directory.
+func TestFollowerOfALink(t *testing.T) {
+	path := newDoc(t)
+	link := filepath.Join(t.TempDir(), "link.pxo")
+	if err := os.Symlink(path, link); err != nil {
+		t.Skip("no symbolic links here:", err)
+	}
+	msgs := follow(t, link)
+	next(t, msgs, "the first read", isDoc)
+	draw(t, path, "rect 1,0 1,1 o")
+	next(t, msgs, "the write, with its log entry", func(m tea.Msg) bool {
+		d, ok := m.(DocMsg)
+		return ok && d.Doc.Rev == 1 && len(d.Log) == 1
+	})
+}

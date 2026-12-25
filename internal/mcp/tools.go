@@ -629,7 +629,7 @@ func (s *Server) autotileTool() tool {
 				return nil, err
 			}
 			if args.Has("out") {
-				if args["out"], err = s.root.file(args.String("out"), "out"); err != nil {
+				if args["out"], err = s.root.document(args.String("out"), "out"); err != nil {
 					return nil, err
 				}
 			}

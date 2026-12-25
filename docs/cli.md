@@ -24,6 +24,9 @@ candidates in name order. The `.pxo` suffix is matched case-sensitively
 everywhere. If the file stored by `use` no longer exists, the command fails
 with `no_file` and says so.
 
+A document that is a symbolic link stands for the file it leads to: changes go
+there, the link stays, and the lock and the history log are next to that file.
+
 ### Coordinates and geometry
 
 - Origin is the **top-left**. `x` grows right, `y` grows down, and both are

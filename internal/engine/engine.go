@@ -182,11 +182,12 @@ func noFile(path string) error {
 // writes no file. If any call fails, nothing is written. A dry run takes no
 // lock and writes nothing, but reports the same result and errors.
 func (b Direct) Apply(path string, steps []Step, opt Options) (Result, error) {
-	d, release, err := b.begin(path, &opt)
+	t, err := b.begin(path, &opt)
 	if err != nil {
 		return Result{}, err
 	}
-	defer release()
+	defer t.release()
+	d := t.doc
 
 	var (
 		changes  []ops.Change
@@ -261,7 +262,7 @@ func (b Direct) Apply(path string, steps []Step, opt Options) (Result, error) {
 	if len(entries) == 0 {
 		return res, nil
 	}
-	return res, commit(path, d, entries, opt)
+	return t.commit(res, entries, opt)
 }
 
 // applyCall runs one call on ctx. A failing call from a script line fails as a
@@ -310,12 +311,13 @@ func skipWarning(line int, err error) string {
 // opt.Author is the author of the new entries and, unless req.Author is
 // set, whose history is undone.
 func (b Direct) Undo(path string, req history.Request, opt Options) (Result, error) {
-	d, release, err := b.begin(path, &opt)
+	t, err := b.begin(path, &opt)
 	if err != nil {
 		return Result{}, err
 	}
-	defer release()
-	log, err := pxofile.ReadLog(pxofile.LogPath(path))
+	defer t.release()
+	d := t.doc
+	log, err := pxofile.ReadLog(pxofile.LogPath(t.path))
 	if err != nil {
 		return Result{}, err
 	}
@@ -363,7 +365,7 @@ func (b Direct) Undo(path string, req history.Request, opt Options) (Result, err
 	} else {
 		res.Undone = targets
 	}
-	return res, commit(path, d, entries, opt)
+	return t.commit(res, entries, opt)
 }
 
 // Checkpoint writes a checkpoint entry named name, which takes a rev of its
@@ -373,12 +375,13 @@ func (b Direct) Checkpoint(path, name string, opt Options) (Result, error) {
 	if err := history.CheckName(name); err != nil {
 		return Result{}, err
 	}
-	d, release, err := b.begin(path, &opt)
+	t, err := b.begin(path, &opt)
 	if err != nil {
 		return Result{}, err
 	}
-	defer release()
-	log, err := pxofile.ReadLog(pxofile.LogPath(path))
+	defer t.release()
+	d := t.doc
+	log, err := pxofile.ReadLog(pxofile.LogPath(t.path))
 	if err != nil {
 		return Result{}, err
 	}
@@ -394,7 +397,7 @@ func (b Direct) Checkpoint(path, name string, opt Options) (Result, error) {
 	}
 	e.Kind, e.Name = pxofile.KindCheckpoint, name
 	res := Result{OK: true, Rev: d.Rev, Checkpoint: name, Warnings: warnings, DryRun: opt.DryRun}
-	return res, commit(path, d, []pxofile.Entry{e}, opt)
+	return t.commit(res, []pxofile.Entry{e}, opt)
 }
 
 // Restore brings the document back to the rev to names (a rev, or a
@@ -402,12 +405,13 @@ func (b Direct) Checkpoint(path, name string, opt Options) (Result, error) {
 // The rev is rebuilt from the log's deltas, and the view
 // settings stay. A restore that changes nothing writes nothing.
 func (b Direct) Restore(path, to string, opt Options) (Result, error) {
-	d, release, err := b.begin(path, &opt)
+	t, err := b.begin(path, &opt)
 	if err != nil {
 		return Result{}, err
 	}
-	defer release()
-	log, err := pxofile.ReadLog(pxofile.LogPath(path))
+	defer t.release()
+	d := t.doc
+	log, err := pxofile.ReadLog(pxofile.LogPath(t.path))
 	if err != nil {
 		return Result{}, err
 	}
@@ -436,7 +440,7 @@ func (b Direct) Restore(path, to string, opt Options) (Result, error) {
 	}
 	res.Rev = d.Rev
 	res.count([]ops.Change{ch}, d)
-	return res, commit(path, d, []pxofile.Entry{e}, opt)
+	return t.commit(res, []pxofile.Entry{e}, opt)
 }
 
 // History reads the document at path and its effective history. Like Load,
@@ -446,16 +450,24 @@ func (b Direct) History(path string) (*doc.Doc, history.Chain, error) {
 	if err != nil {
 		return nil, history.Chain{}, err
 	}
-	log, err := pxofile.ReadLog(pxofile.LogPath(path))
+	log, err := pxofile.ReadLog(pxofile.LogPath(pxofile.RealPath(path)))
 	if err != nil {
 		return nil, history.Chain{}, err
 	}
 	return d, history.Build(log, d.Rev), nil
 }
 
+// txn is a transaction on one document: what begin read, for the change to be
+// made to doc and commit to write.
+type txn struct {
+	path    string // the document's file, with a link followed
+	doc     *doc.Doc
+	release func() // drops the lock; the caller of begin must call it
+}
+
 // begin fills in opt's defaults, takes the lock (not for a dry run), loads
-// the document and checks --expect-rev. The caller must call release.
-func (b Direct) begin(path string, opt *Options) (d *doc.Doc, release func(), err error) {
+// the document and checks --expect-rev.
+func (b Direct) begin(path string, opt *Options) (*txn, error) {
 	if opt.Author == "" {
 		opt.Author = DefaultAuthor
 	}
@@ -465,52 +477,54 @@ func (b Direct) begin(path string, opt *Options) (d *doc.Doc, release func(), er
 	if opt.Now == nil {
 		opt.Now = time.Now
 	}
-	release = func() {}
+	t := &txn{path: pxofile.RealPath(path), release: func() {}}
 	if !opt.DryRun && !b.Held {
 		// Don't leave a stray lock file next to a document that isn't there.
-		if _, err := os.Stat(path); errors.Is(err, fs.ErrNotExist) {
-			return nil, nil, noFile(path)
+		if _, err := os.Stat(t.path); errors.Is(err, fs.ErrNotExist) {
+			return nil, noFile(path)
 		}
-		l, err := acquire(LockPath(path), opt.LockTimeout)
+		l, err := acquire(LockPath(t.path), opt.LockTimeout)
 		if err != nil {
-			return nil, nil, err
+			return nil, err
 		}
-		release = func() { _ = l.release() }
+		t.release = func() { _ = l.release() }
 	}
-	if d, err = b.Load(path); err != nil {
-		release()
-		return nil, nil, err
+	var err error
+	if t.doc, err = b.Load(t.path); err != nil {
+		t.release()
+		return nil, err
 	}
-	if opt.ExpectRev != nil && *opt.ExpectRev != d.Rev {
-		release()
-		return nil, nil, errs.New(errs.RevConflict, "%s is at rev %d, not %d", path, d.Rev, *opt.ExpectRev).
-			WithHint("another write happened; look at the document again, then retry with --expect-rev %d", d.Rev).
+	if opt.ExpectRev != nil && *opt.ExpectRev != t.doc.Rev {
+		t.release()
+		return nil, errs.New(errs.RevConflict, "%s is at rev %d, not %d", path, t.doc.Rev, *opt.ExpectRev).
+			WithHint("another write happened; look at the document again, then retry with --expect-rev %d", t.doc.Rev).
 			WithArg("expect-rev")
 	}
-	return d, release, nil
+	return t, nil
 }
 
-// commit writes d and appends entries to its log, unless opt.DryRun is set.
-func commit(path string, d *doc.Doc, entries []pxofile.Entry, opt Options) error {
-	data, err := pxofile.Serialize(d)
+// commit writes the document and appends entries to its log, unless
+// opt.DryRun is set, and returns res.
+func (t *txn) commit(res Result, entries []pxofile.Entry, opt Options) (Result, error) {
+	data, err := pxofile.Serialize(t.doc)
 	if err != nil {
-		return err
+		return Result{}, err
 	}
 	if opt.DryRun {
-		return nil
+		return res, nil
 	}
 	// The document is the source of truth, so it is written first. If the
 	// process dies before the log append, the document is intact and only
 	// those steps lack undo history.
-	if err := writeAtomic(path, data); err != nil {
-		return err
+	if err := writeAtomic(t.path, data); err != nil {
+		return Result{}, err
 	}
-	err = pxofile.AppendLog(pxofile.LogPath(path), entries)
+	err = pxofile.AppendLog(pxofile.LogPath(t.path), entries)
 	// The document has changed even when the log could not be appended to.
 	if opt.OnCommit != nil {
-		opt.OnCommit(Commit{Rev: d.Rev, Data: data, Entries: entries})
+		opt.OnCommit(Commit{Rev: t.doc.Rev, Data: data, Entries: entries})
 	}
-	return err
+	return res, err
 }
 
 // Create runs a creating op and writes its document at rev 0, with no
@@ -519,6 +533,7 @@ func commit(path string, d *doc.Doc, entries []pxofile.Entry, opt Options) error
 // removed, because the old entries don't apply to the new document.
 // Changed counts the pixels that differ from an empty canvas (--bg).
 func (b Direct) Create(path string, call ops.Call, opt Options) (Result, error) {
+	path = pxofile.RealPath(path)
 	if opt.LockTimeout == 0 {
 		opt.LockTimeout = DefaultLockTimeout
 	}

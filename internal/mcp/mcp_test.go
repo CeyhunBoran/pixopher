@@ -576,6 +576,34 @@ func TestOpenRoot(t *testing.T) {
 	}
 }
 
+// TestLinksNextToALinkedDocument: the log and lock of a document that is a
+// link are next to the file it leads to, and are checked there.
+func TestLinksNextToALinkedDocument(t *testing.T) {
+	c := connect(t)
+	outside := filepath.Join(t.TempDir(), "outside")
+	c.ok("new", `{"file": "sub/real.pxo", "size": "4x4"}`)
+	c.ok("new", `{"file": "tiles.pxo", "size": "4x4"}`)
+	for link, to := range map[string]string{
+		"link.pxo": filepath.Join("sub", "real.pxo"), "sub/real.pxo.log": outside, "sheet.pxo.lock": outside,
+	} {
+		if err := os.Symlink(to, link); err != nil {
+			t.Skip("no symbolic links here:", err)
+		}
+	}
+	c.fails("run", `{"file": "link.pxo", "script": "px 1,1 ink"}`, "outside_root")
+	c.fails("autotile", `{"file": "tiles.pxo", "layer": "main", "out": "sheet.pxo"}`, "outside_root")
+	if text, _, _ := c.call("run", `{"file": "link.pxo", "script": "px 1,1 ink"}`); !strings.Contains(text, `"message":"sub/real.pxo.log `) {
+		t.Errorf("the message doesn't name the log relative to the root: %s", text)
+	}
+	if _, err := os.Lstat(outside); err == nil {
+		t.Error("a file was made outside the root")
+	}
+	if err := os.Remove("sub/real.pxo.log"); err != nil {
+		t.Fatal(err)
+	}
+	c.ok("run", `{"file": "link.pxo", "script": "px 1,1 ink"}`)
+}
+
 // TestLintOfAnEmptyLayer must answer, because a crash ends the server.
 func TestLintOfAnEmptyLayer(t *testing.T) {
 	c := connect(t)

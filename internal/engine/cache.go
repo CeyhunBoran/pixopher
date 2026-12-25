@@ -27,6 +27,7 @@ type parsed struct {
 // Warm reads and parses the document at path for the next Load of it. A
 // document that can't be read or parsed is not kept: that Load reports why.
 func (c *Cache) Warm(path string) {
+	path = pxofile.RealPath(path) // the name a transaction loads it by
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return
