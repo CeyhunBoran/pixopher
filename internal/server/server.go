@@ -110,7 +110,8 @@ type served struct {
 	path, key string // absolute path, and its name in the runtime directory
 	token     string // TCP only
 	endpoint  string // the socket or port file to remove
-	release   func()
+	link      string // to endpoint, from the directory of clients without XDG_RUNTIME_DIR; "" for none
+	lock      *engine.DocLock
 	listener  net.Listener
 	watcher   *fsnotify.Watcher // for edits from outside
 
@@ -180,7 +181,10 @@ func (s *Server) Close() error {
 		if err := os.Remove(d.endpoint); err != nil && !errors.Is(err, os.ErrNotExist) {
 			errList = append(errList, err)
 		}
-		d.release()
+		d.lock.Release()
+		if d.link != "" {
+			_ = os.Remove(d.link)
+		}
 	}
 	s.docs = nil
 	if err := errors.Join(errList...); err != nil {
@@ -210,20 +214,24 @@ func (s *Server) add(file string) error {
 		return errs.New(errs.Locked, "%s is already served", file).
 			WithHint("stop the other `pxo serve` first").WithArg("files")
 	}
-	release, err := engine.Lock(path, engine.DefaultLockTimeout)
+	lock, err := engine.Lock(path, engine.DefaultLockTimeout)
 	if err != nil {
 		return renamer(path, file).error(err)
 	}
-	d := &served{File: file, path: path, key: k, release: release}
+	d := &served{File: file, path: path, key: k, lock: lock}
 	if err := s.listen(d); err != nil {
-		release()
+		lock.Release()
 		return err
 	}
+	s.linkFrom(d)
 	d.backend = engine.Direct{Held: true, Cache: &d.cache}
 	if err := s.follow(d); err != nil {
 		_ = d.listener.Close()
 		_ = os.Remove(d.endpoint)
-		release()
+		if d.link != "" {
+			_ = os.Remove(d.link)
+		}
+		lock.Release()
 		return err
 	}
 	d.cache.Warm(path)
@@ -278,6 +286,24 @@ func (s *Server) listen(d *served) error {
 	return nil
 }
 
+// linkFrom leaves a link to d's socket or port file in the last of the
+// runtime directories, the one that every client looks in. A client that was
+// started without XDG_RUNTIME_DIR, by cron or in a container's shell, would
+// else see only a locked document. Serving works without the link.
+func (s *Server) linkFrom(d *served) {
+	dirs := runtimeDirs(s.cfg.Getenv)
+	last := dirs[len(dirs)-1]
+	if filepath.Dir(d.endpoint) == last || os.MkdirAll(last, 0o700) != nil || !private(last) {
+		return
+	}
+	_ = os.Remove(filepath.Join(last, d.key+sockExt)) // a dead server's
+	_ = os.Remove(filepath.Join(last, d.key+portExt))
+	link := filepath.Join(last, filepath.Base(d.endpoint))
+	if os.Symlink(d.endpoint, link) == nil {
+		d.link = link
+	}
+}
+
 func (s *Server) accept(d *served) {
 	defer s.wg.Done()
 	for {
@@ -321,20 +347,28 @@ func (s *Server) handle(d *served, conn net.Conn) {
 		s.awaitClose(conn)
 		return
 	}
-	func() {
-		d.mu.Lock()
-		defer d.mu.Unlock()
-		res, err := s.publish(d, req)
-		resp := response{Result: res}
-		if err != nil {
-			resp.Error = toWire(err)
-		}
-		_ = conn.SetDeadline(time.Now().Add(ioTimeout))
-		_ = enc.Encode(resp)
-		// Parse for the next transaction while the client is thinking.
-		d.cache.Warm(d.path)
-	}()
+	res, err := s.transact(d, req)
+	resp := response{Result: res}
+	if err != nil {
+		resp.Error = toWire(err)
+	}
+	// The next transaction can start: a client that is slow to read its
+	// answer, or never does, holds nobody up.
+	_ = conn.SetDeadline(time.Now().Add(ioTimeout))
+	_ = enc.Encode(resp)
+	// Parse for the next transaction while the client is thinking.
+	d.cache.Warm(d.path)
 	s.awaitClose(conn)
+}
+
+// transact runs one request at a time on d.
+func (s *Server) transact(d *served, req request) (engine.Result, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if err := d.lock.Renew(engine.DefaultLockTimeout); err != nil {
+		return engine.Result{}, err
+	}
+	return s.publish(d, req)
 }
 
 // read reads the request of conn, unless the server closes first.

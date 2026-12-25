@@ -523,3 +523,83 @@ func TestCloseDoesNotWaitForAClientThatStaysOpen(t *testing.T) {
 		t.Fatalf("Close took %v", d)
 	}
 }
+
+// TestClientWithoutTheRuntimeDirectory finds the server through the temp
+// directory, and closing leaves nothing there.
+func TestClientWithoutTheRuntimeDirectory(t *testing.T) {
+	for _, tcp := range []bool{false, true} {
+		f := newFixture(t)
+		cfg := f.config()
+		cfg.tcp = tcp
+		s, err := Listen(cfg)
+		if err != nil {
+			t.Fatal(err)
+		}
+		bare := &Client{Getenv: func(string) string { return "" }, Build: "test"}
+		if s.docs[0].link == "" {
+			_ = s.Close()
+			t.Skip("no symbolic links here")
+		}
+		if res := f.mustApply(bare, "px 1,1 ink"); res.Rev != 1 {
+			t.Errorf("result %+v", res)
+		}
+		if err := s.Close(); err != nil {
+			t.Fatal(err)
+		}
+		left, err := filepath.Glob(filepath.Join(os.TempDir(), "*", "*"))
+		if err != nil || len(left) > 0 {
+			t.Errorf("left behind: %v %v", left, err)
+		}
+	}
+}
+
+// TestDeletedLockFile: the server takes its lock back before it writes.
+func TestDeletedLockFile(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("an open file can't be deleted")
+	}
+	f := newFixture(t)
+	f.serve(f.config())
+	if err := os.Remove(engine.LockPath(f.path)); err != nil {
+		t.Fatal(err)
+	}
+	f.mustApply(f.client(), "px 1,1 ink")
+	wantCode(t, f.direct("px 2,2 ink"), errs.Locked)
+}
+
+// TestClientThatNeverReads: a client that sends a request and leaves its answer
+// unread doesn't keep the next writer waiting.
+func TestClientThatNeverReads(t *testing.T) {
+	f := newFixture(t)
+	s := f.serve(f.config())
+	d := s.docs[0]
+	mine, theirs := net.Pipe() // no buffer: a write waits for its reader
+	s.wg.Add(1)
+	go s.handle(d, theirs)
+	defer func() { _ = mine.Close() }()
+	var hello greeting
+	if err := json.NewDecoder(mine).Decode(&hello); err != nil {
+		t.Fatal(err)
+	}
+	abs, err := filepath.Abs(f.path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := request{Op: opCheckpoint, Name: "slow", Token: d.token, Path: abs, Options: options{Now: time.Now()}}
+	go func() { _ = json.NewEncoder(mine).Encode(req) }()
+	for start := time.Now(); !strings.Contains(f.log(), "slow"); time.Sleep(time.Millisecond) {
+		if time.Since(start) > 5*time.Second {
+			t.Fatal("the request was not run")
+		}
+	}
+	start := time.Now()
+	f.mustApply(f.client(), "px 1,1 ink")
+	if took := time.Since(start); took > 5*time.Second {
+		t.Errorf("the next writer waited %s", took)
+	}
+}
+
+func (f *fixture) log() string {
+	data, _ := os.ReadFile(pxofile.LogPath(f.path))
+	return string(data)
+}

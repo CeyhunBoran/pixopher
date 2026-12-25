@@ -322,6 +322,9 @@ the batch script language does the heavy lifting:
 - **The author** of changes is `PIXOPHER_AUTHOR`, or `mcp`. `undo` acts on one
   author's changes, so an agent doesn't undo what someone did by hand.
 - Calls run one at a time, also when the client sends several at once.
+- **A line that is not a message** is answered with a JSON-RPC error (-32700 when it is not JSON,
+  else -32600) and the session goes on. Batches are refused the same way. When the input ends, the
+  calls still running are finished and answered first.
 
 Resources: `pixopher://guide` (the agent guide, after a table of how its
 commands map to tools; the same text as `pixopher_guide`). Its page of a

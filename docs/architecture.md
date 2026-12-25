@@ -48,7 +48,8 @@ Each command:
 1. Resolves the target file (see [cli.md](cli.md#file-resolution-done)).
 2. Takes an exclusive advisory lock on `sprite.pxo.lock` (`flock` on Unix,
    `LockFileEx` on Windows) with a short timeout. The lock file stays on
-   disk.
+   disk. If someone deletes it, a waiting writer and a server take the lock of
+   the new file before they write.
 3. Loads and parses the `.pxo`.
 4. Checks `--expect-rev` if given (optimistic concurrency).
 5. Applies the ops in memory and computes the change set (changed pixels,
@@ -80,7 +81,8 @@ mode is fine for most agent work. That matters because agents batch.
 - **[done]** holds its documents parsed in memory (no parse per command),
 - **[done]** listens on a local socket per document: a Unix socket at
   `$XDG_RUNTIME_DIR/pixopher/<hash-of-abs-path>.sock` (fallback
-  `os.TempDir()/pixopher-<uid>`) on every OS, Windows included, falling back
+  `os.TempDir()/pixopher-<uid>`, where the server also leaves a link for
+  clients that have no `XDG_RUNTIME_DIR`) on every OS, Windows included, falling back
   to `127.0.0.1` TCP with a token in a private `.port` file where Unix
   sockets are unavailable,
 - **[done]** writes through to disk after every transaction, so the file

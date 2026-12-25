@@ -120,11 +120,11 @@ func TestLinkedDocument(t *testing.T) {
 	}
 	undo(t, link, "cli", history.Request{N: 2})
 
-	release, err := Lock(link, opts().LockTimeout)
+	lock, err := Lock(link, opts().LockTimeout)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer release()
+	defer lock.Release()
 	if _, err := (Direct{}).Apply(target, []Step{calls(t, "px 2,2 o")}, opts()); errs.CodeOf(err) != errs.Locked {
 		t.Errorf("a lock through the link doesn't hold the file: %v", err)
 	}

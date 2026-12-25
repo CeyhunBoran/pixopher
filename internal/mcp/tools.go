@@ -315,8 +315,10 @@ func (s *Server) lookTool() tool {
 					return nil, err
 				}
 			}
-			if _, err := s.root.file(engine.StateFile, "file"); err != nil {
-				return nil, err
+			for _, f := range []string{engine.StateFile, engine.StateLock} {
+				if _, err := s.root.file(f, "file"); err != nil {
+					return nil, err
+				}
 			}
 			sheet, err := command.Look(s.cfg.Backend, s.cfg.Ops, file, args)
 			if err != nil {

@@ -16,6 +16,10 @@ import (
 // relative to the working directory.
 const StateFile = ".pixopher/state"
 
+// StateLock is the lock of StateFile. Looks at several documents can end at the
+// same time, and each one writes the whole file.
+const StateLock = StateFile + ".lock"
+
 // lookState is the content of StateFile.
 type lookState struct {
 	Looks map[string]lookEntry `json:"looks"` // by document path, see lookKey
@@ -78,6 +82,15 @@ func Look(b Backend, path string) (Looking, error) {
 // RecordLook remembers that the document at path was looked at, at rev. A
 // state file that can't be parsed is replaced.
 func RecordLook(path string, rev int) error {
+	file := filepath.FromSlash(StateFile)
+	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+		return ioErr(err)
+	}
+	l, err := acquire(filepath.FromSlash(StateLock), DefaultLockTimeout)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = l.release() }()
 	state, err := readLookState()
 	if err != nil {
 		state = lookState{}
@@ -88,10 +101,6 @@ func RecordLook(path string, rev int) error {
 	state.Looks[lookKey(path)] = lookEntry{rev}
 	data, err := json.Marshal(state) // map keys come out sorted
 	if err != nil {
-		return ioErr(err)
-	}
-	file := filepath.FromSlash(StateFile)
-	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
 		return ioErr(err)
 	}
 	return writeAtomic(file, append(data, '\n'))

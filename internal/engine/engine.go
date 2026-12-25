@@ -633,11 +633,11 @@ func (b Direct) Create(path string, call ops.Call, opt Options) (Result, error) 
 	// document at once. The existence check runs again under it, because
 	// another writer may have created the file in between.
 	if !b.Held {
-		release, err := Lock(path, opt.LockTimeout)
+		lock, err := Lock(path, opt.LockTimeout)
 		if err != nil {
 			return Result{}, err
 		}
-		defer release()
+		defer lock.Release()
 	}
 	if err := checkCreate(path, opt.Force); err != nil {
 		return Result{}, err

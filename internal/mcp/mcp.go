@@ -94,12 +94,9 @@ func New(cfg Config) (*Server, error) {
 // Run answers the client on in and out until in ends or ctx is done. Nothing
 // else may write to out.
 func (s *Server) Run(ctx context.Context, in io.Reader, out io.Writer) error {
-	rc, ok := in.(io.ReadCloser)
-	if !ok {
-		rc = io.NopCloser(in)
-	}
+	l := newLines(in, out)
 	done := make(chan error, 1)
-	go func() { done <- s.mcp.Run(ctx, &sdk.IOTransport{Reader: rc, Writer: nopCloser{out}}) }()
+	go func() { done <- s.mcp.Run(ctx, &sdk.IOTransport{Reader: l, Writer: l}) }()
 	var err error
 	select {
 	case err = <-done:
@@ -115,10 +112,6 @@ func (s *Server) Run(ctx context.Context, in io.Reader, out io.Writer) error {
 	}
 	return nil
 }
-
-type nopCloser struct{ io.Writer }
-
-func (nopCloser) Close() error { return nil }
 
 func (s *Server) addTool(t tool) {
 	no := false

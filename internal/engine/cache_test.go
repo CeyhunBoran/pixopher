@@ -59,11 +59,11 @@ func TestCacheDropsAnOutdatedDocument(t *testing.T) {
 func TestHeldLockIsNotTakenAgain(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "a.pxo")
 	writeBlank(t, path, 4)
-	release, err := Lock(path, 0)
+	lock, err := Lock(path, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer release()
+	defer lock.Release()
 	if _, err := os.Stat(LockPath(path)); err != nil {
 		t.Fatal(err)
 	}
