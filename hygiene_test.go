@@ -16,10 +16,10 @@ var decisionID = regexp.MustCompile(`\bD[0-9]{1,3}\b`)
 // log. Code and specs state the current rule; an ID would go stale once a
 // later decision overtakes the one it names.
 func TestNoDecisionIDs(t *testing.T) {
-	texts := map[string]bool{".go": true, ".md": true, ".yaml": true, ".yml": true, ".toml": true, ".html": true, ".js": true, ".css": true}
+	texts := map[string]bool{".go": true, ".md": true, ".yaml": true, ".yml": true, ".toml": true, ".html": true, ".js": true, ".css": true, ".sh": true}
 	// The project's own files: local, untracked files at the root are not
 	// scanned.
-	roots := []string{"cmd", "internal", "docs", "palettes", ".github", "README.md", "AGENTS.md", ".goreleaser.yaml", "hygiene_test.go"}
+	roots := []string{"cmd", "internal", "docs", "palettes", "packaging", ".github", "README.md", "AGENTS.md", ".goreleaser.yaml", "hygiene_test.go"}
 	visit := func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err

@@ -4,6 +4,11 @@ version: 2
 
 project_name: pixopher
 
+# The packages install shell completion for both command names.
+before:
+  hooks:
+    - sh packaging/completions.sh
+
 # The two builds differ only in id, main and binary; every archive holds both.
 # The tag keeps its leading v, as `go install ...@v0.1.0` reports it, and the
 # date is the commit date, so a rebuild of a tag gives the same binaries.
@@ -49,9 +54,157 @@ archives:
         dst: LICENSE.jpeg444
       - src: palettes/README.md
         dst: PALETTES.md
+      # The cask and the AUR package install these from the archive.
+      - src: packaging/completions/*
+        dst: completions
+        strip_parent: true
+        info:
+          mtime: "{{ .CommitDate }}"
 
 checksum:
   name_template: "{{ .ProjectName }}_{{ .Version }}_checksums.txt"
 
 changelog:
   sort: asc
+
+# pxo is a link here, which halves the package. The archives hold two binaries,
+# because zip files and Windows have no links that work everywhere. The zsh directory differs: Debian's zsh reads
+# vendor-completions, the others site-functions.
+nfpms:
+  - id: packages
+    package_name: pixopher
+    ids: [pixopher]
+    formats: [deb, rpm]
+    umask: 0o022
+    vendor: Ceyhun Boran
+    maintainer: Ceyhun Boran <CeyhunBoran@users.noreply.github.com>
+    homepage: https://github.com/CeyhunBoran/pixopher
+    description: |-
+      Pixel art CLI for AI agents, with a live view for humans
+      Draws pixel art from the command line or batch scripts, shows it live in
+      the terminal or browser, checks it for common mistakes and exports PNG,
+      GIF, spritesheets and more. Installs the commands pxo and pixopher.
+    license: MIT
+    section: graphics
+    mtime: "{{ .CommitDate }}"
+    contents:
+      - src: pixopher
+        dst: /usr/bin/pxo
+        type: symlink
+      - src: packaging/completions/pixopher.bash
+        dst: /usr/share/bash-completion/completions/pixopher
+      - src: packaging/completions/pxo.bash
+        dst: /usr/share/bash-completion/completions/pxo
+      - src: packaging/completions/pixopher.fish
+        dst: /usr/share/fish/vendor_completions.d/pixopher.fish
+      - src: packaging/completions/pxo.fish
+        dst: /usr/share/fish/vendor_completions.d/pxo.fish
+      - src: packaging/completions/pixopher.zsh
+        dst: /usr/share/zsh/vendor-completions/_pixopher
+        packager: deb
+      - src: packaging/completions/pxo.zsh
+        dst: /usr/share/zsh/vendor-completions/_pxo
+        packager: deb
+      - src: packaging/completions/pixopher.zsh
+        dst: /usr/share/zsh/site-functions/_pixopher
+        packager: rpm
+      - src: packaging/completions/pxo.zsh
+        dst: /usr/share/zsh/site-functions/_pxo
+        packager: rpm
+      - src: LICENSE
+        dst: /usr/share/doc/pixopher/copyright
+        packager: deb
+      - src: third_party/spleen/LICENSE
+        dst: /usr/share/doc/pixopher/LICENSE.spleen
+        packager: deb
+      - src: internal/jpeg444/LICENSE
+        dst: /usr/share/doc/pixopher/LICENSE.jpeg444
+        packager: deb
+      - src: LICENSE
+        dst: /usr/share/licenses/pixopher/LICENSE
+        packager: rpm
+      - src: third_party/spleen/LICENSE
+        dst: /usr/share/licenses/pixopher/LICENSE.spleen
+        packager: rpm
+      - src: internal/jpeg444/LICENSE
+        dst: /usr/share/licenses/pixopher/LICENSE.jpeg444
+        packager: rpm
+
+# Without its token or key, a release leaves the tap and the AUR alone instead
+# of failing halfway. The files are still written to dist/.
+homebrew_casks:
+  - name: pixopher
+    binaries: [pixopher, pxo]
+    homepage: https://github.com/CeyhunBoran/pixopher
+    description: Pixel art CLI for AI agents, with a live view for humans
+    completions:
+      bash: completions/pixopher.bash
+      zsh: completions/pixopher.zsh
+      fish: completions/pixopher.fish
+    # `completions` holds one file per shell, so the short name's go here.
+    custom_block: |
+      bash_completion "completions/pxo.bash"
+      zsh_completion "completions/pxo.zsh"
+      fish_completion "completions/pxo.fish"
+    # The binaries are not signed with an Apple account, and macOS refuses to
+    # start a downloaded program that isn't.
+    hooks:
+      post:
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/pixopher", "{{ .StagedPath }}/pxo"]
+          end
+    commit_author:
+      name: Ceyhun Boran
+      email: CeyhunBoran@users.noreply.github.com
+    commit_msg_template: "chore: update {{ .ProjectName }} to {{ .Tag }}"
+    skip_upload: '{{ if isEnvSet "HOMEBREW_TAP_TOKEN" }}auto{{ else }}true{{ end }}'
+    repository:
+      owner: CeyhunBoran
+      name: homebrew-tap
+      token: '{{ envOrDefault "HOMEBREW_TAP_TOKEN" "" }}'
+
+aurs:
+  - name: pixopher-bin
+    homepage: https://github.com/CeyhunBoran/pixopher
+    description: Pixel art CLI for AI agents, with a live view for humans
+    maintainers:
+      - Ceyhun Boran <CeyhunBoran@users.noreply.github.com>
+    license: MIT
+    provides: [pixopher, pxo]
+    conflicts: [pixopher]
+    package: |-
+      install -Dm755 -t "${pkgdir}/usr/bin" pixopher
+      ln -s pixopher "${pkgdir}/usr/bin/pxo"
+      install -Dm644 -t "${pkgdir}/usr/share/licenses/pixopher-bin" LICENSE LICENSE.spleen LICENSE.jpeg444
+      for name in pixopher pxo; do
+        install -Dm644 "completions/$name.bash" "${pkgdir}/usr/share/bash-completion/completions/$name"
+        install -Dm644 "completions/$name.zsh" "${pkgdir}/usr/share/zsh/site-functions/_$name"
+        install -Dm644 "completions/$name.fish" "${pkgdir}/usr/share/fish/vendor_completions.d/$name.fish"
+      done
+    commit_author:
+      name: Ceyhun Boran
+      email: CeyhunBoran@users.noreply.github.com
+    commit_msg_template: "chore: update to {{ .Tag }}"
+    skip_upload: '{{ if isEnvSet "AUR_KEY" }}auto{{ else }}true{{ end }}'
+    git_url: ssh://aur@aur.archlinux.org/pixopher-bin.git
+    private_key: '{{ envOrDefault "AUR_KEY" "" }}'
+
+dockers_v2:
+  - ids: [pixopher, pxo]
+    dockerfile: packaging/Dockerfile
+    images: [ghcr.io/ceyhunboran/pixopher]
+    tags:
+      - "{{ .Version }}"
+      - "{{ if not .Prerelease }}latest{{ end }}"
+    platforms: [linux/amd64, linux/arm64]
+    extra_files:
+      - LICENSE
+      - third_party/spleen/LICENSE
+      - internal/jpeg444/LICENSE
+    labels:
+      org.opencontainers.image.source: https://github.com/CeyhunBoran/pixopher
+      org.opencontainers.image.description: Pixel art CLI for AI agents, with a live view for humans
+      org.opencontainers.image.licenses: MIT
+      org.opencontainers.image.version: "{{ .Version }}"
+      org.opencontainers.image.revision: "{{ .FullCommit }}"

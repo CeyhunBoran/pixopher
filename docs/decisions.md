@@ -92,7 +92,7 @@ The web viewer can trigger undo/restore, so a random token guards those
 actions.
 
 **D15: Distribution via go install, GitHub releases, Homebrew, Docker, deb/rpm/AUR** (2026-11-23)
-*Status*: current.
+*Status*: current; D174 says how the packages are made.
 `go install` from M0 and release binaries from M3 (goreleaser). The rest
 comes in M11.
 
@@ -1997,7 +1997,7 @@ than the last one shown, and kitty mode uploads only a changed image.
 `TestKittyUploadsOnlyWhatChanged` the third.
 
 **D101: Release archives hold both binaries, stamped with the tag and the commit date** (2026-12-08)
-*Status*: partly overtaken: "nothing else publishes" holds for releases; the GitHub Pages job of D96 has its own workflow.
+*Status*: partly overtaken by D174 (archives hold completion scripts, and a release also publishes packages); and by D96: "nothing else publishes" holds for releases; the GitHub Pages job of D96 has its own workflow.
 Builds on D15, D21 and D73.
 - **Builds**: `.goreleaser.yaml` builds `cmd/pixopher` and `cmd/pxo` for
   linux, darwin and windows on amd64 and arm64, with `CGO_ENABLED=0` and
@@ -4050,3 +4050,27 @@ rest was chosen while building.
   a map that the caller draws (a second file format for one picture), and a random one
   (output is deterministic).
 - **Over MCP the map comes back as an image**, as the sheet of `look` does.
+
+**D174: What the packages are called, and how each one installs** (2026-12-25)
+*Status*: current. It carries out D15 and D146, and overtakes two parts of D101.
+The user chose the first three.
+- **Homebrew is a cask that removes the quarantine mark on macOS.** The
+  binaries have no Apple signature, so macOS would refuse to start them.
+  Rejected: a formula built from source (needs Go and our own publishing step;
+  goreleaser has deprecated its formulas), a cask that only prints the
+  `xattr` command (the first run fails), and signing (a yearly fee).
+  *Cost*: the recipe skips a macOS check, and Apple may close that way.
+- **The tap is `CeyhunBoran/homebrew-tap`**, so the command is
+  `brew install --cask ceyhunboran/tap/pixopher`. Rejected: `homebrew-pixopher`
+  (a repetitive command, and one tap per tool).
+- **Packages name a GitHub noreply address** as maintainer. *Cost*: nobody can
+  write to it; the homepage leads to the issues.
+- **Names**: `pixopher` for the cask, deb and rpm, `pixopher-bin` in the AUR
+  (its rule for prebuilt binaries), `ghcr.io/ceyhunboran/pixopher` for the image.
+- **The archives hold completion scripts** for bash, zsh and fish under both names,
+  because the cask and the AUR package install from the archive.
+- **In the deb, rpm and AUR packages `pxo` is a link**, which halves them. Archives and the
+  image keep two binaries.
+- **The image is Alpine with `pxo` as entrypoint and `/work` as directory.** Rejected:
+  `scratch` (a CI job that runs inside the image needs a shell).
+- **A missing token skips the tap or the AUR** and doesn't fail the release.

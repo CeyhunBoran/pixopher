@@ -114,6 +114,7 @@ the next command.
 ```
 cmd/pixopher/          main
 cmd/pxo/               the same main under the short name, for `go install` users [done]
+packaging/             Dockerfile, completion scripts and install checks for releases
 internal/
   errs/       stable error codes (*errs.Error), exit codes; no internal imports
   doc/        document model: Doc, Palette, Ramp, Layer, Frame, Cel, Region, Anchor, Part

@@ -38,3 +38,22 @@ jobs:
         env:
           PIXOPHER_BUDGET: "1"
         run: go test -run 'TestBudget(64|1024)' -count=1 -v ./internal/cli
+
+  # A mistake in the release config would otherwise show up only on a tag.
+  packages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: docker/setup-buildx-action@v4
+      - uses: goreleaser/goreleaser-action@v7
+        with:
+          distribution: goreleaser
+          version: "~> v2"
+          args: release --snapshot --clean
+      - name: install each package in a container
+        run: packaging/check.sh deb rpm aur docker

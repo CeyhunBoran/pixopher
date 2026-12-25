@@ -3,3 +3,5 @@
 /pixopher.exe
 /dist/
 .vscode
+# completion scripts that packaging/completions.sh writes for a release
+/packaging/completions/

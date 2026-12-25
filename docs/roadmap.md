@@ -184,9 +184,10 @@ using only MCP tools, with viewers updating live.
 
 ## M11: Distribution and 1.0
 
-- [ ] Homebrew tap (goreleaser), Docker image (headless, for CI agents)
-- [ ] `.deb` / `.rpm` (goreleaser nfpm) and AUR package
-- [ ] `completion --name`, and shell completion for both `pixopher` and `pxo`, installed by the packages above
+- [ ] Homebrew tap, Docker image (headless, for CI agents): built and checked, see [packaging](packaging.md); open until published
+- [x] `.deb` / `.rpm` packages (goreleaser nfpm)
+- [ ] AUR package `pixopher-bin`: built and checked; open until published
+- [x] `completion --name`, and shell completion for both `pixopher` and `pxo`, installed by the packages above
 - [ ] Tileset files that say which tile is for which neighbors, for the game editors that testers use (once they say which)
 - [ ] Format version frozen at `pixopher = 1`, with a stability promise for the CLI, error codes and atlas JSON
 - [ ] Full docs pass: every `[planned]` marker is `[done]` or moved to a post-1.0 list

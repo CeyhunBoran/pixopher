@@ -45,7 +45,23 @@ real terminal by [`docs/media/record.sh`](docs/media/record.sh).*
 
 Prebuilt binaries for linux, macOS and Windows (amd64 and arm64) are on the
 [releases page](https://github.com/CeyhunBoran/pixopher/releases). Each
-archive holds both `pxo` and `pixopher`. With Go installed:
+archive holds both `pxo` and `pixopher`.
+
+From the release after 0.6 on, there are packages too, with shell completion
+for both names:
+
+```sh
+brew install --cask ceyhunboran/tap/pixopher       # macOS
+sudo apt install ./pixopher_*_linux_amd64.deb      # from the releases page
+sudo dnf install ./pixopher_*_linux_amd64.rpm
+yay -S pixopher-bin                                # Arch Linux
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/ceyhunboran/pixopher --help
+```
+
+The binaries are not signed with an Apple account, so the Homebrew cask
+removes the quarantine mark that macOS puts on them.
+
+With Go installed:
 
 ```sh
 go install github.com/CeyhunBoran/pixopher/cmd/pxo@latest
