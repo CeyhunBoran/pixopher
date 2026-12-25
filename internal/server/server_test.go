@@ -536,10 +536,6 @@ func TestClientWithoutTheRuntimeDirectory(t *testing.T) {
 			t.Fatal(err)
 		}
 		bare := &Client{Getenv: func(string) string { return "" }, Build: "test"}
-		if s.docs[0].link == "" {
-			_ = s.Close()
-			t.Skip("no symbolic links here")
-		}
 		if res := f.mustApply(bare, "px 1,1 ink"); res.Rev != 1 {
 			t.Errorf("result %+v", res)
 		}

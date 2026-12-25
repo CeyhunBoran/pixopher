@@ -166,7 +166,7 @@ func (b Direct) Load(path string) (*doc.Doc, error) {
 
 // load is Load that also returns the bytes it parsed.
 func (b Direct) load(path string) (*doc.Doc, []byte, error) {
-	data, err := os.ReadFile(path)
+	data, err := pxofile.ReadFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil, noFile(path)
 	}
@@ -475,7 +475,7 @@ func (b Direct) History(path string) (*doc.Doc, history.Chain, error) {
 		time.Sleep(historyRetryWait) // for the append
 	}
 	if len(log) > 0 && last() > d.Rev {
-		if now, err := os.ReadFile(file); err == nil && !bytes.Equal(now, data) {
+		if now, err := pxofile.ReadFile(file); err == nil && !bytes.Equal(now, data) {
 			log = slices.DeleteFunc(log, func(e pxofile.Entry) bool { return e.Rev > d.Rev })
 		}
 	}
@@ -561,7 +561,7 @@ func (t *txn) commit(res Result, entries []pxofile.Entry, opt Options) (Result, 
 	}
 	// The lock doesn't stop an editor or git, and a paced run takes long
 	// enough for someone to use one.
-	if now, err := os.ReadFile(t.path); err != nil || !bytes.Equal(now, t.data) {
+	if now, err := pxofile.ReadFile(t.path); err != nil || !bytes.Equal(now, t.data) {
 		return Result{}, errs.New(errs.RevConflict, "another program changed %s while this command ran", t.name).
 			WithHint("its change was kept and nothing was written; look at the document again, then retry")
 	}
@@ -747,8 +747,15 @@ func ioErr(err error) error {
 // setAside renames the file at path to a new name next to it and returns that,
 // or "" when there is no such file.
 func setAside(path string) (string, error) {
-	if _, err := os.Lstat(path); errors.Is(err, fs.ErrNotExist) {
+	st, err := os.Lstat(path)
+	if errors.Is(err, fs.ErrNotExist) {
 		return "", nil
+	}
+	if err != nil {
+		return "", ioErr(err)
+	}
+	if st.IsDir() { // Windows would let it be moved
+		return "", errs.New(errs.IO, "%s is a directory", path)
 	}
 	f, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".old-*")
 	if err != nil {

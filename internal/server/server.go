@@ -110,7 +110,7 @@ type served struct {
 	path, key string // absolute path, and its name in the runtime directory
 	token     string // TCP only
 	endpoint  string // the socket or port file to remove
-	link      string // to endpoint, from the directory of clients without XDG_RUNTIME_DIR; "" for none
+	pointer   string // a port file for clients without XDG_RUNTIME_DIR; "" for none
 	lock      *engine.DocLock
 	listener  net.Listener
 	watcher   *fsnotify.Watcher // for edits from outside
@@ -181,8 +181,8 @@ func (s *Server) Close() error {
 		if err := os.Remove(d.endpoint); err != nil && !errors.Is(err, os.ErrNotExist) {
 			errList = append(errList, err)
 		}
-		if d.link != "" {
-			_ = os.Remove(d.link)
+		if d.pointer != "" {
+			_ = os.Remove(d.pointer)
 		}
 		d.lock.Release() // last: the next server puts its files at the same paths
 	}
@@ -223,13 +223,13 @@ func (s *Server) add(file string) error {
 		lock.Release()
 		return err
 	}
-	s.linkFrom(d)
+	s.pointTo(d)
 	d.backend = engine.Direct{Held: true, Cache: &d.cache}
 	if err := s.follow(d); err != nil {
 		_ = d.listener.Close()
 		_ = os.Remove(d.endpoint)
-		if d.link != "" {
-			_ = os.Remove(d.link)
+		if d.pointer != "" {
+			_ = os.Remove(d.pointer)
 		}
 		lock.Release()
 		return err
@@ -272,13 +272,7 @@ func (s *Server) listen(d *served) error {
 	}
 	d.listener, d.endpoint, d.token = l, portFile, rand.Text()
 	d.Network, d.Address.Address = "tcp", l.Addr().String()
-	data, err := json.Marshal(port{Address: d.Address.Address, Token: d.token})
-	if err == nil {
-		// Written whole and then renamed, so a client never reads half.
-		if err = os.WriteFile(portFile+".tmp", data, 0o600); err == nil {
-			err = os.Rename(portFile+".tmp", portFile)
-		}
-	}
+	err = writePort(portFile, port{Address: d.Address.Address, Token: d.token})
 	if err != nil {
 		_ = l.Close()
 		return &errs.Error{Code: errs.IO, Message: err.Error()}
@@ -286,21 +280,34 @@ func (s *Server) listen(d *served) error {
 	return nil
 }
 
-// linkFrom leaves a link to d's socket or port file in the last of the
-// runtime directories, the one that every client looks in. A client that was
-// started without XDG_RUNTIME_DIR, by cron or in a container's shell, would
-// else see only a locked document. Serving works without the link.
-func (s *Server) linkFrom(d *served) {
+// writePort writes a port file whole and then renames it, so that a client never
+// reads half.
+func writePort(file string, p port) error {
+	data, err := json.Marshal(p)
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(file+".tmp", data, 0o600); err != nil {
+		return err
+	}
+	return os.Rename(file+".tmp", file)
+}
+
+// pointTo leaves a port file that names d's address in the last of the runtime
+// directories, the one that every client looks in. A client that was started
+// without XDG_RUNTIME_DIR, by cron or in a container's shell, would else see
+// only a locked document. It is no link to the socket, because Windows can't
+// connect through one. Serving works without it.
+func (s *Server) pointTo(d *served) {
 	dirs := runtimeDirs(s.cfg.Getenv)
 	last := dirs[len(dirs)-1]
 	if filepath.Dir(d.endpoint) == last || os.MkdirAll(last, 0o700) != nil || !private(last) {
 		return
 	}
 	_ = os.Remove(filepath.Join(last, d.key+sockExt)) // a dead server's
-	_ = os.Remove(filepath.Join(last, d.key+portExt))
-	link := filepath.Join(last, filepath.Base(d.endpoint))
-	if os.Symlink(d.endpoint, link) == nil {
-		d.link = link
+	file := filepath.Join(last, d.key+portExt)
+	if writePort(file, port{Network: d.Network, Address: d.Address.Address, Token: d.token}) == nil {
+		d.pointer = file
 	}
 }
 
@@ -546,7 +553,7 @@ func (s *Server) parseCreate(c call) (ops.Call, error) {
 // follow reads d as viewers first see it and watches for edits from outside,
 // which the lock doesn't stop: an editor, or git. Its lock is held.
 func (s *Server) follow(d *served) error {
-	data, err := os.ReadFile(d.path)
+	data, err := pxofile.ReadFile(d.path)
 	if err != nil {
 		return &errs.Error{Code: errs.IO, Message: err.Error()}
 	}
@@ -603,7 +610,7 @@ func (s *Server) follow(d *served) error {
 // what they were told about. A file that can't be read, such as one an editor
 // has half written, is looked at again on the next change. d.mu is held.
 func (s *Server) reread(d *served) {
-	data, err := os.ReadFile(d.path)
+	data, err := pxofile.ReadFile(d.path)
 	if err != nil || bytes.Equal(data, d.seen) {
 		return
 	}

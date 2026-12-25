@@ -10,6 +10,7 @@ import (
 
 	"github.com/CeyhunBoran/pixopher/internal/doc"
 	"github.com/CeyhunBoran/pixopher/internal/history"
+	"github.com/CeyhunBoran/pixopher/internal/pxofile"
 )
 
 // StateFile is where `look` records the rev of each document it looked at,
@@ -109,7 +110,7 @@ func RecordLook(path string, rev int) error {
 // readLookState reads StateFile; a missing one is empty.
 func readLookState() (lookState, error) {
 	var s lookState
-	data, err := os.ReadFile(filepath.FromSlash(StateFile))
+	data, err := pxofile.ReadFile(filepath.FromSlash(StateFile))
 	if errors.Is(err, fs.ErrNotExist) {
 		return s, nil
 	}

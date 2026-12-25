@@ -270,12 +270,12 @@ func TestReplaceKeepsEverythingWhenItFails(t *testing.T) {
 	if err := os.WriteFile(mine, []byte("a backup"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.MkdirAll(filepath.Join(log, "x"), 0o755); err != nil { // a file can't take its place
+	o := opts()
+	o.Force = true
+	if err := os.MkdirAll(filepath.Join(log, "x"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	before := read(t, path)
-	o := opts()
-	o.Force = true
 	if _, err := (Direct{}).Create(path, newCall(t, path, "--size", "4x4"), o); err == nil {
 		t.Fatal("no error")
 	}

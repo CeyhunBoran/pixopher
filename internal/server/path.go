@@ -16,6 +16,7 @@ const (
 
 // port is the content of a port file.
 type port struct {
+	Network string `json:"network,omitempty"` // of Address: tcp when empty, or unix
 	Address string `json:"address"`
 	Token   string `json:"token"`
 }

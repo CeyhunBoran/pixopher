@@ -81,7 +81,7 @@ mode is fine for most agent work. That matters because agents batch.
 - **[done]** holds its documents parsed in memory (no parse per command),
 - **[done]** listens on a local socket per document: a Unix socket at
   `$XDG_RUNTIME_DIR/pixopher/<hash-of-abs-path>.sock` (fallback
-  `os.TempDir()/pixopher-<uid>`, where the server also leaves a link for
+  `os.TempDir()/pixopher-<uid>`, where the server also leaves a `.port` file for
   clients that have no `XDG_RUNTIME_DIR`) on every OS, Windows included, falling back
   to `127.0.0.1` TCP with a token in a private `.port` file where Unix
   sockets are unavailable,

@@ -2,7 +2,6 @@ package engine
 
 import (
 	"bytes"
-	"os"
 	"sync"
 
 	"github.com/CeyhunBoran/pixopher/internal/doc"
@@ -28,7 +27,7 @@ type parsed struct {
 // document that can't be read or parsed is not kept: that Load reports why.
 func (c *Cache) Warm(path string) {
 	path = pxofile.RealPath(path) // the name a transaction loads it by
-	data, err := os.ReadFile(path)
+	data, err := pxofile.ReadFile(path)
 	if err != nil {
 		return
 	}

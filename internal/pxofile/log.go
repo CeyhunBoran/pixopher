@@ -379,7 +379,7 @@ func lastLineStart(f *os.File) (int64, error) {
 // error: the document then has no history. An incomplete last line (a
 // crash during append) is ignored; any other bad line is a parse_error.
 func ReadLog(path string) ([]Entry, error) {
-	data, err := os.ReadFile(path)
+	data, err := ReadFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}

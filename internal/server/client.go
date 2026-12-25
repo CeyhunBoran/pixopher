@@ -1,6 +1,7 @@
 package server
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"net"
@@ -207,7 +208,7 @@ func dial(getenv func(string) string, k string) (net.Conn, string, greeting, err
 			if err != nil || json.Unmarshal(data, &p) != nil {
 				continue
 			}
-			network, address, token = "tcp", p.Address, p.Token
+			network, address, token = cmp.Or(p.Network, "tcp"), p.Address, p.Token
 		}
 		conn, err := net.DialTimeout(network, address, greetTimeout)
 		if err != nil {
