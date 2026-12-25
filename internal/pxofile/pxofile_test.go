@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -593,5 +594,53 @@ func TestReferenceLayer(t *testing.T) {
 	off := strings.Replace(src, "reference = true", "reference = false", 1)
 	if d := mustParse(t, []byte(off)); d.Layers[0].Reference || strings.Contains(string(mustSerialize(t, d)), "reference") {
 		t.Error("reference = false is not the default")
+	}
+}
+
+// TestKeysInAnotherCase: a key is only known as it is documented, at every
+// depth, and names that are the user's are free.
+func TestKeysInAnotherCase(t *testing.T) {
+	const head = "pixopher = 1\nsize = [4, 1]\n"
+	const rest = "[palette]\na = [\"#ff0000\", \"red\"]\n[Regions]\n"
+	for _, tt := range []struct{ src, key string }{
+		{"Pixopher = 1\nsize = [4, 1]\n", "Pixopher"},
+		{head + "Rev = 3\n", "Rev"},
+		{head + rest, "Regions"},
+		{head + "[Palette]\na = [\"#ff0000\", \"red\"]\n", "Palette"},
+		{head + "[meta]\nTitle = \"x\"\n", "meta.Title"},
+		{head + "[[layers]]\nname = \"l\"\n[[cels]]\nlayer = \"l\"\ngrid = \"....\"\nGrid = \"....\"\n", "cels.Grid"},
+		{head + "[[Cels]]\nlayer = \"l\"\n", "Cels"},
+	} {
+		for range 5 { // the library goes over a map
+			_, err := Parse([]byte(tt.src))
+			if err == nil || errs.CodeOf(err) != errs.ParseError || !strings.Contains(err.Error(), tt.key) {
+				t.Fatalf("%q: %v, want parse_error about %s", tt.src, err, tt.key)
+			}
+		}
+	}
+	if _, err := Parse([]byte(head + "[palette]\nA = [\"#ff0000\", \"red\"]\na = [\"#00ff00\", \"green\"]\n[[layers]]\nname = \"L\"\n[regions]\nHead = [0, 0, 1, 1]\n")); err != nil {
+		t.Error(err)
+	}
+}
+
+// TestTooManyRLERows fails before the rows are unpacked.
+func TestTooManyRLERows(t *testing.T) {
+	d, err := doc.New(4, 4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows := slices.Repeat([]string{"1024."}, doc.MaxSize+1)
+	if n := testing.AllocsPerRun(1, func() { _, err = newDecoder(d).decodeRLE("test", rows) }); n > 50 {
+		t.Errorf("%v allocations", n)
+	}
+	if errs.CodeOf(err) != errs.GridMismatch {
+		t.Error(err)
+	}
+}
+
+func TestUnknownBlendMode(t *testing.T) {
+	_, err := Parse([]byte("pixopher = 1\nsize = [4, 1]\n[[layers]]\nname = \"l\"\nblend = \"foo\"\n"))
+	if errs.CodeOf(err) != errs.ParseError {
+		t.Errorf("err = %v", err)
 	}
 }

@@ -128,3 +128,40 @@ func TestCheckpointRestoreTranscript(t *testing.T) {
 
 	golden.Check(t, filepath.Join(testdata, "checkpoint.golden"), []byte(s.out.String()))
 }
+
+// TestLogIsPrintableAndNamesGaps: what a log says can't reach the terminal as control
+// characters, and an entry missing in the middle is warned about.
+func TestLogIsPrintableAndNamesGaps(t *testing.T) {
+	t.Chdir(t.TempDir())
+	s := &session{t: t, env: map[string]string{}, ops: ops.Default}
+	for _, l := range []string{"new a.pxo --size 8x8", "px a.pxo 1,1 ink", "px a.pxo 2,1 ink", "px a.pxo 3,1 ink"} {
+		if s.sh(l) != 0 {
+			t.Fatal(s.out.String())
+		}
+	}
+	data, err := os.ReadFile("a.pxo.log")
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.SplitAfter(string(data), "\n")
+	lines[2] = strings.Replace(lines[2], `"author":"cli"`, `"author":"\u001b[2Jx\u009b","msg":"caf\u00e9\u0007"`, 1)
+	if err := os.WriteFile("a.pxo.log", []byte("\ufeff"+lines[0]+lines[2]), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s.out.Reset()
+	s.sh("log a.pxo")
+	out := s.out.String()
+	for _, want := range []string{`\x1b[2Jx\u009b`, `café\a`, "no entry for rev 2"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("no %q in\n%s", want, out)
+		}
+	}
+	if strings.ContainsAny(out, "\x1b\a\u009b") {
+		t.Errorf("control characters in %q", out)
+	}
+	s.out.Reset()
+	s.sh("restore a.pxo 0")
+	if !strings.Contains(s.out.String(), "the oldest rev it reaches is 2") {
+		t.Error(s.out.String())
+	}
+}

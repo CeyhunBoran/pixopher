@@ -263,7 +263,8 @@ empty, and additive, so `pixopher = 1` stays.
 ### Unknown keys
 
 Readers reject keys they don't know with `parse_error`, so a rewrite never
-silently drops data.
+silently drops data. A key in another case, such as `[Meta]`, is one of them.
+So is an unknown `blend` mode, which would be drawn as something else.
 
 ### Canonical serialization
 

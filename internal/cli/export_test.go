@@ -244,3 +244,27 @@ func TestExportBackgroundVariant(t *testing.T) {
 		}
 	}
 }
+
+// TestExportLimitsAndSpellings: two spellings of one file are one, and a loop
+// count that a GIF can't hold is refused.
+func TestExportLimitsAndSpellings(t *testing.T) {
+	t.Chdir(t.TempDir())
+	s := &session{t: t, env: map[string]string{}, ops: ops.Default}
+	for _, tt := range []struct {
+		line string
+		code int
+	}{
+		{"new a.pxo --size 8x8", 0},
+		{"export a.pxo s.png --sheet row --atlas ./s.png", 1},
+		{"export a.pxo a.gif --loop 65537", 1},
+		{"export a.pxo a.gif --timelapse --loop 65537", 1},
+		{"export a.pxo a.gif --loop 65536", 0},
+	} {
+		if code := s.sh(tt.line); code != tt.code {
+			t.Errorf("%s: exit %d, want %d\n%s", tt.line, code, tt.code, s.out.String())
+		}
+	}
+	if _, err := os.Stat("s.png"); !os.IsNotExist(err) {
+		t.Error("the refused export wrote a file")
+	}
+}

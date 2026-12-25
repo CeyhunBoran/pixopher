@@ -289,7 +289,13 @@ func (c Chain) latestOther(author string) pxofile.Entry {
 	return pxofile.Entry{}
 }
 
-type pixKey struct{ layer, frame, x, y int }
+// pixKey names a pixel in a map. A step can touch every pixel of an animation, so
+// it is half the size that it would be with int.
+type pixKey struct{ layer, frame, x, y int32 }
+
+func pixelKey(layer, frame, x, y int) pixKey {
+	return pixKey{int32(layer), int32(frame), int32(x), int32(y)}
+}
 
 // apply reverts t on d (re-applies it for a redo) and returns what changed.
 // start is d's palette before the first step of this undo or redo, and orig
@@ -300,11 +306,11 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 		verb = "redoing"
 	}
 	name := fmt.Sprintf("rev %d (%s)", t.Rev, t.Tx)
-	pixels, width, err := pxofile.DecodePixelsWidth(t.Undo.Pixels)
+	meta, err := pxofile.DecodeMeta(t.Undo.Meta)
 	if err != nil {
 		return ops.Change{}, err
 	}
-	meta, err := pxofile.DecodeMeta(t.Undo.Meta)
+	pixels, width, err := pxofile.DecodePixelsWidth(t.Undo.Pixels, room(d, meta))
 	if err != nil {
 		return ops.Change{}, err
 	}
@@ -454,7 +460,7 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 		// The checks below overlap, and a pixel counts once.
 		changed := map[pixKey]bool{}
 		add := func(p doc.PixelDelta) {
-			k := pixKey{p.Layer, p.Frame, p.X, p.Y}
+			k := pixelKey(p.Layer, p.Frame, p.X, p.Y)
 			if changed[k] {
 				return
 			}
@@ -756,7 +762,7 @@ func (c Chain) merge(d *doc.Doc, plan *headerPlan, pixels []doc.PixelDelta, to f
 			}
 			return gone(toPal[to(p)], fmt.Sprintf("pixel %d,%d", p.X, p.Y))
 		}
-		own[pixKey{p.Layer, linkFrame(d, p.Layer, p.Frame), p.X, p.Y}] = v
+		own[pixelKey(p.Layer, linkFrame(d, p.Layer, p.Frame), p.X, p.Y)] = v
 	}
 	if !renum.same {
 		for _, ck := range d.CelKeys() {
@@ -766,7 +772,7 @@ func (c Chain) merge(d *doc.Doc, plan *headerPlan, pixels []doc.PixelDelta, to f
 			}
 			for i, v := range cel.Pix {
 				x, y := i%d.W, i/d.W
-				if _, ok := own[pixKey{ck.Layer, ck.Frame, x, y}]; ok {
+				if _, ok := own[pixelKey(ck.Layer, ck.Frame, x, y)]; ok {
 					continue
 				}
 				n, ok := renum.index(v)
@@ -778,7 +784,7 @@ func (c Chain) merge(d *doc.Doc, plan *headerPlan, pixels []doc.PixelDelta, to f
 		}
 	}
 	for _, p := range pixels {
-		set(p.Layer, p.Frame, p.X, p.Y, own[pixKey{p.Layer, linkFrame(d, p.Layer, p.Frame), p.X, p.Y}])
+		set(p.Layer, p.Frame, p.X, p.Y, own[pixelKey(p.Layer, linkFrame(d, p.Layer, p.Frame), p.X, p.Y)])
 	}
 	return nil
 }
@@ -789,7 +795,7 @@ func (c Chain) merge(d *doc.Doc, plan *headerPlan, pixels []doc.PixelDelta, to f
 func renamed(d *doc.Doc, plan *headerPlan, pixels []doc.PixelDelta) []doc.PixelDelta {
 	own := make(map[pixKey]bool, len(pixels))
 	for _, p := range pixels {
-		own[pixKey{p.Layer, linkFrame(d, p.Layer, p.Frame), p.X, p.Y}] = true
+		own[pixelKey(p.Layer, linkFrame(d, p.Layer, p.Frame), p.X, p.Y)] = true
 	}
 	from, to := d.Palette.Entries, plan.to.Palette.Entries
 	var out []doc.PixelDelta
@@ -801,7 +807,7 @@ func renamed(d *doc.Doc, plan *headerPlan, pixels []doc.PixelDelta) []doc.PixelD
 		for i, v := range cel.Pix {
 			x, y := i%d.W, i/d.W
 			if (int(v) >= len(to) || !doc.SameKey(from[v].Key, to[v].Key)) &&
-				!own[pixKey{ck.Layer, ck.Frame, x, y}] {
+				!own[pixelKey(ck.Layer, ck.Frame, x, y)] {
 				out = append(out, doc.PixelDelta{Layer: ck.Layer, Frame: ck.Frame, X: x, Y: y, Before: v})
 			}
 		}
@@ -814,7 +820,7 @@ func renamed(d *doc.Doc, plan *headerPlan, pixels []doc.PixelDelta) []doc.PixelD
 func drawnSince(d *doc.Doc, keys []string, since map[pixKey]string, pixels []doc.PixelDelta) []doc.PixelDelta {
 	own := make(map[pixKey]bool, len(pixels))
 	for _, p := range pixels {
-		own[pixKey{p.Layer, linkFrame(d, p.Layer, p.Frame), p.X, p.Y}] = true
+		own[pixelKey(p.Layer, linkFrame(d, p.Layer, p.Frame), p.X, p.Y)] = true
 	}
 	var out []doc.PixelDelta
 	for _, ck := range d.CelKeys() {
@@ -823,11 +829,11 @@ func drawnSince(d *doc.Doc, keys []string, since map[pixKey]string, pixels []doc
 			continue
 		}
 		for i, v := range cel.Pix {
-			at := pixKey{ck.Layer, ck.Frame, i % d.W, i / d.W}
+			at := pixelKey(ck.Layer, ck.Frame, i%d.W, i/d.W)
 			was, written := since[at]
 			k := d.Palette.Entries[v].Key
 			if written && !own[at] && slices.Contains(keys, k) && !doc.SameKey(was, k) {
-				out = append(out, doc.PixelDelta{Layer: ck.Layer, Frame: ck.Frame, X: at.x, Y: at.y, Before: v})
+				out = append(out, doc.PixelDelta{Layer: ck.Layer, Frame: ck.Frame, X: int(at.x), Y: int(at.y), Before: v})
 			}
 		}
 	}
@@ -839,7 +845,7 @@ func drawnSince(d *doc.Doc, keys []string, since map[pixKey]string, pixels []doc
 func cutOff(d *doc.Doc, w, h int, pixels []doc.PixelDelta) []doc.PixelDelta {
 	own := make(map[pixKey]bool, len(pixels))
 	for _, p := range pixels {
-		own[pixKey{p.Layer, linkFrame(d, p.Layer, p.Frame), p.X, p.Y}] = true
+		own[pixelKey(p.Layer, linkFrame(d, p.Layer, p.Frame), p.X, p.Y)] = true
 	}
 	var out []doc.PixelDelta
 	for _, ck := range d.CelKeys() {
@@ -849,7 +855,7 @@ func cutOff(d *doc.Doc, w, h int, pixels []doc.PixelDelta) []doc.PixelDelta {
 		}
 		for i, v := range cel.Pix {
 			x, y := i%d.W, i/d.W
-			if v != doc.Transparent && (x >= w || y >= h) && !own[pixKey{ck.Layer, ck.Frame, x, y}] {
+			if v != doc.Transparent && (x >= w || y >= h) && !own[pixelKey(ck.Layer, ck.Frame, x, y)] {
 				out = append(out, doc.PixelDelta{Layer: ck.Layer, Frame: ck.Frame, X: x, Y: y})
 			}
 		}
@@ -863,7 +869,7 @@ func cutOff(d *doc.Doc, w, h int, pixels []doc.PixelDelta) []doc.PixelDelta {
 func linkedOver(d *doc.Doc, links []doc.LinkDelta, redo bool, pixels []doc.PixelDelta) []doc.PixelDelta {
 	own := make(map[pixKey]bool, len(pixels))
 	for _, p := range pixels {
-		own[pixKey{p.Layer, p.Frame, p.X, p.Y}] = true
+		own[pixelKey(p.Layer, p.Frame, p.X, p.Y)] = true
 	}
 	var out []doc.PixelDelta
 	for _, l := range links {
@@ -877,7 +883,7 @@ func linkedOver(d *doc.Doc, links []doc.LinkDelta, redo bool, pixels []doc.Pixel
 		}
 		for i, v := range cel.Pix {
 			x, y := i%d.W, i/d.W
-			if v != doc.Transparent && !own[pixKey{l.Layer, l.Frame, x, y}] {
+			if v != doc.Transparent && !own[pixelKey(l.Layer, l.Frame, x, y)] {
 				out = append(out, doc.PixelDelta{Layer: l.Layer, Frame: l.Frame, X: x, Y: y, Before: v})
 			}
 		}
@@ -893,7 +899,7 @@ func lostCels(d *doc.Doc, layers, frames int, pixels []doc.PixelDelta) ([]doc.Pi
 	gone := func(k doc.CelKey) bool { return k.Layer >= layers || k.Frame >= frames }
 	own := make(map[pixKey]bool, len(pixels))
 	for _, p := range pixels {
-		own[pixKey{p.Layer, p.Frame, p.X, p.Y}] = true
+		own[pixelKey(p.Layer, p.Frame, p.X, p.Y)] = true
 	}
 	var px []doc.PixelDelta
 	var links []doc.LinkDelta
@@ -914,7 +920,7 @@ func lostCels(d *doc.Doc, layers, frames int, pixels []doc.PixelDelta) ([]doc.Pi
 		for i, v := range shown.Pix {
 			x, y := i%d.W, i/d.W
 			// The step clears its own pixels on cels that go as well.
-			if v != doc.Transparent && (!gone(src) || !own[pixKey{src.Layer, src.Frame, x, y}]) {
+			if v != doc.Transparent && (!gone(src) || !own[pixelKey(src.Layer, src.Frame, x, y)]) {
 				px = append(px, doc.PixelDelta{Layer: ck.Layer, Frame: ck.Frame, X: x, Y: y, Before: v})
 				n++
 			}
@@ -1012,16 +1018,17 @@ func (c Chain) blame(t pxofile.Entry, redo bool, pixels map[pixKey]bool, hit hea
 }
 
 func touchesPixels(e pxofile.Entry, pixels map[pixKey]bool) bool {
-	ps, _ := pxofile.DecodePixels(e.Undo.Pixels)
-	if slices.ContainsFunc(ps, func(p doc.PixelDelta) bool {
-		return pixels[pixKey{p.Layer, p.Frame, p.X, p.Y}]
-	}) {
+	hit := false
+	_ = pxofile.EachPixel(e.Undo.Pixels, func(p doc.PixelDelta) {
+		hit = hit || pixels[pixelKey(p.Layer, p.Frame, p.X, p.Y)]
+	})
+	if hit {
 		return true
 	}
 	// A cel linked or unlinked since counts for the pixels it shows.
 	return slices.ContainsFunc(pxofile.DecodeLinks(e.Undo.Links), func(l doc.LinkDelta) bool {
 		for k := range pixels {
-			if k.layer == l.Layer && k.frame == l.Frame {
+			if int(k.layer) == l.Layer && int(k.frame) == l.Frame {
 				return true
 			}
 		}

@@ -249,3 +249,9 @@ func TestParseGridBlockKeepGoing(t *testing.T) {
 		t.Fatalf("got %q, want %q", got, want)
 	}
 }
+
+func TestByteOrderMark(t *testing.T) {
+	if steps, err := Parse("\ufeffclear\n", ops.Default, nil, false); err != nil || len(steps) != 1 {
+		t.Errorf("%v, %v", steps, err)
+	}
+}

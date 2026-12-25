@@ -172,7 +172,7 @@ func TestUndoFromLog(t *testing.T) {
 	}
 	changes := make([]ops.Change, len(entries))
 	for i, e := range entries {
-		px, err := pxofile.DecodePixels(e.Undo.Pixels)
+		px, err := pxofile.DecodePixels(e.Undo.Pixels, 1<<24)
 		if err != nil {
 			t.Fatal(err)
 		}

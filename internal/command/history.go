@@ -113,5 +113,8 @@ func Log(b engine.Backend, path string, args ops.Args) (*LogResult, error) {
 	if warnings == nil {
 		warnings = []string{}
 	}
+	if gap := chain.Oldest(d.Rev); gap < d.Rev && gap >= chain.Entries[0].Rev {
+		warnings = append(warnings, fmt.Sprintf("the history log has no entry for rev %d, so no rev before it can be restored", gap))
+	}
 	return &LogResult{true, d.Rev, chain.Log(limit), warnings}, nil
 }

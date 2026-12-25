@@ -30,9 +30,6 @@ func init() {
 	}
 }
 
-// Blend modes a layer can have (docs/cli.md).
-var blendModes = []string{doc.DefaultBlend, "multiply", "add", "screen"}
-
 var layerArgSpec = ArgSpec{Name: "layer", Kind: KindString, Required: true, Help: "layer name or index"}
 
 // layerSpec returns the spec of a layer op with the layer as its first
@@ -388,7 +385,7 @@ type layerBlendOp struct{}
 func (layerBlendOp) Spec() Spec {
 	return layerSpec("blend", "Set how a layer is combined with the ones below",
 		[]string{"layer blend shadow multiply"},
-		ArgSpec{Name: "mode", Kind: KindEnum, Required: true, Enum: blendModes, Help: "normal, multiply, add or screen"})
+		ArgSpec{Name: "mode", Kind: KindEnum, Required: true, Enum: doc.BlendModes, Help: "normal, multiply, add or screen"})
 }
 
 func (layerBlendOp) Apply(ctx *Ctx, a Args) error {

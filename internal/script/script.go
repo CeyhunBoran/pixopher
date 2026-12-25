@@ -36,7 +36,8 @@ func Parse(src string, reg *ops.Registry, file ops.ReadFile, keepGoing bool) ([]
 		steps []Step
 		cur   Step
 	)
-	lines := strings.Split(src, "\n")
+	// Some editors start a UTF-8 file with a byte order mark.
+	lines := strings.Split(strings.TrimPrefix(src, "\ufeff"), "\n")
 	for i := 0; i < len(lines); i++ {
 		n := i + 1
 		line := strings.TrimSpace(strings.TrimSuffix(lines[i], "\r"))

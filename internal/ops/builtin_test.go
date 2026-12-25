@@ -915,7 +915,7 @@ func decode(t testing.TB, ch Change, width int) Change {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pix, err := pxofile.DecodePixels(pxofile.EncodePixels(ch.Pixels, width))
+	pix, err := pxofile.DecodePixels(pxofile.EncodePixels(ch.Pixels, width), 1<<24)
 	if err != nil {
 		t.Fatal(err)
 	}

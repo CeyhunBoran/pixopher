@@ -147,26 +147,69 @@ func EncodePixels(deltas []doc.PixelDelta, width int) string {
 	return base64.StdEncoding.EncodeToString(out)
 }
 
-// DecodePixels unpacks EncodePixels output.
-func DecodePixels(s string) ([]doc.PixelDelta, error) {
-	out, _, err := DecodePixelsWidth(s)
+// DecodePixels unpacks EncodePixels output. A few bytes can stand for millions of
+// pixels, so it fails when there are more than limit, what the document has
+// room for.
+func DecodePixels(s string, limit int) ([]doc.PixelDelta, error) {
+	out, _, err := DecodePixelsWidth(s, limit)
 	return out, err
 }
 
-// DecodePixelsWidth unpacks EncodePixels output and also returns the canvas
+// DecodePixelsWidth is DecodePixels that also returns the canvas
 // width the deltas were encoded for, or 0 when there are none. Every cel of
 // one entry must have the same width.
-func DecodePixelsWidth(s string) ([]doc.PixelDelta, int, error) {
+func DecodePixelsWidth(s string, limit int) ([]doc.PixelDelta, int, error) {
+	n := 0
+	width, err := eachRun(s, func(_, _, _, length int, _, _ doc.Index) { n += length })
+	if err != nil {
+		return nil, 0, err
+	}
+	if n > limit {
+		return nil, 0, invalid("history entry has invalid pixel data: %d pixels, and the document has %d", n, limit)
+	}
+	if n == 0 {
+		return nil, width, nil
+	}
+	out := make([]doc.PixelDelta, 0, n)
+	err = EachPixel(s, func(p doc.PixelDelta) { out = append(out, p) })
+	return out, width, err
+}
+
+// CountPixels returns how many deltas EncodePixels packed into s.
+func CountPixels(s string) (int, error) {
+	n := 0
+	_, err := eachRun(s, func(_, _, _, length int, _, _ doc.Index) { n += length })
+	return n, err
+}
+
+// EachPixel calls do with every delta that EncodePixels packed into s, without
+// holding them all.
+func EachPixel(s string, do func(doc.PixelDelta)) error {
+	width, err := eachRun(s, func(_, _, _, _ int, _, _ doc.Index) {})
+	if err != nil {
+		return err
+	}
+	_, err = eachRun(s, func(layer, frame, pos, length int, before, after doc.Index) {
+		for p := pos; p < pos+length; p++ {
+			do(doc.PixelDelta{Layer: layer, Frame: frame, X: p % width, Y: p / width, Before: before, After: after})
+		}
+	})
+	return err
+}
+
+// eachRun calls do with every run of EncodePixels output: length pixels from pos
+// on, counted row by row, that share both values. It returns the canvas width.
+func eachRun(s string, do func(layer, frame, pos, length int, before, after doc.Index)) (canvas int, err error) {
 	if s == "" {
-		return nil, 0, nil
+		return 0, nil
 	}
 	data, err := base64.StdEncoding.DecodeString(s)
 	if err != nil {
-		return nil, 0, invalid("history entry has invalid pixel data: %v", err)
+		return 0, invalid("history entry has invalid pixel data: %v", err)
 	}
 	bad := func(what string) error { return invalid("history entry has invalid pixel data: %s", what) }
 	if len(data) == 0 || data[0] != pixelsVersion {
-		return nil, 0, bad("unknown encoding version")
+		return 0, bad("unknown encoding version")
 	}
 	r := bytes.NewReader(data[1:])
 	const maxPos = doc.MaxSize * doc.MaxSize
@@ -180,21 +223,19 @@ func DecodePixelsWidth(s string) ([]doc.PixelDelta, int, error) {
 		}
 		return int(v), nil
 	}
-	var out []doc.PixelDelta
-	canvas := 0
 	for r.Len() > 0 {
 		var g [4]int
 		for i, lim := range []uint64{1 << 16, 1 << 16, doc.MaxSize, maxPos} {
 			if g[i], err = next(lim); err != nil {
-				return nil, 0, err
+				return 0, err
 			}
 		}
 		layer, frame, width, runs := g[0], g[1], g[2], g[3]
 		if width == 0 {
-			return nil, 0, bad("zero width")
+			return 0, bad("zero width")
 		}
 		if canvas != 0 && width != canvas {
-			return nil, 0, bad("cels have different widths")
+			return 0, bad("cels have different widths")
 		}
 		canvas = width
 		pos := 0
@@ -202,23 +243,18 @@ func DecodePixelsWidth(s string) ([]doc.PixelDelta, int, error) {
 			var f [4]int
 			for i, lim := range []uint64{maxPos, maxPos, 1<<16 - 1, 1<<16 - 1} {
 				if f[i], err = next(lim); err != nil {
-					return nil, 0, err
+					return 0, err
 				}
 			}
 			pos += f[0]
 			if f[1] == 0 || pos+f[1] > maxPos {
-				return nil, 0, bad("run out of range")
+				return 0, bad("run out of range")
 			}
-			for range f[1] {
-				out = append(out, doc.PixelDelta{
-					Layer: layer, Frame: frame, X: pos % width, Y: pos / width,
-					Before: doc.Index(f[2]), After: doc.Index(f[3]),
-				})
-				pos++
-			}
+			do(layer, frame, pos, f[1], doc.Index(f[2]), doc.Index(f[3]))
+			pos += f[1]
 		}
 	}
-	return out, canvas, nil
+	return canvas, nil
 }
 
 // MarshalEntries returns entries as JSON Lines. HTML characters in messages
@@ -350,6 +386,7 @@ func ReadLog(path string) ([]Entry, error) {
 	if err != nil {
 		return nil, ioErr(err)
 	}
+	data = bytes.TrimPrefix(data, []byte("\ufeff")) // an editor's byte order mark
 	var out []Entry
 	for n := 1; len(data) > 0; n++ {
 		line, rest, complete := bytes.Cut(data, []byte{'\n'})

@@ -3,6 +3,7 @@ package engine
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -66,7 +67,7 @@ func TestEntryOfAnotherWidthIsRefused(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pixels, err := pxofile.DecodePixels(entries[1].Undo.Pixels)
+	pixels, err := pxofile.DecodePixels(entries[1].Undo.Pixels, 1<<24)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -199,5 +200,101 @@ func TestOutsideEditDuringARun(t *testing.T) {
 	}
 	if string(read(t, path)) != edited || exists(pxofile.LogPath(path)) {
 		t.Error("the outside edit was overwritten, or a log was written")
+	}
+}
+
+// TestRestoreWritesOnlyTheDifference: a change of one pixel is restored as one,
+// and links and emptied cels come back too.
+func TestRestoreWritesOnlyTheDifference(t *testing.T) {
+	path := newFile(t)
+	var revs []string
+	do := func(lines ...string) {
+		revs = append(revs, withoutRev(read(t, path)))
+		apply(t, path, "cli", calls(t, lines...))
+	}
+	do("rect 0,0 8,8 o")
+	do("px 3,3 #ff0000")
+	do("frame add", "frame use 1", "rect 1,1 3,3 #0000ff")
+	do("layer add top", "layer use top", "px 0,0 #ff0000", "px 1,0 #0000ff")
+	do("clear")
+	do("frame add", "cel link main 2 1", "frame use 2", "px 5,5 #ff0000 --layer main")
+	do("palette add z #123456 zed", "px 6,6 zed --layer main")
+	do("frame rm 0")
+	revs = append(revs, withoutRev(read(t, path)))
+	last := len(revs) - 1
+	for _, to := range []int{2, 1, last, 6, 5, 4, 7, 3, 0, last} {
+		if _, err := (Direct{}).Restore(path, strconv.Itoa(to), as("cli")); err != nil {
+			t.Fatalf("restore %d: %v", to, err)
+		}
+		d, err := Direct{}.Load(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		then, chain, err := Direct{}.History(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		at, err := history.At(then, chain, to)
+		if err != nil {
+			t.Fatal(err)
+		}
+		at.SetView(d.View()) // restore leaves the view alone
+		if got, want := withoutRev(serialize(t, d)), withoutRev(serialize(t, at)); got != want {
+			t.Errorf("restore %d:\n%s\nwant\n%s", to, got, want)
+		}
+	}
+}
+
+func TestRestoreOfOnePixelLogsOne(t *testing.T) {
+	path := newFile(t)
+	apply(t, path, "cli", calls(t, "rect 0,0 8,8 o"))
+	apply(t, path, "cli", calls(t, "px 3,3 ."))
+	if _, err := (Direct{}).Restore(path, "1", as("cli")); err != nil {
+		t.Fatal(err)
+	}
+	log, err := pxofile.ReadLog(pxofile.LogPath(path))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n, err := pxofile.CountPixels(log[2].Undo.Pixels); err != nil || n != 1 {
+		t.Errorf("%d pixels, %v", n, err)
+	}
+}
+
+// TestReplaceKeepsEverythingWhenItFails: new --force puts the old log back.
+func TestReplaceKeepsEverythingWhenItFails(t *testing.T) {
+	path := newFile(t)
+	apply(t, path, "cli", calls(t, "px 0,0 o"))
+	doc0, log0 := read(t, path), read(t, pxofile.LogPath(path))
+	if err := os.MkdirAll(filepath.Join(pxofile.LogPath(path)+".old", "x"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	o := opts()
+	o.Force = true
+	if _, err := (Direct{}).Create(path, newCall(t, path, "--size", "4x4"), o); err == nil {
+		t.Fatal("no error")
+	}
+	if string(read(t, path)) != string(doc0) || string(read(t, pxofile.LogPath(path))) != string(log0) {
+		t.Error("the document or its log changed")
+	}
+	if err := os.RemoveAll(pxofile.LogPath(path) + ".old"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := (Direct{}).Create(path, newCall(t, path, "--size", "4x4"), o); err != nil {
+		t.Fatal(err)
+	}
+	if exists(pxofile.LogPath(path)) || exists(pxofile.LogPath(path)+".old") {
+		t.Error("the old log is still there")
+	}
+}
+
+// TestNamesThatAreNotUTF8 are refused, because the log can't keep them.
+func TestNamesThatAreNotUTF8(t *testing.T) {
+	path := newFile(t)
+	if _, err := (Direct{}).Checkpoint(path, "caf\xe9", opts()); errs.CodeOf(err) != errs.Usage {
+		t.Errorf("checkpoint: %v", err)
+	}
+	if _, err := (Direct{}).Apply(path, []Step{calls(t, "px 0,0 o")}, as("b\xe9")); errs.CodeOf(err) != errs.Usage {
+		t.Errorf("author: %v", err)
 	}
 }

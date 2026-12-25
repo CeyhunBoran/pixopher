@@ -1,6 +1,7 @@
 package pxofile
 
 import (
+	"encoding/base64"
 	"math/rand/v2"
 	"os"
 	"path/filepath"
@@ -43,7 +44,7 @@ func TestPixelsRoundTrip(t *testing.T) {
 			}
 		}
 		sortDeltas(ds)
-		got, err := DecodePixels(EncodePixels(ds, w))
+		got, err := DecodePixels(EncodePixels(ds, w), 1<<24)
 		if err != nil {
 			t.Fatalf("case %d: %v", n, err)
 		}
@@ -69,7 +70,7 @@ func TestPixelsRuns(t *testing.T) {
 	if EncodePixels(nil, 64) != "" {
 		t.Fatal("no deltas should encode to an empty string")
 	}
-	if d, err := DecodePixels(""); d != nil || err != nil {
+	if d, err := DecodePixels("", 1<<24); d != nil || err != nil {
 		t.Fatal("empty string should decode to nothing")
 	}
 }
@@ -83,8 +84,8 @@ func TestDecodePixelsErrors(t *testing.T) {
 		"AQAAQAEAAA==",         // zero-length run
 		"AQAAQAEA/////w8BAAE=", // run beyond the maximum canvas
 	} {
-		if _, err := DecodePixels(s); errs.CodeOf(err) != errs.ParseError {
-			t.Errorf("DecodePixels(%q) = %v, want parse_error", s, err)
+		if _, err := DecodePixels(s, 1<<24); errs.CodeOf(err) != errs.ParseError {
+			t.Errorf("DecodePixels(%q, 1<<24) = %v, want parse_error", s, err)
 		}
 	}
 }
@@ -208,7 +209,7 @@ func FuzzDecodePixels(f *testing.F) {
 	f.Add("AQAAQAEAgCAAAQ==")
 	f.Add("AQAABAEFAQAB")
 	f.Fuzz(func(t *testing.T, s string) {
-		ds, err := DecodePixels(s)
+		ds, err := DecodePixels(s, 1<<24)
 		if err != nil {
 			return
 		}
@@ -218,4 +219,24 @@ func FuzzDecodePixels(f *testing.F) {
 			}
 		}
 	})
+}
+
+// TestDecodePixelsLimit: a few bytes that stand for millions of pixels are
+// refused before they are unpacked.
+func TestDecodePixelsLimit(t *testing.T) {
+	bomb := []byte{pixelsVersion}
+	for frame := range 100 {
+		bomb = append(bomb, 0, byte(frame), 0x80, 0x08, 1, 0, 0x80, 0x80, 0x40, 0, 1)
+	}
+	s := base64.StdEncoding.EncodeToString(bomb)
+	if n, err := CountPixels(s); err != nil || n != 100<<20 {
+		t.Fatalf("CountPixels = %d, %v", n, err)
+	}
+	if _, err := DecodePixels(s, 64); err == nil {
+		t.Error("no error")
+	}
+	in := []doc.PixelDelta{{X: 1, After: 1}, {X: 2, After: 1}}
+	if out, err := DecodePixels(EncodePixels(in, 4), 2); err != nil || !slices.Equal(out, in) {
+		t.Errorf("%v, %v", out, err)
+	}
 }

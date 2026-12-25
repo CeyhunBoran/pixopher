@@ -19,17 +19,17 @@ type Ctx struct {
 	header *doc.Doc // header snapshot taken by NewCtx
 	pixels []doc.PixelDelta
 	links  []doc.LinkDelta
-	shift  doc.Shift      // slots the step's restacks moved cels in
-	index  map[pixKey]int // position of a pixel's delta in pixels
-	mark   *mark          // set by Mark
-	writes []doc.Point    // pixels Set wrote during a call, while Run tracks them
-	notes  []string       // see Warn
-	ramp   *PaletteRamp   // see Ramp
-	ramps  []string       // see Ramps
-	fixed  []RuleCount    // see Fixed
-	left   []LeftCheck    // see Left
-	mask   []bool         // W*H, row-major: the pixels --mask lets the call change; nil for no mask
-	drawn  []bool         // W*H, row-major: the pixels a call in tile mode wrote; nil outside of one
+	shift  doc.Shift        // slots the step's restacks moved cels in
+	index  map[pixKey]int32 // position of a pixel's delta in pixels
+	mark   *mark            // set by Mark
+	writes []doc.Point      // pixels Set wrote during a call, while Run tracks them
+	notes  []string         // see Warn
+	ramp   *PaletteRamp     // see Ramp
+	ramps  []string         // see Ramps
+	fixed  []RuleCount      // see Fixed
+	left   []LeftCheck      // see Left
+	mask   []bool           // W*H, row-major: the pixels --mask lets the call change; nil for no mask
+	drawn  []bool           // W*H, row-major: the pixels a call in tile mode wrote; nil outside of one
 }
 
 // Warn adds a warning to the result of the command: something the op did that
@@ -62,7 +62,13 @@ type mark struct {
 	afters map[int]doc.Index // delta index (< n) to its After at the mark
 }
 
-type pixKey struct{ layer, frame, x, y int }
+// pixKey names a pixel in a map. A step can touch every pixel of an animation, so
+// it is half the size that it would be with int.
+type pixKey struct{ layer, frame, x, y int32 }
+
+func pixelKey(layer, frame, x, y int) pixKey {
+	return pixKey{int32(layer), int32(frame), int32(x), int32(y)}
+}
 
 // Target returns the cel that commands act on when no --layer or --frame
 // is given: drawing ops write it and show, get and stats read it.
@@ -71,7 +77,7 @@ func Target(d *doc.Doc) (layer, frame int) { return d.ActiveLayer(), d.ActiveFra
 
 // NewCtx starts a step on d, targeting the cel (layer, frame).
 func NewCtx(d *doc.Doc, layer, frame int) *Ctx {
-	return &Ctx{Doc: d, Layer: layer, Frame: frame, header: d.Header(), index: map[pixKey]int{}}
+	return &Ctx{Doc: d, Layer: layer, Frame: frame, header: d.Header(), index: map[pixKey]int32{}}
 }
 
 // In reports whether (x, y) is on the canvas.
@@ -132,18 +138,18 @@ func (c *Ctx) SetAt(layer, frame, x, y int, v doc.Index) {
 		frame = f
 	}
 	before := c.Doc.Pixel(layer, frame, x, y)
-	k := pixKey{layer, frame, x, y}
+	k := pixelKey(layer, frame, x, y)
 	// A write that keeps the index is recorded too: when the step changes
 	// the palette, the index may name another entry afterwards (Finish).
 	if i, ok := c.index[k]; ok {
-		if m := c.mark; m != nil && i < m.n {
-			if _, seen := m.afters[i]; !seen {
-				m.afters[i] = c.pixels[i].After
+		if m := c.mark; m != nil && int(i) < m.n {
+			if _, seen := m.afters[int(i)]; !seen {
+				m.afters[int(i)] = c.pixels[i].After
 			}
 		}
 		c.pixels[i].After = v
 	} else {
-		c.index[k] = len(c.pixels)
+		c.index[k] = int32(len(c.pixels))
 		c.pixels = append(c.pixels, doc.PixelDelta{
 			Layer: layer, Frame: frame, X: x, Y: y, Before: before, After: v,
 		})
@@ -171,7 +177,7 @@ func (c *Ctx) Rollback() {
 	}
 	for _, p := range c.pixels[m.n:] {
 		c.Doc.SetPixel(p.Layer, p.Frame, p.X, p.Y, p.Before)
-		delete(c.index, pixKey{p.Layer, p.Frame, p.X, p.Y})
+		delete(c.index, pixelKey(p.Layer, p.Frame, p.X, p.Y))
 	}
 	c.pixels = c.pixels[:m.n]
 	for _, l := range slices.Backward(c.links[m.nLinks:]) {
@@ -192,15 +198,7 @@ func (c *Ctx) Written() []doc.PixelDelta {
 	for i := range m.afters {
 		out = append(out, c.pixels[i])
 	}
-	slices.SortFunc(out, func(a, b doc.PixelDelta) int {
-		switch {
-		case a.Less(b):
-			return -1
-		case b.Less(a):
-			return 1
-		}
-		return 0
-	})
+	slices.SortFunc(out, comparePixels)
 	return out
 }
 
@@ -219,7 +217,8 @@ func (c *Ctx) Finish() Change {
 	if h := c.Doc.Header(); !reflect.DeepEqual(h, c.header) {
 		ch.Meta = &doc.MetaDelta{Before: c.header, After: h}
 	}
-	ch.Pixels = NetPixels([]Change{{Pixels: c.pixels, Meta: ch.Meta}})
+	before, after := paletteSpan([]Change{{Meta: ch.Meta}})
+	ch.Pixels = netOnce(c.pixels, before[0], after[0])
 	for _, l := range c.links {
 		if l.Before != l.After {
 			ch.Links = append(ch.Links, l)
@@ -278,6 +277,9 @@ func Reapply(d *doc.Doc, ch Change) {
 // is sorted.
 func NetPixels(chs []Change) []doc.PixelDelta {
 	before, after := paletteSpan(chs)
+	if len(chs) == 1 && eachOnce(chs[0].Pixels) {
+		return netOnce(chs[0].Pixels, before[0], after[0])
+	}
 	type net struct {
 		doc.PixelDelta
 		first, last int // changes the pixel's first and last delta are in
@@ -286,7 +288,7 @@ func NetPixels(chs []Change) []doc.PixelDelta {
 	var all []net
 	for i, ch := range chs {
 		for _, p := range ch.Pixels {
-			k := pixKey{p.Layer, p.Frame, p.X, p.Y}
+			k := pixelKey(p.Layer, p.Frame, p.X, p.Y)
 			if j, ok := index[k]; ok {
 				all[j].After, all[j].last = p.After, i
 				continue
@@ -301,16 +303,42 @@ func NetPixels(chs []Change) []doc.PixelDelta {
 			out = append(out, n.PixelDelta)
 		}
 	}
-	slices.SortFunc(out, func(a, b doc.PixelDelta) int {
-		switch {
-		case a.Less(b):
-			return -1
-		case b.Less(a):
-			return 1
-		}
-		return 0
-	})
+	slices.SortFunc(out, comparePixels)
 	return out
+}
+
+// netOnce is NetPixels for one change that has each pixel once, between the
+// palettes before and after. It needs no map, which for a whole animation
+// would be larger than the drawing.
+func netOnce(pixels []doc.PixelDelta, before, after []doc.Entry) []doc.PixelDelta {
+	var out []doc.PixelDelta
+	for _, p := range pixels {
+		if p.Before != p.After || !sameKey(before, after, p.Before) {
+			out = append(out, p)
+		}
+	}
+	slices.SortFunc(out, comparePixels)
+	return out
+}
+
+// eachOnce reports whether pixels are sorted, with no pixel twice.
+func eachOnce(pixels []doc.PixelDelta) bool {
+	for i := 1; i < len(pixels); i++ {
+		if !pixels[i-1].Less(pixels[i]) {
+			return false
+		}
+	}
+	return true
+}
+
+func comparePixels(a, b doc.PixelDelta) int {
+	switch {
+	case a.Less(b):
+		return -1
+	case b.Less(a):
+		return 1
+	}
+	return 0
 }
 
 // Visible counts the pixels that look different after chs, which left d, and
@@ -345,11 +373,11 @@ func Visible(chs []Change, d *doc.Doc) (int, doc.Rect) {
 	recolored := func(v doc.Index) bool { return int(v) < same && start[v] != end[v] }
 	written := make(map[pixKey]bool, len(net))
 	for _, p := range net {
-		written[pixKey{p.Layer, p.Frame, p.X, p.Y}] = true
+		written[pixelKey(p.Layer, p.Frame, p.X, p.Y)] = true
 	}
 	for _, k := range ownCels(d) {
 		for i, v := range d.Cels[k].Pix {
-			if x, y := i%d.W, i/d.W; recolored(v) && !written[pixKey{k.Layer, k.Frame, x, y}] {
+			if x, y := i%d.W, i/d.W; recolored(v) && !written[pixelKey(k.Layer, k.Frame, x, y)] {
 				seen = append(seen, doc.PixelDelta{Layer: k.Layer, Frame: k.Frame, X: x, Y: y})
 			}
 		}

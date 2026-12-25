@@ -858,6 +858,8 @@ later changes has `details` in its error. Each pixel is
 `log` shows the effective history newest first, one line per entry
 (`rev 3  t_0003  cli  2026-11-25T09:00:00Z  px 2,2 ink  -m 'the eyes'`).
 With `--json`:
+Control characters are shown as escapes such as `\x1b`. When an entry is missing in the
+middle, a warning names the oldest rev that can still be restored.
 
 ```json
 {"ok": true, "rev": 4, "entries": [{"rev": 4, "tx": "t_0004", "ts": "2026-11-25T09:00:00Z", "author": "cli", "kind": "undo", "target": 3, "ops": [], "bbox": [0, 7, 8, 1]}, {"rev": 3, "tx": "t_0003", "ts": "2026-11-25T09:00:00Z", "author": "bot", "ops": ["line 0,7 7,7 #38b764"], "bbox": [0, 7, 8, 1], "undone": true}], "warnings": []}
@@ -873,7 +875,8 @@ needs a terminal like `watch`.
 of its own, `"kind": "checkpoint"` with `"name"`, that takes a rev and changes
 nothing else; undo and redo skip it, and it doesn't clear a redo stack. A
 name is 1 to 64 printable characters with no space at either end, and not only
-digits (so `restore 12` is always a rev); anything else is `usage`. A name
+digits (so `restore 12` is always a rev); anything else is `usage`, and so is
+an author that is not UTF-8. A name
 used before moves to the new rev, with a warning. The result adds
 `"checkpoint": "<name>"`, and the human line ends in `  checkpoint '<name>'`.
 

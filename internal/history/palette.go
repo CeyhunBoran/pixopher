@@ -502,14 +502,13 @@ func (c Chain) keysSince(rev int, start []doc.Entry) (map[pixKey]string, error) 
 			}
 			pal = m.Before.Palette.Entries
 		}
-		ps, err := pxofile.DecodePixels(e.Undo.Pixels)
+		err := pxofile.EachPixel(e.Undo.Pixels, func(p doc.PixelDelta) {
+			if int(p.Before) < len(pal) {
+				out[pixelKey(p.Layer, p.Frame, p.X, p.Y)] = pal[p.Before].Key
+			}
+		})
 		if err != nil {
 			return nil, err
-		}
-		for _, p := range ps {
-			if int(p.Before) < len(pal) {
-				out[pixKey{p.Layer, p.Frame, p.X, p.Y}] = pal[p.Before].Key
-			}
 		}
 	}
 	return out, nil

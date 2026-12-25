@@ -121,14 +121,7 @@ func Parse(data []byte) (*doc.Doc, error) {
 	if *raw.Pixopher != doc.FormatVersion {
 		return nil, unsupported(*raw.Pixopher)
 	}
-	var unknown []string
-	for _, k := range md.Undecoded() {
-		// Keys inside a ramp table are checked by buildRamps.
-		if len(k) == 3 && k[0] == "ramps" {
-			continue
-		}
-		unknown = append(unknown, k.String())
-	}
+	unknown := unknownKeys(md.Keys())
 	if len(unknown) > 0 {
 		sort.Strings(unknown)
 		return nil, invalid("unknown key %q", unknown[0]).

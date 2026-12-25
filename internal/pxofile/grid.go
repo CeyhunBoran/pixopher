@@ -82,6 +82,9 @@ func (dc *decoder) decodeRLE(where string, rows []string) (pixGrid, error) {
 	if len(rows) == 0 {
 		return pixGrid{}, mismatch("%s: rle rows are empty", where)
 	}
+	if len(rows) > doc.MaxSize {
+		return pixGrid{}, mismatch("%s: %d rows are more than %d", where, len(rows), doc.MaxSize)
+	}
 	g := pixGrid{H: len(rows)}
 	for y, row := range rows {
 		rw := where + " row " + strconv.Itoa(y)

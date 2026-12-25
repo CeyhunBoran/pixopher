@@ -31,11 +31,11 @@ func At(d *doc.Doc, c Chain, rev int) (*doc.Doc, error) {
 	// The chain must hold every rev from rev+1 to the document's, once.
 	for i, e := range back {
 		if e.Rev != rev+1+i {
-			return nil, noReach(rev, back)
+			return nil, c.noReach(rev, d.Rev)
 		}
 	}
 	if len(back) != d.Rev-rev {
-		return nil, noReach(rev, back)
+		return nil, c.noReach(rev, d.Rev)
 	}
 
 	out := d.Clone()
@@ -52,14 +52,30 @@ func At(d *doc.Doc, c Chain, rev int) (*doc.Doc, error) {
 	return out, nil
 }
 
-// noReach is the error for a rev the entries in back, the ones the log has
-// above it, can't get to.
-func noReach(rev int, back []pxofile.Entry) error {
+// noReach is the error for a rev that the chain can't get to from last, the
+// document's: an entry between them is missing.
+func (c Chain) noReach(rev, last int) error {
 	e := errs.New(errs.NoHistory, "the history log can't reach rev %d", rev).WithArg("since")
-	if len(back) == 0 {
+	oldest := c.Oldest(last)
+	if n := len(c.Entries); n == 0 || c.Entries[n-1].Rev <= rev {
 		return e.WithHint("the document has no history log for the revs after it")
 	}
-	return e.WithHint("its entries run from rev %d; without them only later revs can be compared", back[0].Rev)
+	if oldest == last {
+		return e.WithHint("the log has no entry for rev %d, the document's, so no earlier rev can be rebuilt", last)
+	}
+	return e.WithHint("the log has no entry for rev %d; the oldest rev it reaches is %d", oldest, oldest)
+}
+
+// room is how many pixels a change of d can have at most: all of its cels, or
+// those of the larger document when meta changes its size, layers or frames.
+func room(d *doc.Doc, meta *doc.MetaDelta) int {
+	w, h, layers, frames := d.W, d.H, len(d.Layers), len(d.Frames)
+	if meta != nil {
+		for _, m := range []*doc.Doc{meta.Before, meta.After} {
+			w, h, layers, frames = max(w, m.W), max(h, m.H), max(layers, len(m.Layers)), max(frames, len(m.Frames))
+		}
+	}
+	return w * h * layers * frames
 }
 
 // checkWidth fails with no_history when the pixels of e were packed for a canvas
@@ -79,11 +95,11 @@ func checkWidth(d *doc.Doc, e pxofile.Entry, meta *doc.MetaDelta, width int) err
 
 // revert undoes entry e on d, which holds the state e left.
 func revert(d *doc.Doc, e pxofile.Entry) error {
-	pixels, width, err := pxofile.DecodePixelsWidth(e.Undo.Pixels)
+	meta, err := pxofile.DecodeMeta(e.Undo.Meta)
 	if err != nil {
 		return err
 	}
-	meta, err := pxofile.DecodeMeta(e.Undo.Meta)
+	pixels, width, err := pxofile.DecodePixelsWidth(e.Undo.Pixels, room(d, meta))
 	if err != nil {
 		return err
 	}

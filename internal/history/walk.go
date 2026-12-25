@@ -80,22 +80,18 @@ func (w *Walker) Step(pixels func(n, of int)) (pxofile.Entry, error) {
 
 // PixelCount returns how many pixel deltas entry e has.
 func PixelCount(e pxofile.Entry) (int, error) {
-	if e.Undo.Pixels == "" {
-		return 0, nil
-	}
-	p, err := pxofile.DecodePixels(e.Undo.Pixels)
-	return len(p), err
+	return pxofile.CountPixels(e.Undo.Pixels)
 }
 
 // forward applies entry e to d, which holds the state before it: the
 // mirror of revert, in the order of ops.Reapply. Every earlier entry
 // has been applied, so the After values are written as they are.
 func forward(d *doc.Doc, e pxofile.Entry, each func(n, of int)) error {
-	pixels, width, err := pxofile.DecodePixelsWidth(e.Undo.Pixels)
+	meta, err := pxofile.DecodeMeta(e.Undo.Meta)
 	if err != nil {
 		return err
 	}
-	meta, err := pxofile.DecodeMeta(e.Undo.Meta)
+	pixels, width, err := pxofile.DecodePixelsWidth(e.Undo.Pixels, room(d, meta))
 	if err != nil {
 		return err
 	}

@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/CeyhunBoran/pixopher/internal/doc"
 	"github.com/CeyhunBoran/pixopher/internal/errs"
@@ -30,6 +31,8 @@ func CheckName(name string) error {
 		return bad("it is empty")
 	case n > MaxCheckpointName:
 		return bad(fmt.Sprintf("it is longer than %d characters", MaxCheckpointName))
+	case !utf8.ValidString(name):
+		return bad("it is not UTF-8")
 	case strings.TrimSpace(name) != name:
 		return bad("it starts or ends with a space")
 	case strings.IndexFunc(name, func(r rune) bool { return !unicode.IsPrint(r) }) >= 0:
@@ -104,14 +107,26 @@ func Restore(d, then *doc.Doc) ops.Change {
 	ctx := ops.NewCtx(d, layer, frame)
 	view := d.View()
 	keys := d.CelKeys()
+	// Without a change to what positions and indexes mean, only the pixels
+	// that differ need writing.
+	same := d.W == then.W && d.H == then.H && len(d.Layers) == len(then.Layers) && len(d.Frames) == len(then.Frames) &&
+		slices.Equal(d.Palette.Entries, then.Palette.Entries)
+	// will is the pixels that a cel gets, none for one that becomes a link.
+	will := func(k doc.CelKey) []doc.Index {
+		if then.LinkOf(k.Layer, k.Frame) >= 0 {
+			return nil
+		}
+		return then.Pixels(k.Layer, k.Frame)
+	}
 	for _, k := range keys {
 		if d.LinkOf(k.Layer, k.Frame) >= 0 {
 			ctx.SetLink(k.Layer, k.Frame, -1)
 		}
 	}
 	for _, k := range keys {
+		stays := will(k)
 		for i, v := range d.Pixels(k.Layer, k.Frame) {
-			if v != doc.Transparent {
+			if v != doc.Transparent && (!same || len(stays) == 0 || stays[i] == doc.Transparent) {
 				ctx.SetAt(k.Layer, k.Frame, i%d.W, i/d.W, doc.Transparent)
 			}
 		}
@@ -123,8 +138,9 @@ func Restore(d, then *doc.Doc) ops.Change {
 		if then.LinkOf(k.Layer, k.Frame) >= 0 {
 			continue
 		}
+		has := d.Pixels(k.Layer, k.Frame)
 		for i, v := range then.Pixels(k.Layer, k.Frame) {
-			if v != doc.Transparent {
+			if v != doc.Transparent && (len(has) == 0 || has[i] != v) {
 				ctx.SetAt(k.Layer, k.Frame, i%d.W, i/d.W, v)
 			}
 		}

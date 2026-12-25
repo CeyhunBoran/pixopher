@@ -62,11 +62,12 @@ func (m *Model) arrive(msg DocMsg) tea.Cmd {
 	// newest entry.
 	frame := m.frame
 	fl := render.NewFlash(msg.Doc.W, msg.Doc.H)
+	room := msg.Doc.W * msg.Doc.H * len(msg.Doc.Layers) * len(msg.Doc.Frames)
 	for _, e := range msg.Log {
 		if e.Rev <= m.shownRev {
 			continue
 		}
-		deltas, err := pxofile.DecodePixels(e.Undo.Pixels)
+		deltas, err := pxofile.DecodePixels(e.Undo.Pixels, room)
 		if err != nil {
 			continue
 		}
@@ -95,8 +96,8 @@ func captionOf(log []pxofile.Entry) caption {
 	// A run's entries are appended together, so the newest entry is always
 	// the last step of its run.
 	c := caption{rev: e.Rev, author: e.Author, steps: len(log) - first, text: describe(e)}
-	if deltas, err := pxofile.DecodePixels(e.Undo.Pixels); err == nil {
-		c.px = len(deltas)
+	if n, err := pxofile.CountPixels(e.Undo.Pixels); err == nil {
+		c.px = n
 	}
 	c.at, _ = time.Parse(time.RFC3339, e.TS)
 	return c

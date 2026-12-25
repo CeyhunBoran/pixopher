@@ -7,7 +7,9 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
+	"unicode/utf8"
 
 	"github.com/CeyhunBoran/pixopher/internal/doc"
 	"github.com/CeyhunBoran/pixopher/internal/errs"
@@ -452,18 +454,40 @@ func (b Direct) Restore(path, to string, opt Options) (Result, error) {
 }
 
 // History reads the document at path and its effective history. Like Load,
-// it takes no lock.
+// it takes no lock. A writer replaces the document and then appends to the
+// log, so while one is at work the log can be a step behind the document read
+// here, or ahead of it by what was written since. Neither is damage.
 func (b Direct) History(path string) (*doc.Doc, history.Chain, error) {
-	d, err := b.Load(path)
+	d, data, err := b.load(path)
 	if err != nil {
 		return nil, history.Chain{}, err
 	}
-	log, err := pxofile.ReadLog(pxofile.LogPath(pxofile.RealPath(path)))
-	if err != nil {
-		return nil, history.Chain{}, err
+	file := pxofile.RealPath(path)
+	var log []pxofile.Entry
+	last := func() int { return log[len(log)-1].Rev }
+	for try := 0; ; try++ {
+		if log, err = pxofile.ReadLog(pxofile.LogPath(file)); err != nil {
+			return nil, history.Chain{}, err
+		}
+		if len(log) == 0 || last() >= d.Rev || try == historyRetries {
+			break
+		}
+		time.Sleep(historyRetryWait) // for the append
+	}
+	if len(log) > 0 && last() > d.Rev {
+		if now, err := os.ReadFile(file); err == nil && !bytes.Equal(now, data) {
+			log = slices.DeleteFunc(log, func(e pxofile.Entry) bool { return e.Rev > d.Rev })
+		}
 	}
 	return d, history.Build(log, d.Rev), nil
 }
+
+// historyRetries and historyRetryWait are how often, and how far apart,
+// History reads the log again. An append takes far less than one wait.
+const (
+	historyRetries   = 3
+	historyRetryWait = 2 * time.Millisecond
+)
 
 // txn is a transaction on one document: what begin read, for the change to be
 // made to doc and commit to write.
@@ -480,6 +504,10 @@ type txn struct {
 func (b Direct) begin(path string, opt *Options) (*txn, error) {
 	if opt.Author == "" {
 		opt.Author = DefaultAuthor
+	}
+	if !utf8.ValidString(opt.Author) {
+		// The log would keep another name, and undo by this one find nothing.
+		return nil, errs.New(errs.Usage, "the author %q is not UTF-8", opt.Author).WithArg("as")
 	}
 	if opt.LockTimeout == 0 {
 		opt.LockTimeout = DefaultLockTimeout
@@ -614,15 +642,28 @@ func (b Direct) Create(path string, call ops.Call, opt Options) (Result, error) 
 	if err := checkCreate(path, opt.Force); err != nil {
 		return Result{}, err
 	}
-	if err := writeAtomic(path, data); err != nil {
-		return Result{}, err
-	}
-	err = os.Remove(pxofile.LogPath(path))
-	if opt.OnCommit != nil {
-		opt.OnCommit(Commit{Rev: d.Rev, Data: data})
-	}
+	// The old log goes out of the way first: next to the new document it would
+	// be the history of another drawing.
+	log := pxofile.LogPath(path)
+	old := log + ".old"
+	err = os.Rename(log, old)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return Result{}, ioErr(err)
+	}
+	hadLog := err == nil
+	if err := writeAtomic(path, data); err != nil {
+		if hadLog {
+			_ = os.Rename(old, log)
+		}
+		return Result{}, err
+	}
+	if hadLog {
+		if err := os.Remove(old); err != nil {
+			res.Warnings = append(res.Warnings, fmt.Sprintf("the document was replaced, but its old history log is still there: %v", err))
+		}
+	}
+	if opt.OnCommit != nil {
+		opt.OnCommit(Commit{Rev: d.Rev, Data: data})
 	}
 	return res, nil
 }

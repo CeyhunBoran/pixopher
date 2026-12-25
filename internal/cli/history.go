@@ -3,7 +3,9 @@ package cli
 import (
 	"fmt"
 	"io"
+	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/spf13/cobra"
 
@@ -111,17 +113,32 @@ func printLog(out, errOut io.Writer, entries []history.LogEntry, warnings []stri
 		case e.Kind == pxofile.KindCheckpoint:
 			what = "checkpoint " + ops.Quote(e.Name)
 		}
-		fmt.Fprintf(&b, "rev %d  %s  %s  %s  %s", e.Rev, e.Tx, e.Author, e.TS, what)
+		line := fmt.Sprintf("rev %d  %s  %s  %s  %s", e.Rev, e.Tx, e.Author, e.TS, what)
 		if e.Msg != "" {
-			b.WriteString("  -m " + ops.Quote(e.Msg))
+			line += "  -m " + ops.Quote(e.Msg)
 		}
 		if e.Undone {
-			b.WriteString("  (undone)")
+			line += "  (undone)"
 		}
-		b.WriteString("\n")
+		b.WriteString(printable(line) + "\n")
 	}
 	if _, err := io.WriteString(out, b.String()); err != nil {
 		return &errs.Error{Code: errs.IO, Message: err.Error()}
 	}
 	return nil
+}
+
+// printable is s with its control characters written as escapes such as \x1b. A
+// log can come from someone else, and a terminal obeys them.
+func printable(s string) string {
+	var b strings.Builder
+	for _, r := range s {
+		if unicode.IsPrint(r) {
+			b.WriteRune(r)
+			continue
+		}
+		q := strconv.QuoteRune(r)
+		b.WriteString(q[1 : len(q)-1])
+	}
+	return b.String()
 }

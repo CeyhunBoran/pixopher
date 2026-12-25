@@ -77,8 +77,8 @@ func timelapseOptions(args ops.Args) (engine.TimelapseOptions, error) {
 	if opt.Scale < 1 || opt.Scale > export.MaxScale {
 		return opt, errs.New(errs.Usage, "scale must be 1 to %d, not %d", export.MaxScale, opt.Scale).WithArg("scale")
 	}
-	if args.Has("loop") && args.Int("loop") < 0 {
-		return opt, errs.New(errs.Usage, "--loop must be 0 or more, not %d", args.Int("loop")).WithArg("loop")
+	if err := checkLoop(args); err != nil {
+		return opt, err
 	}
 	if args.Has("fps") {
 		if opt.FPS = args.Int("fps"); opt.FPS < 1 || opt.FPS > engine.MaxFPS {

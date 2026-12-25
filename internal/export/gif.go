@@ -1,6 +1,7 @@
 package export
 
 import (
+	"bytes"
 	"fmt"
 	"image"
 	"image/color"
@@ -13,6 +14,13 @@ import (
 // MaxGIFColors is the most distinct colors a GIF holds besides its one
 // transparent index.
 const MaxGIFColors = 255
+
+// MaxGIFLoop is the most times a GIF can say that it plays: the count of
+// repeats has 16 bits.
+const MaxGIFLoop = 1 << 16
+
+// maxGIFDelay is the longest a frame can show, in 10 ms units.
+const maxGIFDelay = 1<<16 - 1
 
 // TooManyColorsError is returned by GIF when the frames use more than
 // MaxGIFColors colors.
@@ -57,64 +65,62 @@ func GIF(w io.Writer, frames []GIFFrame, opt GIFOptions) ([]string, error) {
 	scale := max(opt.Scale, 1)
 	pal := color.Palette{color.RGBA{}}
 	index := map[[3]uint8]uint8{}
-	var partial int
-	imgs := make([]*image.NRGBA, len(frames))
-	for i, f := range frames {
-		partial += partialPixels(f.Image) // of the art, not of the upscaled copy
-		imgs[i] = f.Image
-		if scale > 1 {
-			imgs[i] = scaleNRGBA(f.Image, scale)
-		}
-	}
-	// A first pass fills the palette, so no frame has to be encoded twice.
-	for _, img := range imgs {
-		for p := 0; p < len(img.Pix); p += 4 {
-			a := img.Pix[p+3]
-			if a < 128 {
+	partial := 0
+	// A first pass fills the palette, so no frame has to be encoded twice. The
+	// art has the same colors as the enlarged frames, in the same order.
+	for _, f := range frames {
+		partial += partialPixels(f.Image)
+		for p := 0; p < len(f.Image.Pix); p += 4 {
+			px := f.Image.Pix[p : p+4 : p+4]
+			if px[3] < 128 {
 				continue
 			}
-			k := [3]uint8{img.Pix[p], img.Pix[p+1], img.Pix[p+2]}
+			k := [3]uint8{px[0], px[1], px[2]}
 			if _, ok := index[k]; !ok {
 				if len(pal) > MaxGIFColors {
-					return nil, &TooManyColorsError{N: countColors(imgs)}
+					return nil, &TooManyColorsError{N: countColors(frames)}
 				}
 				index[k] = uint8(len(pal))
 				pal = append(pal, color.RGBA{R: k[0], G: k[1], B: k[2], A: 255})
 			}
 		}
 	}
-	bounds := imgs[0].Rect
-	g := &gif.GIF{Config: image.Config{ColorModel: pal, Width: bounds.Dx(), Height: bounds.Dy()}}
+	b := frames[0].Image.Rect
+	bounds := image.Rect(0, 0, b.Dx()*scale, b.Dy()*scale)
+	out := gifWriter{w: w, config: image.Config{ColorModel: pal, Width: bounds.Dx(), Height: bounds.Dy()}, loop: -1}
 	switch {
-	case opt.Loop == 1:
-		g.LoopCount = -1
+	case len(frames) == 1 || opt.Loop == 1:
 	case opt.Loop > 1:
-		g.LoopCount = opt.Loop - 1
+		out.loop = opt.Loop - 1
+	default:
+		out.loop = 0
 	}
-	var rounded []string
+	var rounded, cut []string
 	reported := map[int]bool{} // a tag that plays a frame twice names it once
-	for i, img := range imgs {
-		pm := image.NewPaletted(bounds, pal)
-		for p := 0; p < len(img.Pix); p += 4 {
-			if img.Pix[p+3] >= 128 {
-				pm.Pix[p/4] = index[[3]uint8{img.Pix[p], img.Pix[p+1], img.Pix[p+2]}]
+	for _, f := range frames {
+		cs := max((f.DurationMS+5)/10, 1)
+		if first := !reported[f.Index]; cs > maxGIFDelay {
+			cs = maxGIFDelay
+			if first {
+				cut = append(cut, strconv.Itoa(f.Index))
 			}
+		} else if cs*10 != f.DurationMS && first {
+			rounded = append(rounded, fmt.Sprintf("%d (%d ms to %d ms)", f.Index, f.DurationMS, cs*10))
 		}
-		cs := max((frames[i].DurationMS+5)/10, 1)
-		if cs*10 != frames[i].DurationMS && !reported[frames[i].Index] {
-			reported[frames[i].Index] = true
-			rounded = append(rounded, fmt.Sprintf("%d (%d ms to %d ms)", frames[i].Index, frames[i].DurationMS, cs*10))
+		reported[f.Index] = true
+		if err := out.frame(paletted(f.Image, scale, pal, index), cs); err != nil {
+			return nil, err
 		}
-		g.Image = append(g.Image, pm)
-		g.Delay = append(g.Delay, cs)
-		g.Disposal = append(g.Disposal, gif.DisposalBackground)
 	}
-	if err := gif.EncodeAll(w, g); err != nil {
+	if err := out.close(); err != nil {
 		return nil, err
 	}
 	var warnings []string
 	if len(rounded) > 0 {
 		warnings = append(warnings, "GIF delays are multiples of 10 ms; rounded the durations of frame "+strings.Join(rounded, ", "))
+	}
+	if len(cut) > 0 {
+		warnings = append(warnings, fmt.Sprintf("a GIF frame shows for %d ms at most; cut the durations of frame %s", maxGIFDelay*10, strings.Join(cut, ", ")))
 	}
 	if partial > 0 {
 		warnings = append(warnings, "GIF has no partial transparency: "+strconv.Itoa(partial)+
@@ -123,11 +129,12 @@ func GIF(w io.Writer, frames []GIFFrame, opt GIFOptions) ([]string, error) {
 	return warnings, nil
 }
 
-// countColors counts the distinct opaque-enough colors of imgs, for the
+// countColors counts the distinct opaque-enough colors of frames, for the
 // error message.
-func countColors(imgs []*image.NRGBA) int {
+func countColors(frames []GIFFrame) int {
 	seen := map[[3]uint8]bool{}
-	for _, img := range imgs {
+	for _, f := range frames {
+		img := f.Image
 		for p := 0; p < len(img.Pix); p += 4 {
 			if img.Pix[p+3] >= 128 {
 				seen[[3]uint8{img.Pix[p], img.Pix[p+1], img.Pix[p+2]}] = true
@@ -146,4 +153,72 @@ func partialPixels(img *image.NRGBA) int {
 		}
 	}
 	return n
+}
+
+// paletted is img enlarged scale times, in the colors of pal.
+func paletted(img *image.NRGBA, scale int, pal color.Palette, index map[[3]uint8]uint8) *image.Paletted {
+	w, h := img.Rect.Dx(), img.Rect.Dy()
+	out := image.NewPaletted(image.Rect(0, 0, w*scale, h*scale), pal)
+	for y := range h {
+		row := out.Pix[y*scale*out.Stride : (y*scale+1)*out.Stride]
+		for x := range w {
+			px := img.Pix[y*img.Stride+x*4:]
+			if px[3] < 128 {
+				continue
+			}
+			i := index[[3]uint8{px[0], px[1], px[2]}]
+			for s := range scale {
+				row[x*scale+s] = i
+			}
+		}
+		for s := 1; s < scale; s++ {
+			copy(out.Pix[(y*scale+s)*out.Stride:], row)
+		}
+	}
+	return out
+}
+
+// gifWriter writes an animated GIF frame by frame. gif.EncodeAll wants every
+// frame at once, which for a long animation at a large scale is gigabytes. So
+// each frame is encoded as a GIF of its own, and only its part is kept: the
+// bytes are those that EncodeAll writes for all of them.
+type gifWriter struct {
+	w       io.Writer
+	config  image.Config
+	loop    int // the repeat count to write; -1 for none
+	started bool
+}
+
+func (g *gifWriter) frame(img *image.Paletted, delay int) error {
+	var buf bytes.Buffer
+	err := gif.EncodeAll(&buf, &gif.GIF{
+		Image: []*image.Paletted{img}, Delay: []int{delay}, Disposal: []byte{gif.DisposalBackground}, Config: g.config,
+	})
+	if err != nil {
+		return err
+	}
+	// The header is the signature and the screen descriptor, 13 bytes, and the
+	// color table, whose size is in the low bits of byte 10. The last byte
+	// ends the file.
+	b := buf.Bytes()
+	head := 13 + 3<<(b[10]&7+1)
+	if !g.started {
+		g.started = true
+		if _, err := g.w.Write(b[:head]); err != nil {
+			return err
+		}
+		if g.loop >= 0 {
+			ext := append([]byte("\x21\xff\x0bNETSCAPE2.0\x03\x01"), byte(g.loop), byte(g.loop>>8), 0)
+			if _, err := g.w.Write(ext); err != nil {
+				return err
+			}
+		}
+	}
+	_, err = g.w.Write(b[head : len(b)-1])
+	return err
+}
+
+func (g *gifWriter) close() error {
+	_, err := g.w.Write([]byte{0x3b})
+	return err
 }

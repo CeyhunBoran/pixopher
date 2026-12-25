@@ -141,6 +141,9 @@ type RegionLight struct {
 	Light  string // canonical (ParseLight)
 }
 
+// BlendModes are the ways a layer can be combined with the ones below it.
+var BlendModes = []string{DefaultBlend, "multiply", "add", "screen"}
+
 // MaxOnion is the most frames of onion skin on each side.
 const MaxOnion = 8
 

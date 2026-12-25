@@ -6,6 +6,7 @@ import (
 	"math"
 	"slices"
 	"sort"
+	"strings"
 
 	"github.com/CeyhunBoran/pixopher/internal/errs"
 )
@@ -162,8 +163,9 @@ func (d *Doc) validateLayers() error {
 			return invalid("duplicate layer name %q", l.Name)
 		}
 		seen[l.Name] = true
-		if l.Blend == "" {
-			return invalid("layer %q has an empty blend mode", l.Name)
+		if !slices.Contains(BlendModes, l.Blend) {
+			return invalid("layer %q has the unknown blend mode %q", l.Name, l.Blend).
+				WithHint("the modes are %s", strings.Join(BlendModes, ", "))
 		}
 	}
 	if l := d.Meta.Light; l != "" {

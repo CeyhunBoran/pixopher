@@ -291,11 +291,12 @@ func exportDoc(d *doc.Doc, name string, args ops.Args, seen map[string]bool) (fi
 		if err := notDocument(path, arg); err != nil {
 			return err
 		}
-		if seen[path] {
+		file := filepath.Clean(path) // ./a.png is a.png
+		if seen[file] {
 			hint := "add {name}, {frame}, {layer} or {variant} to the path, whichever tells the files apart"
 			return errs.New(errs.Usage, "more than one file would be written to %q", path).WithHint("%s", hint).WithArg(arg)
 		}
-		seen[path] = true
+		seen[file] = true
 		return nil
 	}
 	for i := range outs {
@@ -378,14 +379,22 @@ func checkExportFlags(args ops.Args, format string) error {
 	if args.Has("quality") && (args.Int("quality") < 1 || args.Int("quality") > 100) {
 		return errs.New(errs.Usage, "quality must be 1 to 100, not %d", args.Int("quality")).WithArg("quality")
 	}
-	if args.Has("loop") && args.Int("loop") < 0 {
-		return errs.New(errs.Usage, "--loop must be 0 or more, not %d", args.Int("loop")).WithArg("loop")
+	if err := checkLoop(args); err != nil {
+		return err
 	}
 	if n := countSet(args, "frame", "tag", "all-frames"); n > 1 {
 		return errs.New(errs.Usage, "use only one of --frame, --tag and --all-frames").WithArg("frame")
 	}
 	if n := countSet(args, "layer", "composite", "each-layer"); n > 1 {
 		return errs.New(errs.Usage, "use only one of --layer, --composite and --each-layer").WithArg("layer")
+	}
+	return nil
+}
+
+// checkLoop checks --loop, of a GIF.
+func checkLoop(args ops.Args) error {
+	if n := args.Int("loop"); args.Has("loop") && (n < 0 || n > export.MaxGIFLoop) {
+		return errs.New(errs.Usage, "--loop must be 0 to %d, not %d", export.MaxGIFLoop, n).WithHint("0 plays forever").WithArg("loop")
 	}
 	return nil
 }
