@@ -10,5 +10,6 @@ COPY $TARGETPLATFORM/pixopher $TARGETPLATFORM/pxo /usr/bin/
 COPY LICENSE /usr/share/licenses/pixopher/LICENSE
 COPY third_party/spleen/LICENSE /usr/share/licenses/pixopher/LICENSE.spleen
 COPY internal/jpeg444/LICENSE /usr/share/licenses/pixopher/LICENSE.jpeg444
+COPY palettes/README.md /usr/share/doc/pixopher/PALETTES.md
 WORKDIR /work
 ENTRYPOINT ["pxo"]

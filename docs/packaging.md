@@ -7,8 +7,9 @@ set up once by the owner of the repository. The config is
 
 ## What a release publishes [wip]
 
-Built and tested in containers; the parts that need an account have not been
-published yet.
+The deb, rpm, AUR package and image install in containers. The Homebrew cask
+is generated, but no one has installed it yet. The parts that need an account
+have not been published.
 
 | Where | Install | Needs |
 | --- | --- | --- |
@@ -19,7 +20,7 @@ published yet.
 | Docker | `ghcr.io/ceyhunboran/pixopher:<version>` and `:latest` | the package made public |
 
 - Every one has both commands, `pxo` and `pixopher`, and the licenses of what
-  is built in. In the deb, rpm and AUR packages `pxo` is a link to `pixopher`.
+  is built in, with the credits of the palettes. In the deb, rpm and AUR packages `pxo` is a link to `pixopher`.
 - All but the image install [shell completion](cli.md#misc-done) for both
   names. `packaging/completions.sh` writes the scripts before the build. The
   archives hold them in `completions/`, where the cask and the AUR package

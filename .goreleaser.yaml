@@ -120,6 +120,8 @@ nfpms:
       - src: internal/jpeg444/LICENSE
         dst: /usr/share/doc/pixopher/LICENSE.jpeg444
         packager: deb
+      - src: palettes/README.md
+        dst: /usr/share/doc/pixopher/PALETTES.md
       - src: LICENSE
         dst: /usr/share/licenses/pixopher/LICENSE
         packager: rpm
@@ -176,7 +178,7 @@ aurs:
     package: |-
       install -Dm755 -t "${pkgdir}/usr/bin" pixopher
       ln -s pixopher "${pkgdir}/usr/bin/pxo"
-      install -Dm644 -t "${pkgdir}/usr/share/licenses/pixopher-bin" LICENSE LICENSE.spleen LICENSE.jpeg444
+      install -Dm644 -t "${pkgdir}/usr/share/licenses/pixopher-bin" LICENSE LICENSE.spleen LICENSE.jpeg444 PALETTES.md
       for name in pixopher pxo; do
         install -Dm644 "completions/$name.bash" "${pkgdir}/usr/share/bash-completion/completions/$name"
         install -Dm644 "completions/$name.zsh" "${pkgdir}/usr/share/zsh/site-functions/_$name"
@@ -202,6 +204,7 @@ dockers_v2:
       - LICENSE
       - third_party/spleen/LICENSE
       - internal/jpeg444/LICENSE
+      - palettes/README.md
     labels:
       org.opencontainers.image.source: https://github.com/CeyhunBoran/pixopher
       org.opencontainers.image.description: Pixel art CLI for AI agents, with a live view for humans

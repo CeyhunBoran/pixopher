@@ -4074,3 +4074,5 @@ The user chose the first three.
 - **The image is Alpine with `pxo` as entrypoint and `/work` as directory.** Rejected:
   `scratch` (a CI job that runs inside the image needs a shell).
 - **A missing token skips the tap or the AUR** and doesn't fail the release.
+- **`completion` is a command of its own in `cli`, not an op** (D153): like `version`, it is about the
+  program and not a document. It replaces cobra's, which can only complete the root command's name.
