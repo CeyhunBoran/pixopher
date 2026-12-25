@@ -645,19 +645,17 @@ func (b Direct) Create(path string, call ops.Call, opt Options) (Result, error) 
 	// The old log goes out of the way first: next to the new document it would
 	// be the history of another drawing.
 	log := pxofile.LogPath(path)
-	old := log + ".old"
-	err = os.Rename(log, old)
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return Result{}, ioErr(err)
+	old, err := setAside(log)
+	if err != nil {
+		return Result{}, err
 	}
-	hadLog := err == nil
 	if err := writeAtomic(path, data); err != nil {
-		if hadLog {
+		if old != "" {
 			_ = os.Rename(old, log)
 		}
 		return Result{}, err
 	}
-	if hadLog {
+	if old != "" {
 		if err := os.Remove(old); err != nil {
 			res.Warnings = append(res.Warnings, fmt.Sprintf("the document was replaced, but its old history log is still there: %v", err))
 		}
@@ -744,4 +742,22 @@ func ioErr(err error) error {
 		return nil
 	}
 	return &errs.Error{Code: errs.IO, Message: err.Error()}
+}
+
+// setAside renames the file at path to a new name next to it and returns that,
+// or "" when there is no such file.
+func setAside(path string) (string, error) {
+	if _, err := os.Lstat(path); errors.Is(err, fs.ErrNotExist) {
+		return "", nil
+	}
+	f, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".old-*")
+	if err != nil {
+		return "", ioErr(err)
+	}
+	_ = f.Close()
+	if err := os.Rename(path, f.Name()); err != nil {
+		_ = os.Remove(f.Name())
+		return "", ioErr(err)
+	}
+	return f.Name(), nil
 }

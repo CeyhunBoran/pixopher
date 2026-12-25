@@ -358,7 +358,7 @@ func TestNothingToLight(t *testing.T) {
 	}
 	d := fixture(t, "default")
 	for _, line := range []string{"shade", "highlight", "outline", "outline --to-layer line"} {
-		const empty = "nothing to do: layer main has no pixels; --layer names another one"
+		const empty = "nothing was drawn: layer main has no pixels; --layer names another one"
 		if w := warns(d.Clone(), line); w != empty {
 			t.Errorf("%s on an empty layer: %q", line, w)
 		}

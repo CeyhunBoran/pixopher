@@ -181,10 +181,10 @@ func (s *Server) Close() error {
 		if err := os.Remove(d.endpoint); err != nil && !errors.Is(err, os.ErrNotExist) {
 			errList = append(errList, err)
 		}
-		d.lock.Release()
 		if d.link != "" {
 			_ = os.Remove(d.link)
 		}
+		d.lock.Release() // last: the next server puts its files at the same paths
 	}
 	s.docs = nil
 	if err := errors.Join(errList...); err != nil {

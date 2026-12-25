@@ -297,6 +297,25 @@ func pixelKey(layer, frame, x, y int) pixKey {
 	return pixKey{int32(layer), int32(frame), int32(x), int32(y)}
 }
 
+// roomFor is room for t, which can be much older than d: the document may have
+// lost layers, frames or a part of its canvas since. That is a conflict for the
+// checks that follow, and not a damaged entry.
+func (c Chain) roomFor(t pxofile.Entry, d *doc.Doc, meta *doc.MetaDelta) int {
+	limit := room(d, meta)
+	if n, err := pxofile.CountPixels(t.Undo.Pixels); err != nil || n <= limit {
+		return limit
+	}
+	for _, e := range c.Entries {
+		if e.Rev <= t.Rev || len(e.Undo.Meta) == 0 {
+			continue
+		}
+		if m, err := pxofile.DecodeMeta(e.Undo.Meta); err == nil && m != nil {
+			limit = max(limit, room(d, m))
+		}
+	}
+	return limit
+}
+
 // apply reverts t on d (re-applies it for a redo) and returns what changed.
 // start is d's palette before the first step of this undo or redo, and orig
 // is d itself then, set when an unforced step shifted cels.
@@ -310,7 +329,7 @@ func (c Chain) apply(d *doc.Doc, t pxofile.Entry, req Request, start []doc.Entry
 	if err != nil {
 		return ops.Change{}, err
 	}
-	pixels, width, err := pxofile.DecodePixelsWidth(t.Undo.Pixels, room(d, meta))
+	pixels, width, err := pxofile.DecodePixelsWidth(t.Undo.Pixels, c.roomFor(t, d, meta))
 	if err != nil {
 		return ops.Change{}, err
 	}

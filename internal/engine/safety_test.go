@@ -261,30 +261,61 @@ func TestRestoreOfOnePixelLogsOne(t *testing.T) {
 	}
 }
 
-// TestReplaceKeepsEverythingWhenItFails: new --force puts the old log back.
+// TestReplaceKeepsEverythingWhenItFails: new --force writes no document next to
+// a log that it can't take away, and leaves other files alone.
 func TestReplaceKeepsEverythingWhenItFails(t *testing.T) {
 	path := newFile(t)
-	apply(t, path, "cli", calls(t, "px 0,0 o"))
-	doc0, log0 := read(t, path), read(t, pxofile.LogPath(path))
-	if err := os.MkdirAll(filepath.Join(pxofile.LogPath(path)+".old", "x"), 0o755); err != nil {
+	log := pxofile.LogPath(path)
+	mine := log + ".old"
+	if err := os.WriteFile(mine, []byte("a backup"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	if err := os.MkdirAll(filepath.Join(log, "x"), 0o755); err != nil { // a file can't take its place
+		t.Fatal(err)
+	}
+	before := read(t, path)
 	o := opts()
 	o.Force = true
 	if _, err := (Direct{}).Create(path, newCall(t, path, "--size", "4x4"), o); err == nil {
 		t.Fatal("no error")
 	}
-	if string(read(t, path)) != string(doc0) || string(read(t, pxofile.LogPath(path))) != string(log0) {
-		t.Error("the document or its log changed")
+	if string(read(t, path)) != string(before) {
+		t.Error("the document changed")
 	}
-	if err := os.RemoveAll(pxofile.LogPath(path) + ".old"); err != nil {
+	if err := os.RemoveAll(log); err != nil {
 		t.Fatal(err)
 	}
+	apply(t, path, "cli", calls(t, "px 0,0 o"))
 	if _, err := (Direct{}).Create(path, newCall(t, path, "--size", "4x4"), o); err != nil {
 		t.Fatal(err)
 	}
-	if exists(pxofile.LogPath(path)) || exists(pxofile.LogPath(path)+".old") {
-		t.Error("the old log is still there")
+	left, err := filepath.Glob(log + "*")
+	if err != nil || len(left) != 1 || left[0] != mine || string(read(t, mine)) != "a backup" {
+		t.Errorf("left: %v, %v", left, err)
+	}
+}
+
+// TestUndoOfAStepThatNoLongerFits: a step with more pixels than the document
+// has room for now is a conflict, and not a damaged log.
+func TestUndoOfAStepThatNoLongerFits(t *testing.T) {
+	for _, tt := range []struct{ first, step, after []string }{
+		{nil, []string{"rect 0,0 8,8 o"}, []string{"resize 2,2"}},
+		{[]string{"frame add"}, []string{"rect 0,0 8,8 o --frame 0", "rect 0,0 8,8 o --frame 1"}, []string{"frame rm 1"}},
+		{[]string{"layer add top"}, []string{"rect 0,0 8,8 o --layer top", "rect 0,0 8,8 o --layer main"}, []string{"layer rm top"}},
+	} {
+		path := newFile(t)
+		if tt.first != nil {
+			apply(t, path, "bob", calls(t, tt.first...))
+		}
+		apply(t, path, "cli", calls(t, tt.step...))
+		apply(t, path, "bob", calls(t, tt.after...))
+		for _, force := range []bool{false, true} {
+			o := as("cli")
+			o.DryRun = true
+			if _, err := (Direct{}).Undo(path, history.Request{N: 1, Force: force}, o); errs.CodeOf(err) != errs.UndoConflict {
+				t.Errorf("undo after %v (force %t): %v, want undo_conflict", tt.after, force, err)
+			}
+		}
 	}
 }
 

@@ -87,7 +87,7 @@ func warnEmpty(ctx *Ctx, layer int, g fx.Grid) {
 	if len(ctx.Doc.Frames) > 1 {
 		where = fmt.Sprintf(" in frame %d", ctx.Frame)
 	}
-	ctx.Warn("nothing to do: layer %s has no pixels%s; --layer names another one", Quote(ctx.Doc.Layers[layer].Name), where)
+	ctx.Warn("nothing was drawn: layer %s has no pixels%s; --layer names another one", Quote(ctx.Doc.Layers[layer].Name), where)
 }
 
 type outlineOp struct{}

@@ -61,8 +61,8 @@ type Server struct {
 	catalog *guide.Catalog
 	manual  *guide.Catalog // catalog as the guide shows it
 	mcp     *sdk.Server
-	// mu makes calls run one at a time. Clients may send several at once,
-	// and the record of the last look has no lock of its own.
+	// mu makes calls run one at a time, also when the client sends several at
+	// once (docs/agent-workflow.md#mcp-server-done).
 	mu sync.Mutex
 }
 
