@@ -1,0 +1,184 @@
+pixopher = 1
+size = [20, 18]
+rev = 49
+key_width = 1
+
+[meta]
+created = 2026-12-26T00:04:52Z
+active_layer = "glow"
+active_frame = 1
+onion_before = 1
+onion_after = 1
+light = "right"
+region_lights = [["head", "left"]]
+tile = "x"
+
+[palette]
+"." = ["#00000000", "transparent"]
+o = ["#1a1c2c", "ink"]
+p = ["#5d275d", "plum"]
+r = ["#b13e53", "red"]
+c = ["#ef7d57", "coral"]
+y = ["#ffcd75", "yellow"]
+l = ["#a7f070", "lime"]
+g = ["#38b764", "green"]
+t = ["#257179", "teal"]
+n = ["#29366f", "navy"]
+b = ["#3b5dc9", "blue"]
+s = ["#41a6f6", "sky"]
+i = ["#73eff7", "ice"]
+w = ["#f4f4f4", "white"]
+f = ["#94b0c2", "fog"]
+a = ["#566c86", "ash"]
+d = ["#333c57", "dusk"]
+e = ["#ffcc00", "gold"]
+h = ["#006b54", "gem_0"]
+j = ["#009161", "gem_1"]
+k = ["#38b764", "gem_2"]
+m = ["#87d579", "gem_3"]
+q = ["#c3f496", "gem_4"]
+u = ["#ffffff80", "auto_ffffff80"]
+
+[ramps]
+blue = ["n", "b", "s", "i"]
+gem = ["h", "j", "k", "m", "q"]
+gray = ["o", "d", "a", "f", "w"]
+green = ["t", "g", "l"]
+warm = { steps = ["p", "r", "c", "y"], base = "c" }
+
+[[layers]]
+name = "copy"
+
+[[layers]]
+name = "glow"
+opacity = 200
+blend = "add"
+
+[[frames]]
+duration_ms = 100
+
+[[frames]]
+duration_ms = 100
+
+[[frames]]
+duration_ms = 250
+anchors = { hand = [14, 11] }
+
+[[tags]]
+name = "idle"
+from = 1
+to = 2
+direction = "pingpong"
+
+[regions]
+head = [5, 4, 10, 4]
+
+[anchors]
+hand = [14, 10]
+
+[variants.dusk]
+gold = "#aa7700"
+
+[variants.night]
+gem = ["#102030", "#203040", "#304050", "#405060", "#506070"]
+
+[lint]
+max_colors = 40
+disable = ["banding"]
+allow_alpha = ["auto_ffffff80"]
+
+[parts.eye]
+grid = '''
+bb.
+.bb
+'''
+
+[[cels]]
+layer = "copy"
+frame = 0
+origin = [2, 3]
+grid = '''
+...nnnnnnnnnn.
+..ninnnnnnnnnn
+..ninnbbnnnnbb
+..nibnbbbbnbbb
+..nibbbbbbbbbb
+..nnnnbbbbiiib
+..nppppeeyyyyr
+.nnnnnnbbbbsin
+nnnnnnnkkbbbbn
+.nnnnnhhkknnn.
+.....hhhkkj...
+......hhkj....
+.......hj.....
+'''
+
+[[cels]]
+layer = "copy"
+frame = 1
+origin = [2, 3]
+grid = '''
+...nnnnnnnnnn.
+..ninnnnnnnnnn
+..ninnbbnnnnbb
+..nibnbbbbnbbb
+..nibbbbbbbbbb
+..nnnnbbbbiiib
+..nppppeeyyyyr
+.nnnnnnbbbbsin
+nnnnnnnkkbbbbn
+.nnnnnhhkknnn.
+.....hhhkkj...
+......hhkj....
+.......hj.....
+'''
+
+[[cels]]
+layer = "copy"
+frame = 2
+origin = [2, 3]
+grid = '''
+...nnnnnnnnnn.
+..ninnnnnnnnnn
+..ninnbbnnnnbb
+..nibnbbbbnbbb
+..nibbbbbbbbbb
+..nnnnbbbbiiib
+..nppppeeyyyyr
+.nnnnnnbbbbsin
+nnnnnnnkkbbbbn
+.nnnnnhhkknnn.
+.....hhhkkj...
+......hhkj....
+.......hj.....
+'''
+
+[[cels]]
+layer = "glow"
+frame = 0
+origin = [4, 6]
+encoding = "rle"
+rows = [
+  "6u",
+  "6u",
+]
+
+[[cels]]
+layer = "glow"
+frame = 1
+origin = [7, 6]
+encoding = "rle"
+rows = [
+  "6u",
+  "6u",
+]
+
+[[cels]]
+layer = "glow"
+frame = 2
+origin = [5, 6]
+encoding = "rle"
+rows = [
+  "6u",
+  "6u",
+]

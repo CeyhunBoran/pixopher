@@ -6,6 +6,7 @@ import (
 	"image"
 	"image/color"
 	"image/gif"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -142,6 +143,26 @@ func TestAtlasGoldens(t *testing.T) {
 	if _, err := Atlas("nope", "a.png", "a", image.Pt(1, 1), 1, frames, nil); err == nil {
 		t.Error("an unknown format")
 	}
+}
+
+// TestStableJSONFiles holds the atlases and the JSON export, which other
+// programs read, to docs/stability.md. The goldens above are the samples.
+func TestStableJSONFiles(t *testing.T) {
+	var facts []string
+	for name, maps := range map[string][]string{
+		"atlas-pixopher": {".frames[].anchors"}, "atlas-aseprite": {".frames"}, "atlas-aseprite-array": nil, "dump": nil,
+	} {
+		data, err := os.ReadFile(filepath.Join("testdata", name+".json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := golden.Shape(name, data, maps...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		facts = append(facts, got...)
+	}
+	golden.Stable(t, filepath.Join("testdata", "stable.txt"), facts)
 }
 
 func TestSVGMergesRects(t *testing.T) {

@@ -3,6 +3,7 @@ package mcp
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"image"
 	"image/png"
 	"os"
@@ -284,6 +285,38 @@ func TestTools(t *testing.T) {
 		t.Fatal(err)
 	}
 	golden.Check(t, filepath.Join(testdata, "tools.golden"), b.Bytes())
+
+	// What docs/stability.md promises of them: names, types, the fields a call
+	// needs, listed values and defaults. The texts are free to change.
+	var list struct {
+		Tools []struct {
+			Name        string
+			InputSchema struct {
+				Required   []string
+				Properties map[string]struct {
+					Type    any
+					Enum    []any
+					Default any
+				}
+			}
+		}
+	}
+	if err := json.Unmarshal(b.Bytes(), &list); err != nil {
+		t.Fatal(err)
+	}
+	var facts []string
+	for _, tool := range list.Tools {
+		slices.Sort(tool.InputSchema.Required)
+		facts = append(facts, "tool "+tool.Name, fmt.Sprintf("tool %s requires %v", tool.Name, tool.InputSchema.Required))
+		for name, f := range tool.InputSchema.Properties {
+			field := "tool " + tool.Name + " field " + name
+			facts = append(facts, fmt.Sprintf("%s type=%v default=%v", field, f.Type, f.Default))
+			for _, v := range f.Enum {
+				facts = append(facts, fmt.Sprintf("%s takes %v", field, v))
+			}
+		}
+	}
+	golden.Stable(t, filepath.Join(testdata, "stable.txt"), facts)
 }
 
 // The pages of the manual show no flag that a tool has no field for.

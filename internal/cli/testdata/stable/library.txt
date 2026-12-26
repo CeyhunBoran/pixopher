@@ -1,0 +1,630 @@
+lint rule banding
+lint rule doubled-line
+lint rule empty-frame
+lint rule empty-layer
+lint rule frame-jitter
+lint rule jaggy-line
+lint rule light-inconsistency
+lint rule low-contrast-ramp
+lint rule many-colors
+lint rule near-duplicate-color
+lint rule off-palette
+lint rule orphan-pixel
+lint rule outline-gap
+lint rule palette-overflow
+lint rule pillow-shading
+lint rule seam
+lint rule silhouette-noise
+lint rule stray-alpha
+lint rule symmetry-break
+lint rule unused-color
+palette 1bit entry . transparent {0 0 0 0}
+palette 1bit entry o ink {26 28 44 255}
+palette 1bit entry w white {244 244 244 255}
+palette 1bit ramp mono o w base 1
+palette aap64 entry . transparent {0 0 0 0}
+palette aap64 entry / earth_1 {66 57 52 255}
+palette aap64 entry 0 slate {71 125 133 255}
+palette aap64 entry 1 sea_1 {35 103 78 255}
+palette aap64 entry 2 sea_2 {50 132 100 255}
+palette aap64 entry 3 sea_3 {93 175 141 255}
+palette aap64 entry 4 sea_4 {146 220 186 255}
+palette aap64 entry 5 sea_5 {205 247 226 255}
+palette aap64 entry 6 earth_6 {228 210 170 255}
+palette aap64 entry 7 earth_5 {199 176 139 255}
+palette aap64 entry 8 earth_4 {160 134 98 255}
+palette aap64 entry 9 earth_3 {121 103 85 255}
+palette aap64 entry A coral_2 {232 106 115 255}
+palette aap64 entry B coral_1 {188 74 155 255}
+palette aap64 entry C coral_0 {121 58 128 255}
+palette aap64 entry D mauve_1 {64 51 83 255}
+palette aap64 entry E mauve_0 {36 34 52 255}
+palette aap64 entry F earth_0 {34 28 26 255}
+palette aap64 entry G wood_0 {50 43 40 255}
+palette aap64 entry H wood_1 {113 65 59 255}
+palette aap64 entry I wood_2 {187 117 71 255}
+palette aap64 entry J wood_3 {219 164 99 255}
+palette aap64 entry K wood_4 {244 210 156 255}
+palette aap64 entry L steel_6 {218 224 234 255}
+palette aap64 entry M steel_5 {179 185 209 255}
+palette aap64 entry N steel_4 {139 147 175 255}
+palette aap64 entry O steel_3 {109 117 141 255}
+palette aap64 entry P steel_2 {74 84 98 255}
+palette aap64 entry Q steel_1 {51 57 65 255}
+palette aap64 entry R maroon {66 36 51 255}
+palette aap64 entry S clay_0 {91 49 56 255}
+palette aap64 entry T skin_0 {142 82 82 255}
+palette aap64 entry U skin_1 {186 117 106 255}
+palette aap64 entry V skin_2 {233 181 163 255}
+palette aap64 entry W sky_3 {227 230 255 255}
+palette aap64 entry X sky_2 {185 191 251 255}
+palette aap64 entry Y sky_1 {132 155 228 255}
+palette aap64 entry Z sky_0 {88 141 190 255}
+palette aap64 entry ^ earth_2 {90 78 68 255}
+palette aap64 entry a ink {6 6 8 255}
+palette aap64 entry b steel_0 {20 16 19 255}
+palette aap64 entry c fire_0 {59 23 37 255}
+palette aap64 entry d fire_1 {115 23 45 255}
+palette aap64 entry e fire_2 {180 32 42 255}
+palette aap64 entry f fire_3 {223 62 35 255}
+palette aap64 entry g fire_4 {250 106 10 255}
+palette aap64 entry h fire_5 {249 163 27 255}
+palette aap64 entry i fire_6 {255 213 65 255}
+palette aap64 entry j fire_7 {255 252 64 255}
+palette aap64 entry k leaf_5 {214 242 100 255}
+palette aap64 entry l leaf_4 {156 219 67 255}
+palette aap64 entry m leaf_3 {89 193 53 255}
+palette aap64 entry n leaf_2 {20 160 46 255}
+palette aap64 entry o leaf_1 {26 122 62 255}
+palette aap64 entry p leaf_0 {36 82 59 255}
+palette aap64 entry q sea_0 {18 32 32 255}
+palette aap64 entry r water_0 {20 52 100 255}
+palette aap64 entry s water_1 {40 92 196 255}
+palette aap64 entry t water_2 {36 159 222 255}
+palette aap64 entry u water_3 {32 214 199 255}
+palette aap64 entry v water_4 {166 252 219 255}
+palette aap64 entry w steel_7 {255 255 255 255}
+palette aap64 entry x cream {254 243 192 255}
+palette aap64 entry y coral_4 {250 214 184 255}
+palette aap64 entry z coral_3 {245 160 151 255}
+palette aap64 ramp clay S T U V base 1
+palette aap64 ramp coral C B A z y base 2
+palette aap64 ramp earth F / ^ 9 8 7 6 base 3
+palette aap64 ramp fire c d e f g h i j base 3
+palette aap64 ramp leaf p o n m l k base 2
+palette aap64 ramp mauve E D C B base 2
+palette aap64 ramp sea q 1 2 3 4 5 base 2
+palette aap64 ramp skin T U V y base 2
+palette aap64 ramp sky Z Y X W base 1
+palette aap64 ramp steel b Q P O N M L w base 3
+palette aap64 ramp water r s t u v base 2
+palette aap64 ramp wood G H I J K base 2
+palette apollo entry . transparent {0 0 0 0}
+palette apollo entry A red_1 {117 36 56 255}
+palette apollo entry B red_2 {165 48 48 255}
+palette apollo entry C red_3 {207 87 60 255}
+palette apollo entry D red_4 {218 134 62 255}
+palette apollo entry E purple_0 {30 29 57 255}
+palette apollo entry F purple_1 {64 39 81 255}
+palette apollo entry G purple_2 {122 54 123 255}
+palette apollo entry H purple_3 {162 62 140 255}
+palette apollo entry I purple_4 {198 81 151 255}
+palette apollo entry J purple_5 {223 132 165 255}
+palette apollo entry K gray_0 {9 10 20 255}
+palette apollo entry L ink {16 20 31 255}
+palette apollo entry M night {21 29 40 255}
+palette apollo entry N gray_1 {32 46 55 255}
+palette apollo entry O gray_2 {57 74 80 255}
+palette apollo entry P gray_3 {87 114 119 255}
+palette apollo entry Q gray_4 {129 151 150 255}
+palette apollo entry R gray_5 {168 181 178 255}
+palette apollo entry S gray_6 {199 207 204 255}
+palette apollo entry T gray_7 {235 237 233 255}
+palette apollo entry a blue_0 {23 32 56 255}
+palette apollo entry b blue_1 {37 58 94 255}
+palette apollo entry c blue_2 {60 94 139 255}
+palette apollo entry d blue_3 {79 143 186 255}
+palette apollo entry e blue_4 {115 190 211 255}
+palette apollo entry f blue_5 {164 221 219 255}
+palette apollo entry g leaf_0 {25 51 45 255}
+palette apollo entry h leaf_1 {37 86 46 255}
+palette apollo entry i leaf_2 {70 130 50 255}
+palette apollo entry j leaf_3 {117 167 67 255}
+palette apollo entry k leaf_4 {168 202 88 255}
+palette apollo entry l leaf_5 {208 218 145 255}
+palette apollo entry m skin_0 {77 43 50 255}
+palette apollo entry n skin_1 {122 72 65 255}
+palette apollo entry o skin_2 {173 119 87 255}
+palette apollo entry p skin_3 {192 148 115 255}
+palette apollo entry q skin_4 {215 181 148 255}
+palette apollo entry r skin_5 {231 213 179 255}
+palette apollo entry s wood_0 {52 28 39 255}
+palette apollo entry t wood_1 {96 44 44 255}
+palette apollo entry u wood_2 {136 75 43 255}
+palette apollo entry v wood_3 {190 119 43 255}
+palette apollo entry w wood_4 {222 158 65 255}
+palette apollo entry x wood_5 {232 193 112 255}
+palette apollo entry y red_0 {36 21 39 255}
+palette apollo entry z maroon {65 29 49 255}
+palette apollo ramp blue a b c d e f base 2
+palette apollo ramp gray K N O P Q R S T base 3
+palette apollo ramp leaf g h i j k l base 2
+palette apollo ramp purple E F G H I J base 2
+palette apollo ramp red y A B C D base 2
+palette apollo ramp skin m n o p q r base 2
+palette apollo ramp wood s t u v w x base 2
+palette axulart32 entry . transparent {0 0 0 0}
+palette axulart32 entry A water_2 {46 68 174 255}
+palette axulart32 entry B violet_1 {128 86 212 255}
+palette axulart32 entry C violet_0 {90 59 150 255}
+palette axulart32 entry D berry_3 {255 186 225 255}
+palette axulart32 entry E berry_2 {230 135 197 255}
+palette axulart32 entry F orchid_1 {167 89 185 255}
+palette axulart32 entry a ink {0 0 0 255}
+palette axulart32 entry b lilac_3 {252 252 252 255}
+palette axulart32 entry c lilac_2 {196 199 238 255}
+palette axulart32 entry d lilac_1 {154 143 224 255}
+palette axulart32 entry e lilac_0 {99 93 150 255}
+palette axulart32 entry f water_1 {41 47 101 255}
+palette axulart32 entry g water_0 {27 29 52 255}
+palette axulart32 entry h sand_2 {255 227 174 255}
+palette axulart32 entry i sand_1 {205 187 171 255}
+palette axulart32 entry j sand_0 {166 133 143 255}
+palette axulart32 entry k berry_1 {207 93 139 255}
+palette axulart32 entry l berry_0 {150 73 104 255}
+palette axulart32 entry m clay_2 {255 180 130 255}
+palette axulart32 entry n clay_1 {221 134 125 255}
+palette axulart32 entry o clay_0 {178 105 111 255}
+palette axulart32 entry p gold_2 {246 198 94 255}
+palette axulart32 entry q gold_1 {228 144 87 255}
+palette axulart32 entry r gold_0 {196 104 51 255}
+palette axulart32 entry s leaf_3 {176 208 126 255}
+palette axulart32 entry t leaf_2 {102 170 93 255}
+palette axulart32 entry u teal_2 {82 181 171 255}
+palette axulart32 entry v leaf_1 {42 131 121 255}
+palette axulart32 entry w leaf_0 {28 86 89 255}
+palette axulart32 entry x water_5 {123 225 246 255}
+palette axulart32 entry y water_4 {88 159 252 255}
+palette axulart32 entry z water_3 {80 105 228 255}
+palette axulart32 ramp berry l k E D base 1
+palette axulart32 ramp clay o n m h base 1
+palette axulart32 ramp gold r q p base 1
+palette axulart32 ramp leaf w v t s base 2
+palette axulart32 ramp lilac e d c b base 1
+palette axulart32 ramp orchid C F E D base 1
+palette axulart32 ramp sand j i h base 1
+palette axulart32 ramp teal w v u x base 2
+palette axulart32 ramp violet C B d c base 1
+palette axulart32 ramp water g f A z y x base 2
+palette db16 entry . transparent {0 0 0 0}
+palette db16 entry a gray {117 113 97 255}
+palette db16 entry b blue {89 125 206 255}
+palette db16 entry d dark_gray {78 74 78 255}
+palette db16 entry f dark_green {52 101 36 255}
+palette db16 entry g green {109 170 44 255}
+palette db16 entry i sky {109 194 202 255}
+palette db16 entry k ink {20 12 28 255}
+palette db16 entry n navy {48 52 109 255}
+palette db16 entry o orange {210 125 44 255}
+palette db16 entry p plum {68 36 52 255}
+palette db16 entry r red {208 70 72 255}
+palette db16 entry s sand {210 170 153 255}
+palette db16 entry t steel {133 149 161 255}
+palette db16 entry u brown {133 76 48 255}
+palette db16 entry w white {222 238 214 255}
+palette db16 entry y yellow {218 212 94 255}
+palette db16 ramp bone t w base 1
+palette db16 ramp fire p r o y base 1
+palette db16 ramp leaf f g y base 1
+palette db16 ramp skin p u s w base 2
+palette db16 ramp stone k d a t w base 2
+palette db16 ramp water n b i w base 1
+palette db32 entry . transparent {0 0 0 0}
+palette db32 entry A pink_0 {118 66 138 255}
+palette db32 entry B red_1 {172 50 50 255}
+palette db32 entry C red_2 {217 87 99 255}
+palette db32 entry D pink_1 {215 123 186 255}
+palette db32 entry E olive_2 {143 151 74 255}
+palette db32 entry F olive_1 {138 111 48 255}
+palette db32 entry a ink {0 0 0 255}
+palette db32 entry b sea_0 {34 32 52 255}
+palette db32 entry c wood_0 {69 40 60 255}
+palette db32 entry d wood_1 {102 57 49 255}
+palette db32 entry e wood_2 {143 86 59 255}
+palette db32 entry f fire_1 {223 113 38 255}
+palette db32 entry g wood_3 {217 160 102 255}
+palette db32 entry h wood_4 {238 195 154 255}
+palette db32 entry i fire_2 {251 242 54 255}
+palette db32 entry j leaf_3 {153 229 80 255}
+palette db32 entry k leaf_2 {106 190 48 255}
+palette db32 entry l green {55 148 110 255}
+palette db32 entry m leaf_1 {75 105 47 255}
+palette db32 entry n olive_0 {82 75 36 255}
+palette db32 entry o leaf_0 {50 60 57 255}
+palette db32 entry p sky_0 {63 63 116 255}
+palette db32 entry q sea_1 {48 96 130 255}
+palette db32 entry r sky_1 {91 110 225 255}
+palette db32 entry s sky_2 {99 155 255 255}
+palette db32 entry t sky_3 {95 205 228 255}
+palette db32 entry u sky_4 {203 219 252 255}
+palette db32 entry v stone_4 {255 255 255 255}
+palette db32 entry w stone_3 {155 173 183 255}
+palette db32 entry x stone_2 {132 126 135 255}
+palette db32 entry y gray {105 106 106 255}
+palette db32 entry z stone_1 {89 86 82 255}
+palette db32 ramp fire d f i base 1
+palette db32 ramp leaf o m k j base 2
+palette db32 ramp olive n F E base 1
+palette db32 ramp pink A D u base 1
+palette db32 ramp red d B C base 1
+palette db32 ramp sea b q t base 1
+palette db32 ramp sky p r s t u base 2
+palette db32 ramp stone a z x w v base 2
+palette db32 ramp wood c d e g h base 2
+palette default entry . transparent {0 0 0 0}
+palette default entry a ash {86 108 134 255}
+palette default entry b blue {59 93 201 255}
+palette default entry c coral {239 125 87 255}
+palette default entry d dusk {51 60 87 255}
+palette default entry f fog {148 176 194 255}
+palette default entry g green {56 183 100 255}
+palette default entry i ice {115 239 247 255}
+palette default entry l lime {167 240 112 255}
+palette default entry n navy {41 54 111 255}
+palette default entry o ink {26 28 44 255}
+palette default entry p plum {93 39 93 255}
+palette default entry r red {177 62 83 255}
+palette default entry s sky {65 166 246 255}
+palette default entry t teal {37 113 121 255}
+palette default entry w white {244 244 244 255}
+palette default entry y yellow {255 205 117 255}
+palette default ramp blue n b s i base 1
+palette default ramp gray o d a f w base 2
+palette default ramp green t g l base 1
+palette default ramp warm p r c y base 2
+palette ember entry . transparent {0 0 0 0}
+palette ember entry a orange {232 130 46 255}
+palette ember entry c rust {196 71 47 255}
+palette ember entry o ink {31 20 32 255}
+palette ember entry p wine {74 31 51 255}
+palette ember entry r red {135 41 58 255}
+palette ember entry s taupe {122 90 85 255}
+palette ember entry w cream {251 232 166 255}
+palette ember entry y gold {247 189 74 255}
+palette ember ramp ash p s w base 1
+palette ember ramp bone y w base 1
+palette ember ramp fire o p r c a y w base 3
+palette endesga32 entry . transparent {0 0 0 0}
+palette endesga32 entry A neon_red {255 0 68 255}
+palette endesga32 entry B berry_0 {104 56 108 255}
+palette endesga32 entry C berry_1 {181 80 136 255}
+palette endesga32 entry D berry_2 {246 117 122 255}
+palette endesga32 entry E skin_2 {232 183 150 255}
+palette endesga32 entry F skin_1 {194 133 105 255}
+palette endesga32 entry a rust_1 {190 74 47 255}
+palette endesga32 entry b rust_2 {215 118 67 255}
+palette endesga32 entry c wood_4 {234 212 170 255}
+palette endesga32 entry d wood_3 {228 166 114 255}
+palette endesga32 entry e wood_2 {184 111 80 255}
+palette endesga32 entry f wood_1 {115 62 57 255}
+palette endesga32 entry g wood_0 {62 39 49 255}
+palette endesga32 entry h fire_0 {162 38 51 255}
+palette endesga32 entry i fire_1 {228 59 68 255}
+palette endesga32 entry j fire_2 {247 118 34 255}
+palette endesga32 entry k fire_3 {254 174 52 255}
+palette endesga32 entry l fire_4 {254 231 97 255}
+palette endesga32 entry m leaf_3 {99 199 77 255}
+palette endesga32 entry n leaf_2 {62 137 72 255}
+palette endesga32 entry o leaf_1 {38 92 66 255}
+palette endesga32 entry p leaf_0 {25 60 62 255}
+palette endesga32 entry q water_1 {18 78 137 255}
+palette endesga32 entry r water_2 {0 153 219 255}
+palette endesga32 entry s water_3 {44 232 245 255}
+palette endesga32 entry t steel_6 {255 255 255 255}
+palette endesga32 entry u steel_5 {192 203 220 255}
+palette endesga32 entry v steel_4 {139 155 180 255}
+palette endesga32 entry w steel_3 {90 105 136 255}
+palette endesga32 entry x steel_2 {58 68 102 255}
+palette endesga32 entry y steel_1 {38 43 68 255}
+palette endesga32 entry z ink {24 20 37 255}
+palette endesga32 ramp berry B C D base 1
+palette endesga32 ramp fire h i j k l base 2
+palette endesga32 ramp leaf p o n m base 1
+palette endesga32 ramp rust f a b base 1
+palette endesga32 ramp skin f F E base 1
+palette endesga32 ramp steel z y x w v u t base 3
+palette endesga32 ramp water y q r s base 2
+palette endesga32 ramp wood g f e d c base 2
+palette endesga64 entry . transparent {0 0 0 0}
+palette endesga64 entry / red_0 {87 28 39 255}
+palette endesga64 entry 0 water_0 {3 25 63 255}
+palette endesga64 entry 1 magenta_0 {59 20 67 255}
+palette endesga64 entry 2 magenta_1 {98 36 97 255}
+palette endesga64 entry 3 magenta_2 {147 56 143 255}
+palette endesga64 entry 4 magenta_3 {202 82 201 255}
+palette endesga64 entry 5 pink {200 80 134 255}
+palette endesga64 entry 6 red_4 {246 129 135 255}
+palette endesga64 entry 7 coral {245 85 93 255}
+palette endesga64 entry 8 red_3 {234 50 60 255}
+palette endesga64 entry 9 red_2 {196 36 48 255}
+palette endesga64 entry A rust_1 {198 69 36 255}
+palette endesga64 entry B rust_0 {142 37 29 255}
+palette endesga64 entry C neon_orange {255 80 0 255}
+palette endesga64 entry D gold_0 {237 118 20 255}
+palette endesga64 entry E gold_1 {255 162 20 255}
+palette endesga64 entry F gold_2 {255 200 37 255}
+palette endesga64 entry G gold_3 {255 235 87 255}
+palette endesga64 entry H leaf_5 {211 252 126 255}
+palette endesga64 entry I leaf_4 {153 230 95 255}
+palette endesga64 entry J leaf_3 {90 197 79 255}
+palette endesga64 entry K leaf_2 {51 152 75 255}
+palette endesga64 entry L leaf_1 {30 111 80 255}
+palette endesga64 entry M leaf_0 {19 76 76 255}
+palette endesga64 entry N deep_blue {12 46 68 255}
+palette endesga64 entry O water_1 {0 57 109 255}
+palette endesga64 entry P water_2 {0 105 170 255}
+palette endesga64 entry Q water_3 {0 152 220 255}
+palette endesga64 entry R water_4 {0 205 249 255}
+palette endesga64 entry S cyan {12 241 255 255}
+palette endesga64 entry T water_5 {148 253 255 255}
+palette endesga64 entry U violet_5 {253 210 237 255}
+palette endesga64 entry V violet_4 {243 137 245 255}
+palette endesga64 entry W violet_3 {219 63 253 255}
+palette endesga64 entry X violet_2 {122 9 250 255}
+palette endesga64 entry Y violet_1 {48 3 217 255}
+palette endesga64 entry Z violet_0 {12 2 147 255}
+palette endesga64 entry ^ red_1 {137 30 43 255}
+palette endesga64 entry a neon_red {255 0 64 255}
+palette endesga64 entry b gray_0 {19 19 19 255}
+palette endesga64 entry c black {27 27 27 255}
+palette endesga64 entry d gray_1 {39 39 39 255}
+palette endesga64 entry e gray_2 {61 61 61 255}
+palette endesga64 entry f gray_3 {93 93 93 255}
+palette endesga64 entry g gray_4 {133 133 133 255}
+palette endesga64 entry h gray_5 {180 180 180 255}
+palette endesga64 entry i gray_6 {255 255 255 255}
+palette endesga64 entry j steel_5 {199 207 221 255}
+palette endesga64 entry k steel_4 {146 161 185 255}
+palette endesga64 entry l steel_3 {101 115 146 255}
+palette endesga64 entry m steel_2 {66 76 110 255}
+palette endesga64 entry n steel_1 {42 47 78 255}
+palette endesga64 entry o steel_0 {26 25 50 255}
+palette endesga64 entry p ink {14 7 27 255}
+palette endesga64 entry q skin_0 {28 18 28 255}
+palette endesga64 entry r skin_1 {57 31 33 255}
+palette endesga64 entry s skin_2 {93 44 40 255}
+palette endesga64 entry t skin_3 {138 72 54 255}
+palette endesga64 entry u skin_4 {191 111 74 255}
+palette endesga64 entry v skin_5 {230 156 105 255}
+palette endesga64 entry w skin_6 {246 202 159 255}
+palette endesga64 entry x cream {249 230 207 255}
+palette endesga64 entry y rust_3 {237 171 80 255}
+palette endesga64 entry z rust_2 {224 116 56 255}
+palette endesga64 ramp gold D E F G base 1
+palette endesga64 ramp gray b d e f g h i base 3
+palette endesga64 ramp leaf M L K J I H base 2
+palette endesga64 ramp magenta 1 2 3 4 base 2
+palette endesga64 ramp red / ^ 9 8 6 base 2
+palette endesga64 ramp rust B A z y base 1
+palette endesga64 ramp skin q r s t u v w base 5
+palette endesga64 ramp steel o n m l k j base 2
+palette endesga64 ramp violet Z Y X W V U base 3
+palette endesga64 ramp water 0 O P Q R T base 2
+palette frost entry . transparent {0 0 0 0}
+palette frost entry a lavender {107 111 150 255}
+palette frost entry b blue {47 84 136 255}
+palette frost entry c azure {63 134 181 255}
+palette frost entry i mist {174 227 223 255}
+palette frost entry n navy {31 47 86 255}
+palette frost entry o ink {16 21 39 255}
+palette frost entry s sky {108 188 207 255}
+palette frost entry w snow {240 251 246 255}
+palette frost ramp ice o n b c s i w base 3
+palette frost ramp slate n a w base 1
+palette gameboy entry . transparent {0 0 0 0}
+palette gameboy entry d dark {47 93 58 255}
+palette gameboy entry k ink {15 42 29 255}
+palette gameboy entry l light {127 166 80 255}
+palette gameboy entry w lightest {211 226 154 255}
+palette gameboy ramp shades k d l w base 2
+palette na16 entry . transparent {0 0 0 0}
+palette na16 entry a aqua {126 196 193 255}
+palette na16 entry c cream {245 237 186 255}
+palette na16 entry d pine {23 67 75 255}
+palette na16 entry e teal {52 133 157 255}
+palette na16 entry g lime {192 199 65 255}
+palette na16 entry k ink {31 14 28 255}
+palette na16 entry l lavender {140 143 174 255}
+palette na16 entry m moss {100 125 52 255}
+palette na16 entry o orange {228 148 58 255}
+palette na16 entry p plum {62 33 55 255}
+palette na16 entry r red {157 48 59 255}
+palette na16 entry s rose {210 100 113 255}
+palette na16 entry t tan {215 155 125 255}
+palette na16 entry u brown {154 99 72 255}
+palette na16 entry v violet_gray {88 69 99 255}
+palette na16 entry x purple {112 55 127 255}
+palette na16 ramp berry p r s t base 2
+palette na16 ramp bone t c base 1
+palette na16 ramp dusk p v l base 1
+palette na16 ramp fire p r o c base 2
+palette na16 ramp leaf d m g c base 1
+palette na16 ramp skin p u t c base 2
+palette na16 ramp water d e a base 1
+palette pastel entry . transparent {0 0 0 0}
+palette pastel entry c peach {244 184 168 255}
+palette pastel entry g mint {181 217 166 255}
+palette pastel entry l lilac {138 118 168 255}
+palette pastel entry p ink {74 64 99 255}
+palette pastel entry r rose {217 145 176 255}
+palette pastel entry s sky {148 198 216 255}
+palette pastel entry w white {253 246 236 255}
+palette pastel entry y butter {248 224 172 255}
+palette pastel ramp air p l s w base 2
+palette pastel ramp blush p r c y base 2
+palette pastel ramp meadow l g w base 1
+palette pico8 entry . transparent {0 0 0 0}
+palette pico8 entry a light_gray {194 195 199 255}
+palette pico8 entry b blue {41 173 255 255}
+palette pico8 entry d dark_gray {95 87 79 255}
+palette pico8 entry e peach {255 204 170 255}
+palette pico8 entry f dark_green {0 135 81 255}
+palette pico8 entry g green {0 228 54 255}
+palette pico8 entry i pink {255 119 168 255}
+palette pico8 entry k ink {0 0 0 255}
+palette pico8 entry l lavender {131 118 156 255}
+palette pico8 entry n dark_blue {29 43 83 255}
+palette pico8 entry o orange {255 163 0 255}
+palette pico8 entry p dark_purple {126 37 83 255}
+palette pico8 entry r red {255 0 77 255}
+palette pico8 entry u brown {171 82 54 255}
+palette pico8 entry w white {255 241 232 255}
+palette pico8 entry y yellow {255 236 39 255}
+palette pico8 ramp bone a w base 1
+palette pico8 ramp candy p l i w base 2
+palette pico8 ramp fire p r o y base 1
+palette pico8 ramp leaf n f g y base 2
+palette pico8 ramp skin p u e w base 2
+palette pico8 ramp stone k d a w base 2
+palette pico8 ramp water n b w base 1
+palette resurrect64 entry . transparent {0 0 0 0}
+palette resurrect64 entry / pink_5 {253 203 176 255}
+palette resurrect64 entry 0 purple_3 {168 132 243 255}
+palette resurrect64 entry 1 purple_4 {234 173 237 255}
+palette resurrect64 entry 2 berry_0 {117 60 84 255}
+palette resurrect64 entry 3 berry_1 {162 75 111 255}
+palette resurrect64 entry 4 berry_2 {207 101 127 255}
+palette resurrect64 entry 5 berry_3 {237 128 153 255}
+palette resurrect64 entry 6 pink_0 {131 28 93 255}
+palette resurrect64 entry 7 pink_1 {195 36 84 255}
+palette resurrect64 entry 8 pink_2 {240 79 120 255}
+palette resurrect64 entry 9 pink_3 {246 129 129 255}
+palette resurrect64 entry A olive_2 {162 169 71 255}
+palette resurrect64 entry B olive_3 {213 224 75 255}
+palette resurrect64 entry C olive_4 {251 255 134 255}
+palette resurrect64 entry D leaf_0 {22 90 76 255}
+palette resurrect64 entry E leaf_1 {35 144 99 255}
+palette resurrect64 entry F leaf_2 {30 188 115 255}
+palette resurrect64 entry G leaf_3 {145 219 105 255}
+palette resurrect64 entry H lime {205 223 108 255}
+palette resurrect64 entry I moss_0 {49 54 56 255}
+palette resurrect64 entry J pine {55 78 74 255}
+palette resurrect64 entry K moss_1 {84 126 100 255}
+palette resurrect64 entry L moss_2 {146 169 132 255}
+palette resurrect64 entry M sage {178 186 144 255}
+palette resurrect64 entry N teal_0 {11 94 101 255}
+palette resurrect64 entry O teal_1 {11 138 143 255}
+palette resurrect64 entry P teal_2 {14 175 155 255}
+palette resurrect64 entry Q teal_3 {48 225 185 255}
+palette resurrect64 entry R teal_4 {143 248 226 255}
+palette resurrect64 entry S blue_0 {50 51 83 255}
+palette resurrect64 entry T blue_1 {72 74 119 255}
+palette resurrect64 entry U blue_2 {77 101 180 255}
+palette resurrect64 entry V blue_3 {77 155 230 255}
+palette resurrect64 entry W blue_4 {143 211 255 255}
+palette resurrect64 entry X purple_0 {69 41 63 255}
+palette resurrect64 entry Y purple_1 {107 62 117 255}
+palette resurrect64 entry Z purple_2 {144 94 169 255}
+palette resurrect64 entry ^ pink_4 {252 167 144 255}
+palette resurrect64 entry a ink {46 34 47 255}
+palette resurrect64 entry b stone_0 {62 53 70 255}
+palette resurrect64 entry c stone_1 {98 85 101 255}
+palette resurrect64 entry d dust_1 {150 108 108 255}
+palette resurrect64 entry e dust_2 {171 148 122 255}
+palette resurrect64 entry f dust_0 {105 79 98 255}
+palette resurrect64 entry g stone_2 {127 112 138 255}
+palette resurrect64 entry h stone_3 {155 171 178 255}
+palette resurrect64 entry i stone_4 {199 220 208 255}
+palette resurrect64 entry j stone_5 {255 255 255 255}
+palette resurrect64 entry k rust_0 {110 39 39 255}
+palette resurrect64 entry l rust_1 {179 56 49 255}
+palette resurrect64 entry m rust_2 {234 79 54 255}
+palette resurrect64 entry n rust_3 {245 125 74 255}
+palette resurrect64 entry o fire_0 {174 35 52 255}
+palette resurrect64 entry p fire_1 {232 59 59 255}
+palette resurrect64 entry q fire_2 {251 107 29 255}
+palette resurrect64 entry r fire_3 {247 150 23 255}
+palette resurrect64 entry s fire_4 {249 194 43 255}
+palette resurrect64 entry t wood_0 {122 48 69 255}
+palette resurrect64 entry u wood_1 {158 69 57 255}
+palette resurrect64 entry v wood_2 {205 104 61 255}
+palette resurrect64 entry w wood_3 {230 144 78 255}
+palette resurrect64 entry x wood_4 {251 185 84 255}
+palette resurrect64 entry y olive_0 {76 62 36 255}
+palette resurrect64 entry z olive_1 {103 102 51 255}
+palette resurrect64 ramp berry 2 3 4 5 base 1
+palette resurrect64 ramp blue S T U V W base 2
+palette resurrect64 ramp dust f d e base 1
+palette resurrect64 ramp fire o p q r s base 2
+palette resurrect64 ramp leaf D E F G base 1
+palette resurrect64 ramp moss I K L base 1
+palette resurrect64 ramp olive y z A B C base 2
+palette resurrect64 ramp pink 6 7 8 9 ^ / base 2
+palette resurrect64 ramp purple X Y Z 0 1 base 2
+palette resurrect64 ramp rust k l m n base 1
+palette resurrect64 ramp stone b c g h i j base 2
+palette resurrect64 ramp teal N O P Q R base 2
+palette resurrect64 ramp wood t u v w x base 2
+tileset blob47 tile 0 at column 0 row 0: alone
+tileset blob47 tile 1 at column 1 row 0: n
+tileset blob47 tile 10 at column 2 row 1: e se s
+tileset blob47 tile 11 at column 3 row 1: n e se s
+tileset blob47 tile 12 at column 4 row 1: n ne e se s
+tileset blob47 tile 13 at column 5 row 1: w
+tileset blob47 tile 14 at column 6 row 1: n w
+tileset blob47 tile 15 at column 7 row 1: e w
+tileset blob47 tile 16 at column 0 row 2: n e w
+tileset blob47 tile 17 at column 1 row 2: n ne e w
+tileset blob47 tile 18 at column 2 row 2: s w
+tileset blob47 tile 19 at column 3 row 2: n s w
+tileset blob47 tile 2 at column 2 row 0: e
+tileset blob47 tile 20 at column 4 row 2: e s w
+tileset blob47 tile 21 at column 5 row 2: n e s w
+tileset blob47 tile 22 at column 6 row 2: n ne e s w
+tileset blob47 tile 23 at column 7 row 2: e se s w
+tileset blob47 tile 24 at column 0 row 3: n e se s w
+tileset blob47 tile 25 at column 1 row 3: n ne e se s w
+tileset blob47 tile 26 at column 2 row 3: s sw w
+tileset blob47 tile 27 at column 3 row 3: n s sw w
+tileset blob47 tile 28 at column 4 row 3: e s sw w
+tileset blob47 tile 29 at column 5 row 3: n e s sw w
+tileset blob47 tile 3 at column 3 row 0: n e
+tileset blob47 tile 30 at column 6 row 3: n ne e s sw w
+tileset blob47 tile 31 at column 7 row 3: e se s sw w
+tileset blob47 tile 32 at column 0 row 4: n e se s sw w
+tileset blob47 tile 33 at column 1 row 4: n ne e se s sw w
+tileset blob47 tile 34 at column 2 row 4: n w nw
+tileset blob47 tile 35 at column 3 row 4: n e w nw
+tileset blob47 tile 36 at column 4 row 4: n ne e w nw
+tileset blob47 tile 37 at column 5 row 4: n s w nw
+tileset blob47 tile 38 at column 6 row 4: n e s w nw
+tileset blob47 tile 39 at column 7 row 4: n ne e s w nw
+tileset blob47 tile 4 at column 4 row 0: n ne e
+tileset blob47 tile 40 at column 0 row 5: n e se s w nw
+tileset blob47 tile 41 at column 1 row 5: n ne e se s w nw
+tileset blob47 tile 42 at column 2 row 5: n s sw w nw
+tileset blob47 tile 43 at column 3 row 5: n e s sw w nw
+tileset blob47 tile 44 at column 4 row 5: n ne e s sw w nw
+tileset blob47 tile 45 at column 5 row 5: n e se s sw w nw
+tileset blob47 tile 46 at column 6 row 5: n ne e se s sw w nw
+tileset blob47 tile 5 at column 5 row 0: s
+tileset blob47 tile 6 at column 6 row 0: n s
+tileset blob47 tile 7 at column 7 row 0: e s
+tileset blob47 tile 8 at column 0 row 1: n e s
+tileset blob47 tile 9 at column 1 row 1: n ne e s
+tileset wang16 tile 0 at column 0 row 0: alone
+tileset wang16 tile 1 at column 1 row 0: n
+tileset wang16 tile 10 at column 2 row 2: e w
+tileset wang16 tile 11 at column 3 row 2: n e w
+tileset wang16 tile 12 at column 0 row 3: s w
+tileset wang16 tile 13 at column 1 row 3: n s w
+tileset wang16 tile 14 at column 2 row 3: e s w
+tileset wang16 tile 15 at column 3 row 3: n e s w
+tileset wang16 tile 2 at column 2 row 0: e
+tileset wang16 tile 3 at column 3 row 0: n e
+tileset wang16 tile 4 at column 0 row 1: s
+tileset wang16 tile 5 at column 1 row 1: n s
+tileset wang16 tile 6 at column 2 row 1: e s
+tileset wang16 tile 7 at column 3 row 1: n e s
+tileset wang16 tile 8 at column 0 row 2: w
+tileset wang16 tile 9 at column 1 row 2: n w

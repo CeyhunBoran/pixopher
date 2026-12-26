@@ -1,0 +1,488 @@
+json anchor list .anchors list
+json anchor list .anchors[] object
+json anchor list .anchors[].at list
+json anchor list .anchors[].at[] number
+json anchor list .anchors[].frames list
+json anchor list .anchors[].frames[] object
+json anchor list .anchors[].frames[].at list
+json anchor list .anchors[].frames[].at[] number
+json anchor list .anchors[].frames[].frame number
+json anchor list .anchors[].name string
+json anchor list .ok bool
+json change .bbox list
+json change .bbox[] number
+json change .changed number
+json change .checkpoint string
+json change .colors number
+json change .dry_run bool
+json change .fixed list
+json change .fixed[] object
+json change .fixed[].count number
+json change .fixed[].rule string
+json change .ok bool
+json change .ramp object
+json change .ramp.base number
+json change .ramp.steps list
+json change .ramp.steps[] string
+json change .ramps object
+json change .ramps.* object
+json change .ramps.*.base number
+json change .ramps.*.steps list
+json change .ramps.*.steps[] string
+json change .redone list
+json change .redone[] object
+json change .redone[].rev number
+json change .redone[].tx string
+json change .restored number
+json change .rev number
+json change .scale number
+json change .size list
+json change .size[] number
+json change .undone list
+json change .undone[] object
+json change .undone[].rev number
+json change .undone[].tx string
+json change .warnings list
+json change .warnings[] string
+json diff .bbox list
+json diff .bbox[] number
+json diff .cells list
+json diff .cells[] object
+json diff .cells[].after string
+json diff .cells[].before string
+json diff .cells[].x number
+json diff .cells[].y number
+json diff .cels list
+json diff .cels[] object
+json diff .cels[].changed number
+json diff .cels[].frame number
+json diff .cels[].layer string
+json diff .changed number
+json diff .frame number
+json diff .from string
+json diff .header list
+json diff .header[] string
+json diff .layer string
+json diff .more number
+json diff .ok bool
+json diff .origin list
+json diff .origin[] number
+json diff .rows list
+json diff .rows[] string
+json diff .to string
+json docs .dir string
+json docs .files list
+json docs .files[] string
+json docs .ok bool
+json error .error object
+json error .error.arg string
+json error .error.cause string
+json error .error.code string
+json error .error.hint string
+json error .error.line number
+json error .error.message string
+json error .ok bool
+json error details of grid_mismatch .row number
+json error details of invalid_color .col number
+json error details of invalid_color .row number
+json error details of lint_failed .counts object
+json error details of lint_failed .counts.error number
+json error details of lint_failed .counts.info number
+json error details of lint_failed .counts.warn number
+json error details of lint_failed .disabled list
+json error details of lint_failed .disabled[] string
+json error details of lint_failed .findings list
+json error details of lint_failed .findings[] object
+json error details of lint_failed .findings[].at list
+json error details of lint_failed .findings[].at[] number
+json error details of lint_failed .findings[].hint string
+json error details of lint_failed .findings[].message string
+json error details of lint_failed .findings[].rule string
+json error details of lint_failed .findings[].severity string
+json error details of lint_failed .frame number
+json error details of lint_failed .omitted object
+json error details of lint_failed .omitted.* number
+json error details of script_error .col number
+json error details of script_error .row number
+json error details of undo_conflict .count number
+json error details of undo_conflict .meta bool
+json error details of undo_conflict .pixels list
+json error details of undo_conflict .target number
+json error details of undo_conflict .txs list
+json error details of undo_conflict .txs[] string
+json error details of unknown_color .col number
+json error details of unknown_color .row number
+json export .ok bool
+json export .warnings list
+json export .warnings[] string
+json export .written list
+json export .written[] string
+json get .at list
+json get .at[] number
+json get .color string
+json get .key string
+json get .name string
+json get .ok bool
+json guide .ok bool
+json guide .path string
+json info .anchors object
+json info .anchors.* list
+json info .anchors.*[] number
+json info .frames list
+json info .frames[] object
+json info .frames[].active bool
+json info .frames[].duration_ms number
+json info .key_width number
+json info .layers list
+json info .layers[] object
+json info .layers[].active bool
+json info .layers[].blend string
+json info .layers[].locked bool
+json info .layers[].name string
+json info .layers[].opacity number
+json info .layers[].reference bool
+json info .layers[].visible bool
+json info .light string
+json info .lint object
+json info .lint.allow_alpha list
+json info .lint.allow_alpha[] string
+json info .lint.disable list
+json info .lint.disable[] string
+json info .lint.frame_jitter_px number
+json info .lint.jaggy_tolerance number
+json info .lint.low_contrast_delta_e number
+json info .lint.max_colors number
+json info .lint.near_duplicate_delta_e number
+json info .ok bool
+json info .palette number
+json info .region_lights list
+json info .region_lights[] object
+json info .region_lights[].light string
+json info .region_lights[].region string
+json info .regions object
+json info .regions.* list
+json info .regions.*[] number
+json info .rev number
+json info .size list
+json info .size[] number
+json info .symmetry object
+json info .symmetry.axis_x number
+json info .symmetry.axis_y number
+json info .symmetry.mode string
+json info .tags list
+json info .tags[] object
+json info .tags[].direction string
+json info .tags[].from number
+json info .tags[].name string
+json info .tags[].to number
+json info .tile string
+json lint .counts object
+json lint .counts.error number
+json lint .counts.info number
+json lint .counts.warn number
+json lint .disabled list
+json lint .disabled[] string
+json lint .findings list
+json lint .findings[] object
+json lint .findings[].at list
+json lint .findings[].at[] number
+json lint .findings[].frame number
+json lint .findings[].hint string
+json lint .findings[].message string
+json lint .findings[].rule string
+json lint .findings[].severity string
+json lint .frame number
+json lint .frames number
+json lint .ok bool
+json lint .omitted object
+json lint .omitted.* number
+json lint .region list
+json lint .region[] number
+json log .entries list
+json log .entries[] object
+json log .entries[].author string
+json log .entries[].bbox list
+json log .entries[].bbox[] number
+json log .entries[].kind string
+json log .entries[].msg string
+json log .entries[].name string
+json log .entries[].ops list
+json log .entries[].ops[] string
+json log .entries[].rev number
+json log .entries[].target number
+json log .entries[].ts string
+json log .entries[].tx string
+json log .entries[].undone bool
+json log .ok bool
+json log .rev number
+json log .warnings list
+json look .changed number
+json look .changed_frames list
+json look .changed_frames[] number
+json look .compared object
+json look .compared.frame number
+json look .compared.rev number
+json look .counts object
+json look .counts.error number
+json look .counts.info number
+json look .counts.warn number
+json look .disabled list
+json look .disabled[] string
+json look .findings list
+json look .findings[] object
+json look .findings[].at list
+json look .findings[].at[] number
+json look .findings[].hint string
+json look .findings[].message string
+json look .findings[].rule string
+json look .findings[].severity string
+json look .frame number
+json look .ok bool
+json look .omitted object
+json look .omitted.* number
+json look .path string
+json look .rev number
+json look .since number
+json look .size list
+json look .size[] number
+json look .tiles list
+json look .tiles[] object
+json look .tiles[].name string
+json look .tiles[].rect list
+json look .tiles[].rect[] number
+json look .warnings list
+json look .warnings[] string
+json look .zoom number
+json palette library .by string
+json palette library .colors number
+json palette library .entries list
+json palette library .entries[] object
+json palette library .entries[].color string
+json palette library .entries[].key string
+json palette library .entries[].name string
+json palette library .good_for string
+json palette library .key_width number
+json palette library .license string
+json palette library .name string
+json palette library .ok bool
+json palette library .palettes list
+json palette library .palettes[] object
+json palette library .palettes[].by string
+json palette library .palettes[].colors number
+json palette library .palettes[].good_for string
+json palette library .palettes[].license string
+json palette library .palettes[].name string
+json palette library .palettes[].ramp_names list
+json palette library .palettes[].ramp_names[] string
+json palette library .palettes[].source string
+json palette library .palettes[].tags list
+json palette library .palettes[].tags[] string
+json palette library .palettes[].title string
+json palette library .ramps object
+json palette library .ramps.* object
+json palette library .ramps.*.base number
+json palette library .ramps.*.steps list
+json palette library .ramps.*.steps[] string
+json palette library .source string
+json palette library .tags list
+json palette library .tags[] string
+json palette library .title string
+json palette list .entries list
+json palette list .entries[] object
+json palette list .entries[].color string
+json palette list .entries[].key string
+json palette list .entries[].name string
+json palette list .key_width number
+json palette list .ok bool
+json palette list .ramps object
+json palette list .ramps.* object
+json palette list .ramps.*.base number
+json palette list .ramps.*.steps list
+json palette list .ramps.*.steps[] string
+json palette save .ok bool
+json palette save .warnings list
+json palette save .warnings[] string
+json palette save .written list
+json palette save .written[] string
+json part list .ok bool
+json part list .parts list
+json part list .parts[] object
+json part list .parts[].name string
+json part list .parts[].size list
+json part list .parts[].size[] number
+json part show .legend object
+json part show .legend.* object
+json part show .legend.*.color string
+json part show .legend.*.name string
+json part show .name string
+json part show .ok bool
+json part show .rows list
+json part show .rows[] string
+json part show .size list
+json part show .size[] number
+json region list .ok bool
+json region list .regions list
+json region list .regions[] object
+json region list .regions[].name string
+json region list .regions[].rect list
+json region list .regions[].rect[] number
+json schema .commands list
+json schema .commands[] object
+json schema .commands[].args list
+json schema .commands[].args[] object
+json schema .commands[].args[].default string
+json schema .commands[].args[].enum list
+json schema .commands[].args[].enum[] string
+json schema .commands[].args[].flag bool
+json schema .commands[].args[].help string
+json schema .commands[].args[].min number
+json schema .commands[].args[].name string
+json schema .commands[].args[].repeat bool
+json schema .commands[].args[].required bool
+json schema .commands[].args[].short string
+json schema .commands[].args[].type string
+json schema .commands[].args[].words list
+json schema .commands[].args[].words[] string
+json schema .commands[].common string
+json schema .commands[].examples list
+json schema .commands[].examples[] string
+json schema .commands[].group string
+json schema .commands[].kind string
+json schema .commands[].name string
+json schema .commands[].script bool
+json schema .commands[].summary string
+json schema .commands[].usage string
+json schema .common object
+json schema .common.change list
+json schema .common.change[] object
+json schema .common.change[].flag bool
+json schema .common.change[].help string
+json schema .common.change[].name string
+json schema .common.change[].short string
+json schema .common.change[].type string
+json schema .common.create list
+json schema .common.create[] object
+json schema .common.create[].flag bool
+json schema .common.create[].help string
+json schema .common.create[].name string
+json schema .common.create[].type string
+json schema .common.json list
+json schema .common.json[] object
+json schema .common.json[].flag bool
+json schema .common.json[].help string
+json schema .common.json[].name string
+json schema .common.json[].type string
+json schema .common.make list
+json schema .common.make[] object
+json schema .common.make[].flag bool
+json schema .common.make[].help string
+json schema .common.make[].name string
+json schema .common.make[].short string
+json schema .common.make[].type string
+json schema .common.read list
+json schema .common.read[] object
+json schema .common.read[].flag bool
+json schema .common.read[].help string
+json schema .common.read[].name string
+json schema .common.read[].short string
+json schema .common.read[].type string
+json schema .common.view list
+json schema .common.view[] object
+json schema .common.view[].flag bool
+json schema .common.view[].help string
+json schema .common.view[].name string
+json schema .common.view[].short string
+json schema .common.view[].type string
+json schema .ok bool
+json schema .types object
+json schema .types.area string
+json schema .types.bool string
+json schema .types.color string
+json schema .types.enum string
+json schema .types.file string
+json schema .types.grid string
+json schema .types.halfpoint string
+json schema .types.int string
+json schema .types.mask string
+json schema .types.number string
+json schema .types.point string
+json schema .types.rect string
+json schema .types.size string
+json schema .types.string string
+json serve .events string
+json serve .ok bool
+json serve .serving list
+json serve .serving[] object
+json serve .serving[].address string
+json serve .serving[].file string
+json serve .serving[].network string
+json serve .viewer string
+json show .ansi list
+json show .ansi[] string
+json show .legend object
+json show .legend.* object
+json show .legend.*.color string
+json show .legend.*.name string
+json show .ok bool
+json show .origin list
+json show .origin[] number
+json show .rows list
+json show .rows[] string
+json show .size list
+json show .size[] number
+json show .zoom number
+json stats .bbox list
+json stats .bbox[] number
+json stats .colors list
+json stats .colors[] object
+json stats .colors[].color string
+json stats .colors[].count number
+json stats .colors[].key string
+json stats .colors[].name string
+json stats .coverage number
+json stats .filled number
+json stats .ok bool
+json stats .size list
+json stats .size[] number
+json tag list .ok bool
+json tag list .tags list
+json tag list .tags[] object
+json tag list .tags[].direction string
+json tag list .tags[].from number
+json tag list .tags[].name string
+json tag list .tags[].to number
+json tileset autotile .cols number
+json tileset autotile .neighbors list
+json tileset autotile .neighbors[] string
+json tileset autotile .ok bool
+json tileset autotile .path string
+json tileset autotile .preview string
+json tileset autotile .size list
+json tileset autotile .size[] number
+json tileset autotile .template string
+json tileset autotile .tile_size list
+json tileset autotile .tile_size[] number
+json tileset autotile .tiles list
+json tileset autotile .tiles[] object
+json tileset autotile .tiles[].index number
+json tileset autotile .tiles[].mask number
+json tileset autotile .tiles[].neighbors list
+json tileset autotile .tiles[].neighbors[] string
+json tileset autotile .tiles[].rect list
+json tileset autotile .tiles[].rect[] number
+json tileset autotile .warnings list
+json tileset autotile .warnings[] string
+json use .file string
+json use .ok bool
+json variant list .ok bool
+json variant list .variants object
+json variant list .variants.* object
+json variant list .variants.*.ramps object
+json variant list .variants.*.ramps.* list
+json variant list .variants.*.ramps.*[] string
+json variant list .variants.*.set object
+json variant list .variants.*.set.* string
+json version .commit string
+json version .date string
+json version .ok bool
+json version .version string

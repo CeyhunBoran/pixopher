@@ -1,0 +1,1088 @@
+command anchor
+command anchor list
+command anchor list: common flags of read
+command anchor list: requires nothing
+command anchor rm
+command anchor rm --frame type=string short="" default="" repeat=false min=0
+command anchor rm argument 1 name type=string short="" default="" repeat=false min=0
+command anchor rm: common flags of change
+command anchor rm: requires name
+command anchor rm: works in scripts
+command anchor set
+command anchor set --frame type=string short="" default="" repeat=false min=0
+command anchor set argument 1 name type=string short="" default="" repeat=false min=0
+command anchor set argument 2 at type=point short="" default="" repeat=false min=0
+command anchor set: common flags of change
+command anchor set: requires name at
+command anchor set: works in scripts
+command anchor: usage anchor
+command anim
+command anim blink
+command anim blink --align takes bc
+command anim blink --align takes c
+command anim blink --align takes tl
+command anim blink --align type=enum short="" default="tl" repeat=false min=0
+command anim blink --frames type=string short="" default="" repeat=false min=0
+command anim blink --layer type=string short="" default="" repeat=false min=0
+command anim blink argument 1 part type=string short="" default="" repeat=false min=0
+command anim blink argument 2 at type=point short="" default="" repeat=true min=0
+command anim blink: common flags of change
+command anim blink: requires part at
+command anim blink: works in scripts
+command anim bob
+command anim bob --by type=point short="" default="0,-1" repeat=false min=0
+command anim bob --frames type=string short="" default="all" repeat=false min=0
+command anim bob --move-markers type=bool short="" default="" repeat=false min=0
+command anim bob argument 1 layer type=string short="" default="" repeat=true min=0
+command anim bob: common flags of change
+command anim bob: requires layer
+command anim bob: works in scripts
+command anim breathe
+command anim breathe --frames type=string short="" default="all" repeat=false min=0
+command anim breathe --move-markers type=bool short="" default="" repeat=false min=0
+command anim breathe --split-row type=int short="" default="" repeat=false min=0
+command anim breathe argument 1 layer type=string short="" default="" repeat=true min=0
+command anim breathe: common flags of change
+command anim breathe: requires layer
+command anim breathe: works in scripts
+command anim: usage anim
+command cel
+command cel link
+command cel link argument 1 layer type=string short="" default="" repeat=false min=0
+command cel link argument 2 frames type=string short="" default="" repeat=false min=0
+command cel link argument 3 from type=string short="" default="" repeat=false min=0
+command cel link: common flags of change
+command cel link: requires layer frames from
+command cel link: works in scripts
+command cel unlink
+command cel unlink argument 1 layer type=string short="" default="" repeat=false min=0
+command cel unlink argument 2 frames type=string short="" default="" repeat=false min=0
+command cel unlink: common flags of change
+command cel unlink: requires layer frames
+command cel unlink: works in scripts
+command cel: usage cel
+command checkpoint
+command checkpoint argument 1 name type=string short="" default="" repeat=false min=0
+command checkpoint: common flags of change
+command checkpoint: requires name
+command circle
+command circle --frame type=string short="" default="" repeat=false min=0
+command circle --layer type=string short="" default="" repeat=false min=0
+command circle --mask type=mask short="" default="" repeat=false min=0
+command circle --no-sym type=bool short="" default="" repeat=false min=0
+command circle --outline type=bool short="" default="" repeat=false min=0
+command circle argument 1 center type=halfpoint short="" default="" repeat=false min=0
+command circle argument 2 radius type=int short="" default="" repeat=false min=0
+command circle argument 3 color type=color short="" default="" repeat=false min=0
+command circle: common flags of change
+command circle: requires center radius color
+command circle: works in scripts
+command clear
+command clear --frame type=string short="" default="" repeat=false min=0
+command clear --layer type=string short="" default="" repeat=false min=0
+command clear --mask type=mask short="" default="" repeat=false min=0
+command clear argument 1 color type=color short="" default="." repeat=false min=0
+command clear: common flags of change
+command clear: requires nothing
+command clear: works in scripts
+command completion
+command completion bash
+command completion bash --name short="" type=string default="pixopher"
+command completion bash --no-descriptions short="" type=bool default="false"
+command completion bash: usage bash
+command completion fish
+command completion fish --name short="" type=string default="pixopher"
+command completion fish --no-descriptions short="" type=bool default="false"
+command completion fish: usage fish
+command completion powershell
+command completion powershell --name short="" type=string default="pixopher"
+command completion powershell --no-descriptions short="" type=bool default="false"
+command completion powershell: usage powershell
+command completion zsh
+command completion zsh --name short="" type=string default="pixopher"
+command completion zsh --no-descriptions short="" type=bool default="false"
+command completion zsh: usage zsh
+command completion: usage completion
+command crop
+command crop argument 1 area takes auto
+command crop argument 1 area type=rect short="" default="" repeat=false min=0
+command crop: common flags of change
+command crop: requires area
+command crop: works in scripts
+command diff
+command diff --composite type=bool short="" default="" repeat=false min=0
+command diff --frame type=string short="" default="" repeat=false min=0
+command diff --grid type=bool short="" default="" repeat=false min=0
+command diff --layer type=string short="" default="" repeat=false min=0
+command diff argument 1 since type=string short="" default="" repeat=false min=0
+command diff: common flags of read
+command diff: requires nothing
+command dither
+command dither --frame type=string short="" default="" repeat=false min=0
+command dither --layer type=string short="" default="" repeat=false min=0
+command dither --level type=number short="" default="0.5" repeat=false min=0
+command dither --mask type=mask short="" default="" repeat=false min=0
+command dither --no-sym type=bool short="" default="" repeat=false min=0
+command dither --pattern takes bayer2
+command dither --pattern takes bayer4
+command dither --pattern takes bayer8
+command dither --pattern takes checker
+command dither --pattern type=enum short="" default="bayer4" repeat=false min=0
+command dither argument 1 area type=area short="" default="" repeat=false min=0
+command dither argument 2 a type=color short="" default="" repeat=false min=0
+command dither argument 3 b type=color short="" default="" repeat=false min=0
+command dither: common flags of change
+command dither: requires area a b
+command dither: works in scripts
+command docs
+command docs --markdown short="" type=string default=""
+command docs: usage docs --markdown <dir>
+command ellipse
+command ellipse --frame type=string short="" default="" repeat=false min=0
+command ellipse --layer type=string short="" default="" repeat=false min=0
+command ellipse --mask type=mask short="" default="" repeat=false min=0
+command ellipse --no-sym type=bool short="" default="" repeat=false min=0
+command ellipse --outline type=bool short="" default="" repeat=false min=0
+command ellipse argument 1 center type=halfpoint short="" default="" repeat=false min=0
+command ellipse argument 2 radius type=size short="" default="" repeat=false min=0
+command ellipse argument 3 color type=color short="" default="" repeat=false min=0
+command ellipse: common flags of change
+command ellipse: requires center radius color
+command ellipse: works in scripts
+command erase
+command erase --frame type=string short="" default="" repeat=false min=0
+command erase --layer type=string short="" default="" repeat=false min=0
+command erase --mask type=mask short="" default="" repeat=false min=0
+command erase --no-sym type=bool short="" default="" repeat=false min=0
+command erase argument 1 area type=area short="" default="" repeat=false min=0
+command erase: common flags of change
+command erase: requires area
+command erase: works in scripts
+command export
+command export --all-frames type=bool short="" default="" repeat=false min=0
+command export --atlas type=string short="" default="" repeat=false min=0
+command export --atlas-format takes aseprite
+command export --atlas-format takes aseprite-array
+command export --atlas-format takes pixopher
+command export --atlas-format type=enum short="" default="" repeat=false min=0
+command export --bg type=color short="" default="" repeat=false min=0
+command export --captions type=bool short="" default="" repeat=false min=0
+command export --cols type=int short="" default="" repeat=false min=0
+command export --composite type=bool short="" default="" repeat=false min=0
+command export --css-vars type=bool short="" default="" repeat=false min=0
+command export --duration type=string short="" default="" repeat=false min=0
+command export --each-layer type=bool short="" default="" repeat=false min=0
+command export --format takes gif
+command export --format takes ico
+command export --format takes jpeg
+command export --format takes jpg
+command export --format takes json
+command export --format takes png
+command export --format takes svg
+command export --format takes webp
+command export --format type=enum short="" default="" repeat=false min=0
+command export --fps type=int short="" default="" repeat=false min=0
+command export --frame type=string short="" default="" repeat=false min=0
+command export --from type=int short="" default="" repeat=false min=0
+command export --hold-last type=string short="" default="" repeat=false min=0
+command export --include-hidden type=bool short="" default="" repeat=false min=0
+command export --layer type=string short="" default="" repeat=false min=0
+command export --loop type=int short="" default="" repeat=false min=0
+command export --out type=string short="" default="" repeat=false min=0
+command export --per-pixel type=bool short="" default="" repeat=false min=0
+command export --per-tx type=bool short="" default="" repeat=false min=0
+command export --quality type=int short="" default="" repeat=false min=0
+command export --resample takes nearest
+command export --resample type=enum short="" default="" repeat=false min=0
+command export --rgba type=bool short="" default="" repeat=false min=0
+command export --scale type=int short="" default="1" repeat=false min=0
+command export --sheet takes col
+command export --sheet takes grid
+command export --sheet takes row
+command export --sheet type=enum short="" default="" repeat=false min=0
+command export --sizes type=string short="" default="" repeat=false min=0
+command export --tag type=string short="" default="" repeat=false min=0
+command export --timelapse type=bool short="" default="" repeat=false min=0
+command export --to type=int short="" default="" repeat=false min=0
+command export --variant type=string short="" default="" repeat=false min=0
+command export --variants type=string short="" default="" repeat=false min=0
+command export argument 1 out type=string short="" default="" repeat=false min=0
+command export: common flags of read
+command export: requires out
+command fill
+command fill --8 type=bool short="" default="" repeat=false min=0
+command fill --contiguous type=bool short="" default="true" repeat=false min=0
+command fill --frame type=string short="" default="" repeat=false min=0
+command fill --layer type=string short="" default="" repeat=false min=0
+command fill --mask type=mask short="" default="" repeat=false min=0
+command fill --no-sym type=bool short="" default="" repeat=false min=0
+command fill --sample takes composite
+command fill --sample takes layer
+command fill --sample type=enum short="" default="layer" repeat=false min=0
+command fill argument 1 at type=point short="" default="" repeat=false min=0
+command fill argument 2 color type=color short="" default="" repeat=false min=0
+command fill: common flags of change
+command fill: requires at color
+command fill: works in scripts
+command flip
+command flip --all type=bool short="" default="" repeat=false min=0
+command flip --frame type=string short="" default="" repeat=false min=0
+command flip --layer type=string short="" default="" repeat=false min=0
+command flip --mask type=mask short="" default="" repeat=false min=0
+command flip --move-markers type=bool short="" default="" repeat=false min=0
+command flip --region type=rect short="" default="" repeat=false min=0
+command flip argument 1 dir takes h
+command flip argument 1 dir takes v
+command flip argument 1 dir type=enum short="" default="" repeat=false min=0
+command flip: common flags of change
+command flip: requires dir
+command flip: works in scripts
+command frame
+command frame add
+command frame add --after type=string short="" default="" repeat=false min=0
+command frame add --dup type=bool short="" default="" repeat=false min=0
+command frame add: common flags of change
+command frame add: requires nothing
+command frame add: works in scripts
+command frame duration
+command frame duration argument 1 frame type=string short="" default="" repeat=false min=0
+command frame duration argument 2 ms type=int short="" default="" repeat=false min=0
+command frame duration: common flags of change
+command frame duration: requires frame ms
+command frame duration: works in scripts
+command frame mv
+command frame mv argument 1 frame type=string short="" default="" repeat=false min=0
+command frame mv argument 2 to type=string short="" default="" repeat=false min=0
+command frame mv: common flags of change
+command frame mv: requires frame to
+command frame mv: works in scripts
+command frame rm
+command frame rm argument 1 frame type=string short="" default="" repeat=false min=0
+command frame rm: common flags of change
+command frame rm: requires frame
+command frame rm: works in scripts
+command frame shift-layer
+command frame shift-layer --frames type=string short="" default="all" repeat=false min=0
+command frame shift-layer --move-markers type=bool short="" default="" repeat=false min=0
+command frame shift-layer argument 1 layer type=string short="" default="" repeat=true min=0
+command frame shift-layer argument 2 by type=point short="" default="" repeat=false min=0
+command frame shift-layer: common flags of change
+command frame shift-layer: requires layer by
+command frame shift-layer: works in scripts
+command frame use
+command frame use argument 1 frame type=string short="" default="" repeat=false min=0
+command frame use: common flags of change
+command frame use: requires frame
+command frame use: works in scripts
+command frame: usage frame
+command get
+command get --composite type=bool short="" default="" repeat=false min=0
+command get --frame type=string short="" default="" repeat=false min=0
+command get --layer type=string short="" default="" repeat=false min=0
+command get argument 1 at type=point short="" default="" repeat=false min=0
+command get: common flags of read
+command get: requires at
+command gradient
+command gradient --dir takes down
+command gradient --dir takes left
+command gradient --dir takes right
+command gradient --dir takes up
+command gradient --dir type=enum short="" default="down" repeat=false min=0
+command gradient --dither takes bayer2
+command gradient --dither takes bayer4
+command gradient --dither takes bayer8
+command gradient --dither takes checker
+command gradient --dither takes none
+command gradient --dither type=enum short="" default="none" repeat=false min=0
+command gradient --frame type=string short="" default="" repeat=false min=0
+command gradient --layer type=string short="" default="" repeat=false min=0
+command gradient --mask type=mask short="" default="" repeat=false min=0
+command gradient --no-sym type=bool short="" default="" repeat=false min=0
+command gradient argument 1 rect type=rect short="" default="" repeat=false min=0
+command gradient argument 2 ramp type=string short="" default="" repeat=false min=0
+command gradient: common flags of change
+command gradient: requires rect ramp
+command gradient: works in scripts
+command grid
+command grid --frame type=string short="" default="" repeat=false min=0
+command grid --layer type=string short="" default="" repeat=false min=0
+command grid --legend type=string short="" default="" repeat=false min=0
+command grid --mask type=mask short="" default="" repeat=false min=0
+command grid --no-sym type=bool short="" default="" repeat=false min=0
+command grid --opaque type=bool short="" default="" repeat=false min=0
+command grid argument 1 at type=point short="" default="" repeat=false min=0
+command grid argument 2 grid type=grid short="" default="" repeat=false min=0
+command grid: common flags of change
+command grid: requires at grid
+command grid: works in scripts
+command guide
+command guide --install short="" type=string default=""
+command guide: usage guide [topic]
+command highlight
+command highlight --frame type=string short="" default="" repeat=false min=0
+command highlight --layer type=string short="" default="" repeat=false min=0
+command highlight --light type=string short="" default="" repeat=false min=0
+command highlight --mask type=mask short="" default="" repeat=false min=0
+command highlight --no-region-lights type=bool short="" default="" repeat=false min=0
+command highlight: common flags of change
+command highlight: requires nothing
+command highlight: works in scripts
+command import
+command import --detect-scale type=bool short="" default="" repeat=false min=0
+command import --frames type=bool short="" default="" repeat=false min=0
+command import --palette type=string short="" default="keep" repeat=false min=0
+command import --pixelate type=size short="" default="" repeat=false min=0
+command import --ramps takes auto
+command import --ramps takes none
+command import --ramps type=enum short="" default="none" repeat=false min=0
+command import --sheet type=size short="" default="" repeat=false min=0
+command import argument 1 image type=file short="" default="" repeat=false min=0
+command import argument 2 file type=string short="" default="" repeat=false min=0
+command import: common flags of create
+command import: requires image file
+command info
+command info: common flags of read
+command info: requires nothing
+command layer
+command layer add
+command layer add --above type=string short="" default="" repeat=false min=0
+command layer add --below type=string short="" default="" repeat=false min=0
+command layer add argument 1 name type=string short="" default="" repeat=false min=0
+command layer add: common flags of change
+command layer add: requires name
+command layer add: works in scripts
+command layer blend
+command layer blend argument 1 layer type=string short="" default="" repeat=false min=0
+command layer blend argument 2 mode takes add
+command layer blend argument 2 mode takes multiply
+command layer blend argument 2 mode takes normal
+command layer blend argument 2 mode takes screen
+command layer blend argument 2 mode type=enum short="" default="" repeat=false min=0
+command layer blend: common flags of change
+command layer blend: requires layer mode
+command layer blend: works in scripts
+command layer dup
+command layer dup argument 1 layer type=string short="" default="" repeat=false min=0
+command layer dup argument 2 name type=string short="" default="" repeat=false min=0
+command layer dup: common flags of change
+command layer dup: requires layer
+command layer dup: works in scripts
+command layer flatten
+command layer flatten: common flags of change
+command layer flatten: requires nothing
+command layer flatten: works in scripts
+command layer hide
+command layer hide argument 1 layer type=string short="" default="" repeat=false min=0
+command layer hide: common flags of change
+command layer hide: requires layer
+command layer hide: works in scripts
+command layer import
+command layer import --above type=string short="" default="" repeat=false min=0
+command layer import --at type=point short="" default="0,0" repeat=false min=0
+command layer import --below type=string short="" default="" repeat=false min=0
+command layer import --detect-scale type=bool short="" default="" repeat=false min=0
+command layer import --frames type=bool short="" default="" repeat=false min=0
+command layer import --opacity type=int short="" default="" repeat=false min=0
+command layer import --palette type=string short="" default="doc" repeat=false min=0
+command layer import --pixelate type=size short="" default="" repeat=false min=0
+command layer import --reference type=bool short="" default="" repeat=false min=0
+command layer import argument 1 image type=file short="" default="" repeat=false min=0
+command layer import argument 2 name type=string short="" default="" repeat=false min=0
+command layer import: common flags of change
+command layer import: requires image name
+command layer import: works in scripts
+command layer lock
+command layer lock argument 1 layer type=string short="" default="" repeat=false min=0
+command layer lock: common flags of change
+command layer lock: requires layer
+command layer lock: works in scripts
+command layer merge
+command layer merge --into type=string short="" default="" repeat=false min=0
+command layer merge argument 1 layer type=string short="" default="" repeat=false min=0
+command layer merge: common flags of change
+command layer merge: requires layer
+command layer merge: works in scripts
+command layer mv
+command layer mv argument 1 layer type=string short="" default="" repeat=false min=0
+command layer mv argument 2 index type=int short="" default="" repeat=false min=0
+command layer mv: common flags of change
+command layer mv: requires layer index
+command layer mv: works in scripts
+command layer opacity
+command layer opacity argument 1 layer type=string short="" default="" repeat=false min=0
+command layer opacity argument 2 value type=int short="" default="" repeat=false min=0
+command layer opacity: common flags of change
+command layer opacity: requires layer value
+command layer opacity: works in scripts
+command layer reference
+command layer reference argument 1 layer type=string short="" default="" repeat=false min=0
+command layer reference argument 2 state takes off
+command layer reference argument 2 state takes on
+command layer reference argument 2 state type=enum short="" default="on" repeat=false min=0
+command layer reference: common flags of change
+command layer reference: requires layer
+command layer reference: works in scripts
+command layer rename
+command layer rename argument 1 layer type=string short="" default="" repeat=false min=0
+command layer rename argument 2 to type=string short="" default="" repeat=false min=0
+command layer rename: common flags of change
+command layer rename: requires layer to
+command layer rename: works in scripts
+command layer rm
+command layer rm argument 1 layer type=string short="" default="" repeat=false min=0
+command layer rm: common flags of change
+command layer rm: requires layer
+command layer rm: works in scripts
+command layer show
+command layer show argument 1 layer type=string short="" default="" repeat=false min=0
+command layer show: common flags of change
+command layer show: requires layer
+command layer show: works in scripts
+command layer solo
+command layer solo argument 1 layer type=string short="" default="" repeat=false min=0
+command layer solo: common flags of change
+command layer solo: requires layer
+command layer solo: works in scripts
+command layer unlock
+command layer unlock argument 1 layer type=string short="" default="" repeat=false min=0
+command layer unlock: common flags of change
+command layer unlock: requires layer
+command layer unlock: works in scripts
+command layer unsolo
+command layer unsolo: common flags of change
+command layer unsolo: requires nothing
+command layer unsolo: works in scripts
+command layer use
+command layer use argument 1 layer type=string short="" default="" repeat=false min=0
+command layer use: common flags of change
+command layer use: requires layer
+command layer use: works in scripts
+command layer: usage layer
+command line
+command line --frame type=string short="" default="" repeat=false min=0
+command line --layer type=string short="" default="" repeat=false min=0
+command line --mask type=mask short="" default="" repeat=false min=0
+command line --no-sym type=bool short="" default="" repeat=false min=0
+command line --width type=int short="" default="1" repeat=false min=0
+command line argument 1 from type=point short="" default="" repeat=false min=0
+command line argument 2 to type=point short="" default="" repeat=false min=0
+command line argument 3 color type=color short="" default="" repeat=false min=0
+command line: common flags of change
+command line: requires from to color
+command line: works in scripts
+command lint
+command lint --all-frames type=bool short="" default="" repeat=false min=0
+command lint --composite type=bool short="" default="" repeat=false min=0
+command lint --fail-on takes error
+command lint --fail-on takes info
+command lint --fail-on takes warn
+command lint --fail-on type=enum short="" default="" repeat=false min=0
+command lint --frame type=string short="" default="" repeat=false min=0
+command lint --layer type=string short="" default="" repeat=false min=0
+command lint --limit type=int short="" default="10" repeat=false min=0
+command lint --region type=rect short="" default="" repeat=false min=0
+command lint --rule type=string short="" default="" repeat=false min=0
+command lint config
+command lint config argument 1 action takes disable
+command lint config argument 1 action takes enable
+command lint config argument 1 action takes reset
+command lint config argument 1 action takes set
+command lint config argument 1 action type=enum short="" default="" repeat=false min=0
+command lint config argument 2 name type=string short="" default="" repeat=false min=0
+command lint config argument 3 value type=string short="" default="" repeat=false min=0
+command lint config: common flags of change
+command lint config: requires action name
+command lint config: works in scripts
+command lint fix
+command lint fix --all-frames type=bool short="" default="" repeat=false min=0
+command lint fix --frame type=string short="" default="" repeat=false min=0
+command lint fix --layer type=string short="" default="" repeat=false min=0
+command lint fix --mask type=mask short="" default="" repeat=false min=0
+command lint fix --rule type=string short="" default="" repeat=false min=0
+command lint fix: common flags of change
+command lint fix: requires nothing
+command lint fix: works in scripts
+command lint: common flags of read
+command lint: requires nothing
+command log
+command log --limit type=int short="" default="20" repeat=false min=0
+command log: common flags of read
+command log: requires nothing
+command look
+command look --critique type=bool short="" default="" repeat=false min=0
+command look --frame type=string short="" default="" repeat=false min=0
+command look --no-labels type=bool short="" default="" repeat=false min=0
+command look --out type=string short="o" default="" repeat=false min=0
+command look --variants type=bool short="" default="" repeat=false min=0
+command look --zoom type=int short="" default="" repeat=false min=0
+command look: common flags of read
+command look: requires nothing
+command mcp
+command mcp --root short="" type=string default=""
+command mcp: usage mcp
+command mirror
+command mirror --frame type=string short="" default="" repeat=false min=0
+command mirror --from takes bottom
+command mirror --from takes left
+command mirror --from takes right
+command mirror --from takes top
+command mirror --from type=enum short="" default="" repeat=false min=0
+command mirror --layer type=string short="" default="" repeat=false min=0
+command mirror --mask type=mask short="" default="" repeat=false min=0
+command mirror --region type=rect short="" default="" repeat=false min=0
+command mirror argument 1 dir takes h
+command mirror argument 1 dir takes v
+command mirror argument 1 dir type=enum short="" default="" repeat=false min=0
+command mirror: common flags of change
+command mirror: requires dir
+command mirror: works in scripts
+command new
+command new --bg type=color short="" default="" repeat=false min=0
+command new --palette type=string short="" default="default" repeat=false min=0
+command new --ramps takes auto
+command new --ramps takes none
+command new --ramps type=enum short="" default="none" repeat=false min=0
+command new --size type=size short="" default="32x32" repeat=false min=0
+command new --tile takes x
+command new --tile takes xy
+command new --tile takes y
+command new --tile type=enum short="" default="" repeat=false min=0
+command new argument 1 file type=string short="" default="" repeat=false min=0
+command new: common flags of create
+command new: requires file
+command onion
+command onion --after type=int short="" default="" repeat=false min=0
+command onion --before type=int short="" default="" repeat=false min=0
+command onion argument 1 state takes off
+command onion argument 1 state takes on
+command onion argument 1 state type=enum short="" default="" repeat=false min=0
+command onion: common flags of change
+command onion: requires state
+command onion: works in scripts
+command outline
+command outline --color type=color short="" default="auto" repeat=false min=0
+command outline --corners type=bool short="" default="" repeat=false min=0
+command outline --each type=bool short="" default="" repeat=false min=0
+command outline --frame type=string short="" default="" repeat=false min=0
+command outline --inner type=bool short="" default="" repeat=false min=0
+command outline --layer type=string short="" default="" repeat=false min=0
+command outline --light type=string short="" default="" repeat=false min=0
+command outline --mask type=mask short="" default="" repeat=false min=0
+command outline --no-region-lights type=bool short="" default="" repeat=false min=0
+command outline --outer type=bool short="" default="" repeat=false min=0
+command outline --selective type=bool short="" default="" repeat=false min=0
+command outline --to-layer type=string short="" default="" repeat=false min=0
+command outline: common flags of change
+command outline: requires nothing
+command outline: works in scripts
+command palette
+command palette add
+command palette add argument 1 key type=string short="" default="" repeat=false min=0
+command palette add argument 2 color type=color short="" default="" repeat=false min=0
+command palette add argument 3 name type=string short="" default="" repeat=false min=0
+command palette add: common flags of change
+command palette add: requires key color name
+command palette add: works in scripts
+command palette library
+command palette library argument 1 name type=string short="" default="" repeat=false min=0
+command palette library: common flags of json
+command palette library: requires nothing
+command palette list
+command palette list: common flags of read
+command palette list: requires nothing
+command palette load
+command palette load --match-ramps type=bool short="" default="" repeat=false min=0
+command palette load --ramps takes auto
+command palette load --ramps takes none
+command palette load --ramps type=enum short="" default="none" repeat=false min=0
+command palette load --remap type=bool short="" default="" repeat=false min=0
+command palette load argument 1 palette type=string short="" default="" repeat=false min=0
+command palette load: common flags of change
+command palette load: requires palette
+command palette load: works in scripts
+command palette rename
+command palette rename argument 1 entry type=string short="" default="" repeat=false min=0
+command palette rename argument 2 name type=string short="" default="" repeat=false min=0
+command palette rename: common flags of change
+command palette rename: requires entry name
+command palette rename: works in scripts
+command palette rm
+command palette rm --replace type=color short="" default="" repeat=false min=0
+command palette rm argument 1 entry type=string short="" default="" repeat=false min=0
+command palette rm: common flags of change
+command palette rm: requires entry
+command palette rm: works in scripts
+command palette save
+command palette save argument 1 out type=string short="" default="" repeat=false min=0
+command palette save: common flags of read
+command palette save: requires out
+command palette set
+command palette set argument 1 entry type=string short="" default="" repeat=false min=0
+command palette set argument 2 color type=color short="" default="" repeat=false min=0
+command palette set: common flags of change
+command palette set: requires entry color
+command palette set: works in scripts
+command palette tidy
+command palette tidy --unused type=bool short="" default="" repeat=false min=0
+command palette tidy: common flags of change
+command palette tidy: requires nothing
+command palette tidy: works in scripts
+command palette widen
+command palette widen: common flags of change
+command palette widen: requires nothing
+command palette widen: works in scripts
+command palette: usage palette
+command part
+command part add
+command part add argument 1 name type=string short="" default="" repeat=false min=0
+command part add argument 2 grid type=grid short="" default="" repeat=false min=0
+command part add: common flags of change
+command part add: requires name grid
+command part add: works in scripts
+command part list
+command part list: common flags of read
+command part list: requires nothing
+command part rm
+command part rm argument 1 name type=string short="" default="" repeat=false min=0
+command part rm: common flags of change
+command part rm: requires name
+command part rm: works in scripts
+command part save
+command part save --layer type=string short="" default="" repeat=false min=0
+command part save argument 1 name type=string short="" default="" repeat=false min=0
+command part save argument 2 area type=area short="" default="" repeat=false min=0
+command part save: common flags of change
+command part save: requires name area
+command part save: works in scripts
+command part show
+command part show --legend type=bool short="" default="" repeat=false min=0
+command part show argument 1 name type=string short="" default="" repeat=false min=0
+command part show: common flags of read
+command part show: requires name
+command part: usage part
+command poly
+command poly --frame type=string short="" default="" repeat=false min=0
+command poly --layer type=string short="" default="" repeat=false min=0
+command poly --mask type=mask short="" default="" repeat=false min=0
+command poly --no-sym type=bool short="" default="" repeat=false min=0
+command poly argument 1 point type=halfpoint short="" default="" repeat=true min=3
+command poly argument 2 color type=color short="" default="" repeat=false min=0
+command poly: common flags of change
+command poly: requires point color
+command poly: works in scripts
+command polyline
+command polyline --closed type=bool short="" default="" repeat=false min=0
+command polyline --frame type=string short="" default="" repeat=false min=0
+command polyline --layer type=string short="" default="" repeat=false min=0
+command polyline --mask type=mask short="" default="" repeat=false min=0
+command polyline --no-sym type=bool short="" default="" repeat=false min=0
+command polyline --raw type=bool short="" default="" repeat=false min=0
+command polyline argument 1 point type=point short="" default="" repeat=true min=2
+command polyline argument 2 color type=color short="" default="" repeat=false min=0
+command polyline: common flags of change
+command polyline: requires point color
+command polyline: works in scripts
+command px
+command px --frame type=string short="" default="" repeat=false min=0
+command px --layer type=string short="" default="" repeat=false min=0
+command px --mask type=mask short="" default="" repeat=false min=0
+command px --no-sym type=bool short="" default="" repeat=false min=0
+command px argument 1 at type=point short="" default="" repeat=true min=0
+command px argument 2 color type=color short="" default="" repeat=true min=0
+command px: common flags of change
+command px: requires at color
+command px: works in scripts
+command ramp
+command ramp add
+command ramp add --base type=string short="" default="" repeat=false min=0
+command ramp add argument 1 name type=string short="" default="" repeat=false min=0
+command ramp add argument 2 step type=string short="" default="" repeat=true min=0
+command ramp add: common flags of change
+command ramp add: requires name step
+command ramp add: works in scripts
+command ramp gen
+command ramp gen --hue-shift type=number short="" default="10" repeat=false min=0
+command ramp gen --keys type=string short="" default="" repeat=false min=0
+command ramp gen --steps type=int short="" default="" repeat=false min=0
+command ramp gen argument 1 name type=string short="" default="" repeat=false min=0
+command ramp gen argument 2 base type=color short="" default="" repeat=false min=0
+command ramp gen: common flags of change
+command ramp gen: requires name base
+command ramp gen: works in scripts
+command ramp rm
+command ramp rm argument 1 name type=string short="" default="" repeat=false min=0
+command ramp rm: common flags of change
+command ramp rm: requires name
+command ramp rm: works in scripts
+command ramp: usage ramp
+command recolor
+command recolor --region type=rect short="" default="" repeat=false min=0
+command recolor --variant type=string short="" default="" repeat=false min=0
+command recolor argument 1 pair type=string short="" default="" repeat=true min=0
+command recolor: common flags of change
+command recolor: requires nothing
+command recolor: works in scripts
+command rect
+command rect --frame type=string short="" default="" repeat=false min=0
+command rect --layer type=string short="" default="" repeat=false min=0
+command rect --mask type=mask short="" default="" repeat=false min=0
+command rect --no-sym type=bool short="" default="" repeat=false min=0
+command rect --outline type=bool short="" default="" repeat=false min=0
+command rect argument 1 rect type=rect short="" default="" repeat=false min=0
+command rect argument 2 color type=color short="" default="" repeat=false min=0
+command rect: common flags of change
+command rect: requires rect color
+command rect: works in scripts
+command redo
+command redo --force type=bool short="" default="" repeat=false min=0
+command redo --step type=bool short="" default="" repeat=false min=0
+command redo argument 1 n type=int short="" default="1" repeat=false min=0
+command redo: common flags of change
+command redo: requires nothing
+command region
+command region list
+command region list: common flags of read
+command region list: requires nothing
+command region rm
+command region rm argument 1 name type=string short="" default="" repeat=false min=0
+command region rm: common flags of change
+command region rm: requires name
+command region rm: works in scripts
+command region set
+command region set argument 1 name type=string short="" default="" repeat=false min=0
+command region set argument 2 rect type=rect short="" default="" repeat=false min=0
+command region set: common flags of change
+command region set: requires name rect
+command region set: works in scripts
+command region: usage region
+command replace
+command replace --frame type=string short="" default="" repeat=false min=0
+command replace --layer type=string short="" default="" repeat=false min=0
+command replace --mask type=mask short="" default="" repeat=false min=0
+command replace --region type=rect short="" default="" repeat=false min=0
+command replace argument 1 from type=color short="" default="" repeat=false min=0
+command replace argument 2 to type=color short="" default="" repeat=false min=0
+command replace: common flags of change
+command replace: requires from to
+command replace: works in scripts
+command replay
+command replay --from type=int short="" default="" repeat=false min=0
+command replay --mode takes ascii
+command replay --mode takes auto
+command replay --mode takes halfblock
+command replay --mode takes kitty
+command replay --mode type=enum short="" default="auto" repeat=false min=0
+command replay --speed type=string short="" default="1x" repeat=false min=0
+command replay --to type=int short="" default="" repeat=false min=0
+command replay: common flags of view
+command replay: requires nothing
+command resize
+command resize --anchor takes b
+command resize --anchor takes bl
+command resize --anchor takes br
+command resize --anchor takes c
+command resize --anchor takes l
+command resize --anchor takes r
+command resize --anchor takes t
+command resize --anchor takes tl
+command resize --anchor takes tr
+command resize --anchor type=enum short="" default="tl" repeat=false min=0
+command resize argument 1 size type=size short="" default="" repeat=false min=0
+command resize: common flags of change
+command resize: requires size
+command resize: works in scripts
+command restore
+command restore argument 1 to type=string short="" default="" repeat=false min=0
+command restore: common flags of change
+command restore: requires to
+command rotate
+command rotate --all type=bool short="" default="" repeat=false min=0
+command rotate --frame type=string short="" default="" repeat=false min=0
+command rotate --layer type=string short="" default="" repeat=false min=0
+command rotate --mask type=mask short="" default="" repeat=false min=0
+command rotate --move-markers type=bool short="" default="" repeat=false min=0
+command rotate --region type=rect short="" default="" repeat=false min=0
+command rotate argument 1 degrees takes 180
+command rotate argument 1 degrees takes 270
+command rotate argument 1 degrees takes 90
+command rotate argument 1 degrees type=enum short="" default="" repeat=false min=0
+command rotate: common flags of change
+command rotate: requires degrees
+command rotate: works in scripts
+command run
+command run --continue-on-error type=bool short="" default="" repeat=false min=0
+command run --pace type=string short="" default="" repeat=false min=0
+command run argument 1 script type=string short="" default="" repeat=false min=0
+command run: common flags of change
+command run: requires nothing
+command scale
+command scale --all type=bool short="" default="" repeat=false min=0
+command scale --frame type=string short="" default="" repeat=false min=0
+command scale --layer type=string short="" default="" repeat=false min=0
+command scale --mask type=mask short="" default="" repeat=false min=0
+command scale --move-markers type=bool short="" default="" repeat=false min=0
+command scale --region type=rect short="" default="" repeat=false min=0
+command scale argument 1 n type=int short="" default="" repeat=false min=0
+command scale: common flags of change
+command scale: requires n
+command scale: works in scripts
+command schema
+command schema: usage schema [command...]
+command serve
+command serve --open short="" type=bool default="false"
+command serve --port short="" type=int default="7777"
+command serve --read-only short="" type=bool default="false"
+command serve: usage serve [files...]
+command shade
+command shade --frame type=string short="" default="" repeat=false min=0
+command shade --layer type=string short="" default="" repeat=false min=0
+command shade --light type=string short="" default="" repeat=false min=0
+command shade --mask type=mask short="" default="" repeat=false min=0
+command shade --no-region-lights type=bool short="" default="" repeat=false min=0
+command shade --occluder type=string short="" default="" repeat=false min=0
+command shade --region-light type=string short="" default="" repeat=false min=0
+command shade --shadow type=int short="" default="" repeat=false min=0
+command shade --strength type=number short="" default="1" repeat=false min=0
+command shade --style takes hard
+command shade --style takes rim
+command shade --style takes soft
+command shade --style type=enum short="" default="hard" repeat=false min=0
+command shade: common flags of change
+command shade: requires nothing
+command shade: works in scripts
+command shear
+command shear --all type=bool short="" default="" repeat=false min=0
+command shear --frame type=string short="" default="" repeat=false min=0
+command shear --layer type=string short="" default="" repeat=false min=0
+command shear --mask type=mask short="" default="" repeat=false min=0
+command shear --move-markers type=bool short="" default="" repeat=false min=0
+command shear --region type=rect short="" default="" repeat=false min=0
+command shear --step type=int short="" default="1" repeat=false min=0
+command shear argument 1 dir takes h
+command shear argument 1 dir takes v
+command shear argument 1 dir type=enum short="" default="" repeat=false min=0
+command shear argument 2 k type=int short="" default="" repeat=false min=0
+command shear: common flags of change
+command shear: requires dir k
+command shear: works in scripts
+command shift
+command shift --all type=bool short="" default="" repeat=false min=0
+command shift --frame type=string short="" default="" repeat=false min=0
+command shift --layer type=string short="" default="" repeat=false min=0
+command shift --mask type=mask short="" default="" repeat=false min=0
+command shift --move-markers type=bool short="" default="" repeat=false min=0
+command shift --region type=rect short="" default="" repeat=false min=0
+command shift --wrap type=bool short="" default="" repeat=false min=0
+command shift argument 1 by type=point short="" default="" repeat=false min=0
+command shift: common flags of change
+command shift: requires by
+command shift: works in scripts
+command show
+command show --ansi type=bool short="" default="" repeat=false min=0
+command show --bg takes checker
+command show --bg takes dark
+command show --bg takes light
+command show --bg type=enum short="" default="" repeat=false min=0
+command show --composite type=bool short="" default="" repeat=false min=0
+command show --frame type=string short="" default="" repeat=false min=0
+command show --full type=bool short="" default="" repeat=false min=0
+command show --grid type=bool short="" default="" repeat=false min=0
+command show --layer type=string short="" default="" repeat=false min=0
+command show --legend type=bool short="" default="" repeat=false min=0
+command show --region type=rect short="" default="" repeat=false min=0
+command show --rulers type=bool short="" default="" repeat=false min=0
+command show --zoom type=int short="" default="" repeat=false min=0
+command show: common flags of read
+command show: requires nothing
+command stamp
+command stamp --align takes bc
+command stamp --align takes c
+command stamp --align takes tl
+command stamp --align type=enum short="" default="tl" repeat=false min=0
+command stamp --flip takes h
+command stamp --flip takes v
+command stamp --flip type=enum short="" default="" repeat=false min=0
+command stamp --frame type=string short="" default="" repeat=false min=0
+command stamp --layer type=string short="" default="" repeat=false min=0
+command stamp --mask type=mask short="" default="" repeat=false min=0
+command stamp --no-sym type=bool short="" default="" repeat=false min=0
+command stamp --opaque type=bool short="" default="" repeat=false min=0
+command stamp --rot takes 180
+command stamp --rot takes 270
+command stamp --rot takes 90
+command stamp --rot type=enum short="" default="" repeat=false min=0
+command stamp argument 1 part type=string short="" default="" repeat=false min=0
+command stamp argument 2 at type=point short="" default="" repeat=false min=0
+command stamp: common flags of change
+command stamp: requires part at
+command stamp: works in scripts
+command stats
+command stats --composite type=bool short="" default="" repeat=false min=0
+command stats --frame type=string short="" default="" repeat=false min=0
+command stats --layer type=string short="" default="" repeat=false min=0
+command stats: common flags of read
+command stats: requires nothing
+command sym
+command sym --axis-x type=number short="" default="" repeat=false min=0
+command sym --axis-y type=number short="" default="" repeat=false min=0
+command sym argument 1 mode takes off
+command sym argument 1 mode takes x
+command sym argument 1 mode takes xy
+command sym argument 1 mode takes y
+command sym argument 1 mode type=enum short="" default="" repeat=false min=0
+command sym: common flags of change
+command sym: requires mode
+command sym: works in scripts
+command tag
+command tag add
+command tag add --dir takes forward
+command tag add --dir takes pingpong
+command tag add --dir takes reverse
+command tag add --dir type=enum short="" default="forward" repeat=false min=0
+command tag add argument 1 name type=string short="" default="" repeat=false min=0
+command tag add argument 2 range type=string short="" default="" repeat=false min=0
+command tag add: common flags of change
+command tag add: requires name range
+command tag add: works in scripts
+command tag list
+command tag list: common flags of read
+command tag list: requires nothing
+command tag rm
+command tag rm argument 1 name type=string short="" default="" repeat=false min=0
+command tag rm: common flags of change
+command tag rm: requires name
+command tag rm: works in scripts
+command tag: usage tag
+command tile
+command tile argument 1 mode takes off
+command tile argument 1 mode takes x
+command tile argument 1 mode takes xy
+command tile argument 1 mode takes y
+command tile argument 1 mode type=enum short="" default="" repeat=false min=0
+command tile: common flags of change
+command tile: requires mode
+command tile: works in scripts
+command tileset
+command tileset autotile
+command tileset autotile --frame type=string short="" default="" repeat=false min=0
+command tileset autotile --out type=string short="o" default="" repeat=false min=0
+command tileset autotile --preview type=string short="" default="" repeat=false min=0
+command tileset autotile --template takes blob47
+command tileset autotile --template takes wang16
+command tileset autotile --template type=enum short="" default="blob47" repeat=false min=0
+command tileset autotile argument 1 layer type=string short="" default="" repeat=false min=0
+command tileset autotile: common flags of make
+command tileset autotile: requires layer
+command tileset: usage tileset
+command tween
+command tween --ease takes in
+command tween --ease takes in-out
+command tween --ease takes linear
+command tween --ease takes out
+command tween --ease type=enum short="" default="linear" repeat=false min=0
+command tween --frames type=string short="" default="all" repeat=false min=0
+command tween --move-markers type=bool short="" default="" repeat=false min=0
+command tween argument 1 layer type=string short="" default="" repeat=true min=0
+command tween argument 2 by type=point short="" default="" repeat=false min=0
+command tween: common flags of change
+command tween: requires layer by
+command tween: works in scripts
+command undo
+command undo --any type=bool short="" default="" repeat=false min=0
+command undo --force type=bool short="" default="" repeat=false min=0
+command undo --step type=bool short="" default="" repeat=false min=0
+command undo argument 1 n type=int short="" default="1" repeat=false min=0
+command undo: common flags of change
+command undo: requires nothing
+command use
+command use: usage use <file>
+command variant
+command variant add
+command variant add --ramp type=string short="" default="" repeat=false min=0
+command variant add --set type=string short="" default="" repeat=false min=0
+command variant add --swap type=string short="" default="" repeat=false min=0
+command variant add argument 1 name type=string short="" default="" repeat=false min=0
+command variant add: common flags of change
+command variant add: requires name
+command variant add: works in scripts
+command variant list
+command variant list: common flags of read
+command variant list: requires nothing
+command variant rm
+command variant rm argument 1 name type=string short="" default="" repeat=false min=0
+command variant rm: common flags of change
+command variant rm: requires name
+command variant rm: works in scripts
+command variant: usage variant
+command version
+command version: usage version
+command watch
+command watch --file short="f" type=string default=""
+command watch --mode short="" type=string default="auto"
+command watch --no-stream short="" type=bool default="false"
+command watch --poll short="" type=string default=""
+command watch --read-only short="" type=bool default="false"
+command watch: usage watch [file]
+common change --as type=string short="" default="" repeat=false min=0
+common change --dry-run type=bool short="" default="" repeat=false min=0
+common change --expect-rev type=int short="" default="" repeat=false min=0
+common change --file type=string short="f" default="" repeat=false min=0
+common change --json type=bool short="" default="" repeat=false min=0
+common change --message type=string short="m" default="" repeat=false min=0
+common change --no-server type=bool short="" default="" repeat=false min=0
+common create --dry-run type=bool short="" default="" repeat=false min=0
+common create --force type=bool short="" default="" repeat=false min=0
+common create --json type=bool short="" default="" repeat=false min=0
+common create --no-server type=bool short="" default="" repeat=false min=0
+common json --json type=bool short="" default="" repeat=false min=0
+common make --dry-run type=bool short="" default="" repeat=false min=0
+common make --file type=string short="f" default="" repeat=false min=0
+common make --force type=bool short="" default="" repeat=false min=0
+common make --json type=bool short="" default="" repeat=false min=0
+common read --file type=string short="f" default="" repeat=false min=0
+common read --json type=bool short="" default="" repeat=false min=0
+common view --file type=string short="f" default="" repeat=false min=0
+error already_exists exit 2
+error file_exists exit 2
+error grid_mismatch exit 2
+error in_use exit 2
+error invalid_color exit 2
+error io exit 4
+error layer_locked exit 2
+error lint_failed exit 5
+error locked exit 3
+error no_file exit 4
+error no_history exit 2
+error out_of_bounds exit 2
+error outside_root exit 2
+error palette_full exit 2
+error parse_error exit 2
+error rev_conflict exit 3
+error script_error exit 2
+error server_unavailable exit 4
+error too_large exit 2
+error undo_conflict exit 3
+error unknown_anchor exit 2
+error unknown_color exit 2
+error unknown_frame exit 2
+error unknown_layer exit 2
+error unknown_part exit 2
+error unknown_region exit 2
+error unknown_variant exit 2
+error unsupported_format exit 2
+error unsupported_version exit 2
+error usage exit 1
+value type area
+value type bool
+value type color
+value type enum
+value type file
+value type grid
+value type halfpoint
+value type int
+value type mask
+value type number
+value type point
+value type rect
+value type size
+value type string

@@ -1,0 +1,3 @@
+{"rev":1,"tx":"t_0001","ts":"2026-12-26T00:04:53Z","author":"cli","ops":["rect 0,0,150,3 red"],"bbox":[0,0,150,3],"undo":{"pixels":"AQAAyAEDAJYBAAMylgEAAzKWAQAD","meta":[]}}
+{"rev":2,"tx":"t_0002","ts":"2026-12-26T00:04:53Z","author":"cli","ops":["line 0,5 199,5 blue"],"bbox":[0,5,200,1],"undo":{"pixels":"AQAAyAEB6AfIAQAK","meta":[]}}
+{"rev":3,"tx":"t_0003","ts":"2026-12-26T00:04:53Z","author":"cli","ops":["rect 160,1,30,2 green"],"bbox":[160,1,30,2],"undo":{"pixels":"AQAAyAEC6AIeAAeqAR4ABw==","meta":[]}}

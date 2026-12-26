@@ -1,0 +1,161 @@
+tool pixopher_autotile
+tool pixopher_autotile field dry_run type=boolean default=<nil>
+tool pixopher_autotile field file type=string default=<nil>
+tool pixopher_autotile field force type=boolean default=<nil>
+tool pixopher_autotile field frame type=string default=<nil>
+tool pixopher_autotile field layer type=string default=<nil>
+tool pixopher_autotile field out type=string default=<nil>
+tool pixopher_autotile field preview type=string default=<nil>
+tool pixopher_autotile field template takes blob47
+tool pixopher_autotile field template takes wang16
+tool pixopher_autotile field template type=string default=blob47
+tool pixopher_autotile requires [file layer out]
+tool pixopher_export
+tool pixopher_export field all_frames type=boolean default=<nil>
+tool pixopher_export field atlas type=string default=<nil>
+tool pixopher_export field atlas_format takes aseprite
+tool pixopher_export field atlas_format takes aseprite-array
+tool pixopher_export field atlas_format takes pixopher
+tool pixopher_export field atlas_format type=string default=<nil>
+tool pixopher_export field bg type=string default=<nil>
+tool pixopher_export field captions type=boolean default=<nil>
+tool pixopher_export field cols type=integer default=<nil>
+tool pixopher_export field composite type=boolean default=<nil>
+tool pixopher_export field css_vars type=boolean default=<nil>
+tool pixopher_export field duration type=string default=<nil>
+tool pixopher_export field each_layer type=boolean default=<nil>
+tool pixopher_export field file type=string default=<nil>
+tool pixopher_export field format takes gif
+tool pixopher_export field format takes ico
+tool pixopher_export field format takes jpeg
+tool pixopher_export field format takes jpg
+tool pixopher_export field format takes json
+tool pixopher_export field format takes png
+tool pixopher_export field format takes svg
+tool pixopher_export field format takes webp
+tool pixopher_export field format type=string default=<nil>
+tool pixopher_export field fps type=integer default=<nil>
+tool pixopher_export field frame type=string default=<nil>
+tool pixopher_export field from type=integer default=<nil>
+tool pixopher_export field hold_last type=string default=<nil>
+tool pixopher_export field include_hidden type=boolean default=<nil>
+tool pixopher_export field layer type=string default=<nil>
+tool pixopher_export field loop type=integer default=<nil>
+tool pixopher_export field out type=string default=<nil>
+tool pixopher_export field per_pixel type=boolean default=<nil>
+tool pixopher_export field per_tx type=boolean default=<nil>
+tool pixopher_export field quality type=integer default=<nil>
+tool pixopher_export field resample takes nearest
+tool pixopher_export field resample type=string default=<nil>
+tool pixopher_export field rgba type=boolean default=<nil>
+tool pixopher_export field scale type=integer default=1
+tool pixopher_export field sheet takes col
+tool pixopher_export field sheet takes grid
+tool pixopher_export field sheet takes row
+tool pixopher_export field sheet type=string default=<nil>
+tool pixopher_export field sizes type=string default=<nil>
+tool pixopher_export field tag type=string default=<nil>
+tool pixopher_export field timelapse type=boolean default=<nil>
+tool pixopher_export field to type=integer default=<nil>
+tool pixopher_export field variant type=string default=<nil>
+tool pixopher_export field variants type=string default=<nil>
+tool pixopher_export requires [file out]
+tool pixopher_guide
+tool pixopher_guide field topic type=string default=<nil>
+tool pixopher_guide requires []
+tool pixopher_history
+tool pixopher_history field action takes checkpoint
+tool pixopher_history field action takes log
+tool pixopher_history field action takes redo
+tool pixopher_history field action takes restore
+tool pixopher_history field action takes undo
+tool pixopher_history field action type=string default=<nil>
+tool pixopher_history field any type=boolean default=<nil>
+tool pixopher_history field as type=string default=<nil>
+tool pixopher_history field dry_run type=boolean default=<nil>
+tool pixopher_history field expect_rev type=integer default=<nil>
+tool pixopher_history field file type=string default=<nil>
+tool pixopher_history field force type=boolean default=<nil>
+tool pixopher_history field limit type=integer default=20
+tool pixopher_history field message type=string default=<nil>
+tool pixopher_history field n type=integer default=1
+tool pixopher_history field name type=string default=<nil>
+tool pixopher_history field step type=boolean default=<nil>
+tool pixopher_history field to type=string default=<nil>
+tool pixopher_history requires [action file]
+tool pixopher_import
+tool pixopher_import field detect_scale type=boolean default=<nil>
+tool pixopher_import field dry_run type=boolean default=<nil>
+tool pixopher_import field file type=string default=<nil>
+tool pixopher_import field force type=boolean default=<nil>
+tool pixopher_import field frames type=boolean default=<nil>
+tool pixopher_import field image type=string default=<nil>
+tool pixopher_import field palette type=string default=keep
+tool pixopher_import field pixelate type=string default=<nil>
+tool pixopher_import field ramps takes auto
+tool pixopher_import field ramps takes none
+tool pixopher_import field ramps type=string default=none
+tool pixopher_import field sheet type=string default=<nil>
+tool pixopher_import requires [file image]
+tool pixopher_info
+tool pixopher_info field file type=string default=<nil>
+tool pixopher_info requires [file]
+tool pixopher_lint
+tool pixopher_lint field all_frames type=boolean default=<nil>
+tool pixopher_lint field composite type=boolean default=<nil>
+tool pixopher_lint field file type=string default=<nil>
+tool pixopher_lint field frame type=string default=<nil>
+tool pixopher_lint field layer type=string default=<nil>
+tool pixopher_lint field limit type=integer default=10
+tool pixopher_lint field region type=string default=<nil>
+tool pixopher_lint field rule type=string default=<nil>
+tool pixopher_lint requires [file]
+tool pixopher_list
+tool pixopher_list field dir type=string default=<nil>
+tool pixopher_list requires []
+tool pixopher_look
+tool pixopher_look field critique type=boolean default=<nil>
+tool pixopher_look field file type=string default=<nil>
+tool pixopher_look field frame type=string default=<nil>
+tool pixopher_look field no_labels type=boolean default=<nil>
+tool pixopher_look field out type=string default=<nil>
+tool pixopher_look field variants type=boolean default=<nil>
+tool pixopher_look field zoom type=integer default=<nil>
+tool pixopher_look requires [file]
+tool pixopher_new
+tool pixopher_new field bg type=string default=<nil>
+tool pixopher_new field dry_run type=boolean default=<nil>
+tool pixopher_new field file type=string default=<nil>
+tool pixopher_new field force type=boolean default=<nil>
+tool pixopher_new field palette type=string default=default
+tool pixopher_new field ramps takes auto
+tool pixopher_new field ramps takes none
+tool pixopher_new field ramps type=string default=none
+tool pixopher_new field size type=string default=32x32
+tool pixopher_new field tile takes x
+tool pixopher_new field tile takes xy
+tool pixopher_new field tile takes y
+tool pixopher_new field tile type=string default=<nil>
+tool pixopher_new requires [file]
+tool pixopher_read
+tool pixopher_read field command type=string default=<nil>
+tool pixopher_read field file type=string default=<nil>
+tool pixopher_read requires [command file]
+tool pixopher_run
+tool pixopher_run field as type=string default=<nil>
+tool pixopher_run field continue_on_error type=boolean default=<nil>
+tool pixopher_run field dry_run type=boolean default=<nil>
+tool pixopher_run field expect_rev type=integer default=<nil>
+tool pixopher_run field file type=string default=<nil>
+tool pixopher_run field message type=string default=<nil>
+tool pixopher_run field pace type=string default=<nil>
+tool pixopher_run field script type=string default=<nil>
+tool pixopher_run requires [file script]
+tool pixopher_show
+tool pixopher_show field composite type=boolean default=<nil>
+tool pixopher_show field file type=string default=<nil>
+tool pixopher_show field frame type=string default=<nil>
+tool pixopher_show field full type=boolean default=<nil>
+tool pixopher_show field layer type=string default=<nil>
+tool pixopher_show field region type=string default=<nil>
+tool pixopher_show requires [file]

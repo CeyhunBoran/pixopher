@@ -1,0 +1,148 @@
+pixopher = 1
+size = [16, 16]
+rev = 31
+key_width = 1
+
+[meta]
+created = 2026-12-26T00:04:52Z
+active_layer = "glow"
+onion_before = 1
+onion_after = 1
+
+[palette]
+"." = ["#00000000", "transparent"]
+o = ["#1a1c2c", "ink"]
+p = ["#5d275d", "plum"]
+r = ["#b13e53", "red"]
+c = ["#ef7d57", "coral"]
+y = ["#ffcd75", "yellow"]
+l = ["#a7f070", "lime"]
+g = ["#38b764", "green"]
+t = ["#257179", "teal"]
+n = ["#29366f", "navy"]
+b = ["#3b5dc9", "blue"]
+s = ["#41a6f6", "sky"]
+i = ["#73eff7", "ice"]
+w = ["#f4f4f4", "white"]
+f = ["#94b0c2", "fog"]
+a = ["#566c86", "ash"]
+d = ["#333c57", "dusk"]
+e = ["#ffcc00", "gold"]
+h = ["#ffffff80", "auto_ffffff80"]
+
+[ramps]
+blue = ["n", "b", "s", "i"]
+gray = ["o", "d", "a", "f", "w"]
+green = ["t", "g", "l"]
+warm = { steps = ["p", "r", "c", "y"], base = "c" }
+
+[[layers]]
+name = "copy"
+
+[[layers]]
+name = "glow"
+opacity = 200
+blend = "add"
+
+[[frames]]
+duration_ms = 100
+
+[[frames]]
+duration_ms = 250
+anchors = { hand = [12, 10] }
+
+[[frames]]
+duration_ms = 100
+
+[[tags]]
+name = "idle"
+from = 0
+to = 1
+direction = "pingpong"
+
+[regions]
+head = [3, 3, 10, 4]
+
+[anchors]
+hand = [12, 9]
+
+[parts.eye]
+grid = '''
+bb.
+.bb
+'''
+
+[[cels]]
+layer = "copy"
+frame = 0
+origin = [3, 3]
+grid = '''
+bbbbbbbbbb..
+bbbbbbbbbb..
+bbbbbbbbbb..
+bbbbbbbbbb..
+bbbbbbbbbb..
+rrrreerrrr..
+bbbbbbbbbbb.
+bbbbbbbbbbbb
+'''
+
+[[cels]]
+layer = "copy"
+frame = 1
+origin = [3, 3]
+grid = '''
+bbbbbbbbbb..
+bbbbbbbbbb..
+bbbbbbbbbb..
+bbbbbbbbbb..
+bbbbbbbbbb..
+rrrreerrrr..
+bbbbbbbbbbb.
+bbbbbbbbbbbb
+'''
+
+[[cels]]
+layer = "copy"
+frame = 2
+origin = [3, 3]
+grid = '''
+bbbbbbbbbb..
+bbbbbbbbbb..
+bbbbbbbbbb..
+bbbbbbbbbb..
+bbbbbbbbbb..
+rrrreerrrr..
+bbbbbbbbbbb.
+bbbbbbbbbbbb
+'''
+
+[[cels]]
+layer = "glow"
+frame = 0
+origin = [5, 5]
+encoding = "rle"
+rows = [
+  "6h",
+  "6h",
+]
+
+[[cels]]
+layer = "glow"
+frame = 1
+origin = [5, 5]
+encoding = "rle"
+rows = [
+  "6h",
+  "6h",
+]
+
+[[cels]]
+layer = "glow"
+frame = 2
+origin = [5, 5]
+encoding = "rle"
+rows = [
+  "6h",
+  "6h",
+]
