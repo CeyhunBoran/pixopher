@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"os"
@@ -18,7 +19,7 @@ import (
 func LogPath(path string) string { return path + ".log" }
 
 // Entry is one history log line: one step, with its rev and caption
-// (docs/file-format.md#history-log-wip). Field order is the JSON key order.
+// (docs/file-format.md#history-log-done). Field order is the JSON key order.
 type Entry struct {
 	Rev    int      `json:"rev"`
 	Tx     string   `json:"tx"`
@@ -104,7 +105,7 @@ func DecodeMeta(snaps []MetaSnap) (*doc.MetaDelta, error) {
 const pixelsVersion = 1
 
 // EncodePixels packs deltas, which must be sorted by layer, frame, y and x,
-// into base64 (docs/file-format.md#history-log-wip). Each cel is a group:
+// into base64 (docs/file-format.md#history-log-done). Each cel is a group:
 // layer, frame, canvas width and run count, then runs of consecutive pixels (in row-major
 // order) that share the same before and after values, each as the gap from
 // the previous run, the length, before and after. All numbers are unsigned
@@ -377,7 +378,9 @@ func lastLineStart(f *os.File) (int64, error) {
 
 // ReadLog reads every entry of the log at path. A missing log is not an
 // error: the document then has no history. An incomplete last line (a
-// crash during append) is ignored; any other bad line is a parse_error.
+// crash during append) is ignored; any other bad line is a parse_error, and so
+// is an entry with a field or a kind this build doesn't know: skipping what it
+// means could undo the wrong step.
 func ReadLog(path string) ([]Entry, error) {
 	data, err := ReadFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -394,16 +397,38 @@ func ReadLog(path string) ([]Entry, error) {
 		if len(bytes.TrimSpace(line)) == 0 {
 			continue
 		}
-		var e Entry
-		if err := json.Unmarshal(line, &e); err != nil {
-			if !complete {
-				break
+		e, err := decodeEntry(line)
+		if err != nil {
+			if !json.Valid(line) {
+				if !complete {
+					break
+				}
+				return nil, invalid("%s line %d: %v", path, n, err)
 			}
-			return nil, invalid("%s line %d: %v", path, n, err)
+			return nil, invalid("%s line %d: %v", path, n, err).
+				WithHint("this build of pixopher may be older than the log; the document still opens, but its history needs a newer build")
 		}
 		out = append(out, e)
 	}
 	return out, nil
+}
+
+// decodeEntry reads one line of a log.
+func decodeEntry(line []byte) (Entry, error) {
+	var e Entry
+	dec := json.NewDecoder(bytes.NewReader(line))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&e); err != nil {
+		return e, err
+	}
+	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
+		return e, errors.New("more than one value on the line")
+	}
+	switch e.Kind {
+	case "", KindUndo, KindRedo, KindCheckpoint:
+		return e, nil
+	}
+	return e, fmt.Errorf("unknown kind %q", e.Kind)
 }
 
 func ioErr(err error) error {

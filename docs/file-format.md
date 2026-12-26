@@ -1,16 +1,14 @@
 # The `.pxo` file format
 
-Status: the document format is **[done]** (M1). The history log is
-**[wip]**: entries are written and read, and `undo`, `redo` and `log`
-work on them, and so do named checkpoints; the snapshot every 100
-revisions and `log --compact` are still planned.
+The format is version 1, `pixopher = 1`, and is frozen with 1.0: see
+[what stays the same](stability.md#files).
 
 A `.pxo` file is a **TOML document** whose pixel data is stored as **letter
 grids** inside multi-line literal strings. It is meant to be readable, editable
 by hand, and to produce useful git diffs.
 
 History lives in a sidecar file, `<name>.pxo.log`, so the main file stays
-clean (see [History log](#history-log-wip)).
+clean (see [History log](#history-log-done)).
 
 ## Example
 
@@ -52,7 +50,7 @@ liquid = ["r", "R", "w"]
 skin   = { steps = ["r", "R", "w"], base = "w" }   # only when the base isn't the middle step
 
 [symmetry]
-mode = "x"                   # off | x | y | xy | (later) radial
+mode = "x"                   # off | x | y | xy
 axis_x = 8.0                 # may be .5 for odd/even centering
 
 [[layers]]
@@ -290,7 +288,7 @@ newline. This keeps diffs minimal and makes golden tests stable. In detail:
 - "Less than half the size" for RLE compares the RLE row text (tokens and
   separating spaces) with `w * h * key_width`.
 
-## History log [wip]
+## History log [done]
 
 `<name>.pxo.log` is **JSON Lines**. There is one entry per transaction, and
 the file is append-only.
@@ -343,9 +341,8 @@ the file is append-only.
   one the command reports, because a pixel is in `undo` when its palette entry
   moved, even if it looks the same. A normal step that changes nothing writes no entry;
   undo and redo entries are always written.
-- **[planned]** Every 100 revisions a snapshot entry embeds the whole
-  document, for `log --compact`, which drops the deltas before it. Until
-  then `restore`, replay and timelapse walk back from the document itself.
+- `restore`, replay and timelapse walk back from the document itself, one entry
+  at a time.
 - **[done]** Named checkpoints are created with `pixopher checkpoint "before
   arms"`: an entry with `"kind": "checkpoint"` and `"name"`, its own rev,
   `"ops": []` and empty deltas, so it changes nothing. Undo and redo
@@ -374,13 +371,14 @@ the file is append-only.
   document's rev + 1. Entries above the document's rev and entries
   abandoned after a rollback are ignored, and undo checks every entry
   against the document before applying it.
-- `pixopher log --compact` rewrites the log, keeping checkpoints and the
-  messages.
+- **An entry with a field or a `kind` that this version doesn't know** is a
+  `parse_error`, with a hint that it may be older than the log, for `undo`,
+  `redo`, `restore`, `checkpoint`, `log`, `diff`, `replay` and timelapses. Skipping it
+  could undo the wrong step. Drawing goes on, and the entry stays in the log.
+  `look` still works, and `watch` shows the drawing without a caption.
 
 Commit the log to git next to its document; replay and timelapse need it.
-To keep diffs readable, add `*.pxo.log -diff` to `.gitattributes`,
-and run `log --compact` if a log grows too
-large. If the log is missing, the document still opens, with no undo history.
+To keep diffs readable, add `*.pxo.log -diff` to `.gitattributes`. If the log is missing, the document still opens, with no undo history.
 If its last line is incomplete (a crash during append), readers ignore that
 line and the next append cuts it off. When the document is a symbolic link, the
 log and the lock are next to the file it leads to.
@@ -390,6 +388,8 @@ never deleted and holds no data; add `*.pxo.lock` to `.gitignore`.
 
 ## Versioning
 
-- Additive changes (new optional keys) keep `pixopher = 1`.
-- Breaking changes bump the major version, and `pixopher migrate` upgrades
-  old files.
+- Additive changes (new optional keys, new values, new log fields and kinds) keep
+  `pixopher = 1`. Every version reads all earlier files; an older one refuses what it
+  doesn't know ([what stays the same](stability.md#files)).
+- A change that isn't additive needs `pixopher = 2` and a new major version of
+  the program, with a command that upgrades old files.

@@ -2,6 +2,7 @@ package pxofile
 
 import (
 	"encoding/base64"
+	"errors"
 	"math/rand/v2"
 	"os"
 	"path/filepath"
@@ -199,6 +200,38 @@ func TestLogTornTail(t *testing.T) {
 	}
 	if _, err := ReadLog(bad); errs.CodeOf(err) != errs.ParseError || !strings.Contains(err.Error(), "line 1") {
 		t.Fatalf("bad middle line: %v", err)
+	}
+}
+
+// TestLogFromNewerBuild: an entry with a field or a kind this build doesn't
+// know is refused with a hint, also when it is the last line and has no
+// newline, and the log can still be appended to.
+func TestLogFromNewerBuild(t *testing.T) {
+	es := testEntries()
+	known, _ := MarshalEntries(es[:1])
+	for _, tc := range []struct{ name, line, want string }{
+		{"kind", `{"rev":2,"tx":"t_0002","ts":"","author":"a","kind":"snapshot","ops":[],"undo":{"pixels":"","meta":[]}}`, `unknown kind "snapshot"`},
+		{"field", `{"rev":2,"tx":"t_0002","ts":"","author":"a","ops":[],"mood":1,"undo":{"pixels":"","meta":[]}}`, `unknown field "mood"`},
+		{"undo field", `{"rev":2,"tx":"t_0002","ts":"","author":"a","ops":[],"undo":{"pixels":"","meta":[],"tiles":[1]}}`, `unknown field "tiles"`},
+	} {
+		for _, end := range []string{"\n", ""} {
+			path := filepath.Join(t.TempDir(), "a.pxo.log")
+			if err := os.WriteFile(path, append(slices.Clone(known), tc.line+end...), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			_, err := ReadLog(path)
+			var e *errs.Error
+			if !errors.As(err, &e) || e.Code != errs.ParseError || !strings.Contains(e.Message, "line 2") ||
+				!strings.Contains(e.Message, tc.want) || !strings.Contains(e.Hint, "newer build") {
+				t.Errorf("%s (end %q): %#v", tc.name, end, err)
+			}
+			if err := AppendLog(path, es[1:]); err != nil {
+				t.Errorf("%s: append: %v", tc.name, err)
+			}
+			if data, _ := os.ReadFile(path); !strings.Contains(string(data), tc.line+"\n") {
+				t.Errorf("%s: the append lost the entry", tc.name)
+			}
+		}
 	}
 }
 
