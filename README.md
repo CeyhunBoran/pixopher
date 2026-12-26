@@ -106,7 +106,8 @@ reference.
 - **Readable `.pxo` documents**: text files with letter-grid pixels that git
   can diff, with layers, frames, tags, regions and anchors.
 - **Agent-friendly**: batch scripts, grid paint and read, `--json`
-  everywhere and stable error codes.
+  everywhere and stable error codes ([what stays the same](docs/stability.md)
+  from 1.0 on).
 - **Explains itself**: `pxo guide` prints a manual for agents, `pxo help
   <command>` a full page, and `pxo schema --json` everything for programs. The
   same pages are in [docs/reference](docs/reference/README.md).

@@ -23,3 +23,13 @@ when it is fixed or turned down.
   of 1024x1024, but 34 MB for 64x64. The scale doesn't matter.
 - **On a file system that ignores case, `--atlas S.png` can overwrite the sheet `s.png`.**
 - **`mcp` refuses JSON-RPC batches**, which only the 2025-03-26 version of the protocol has.
+- **`watch` doesn't say when it can't read the history log**, damaged or from a newer version: the caption
+  bar is just empty. Options: show the error there, show it for a few seconds, or leave it.
+- **The contract test misses three kinds of break**: a shape that comes out different (only ordinary golden
+  files show it, and `-update` rewrites them), a default that only the help text states (`shade --shadow`), and a
+  JSON key that is there less often than before. Options: a baseline of what each drawing command draws; give those flags a real default in their spec (`schema`
+  then shows it), list the keys that are always there, or leave it to review.
+- **`lint --fail-on` in a build can start to fail after an upgrade**, when a rule is new or finds more. Options: leave
+  it as documented, a flag that pins the rules of a version, or only new rules that start as `info`.
+- **The JSON export has `w` and `h` where all other output has `size`**, and no JSON file says which version wrote it.
+  Both could still change before 1.0: change them, add keys next to the old ones, or leave it.

@@ -7,7 +7,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/doc"
 )
 
-// How a generated ramp is built (docs/palettes.md#ramp-generation).
+// How a generated ramp is built (docs/palettes.md#ramp-generation-done).
 // Lightness and chroma are OKLab values, hues OKLCH degrees.
 const (
 	rampSpread  = 0.11  // lightness between steps, when there is room

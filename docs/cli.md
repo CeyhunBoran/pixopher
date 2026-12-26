@@ -241,13 +241,8 @@ also the last layer or frame), `lint_failed` (`lint --fail-on` found
 something that serious), `outside_root` (a path that leads out of the
 `--root` of `mcp`).
 
-Every code is defined and mapped to its exit code. A code for a feature
-that doesn't exist yet (`unknown_region`, `unknown_part`, ...) is first
-returned when that feature lands.
-
-Codes are stable. They are part of the public API, and adding one is a minor
-change. Argument defaults are public API too: logged lines leave defaults
-out, so changing a default is a breaking change.
+Codes are stable, and so are commands, flags, defaults and the keys of `--json`
+output: see [what stays the same](stability.md).
 
 ## Command reference
 
@@ -263,7 +258,6 @@ pxo use <file>                        set current file for this directory   [don
 pxo resize <w,h> [--anchor tl|t|tr|l|c|r|bl|b|br]  change canvas size, keeping pixels   [done]
 pxo crop <rect|%region|auto>          crop canvas (auto = content bbox)   [done]
 pxo clear [color]                     clear target cel, or fill it with color   [done]
-pxo migrate                           upgrade old format versions   [later]
 ```
 
 `info --json`, wrapped here for reading (the output is one line):
@@ -473,7 +467,6 @@ A missing frame is `unknown_frame`. The commands are in the `markers` group.
 pxo outline [--color ink|auto] [--outer|--inner] [--corners] [--selective] [--light L] [--no-region-lights] [--to-layer L2] [--each]   [done]
 pxo shade [--light L] [--style hard|soft|rim] [--strength 1] [--region-light %r=L,...|--no-region-lights] [--occluder %r,...] [--shadow 2]   [done]
 pxo highlight [--light L] [--no-region-lights]     specular pixels on the edges facing the light   [done]
-pxo aa [--layer L]                                 manual-style anti-aliasing on jaggy curves using ramp midtones (optional pass)   [planned]
 ```
 
 `L` is a [light direction](drawing.md#light-done). `outline`, `shade` and
@@ -592,7 +585,7 @@ pxo get <x,y>                                        key, color and name at a pi
 pxo stats [--layer L|--composite] [--frame n]  filled count, coverage, bbox, color counts   [done]
 pxo diff [<rev>|<checkpoint>|<file>] [--grid] [--layer L|--composite] [--frame n]   what changed since then   [done]
 pxo look [-o file.png] [--zoom 8] [--frame n|tag:name] [--critique] [--variants] [--no-labels]   preview sheet for multimodal agents   [done]
-pxo lint [--rule r,r] [--fail-on warn] [--layer L|--composite] [--frame n|tag:name|--all-frames] [--region rect|%r] [--limit 10]   see lint.md   [wip]
+pxo lint [--rule r,r] [--fail-on warn] [--layer L|--composite] [--frame n|tag:name|--all-frames] [--region rect|%r] [--limit 10]   see lint.md   [done]
 pxo lint fix [--rule r,r] [--layer L] [--frame n|tag:name|--all-frames] [--mask %r|layer]   repairs the target cel and palette   [done]
 pxo lint config set <key> <value> | reset <key> | disable <rule,...> | enable <rule,...>   the document's lint settings, see lint.md   [done]
 ```
@@ -819,7 +812,7 @@ own. `--pace` takes `0` to `10s` and only has an effect with
 [`serve`](#serve-done). The result is one line for the whole run,
 like any mutating command; with `--continue-on-error`, each skipped line adds
 a warning.
-Details are in [agent-workflow.md](agent-workflow.md#batch-scripts).
+Details are in [agent-workflow.md](agent-workflow.md#batch-scripts-done).
 
 ### History [M1, M7]
 
@@ -868,7 +861,7 @@ With `--json`:
 ```
 
 `replay` plays the history in the terminal viewer; see
-[live-view.md](live-view.md#replay-and-timelapse-m7). A bad
+[live-view.md](live-view.md#replay-and-timelapse-done). A bad
 `--speed` is `usage`, a `--from` or `--to` outside `0..rev` is
 `out_of_bounds`, a `--from` the log can't reach is `no_history`, and it
 needs a terminal like `watch`.
@@ -982,14 +975,13 @@ compare the whole header.
 ### Live and integration
 
 ```
-pxo watch [file] [--mode auto|halfblock|kitty|ascii] [--read-only] [--poll <interval>] [--no-stream]  [wip]
+pxo watch [file] [--mode auto|halfblock|kitty|ascii] [--read-only] [--poll <interval>] [--no-stream]  [done]
 pxo serve [files...] [--port 7777] [--open] [--read-only]  [done]
 pxo mcp [--root dir]                                        [done]
 ```
 
 `watch` needs a terminal on stdout (`usage` otherwise). `--mode` takes
-`auto`, `halfblock`, `kitty` and `ascii`; `sixel` is a `usage` error until it
-lands. `auto` is ascii under `NO_COLOR` or `TERM=dumb`, halfblock inside
+`auto`, `halfblock`, `kitty` and `ascii`. `auto` is ascii under `NO_COLOR` or `TERM=dumb`, halfblock inside
 tmux, and otherwise asks the terminal and uses kitty graphics where it
 can (kitty, Ghostty) and halfblock where it can't. `--mode kitty` skips
 the question; in tmux it needs `set -g allow-passthrough on`, and without it
@@ -1005,7 +997,7 @@ updates there; `--poll <interval>` also re-reads the document on that timer.
 It is off by default and takes `100ms` to `1m`, or `0` for off; any
 other value is a `usage` error. When `serve` serves the document, `watch` also
 follows its event stream: the strokes of a command show as it draws them, and
-the header says `served` ([live-view.md](live-view.md#pxo-watch-terminal-viewer-wip)).
+the header says `served` ([live-view.md](live-view.md#pxo-watch-terminal-viewer-done)).
 `--no-stream` follows the file only, so paced runs don't wait for this
 viewer; `u`/`U` still go through the server. `watch` has no `--no-server`.
 
@@ -1098,8 +1090,7 @@ lossless WebP and ICO, with `--bg`, `--quality`, `--sizes` and `--resample`
 (see [export-import.md](export-import.md)). Options that don't go with the
 format, such as `--loop` on a png or `--scale` on a json, are `usage`. Several
 documents without `--out` are `usage`, and an error about one of several
-documents starts with its path. `--format jpeg` is `jpg`. `--crop`, `--padding` and
-`--size` are not built.
+documents starts with its path. `--format jpeg` is `jpg`.
 With `--json`:
 
 ```json
@@ -1119,7 +1110,7 @@ Details are in [export-import.md](export-import.md), and those of `import` and
 `layer import` in [its section on import](export-import.md#import-done).
 
 `export --timelapse` writes the document's history as a GIF; what it shows
-is in [live-view.md](live-view.md#replay-and-timelapse-m7). It takes
+is in [live-view.md](live-view.md#replay-and-timelapse-done). It takes
 one document and a `.gif` output. Its own flags without `--timelapse` are
 `usage`, and so are the export flags it has no use for (`--tag`,
 `--all-frames`, `--layer`, `--each-layer`, `--include-hidden`, `--variant`,

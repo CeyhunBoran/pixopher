@@ -8,7 +8,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/errs"
 )
 
-// The frame group (docs/cli.md#layers-and-frames-m4): like layer
+// The frame group (docs/cli.md#layers-and-frames-done): like layer
 // ops, `use` and `duration` change the header only, and `add`, `rm` and
 // `mv` renumber the cels through restackFrames.
 

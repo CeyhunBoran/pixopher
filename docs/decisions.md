@@ -212,7 +212,7 @@ field, another only its name). Omitting defaults gives smaller files and
 smaller diffs.
 
 **D25: Unknown keys in a `.pxo` file are a parse error** (2026-11-23)
-*Status*: current.
+*Status*: current. D178 has the same rule for the history log.
 A key this build doesn't know fails with `parse_error`, naming the key.
 *Why*: warning and then dropping the key on the next save would silently
 destroy data written by a newer minor version. Rejecting also catches typos
@@ -4124,3 +4124,20 @@ A finished scene of 192x128 with 8 frames gave 55 KB of findings, mostly the sam
   each hint once per rule (it takes `hint` out of the finding, and many name a color), and both
   the limit and merged frames (the same break, for little more).
 - **The web viewer asks for all of them**, so `/api/lint` is `lint --limit 0 --json`.
+
+**D178: What 1.0 promises, and a history log from a newer version** (2026-12-26)
+*Status*: current. The user chose the first four. [stability.md](stability.md) has the rules.
+- **The promise is written now and binds from the 1.0 tag**, which waits for testers, but not for the AUR
+  or tileset files. Rejected: binding in the next 0.x (what testers trip over would need a 2.0), the file format
+  now and the rest later (two dates to explain), and writing nothing yet (breaks go unnoticed).
+- **Every version reads earlier files; an older one may refuse a newer file.** Rejected: keeping unknown keys with a
+  warning (typos only warn, and an old version may draw the picture wrong), and a key with the version a file
+  needs (0.7 and older would refuse it). *Cost*: people who share files need similar versions.
+- **An unknown field or `kind` in the log is `parse_error` for everything that reads the history.** Before, it was
+  accepted, and undo could skip such an entry and undo the one before it. Rejected: refusing only at that entry
+  (more cases in undo and restore), and a warning (a wrong picture). *Cost*: one newer entry blocks the
+  whole history in an older version. 0.7 and older don't have the check.
+- **Shapes keep their pixels, effects may improve.** Rejected: everything (bad shading could not be fixed before
+  2.0), and nothing (nobody could build art from scripts).
+- **Tests hold it**: documents drawn by each release, and baselines of the interface that `-update` can only add to.
+  Shapes have only the ordinary golden files.

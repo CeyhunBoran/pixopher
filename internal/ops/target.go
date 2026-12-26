@@ -10,7 +10,7 @@ import (
 )
 
 // setSpec describes `@set`, the batch script directive that changes the
-// target cel for the lines after it (docs/agent-workflow.md#batch-scripts).
+// target cel for the lines after it (docs/agent-workflow.md#batch-scripts-done).
 // It is not in the registry: it is no command, and only scripts use it.
 var setSpec = Spec{
 	Name: "@set", Group: "script", Mutates: true,

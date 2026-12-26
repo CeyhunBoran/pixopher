@@ -62,7 +62,7 @@ type Spec struct {
 	// implements Creator.
 	Creates bool
 	// Sym marks a drawing op that the document's symmetry mirrors
-	// (docs/drawing.md#symmetry). The registry gives it the --no-sym flag,
+	// (docs/drawing.md#symmetry-done). The registry gives it the --no-sym flag,
 	// and Run mirrors the pixels each call writes.
 	Sym bool
 	// Mask marks an op that writes pixels of the target cel and so takes

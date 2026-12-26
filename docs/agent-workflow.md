@@ -350,14 +350,3 @@ while a call runs.
 The MCP server uses the same engine as the CLI. When `serve` runs for a
 document, changes are forwarded to it, so viewers update live during MCP
 sessions.
-
-## Ideas [idea]
-
-- **Reference-guided drawing**: `layer import ref.png ref --reference`
-  works today; `lint --compare ref` would be new, to report where the drawing differs
-  from the reference silhouette.
-- **Style presets**: `pxo new --style "1bit"`, `--style "16x16-icon"` set the
-  palette, outline mode, light and lint limits in one go.
-- **Sprite templates**: `pxo new --template humanoid-32` creates regions,
-  anchors and a proportion guide layer. This is not finished art, just a
-  scaffold.

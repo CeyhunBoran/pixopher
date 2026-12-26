@@ -28,7 +28,9 @@ humans watch live.
   CLI, batch scripts, MCP, schema and guide are generated from it. Never
   hand-write a cobra command for something that should be an op.
 - Every mutating op needs a golden test and an apply-then-undo identity test.
-- Error codes and `--json` shapes are public API (see `docs/cli.md`).
+- Commands, flags, defaults, error codes and `--json` shapes are public API
+  (see `docs/stability.md`). `-update` adds to the `stable` baselines; never
+  delete a line from one without asking.
 - Output must be deterministic (same input gives the same bytes on every OS).
 
 ## Commands

@@ -60,6 +60,8 @@ time, then runs both commands, completes a command with the bash script, draws
 and exports a sprite, and uninstalls. Name some to run only those:
 `packaging/check.sh deb aur`. CI does the same on every push, and installs the
 cask with `packaging/check-cask.sh` on a Mac and on Linux.
+After a release, add documents drawn with it, so that later versions are tested
+with them: `testdata/releases/make.sh <its pxo> v0.8.0`.
 Leave out `--skip=docker` where `docker buildx` is installed.
 
 Not covered: the arm64 deb, rpm, AUR package and image, Macs with an Intel

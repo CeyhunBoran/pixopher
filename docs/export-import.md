@@ -23,13 +23,11 @@ files, the path must tell them apart (`{frame}` for one file per frame,
 
 | Option | Meaning |
 | --- | --- |
-| `--scale n` | integer nearest-neighbor upscale (1–64) **[done]**. An image side over 8192 px is `too_large`. It is `usage` for json, which has one color per pixel of the drawing, and for ico. Also `--size 128x128` if it is an exact integer multiple. |
+| `--scale n` | integer nearest-neighbor upscale (1–64) **[done]**. An image side over 8192 px is `too_large`. It is `usage` for json, which has one color per pixel of the drawing, and for ico. |
 | `--frame n` / `--tag name` / `--all-frames` | which frames **[done]**. A single image (png, svg, jpg, webp, ico) is the active frame unless told otherwise, and one file per frame with `--tag` or `--all-frames`; gif, json and sheets default to every frame. `--frame` also takes `tag:name`. At most one of the three. |
 | `--layer L` / `--composite` (default) / `--each-layer` | which layers **[done]**; hidden layers are skipped unless `--include-hidden`. `--layer` exports the named layer even when hidden. `--each-layer` writes one file per layer and needs `{layer}`. |
 | `--variant v` / `--variants all` | recolor [variants](#variants-done) **[done]** |
 | `--bg color` | fill what is transparent with a [solid color](#background-done) **[done]** |
-| `--crop auto` | trim transparent borders [not built] |
-| `--padding n` | transparent margin (in art pixels, before scaling) [not built] |
 
 ### Variants [done]
 
@@ -62,10 +60,10 @@ doesn't take it.
 | --- | --- | --- |
 | **PNG** | M1 **[done]** | Lossless and the default. Writes indexed PNG (palette chunk + tRNS) when ≤256 colors, which gives small files, and RGBA otherwise. `--rgba` forces truecolor (RGB when every pixel is opaque). The palette follows the document's palette order. |
 | **SVG** | M4 **[done]** | One `<rect>` per merged run. A greedy rectangle merge per color minimizes elements. `shape-rendering="crispEdges"`, `viewBox` in art pixels, and `width`/`height` from `--scale`. `--css-vars` emits palette colors as CSS custom properties, so the web can recolor at runtime. |
-| **GIF** | M4 **[done]** | Animated from frames/tags, using per-frame durations (GIF uses 10 ms units, so durations get rounded and a warning is printed). Transparency uses one reserved index. `--loop n` (0 = forever, at most 65536). A frame shows for 655.35 s at most; a longer duration is cut, with a warning. `--timelapse` writes the history instead ([live-view.md](live-view.md#replay-and-timelapse-m7)). |
-| **Spritesheet** | M4 **[done]** | `--sheet grid --cols 8` (or `row`, `col`; `packed` is not built) as PNG or lossless WebP, plus `--atlas out.json` with frame rects, durations, tags, and anchors per frame. The atlas format is pixopher's own simple JSON. `--atlas-format aseprite` writes an Aseprite-compatible JSON array/hash for engines that already read it. |
+| **GIF** | M4 **[done]** | Animated from frames/tags, using per-frame durations (GIF uses 10 ms units, so durations get rounded and a warning is printed). Transparency uses one reserved index. `--loop n` (0 = forever, at most 65536). A frame shows for 655.35 s at most; a longer duration is cut, with a warning. `--timelapse` writes the history instead ([live-view.md](live-view.md#replay-and-timelapse-done)). |
+| **Spritesheet** | M4 **[done]** | `--sheet grid --cols 8` (or `row`, `col`) as PNG or lossless WebP, plus `--atlas out.json` with frame rects, durations, tags, and anchors per frame. The atlas format is pixopher's own simple JSON. `--atlas-format aseprite` writes an Aseprite-compatible JSON array/hash for engines that already read it. |
 | **JPEG** | M9 **[done]** | Lossy. It **always flattens** onto `--bg` (default white) and **always gives a warning**, once per export: "JPEG blurs pixel art; prefer PNG/WebP". `--quality` is 1 to 100, by default 95. Color is stored at full resolution (4:4:4), so it doesn't smear over the edges of the pixels. It is mostly useful for previews and social posts at a large `--scale`. |
-| **WebP** | M9 **[done]** | **Lossless only** (pure Go encoder), see-through colors included. With 256 colors or fewer it has a palette, which is smaller and many times faster to write. The largest images with noise in them can take over ten seconds; drawings with flat areas are fast. Use JPEG for lossy previews. Animated WebP is **[idea]**. |
+| **WebP** | M9 **[done]** | **Lossless only** (pure Go encoder), see-through colors included. With 256 colors or fewer it has a palette, which is smaller and many times faster to write. The largest images with noise in them can take over ten seconds; drawings with flat areas are fast. Use JPEG for lossy previews. It is never animated. |
 | **ICO** | M9 **[done]** | Multi-size favicon/app icon, see [icons](#icons-done). |
 | **JSON** | M4 **[done]** | `export doc.json`: a resolved, flattened RGBA dump (`{w,h,frames:[[["#rrggbbaa",...]]]}`) for tooling. |
 
@@ -77,13 +75,12 @@ palette with index 0 transparent, at most 255 colors (`too_large` with more),
 no partial transparency (alpha below 128 becomes clear, the rest opaque, and
 a warning counts them), delays rounded to 10 ms (also a warning), and
 `--tag` plays the tag in its direction. `--sheet grid|row|col` lays the
-frames out without padding; `packed` and `--padding` are not built. The
+frames out without padding. The
 atlas is written next to the sheet with `--atlas`; its `anchors` are in
 pixels from the frame's own corner, scaled, and its tags use positions in its
 `frames` list. SVG is one `<g>` per color of `<rect>`s. `export x.json` is
 `{"w", "h", "durations_ms", "frames": [frame][row][column]}` of `#rrggbb` or
-`#rrggbbaa` strings, transparent as `#00000000`. Not built yet:
-`--crop`, `--padding`, `--size`, `packed` sheets.
+`#rrggbbaa` strings, transparent as `#00000000`.
 
 ### Icons [done]
 
@@ -244,6 +241,3 @@ line has only its name, not its folder, because people share the log with the
 document. Undo, redo and `restore` work from the
 pixels, so the file can go. Over 32 MB is `too_large`, a broken file
 `parse_error`, another kind of file `unsupported_format`.
-
-`[idea]` Import `.aseprite` files (layers, frames, tags, palette) for people
-coming from that editor. Export to `.aseprite` is lower priority.

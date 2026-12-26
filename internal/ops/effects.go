@@ -11,7 +11,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/fx"
 )
 
-// The style effects (docs/drawing.md#outline). They follow the pixels they
+// The style effects (docs/drawing.md#outline-done). They follow the pixels they
 // read, so they take no symmetry: mirroring a lit sprite would turn its
 // light around.
 

@@ -10,7 +10,7 @@ func init() { Default.Register(tileOp{}) }
 const tileOff = "off"
 
 // tileOp is `tile`, which says in which directions the canvas repeats
-// (docs/drawing.md#tile-mode).
+// (docs/drawing.md#tile-mode-done).
 type tileOp struct{}
 
 func (tileOp) Spec() Spec {

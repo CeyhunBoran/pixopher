@@ -18,7 +18,7 @@ This doc specifies the behavior of the drawing ops. The command syntax is in
 | `replace` [done] | Replaces one palette entry with another on the target cel. `--region` (a rect or `%r`) limits it to that rect, clipped to the canvas. |
 | `gradient` [done] | Fills a rect by walking a ramp from its darkest step to its lightest along `--dir` (default `down`), in bands of nearly equal width. With `--dither` (default `none`), each pixel between two band centers dithers between their steps, so the whole ramp blends. |
 | `dither` [done] | Ordered dither of two colors at a level (the second color's share, 0..1, default 0.5), for textures and transitions. At 0.5 every pattern is a checkerboard. Patterns are anchored at the canvas origin, so neighboring fills tile without seams. |
-| `grid` [done] | Paints a letter grid at an offset. See [agent-workflow.md](agent-workflow.md#grid-paint). |
+| `grid` [done] | Paints a letter grid at an offset. See [agent-workflow.md](agent-workflow.md#grid-paint-done). |
 
 All shapes clip to the canvas, or wrap around it in [tile mode](#tile-mode-done), and respect `--mask`, layer lock and symmetry
 (layer lock is checked from M1; symmetry and `--mask` from M2, see
@@ -74,7 +74,7 @@ uses the document palette.
 
 - `part save eye 4,6 3,2` captures the pixels of a rect of the target cel
   (or `--layer L`), transparent ones included, at the rect's size. The rect
-  must lie on the canvas. `[planned]` `part save eye %eye_l` takes a region.
+  must lie on the canvas. `part save eye %eye_l` takes a region.
 - `part add bubble <<EOF ... EOF` defines a part from a grid of palette keys
   and `.` for transparent. A part has no erase marker, so `_` is refused.
 - `part list`, `part show <name>` and `part rm <name>` list, print and remove
@@ -82,7 +82,7 @@ uses the document palette.
   `already_exists`; remove the part first to replace it.
 - `stamp eye 21,8 --flip h` pastes it. Transparent pixels in a part don't
   overwrite (use `--opaque` to make them clear the target). The part may
-  reach off the canvas; those pixels are clipped. `[planned]` `stamp eye
+  reach off the canvas; those pixels are clipped. `stamp eye
   @eye_r` takes an anchor.
 - `--flip h|v` mirrors the part, then `--rot 90|180|270` turns it
   clockwise.
@@ -93,11 +93,8 @@ uses the document palette.
   right of or below the middle.
 - Parts compose: an agent builds a face from `eye`, `mouth_smile`, `brow`,
   then swaps `mouth_smile` for `mouth_o` on the next frame.
-- `[idea]` Parts with color slots: a part can reference *ramp steps* instead
-  of fixed keys (`$1`, `$2`, `$3`), which are bound at stamp time
-  (`--slots skin`). One "hand" part then works for every character.
 
-## Regions and anchors [wip]
+## Regions and anchors [done]
 
 Regions are named rectangles. Anchors are named points. They exist so agents
 can **refer to anatomy by name instead of recomputing coordinates** on every
@@ -126,8 +123,6 @@ call.
   only inside the head. Layers work too (`--mask body`).
 - [done] `lint --region %head` limits lint to the region, and `shade --mask
   %head`, `--region-light` and `--occluder` use the same regions.
-- [planned] Viewers can show regions and anchors as overlays (toggle in
-  `watch` and the web viewer).
 - [done] [Transforms](#transforms-done) (`shift`, `flip` of a layer, ...)
   move the regions and anchors inside the affected area with
   `--move-markers`.
@@ -302,8 +297,7 @@ pxo scale 2 --all                # a 16x16 sprite becomes 32x32
 - `resize` and `crop` change the canvas of every layer and frame, and the
   regions, anchors and symmetry axes move with the content.
 
-Arbitrary rotation is **[idea]** (RotSprite-style). It is rarely worth it at
-small sizes.
+There is no rotation by other angles. It is rarely worth it at small sizes.
 
 ## Recolor and variants
 

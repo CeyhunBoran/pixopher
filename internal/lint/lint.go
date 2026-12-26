@@ -208,7 +208,7 @@ func Count(fs []Finding) map[Severity]int {
 }
 
 // The default thresholds of the rules that have one. A document
-// overrides each in its [lint] table (docs/lint.md#thresholds). They are
+// overrides each in its [lint] table (docs/lint.md#thresholds-done). They are
 // exported so that `ramp gen`, when built, can keep its steps apart by the same ΔE.
 const (
 	DefaultNearDuplicateDE = 3.0 // near-duplicate-color: pairs closer than this (OKLab ΔE x 100)

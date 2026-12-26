@@ -13,7 +13,7 @@
    atomically. Each step inside it bumps the revision and writes one history
    entry with its caption. All entries of one transaction share a `tx` id,
    and `undo` reverts a whole transaction (`--step` reverts a single entry).
-   See [file-format.md](file-format.md#history-log-wip).
+   See [file-format.md](file-format.md#history-log-done).
 4. **Pure Go, no CGO.** It cross-compiles to linux/macOS/windows on amd64 and
    arm64.
 5. **Deterministic.** The same document plus the same ops gives the same
@@ -135,7 +135,7 @@ internal/
   script/     batch script lexer/parser → []ops.Call
   engine/     transaction: lock, load, apply, save, log; Backend interface (direct | server client)
   history/    undo/redo, checkpoints, rebuilding a rev from the log's deltas
-  render/     compositing (layers, opacity, blend), scaling, preview sheets, ANSI/kitty/sixel encoders
+  render/     compositing (layers, opacity, blend), scaling, preview sheets, ANSI/kitty encoders
   lint/       lint rules + runner
   export/     png, svg, gif, sheet+json, jpeg, webp, ico
   jpeg444/    JPEG encoder with full color resolution, based on Go's; used by export
@@ -185,7 +185,7 @@ commands, because the specs of those outside the registry live there.
 `command` does the work of a command up to the point of printing: it also uses
 `lint`, `render`, `export`, `importer`, `palettes` and `fx`, and returns files instead of writing them, so
 that `mcp` can check their paths first. `cli` imports `mcp` and hands it the
-backend, so changes reach a running server. `mcp` also uses `script`, to split
+backend, so changes reach a running server. `mcp` also uses `engine`, `ops`, `importer`, `script`, to split
 a line, `pxofile`, for the name of a log, `guide` and `palettes`.
 Every package may import `errs`.
 
@@ -206,7 +206,7 @@ type Op interface{ Spec() Spec }
 
 type Mutator interface { // Mutates
     Op
-    Apply(ctx *Ctx, args Args) error // Ctx has doc, target layer/frame (later: selection)
+    Apply(ctx *Ctx, args Args) error // Ctx has doc, target layer/frame
 }
 
 type Creator interface { // Creates
@@ -236,7 +236,7 @@ every call through it.
 
 `ops.Revert` and `ops.Reapply` apply a `Change` backwards or forwards, which
 is all that undo and redo need. The log encoding of a `Change` is in
-[file-format.md](file-format.md#history-log-wip).
+[file-format.md](file-format.md#history-log-done).
 
 - The CLI turns each `Spec` into a cobra command.
 - `ops.Parse` turns tokens into `Args`, and `ops.Format` turns `Args` back
@@ -255,14 +255,13 @@ is all that undo and redo need. The log encoding of a `Change` is in
 | --- | --- |
 | CLI | `github.com/spf13/cobra` |
 | TOML | `github.com/BurntSushi/toml` (parse only; the writer is hand-written) |
-| TUI | `charm.land/bubbletea/v2`, `lipgloss` if the side panel needs it; `golang.org/x/term` for the TTY check |
+| TUI | `charm.land/bubbletea/v2`; `golang.org/x/term` for the TTY check |
 | File watching | `github.com/fsnotify/fsnotify` |
 | File locks | `golang.org/x/sys` (`flock`, `LockFileEx`) |
 | MCP | `github.com/modelcontextprotocol/go-sdk` |
 | PNG/GIF/JPEG | Go stdlib `image/*`; JPEG is written by `internal/jpeg444`, our encoder with full color resolution |
 | WebP (decode) | `golang.org/x/image/webp` |
 | WebP (lossless encode) | `github.com/HugoSmits86/nativewebp` (MIT, pure Go) |
-| Sixel | `github.com/mattn/go-sixel` (or hand-rolled) |
 | Kitty graphics | hand-rolled (the protocol is simple) |
 
 ## Testing strategy

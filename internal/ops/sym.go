@@ -45,7 +45,7 @@ type symSkipper interface {
 // Run applies call c to ctx. When the document's symmetry is on, the op
 // takes symmetry and the call has no --no-sym, it then mirrors every pixel
 // the call wrote across the symmetry axes, with the value the call left
-// there, in the same step (docs/drawing.md#symmetry). The call's own
+// there, in the same step (docs/drawing.md#symmetry-done). The call's own
 // pixels win over mirrored ones; among mirrored pixels that land on the same
 // spot, the first source in row-major order wins, mirrored across x before
 // y before both.

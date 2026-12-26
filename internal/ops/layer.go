@@ -10,7 +10,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/render"
 )
 
-// The layer group (docs/cli.md#layers-and-frames-m4). Layers are
+// The layer group (docs/cli.md#layers-and-frames-done). Layers are
 // stacked bottom first. Property ops (use, hide, show, lock, unlock,
 // opacity, blend, rename) change the header only. Ops that change the order
 // or the number of layers (add, rm, mv, dup) renumber the cels, which

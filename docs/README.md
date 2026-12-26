@@ -16,6 +16,7 @@ live in a terminal or browser.
 | [architecture.md](architecture.md) | Hybrid file/daemon state model, packages, the op registry, concurrency |
 | [file-format.md](file-format.md) | The `.pxo` document format and its history sidecar |
 | [palettes.md](palettes.md) | Palette-first color model, ramps, color syntax, palette library |
+| [stability.md](stability.md) | What stays the same in every 1.x, and what may change |
 | [cli.md](cli.md) | Full command surface, addressing, output, error codes |
 | [drawing.md](drawing.md) | Primitives, symmetry, parts, regions and anchors, outline, shading, recolor |
 | [agent-workflow.md](agent-workflow.md) | Batch scripts, grid paint/read, `look`, `guide`, MCP server |
@@ -46,11 +47,8 @@ live in a terminal or browser.
 
 ## Status markers
 
-Feature sections use these markers so it is clear what exists:
-
-- **[planned]**: designed, not built
-- **[wip]**: partially built
-- **[done]**: built and tested
-- **[idea]**: not committed to, might be dropped
-
-Everything is **[planned]** unless marked otherwise.
+The specs describe what exists. **[done]** marks what is built and tested, and
+text without a marker is built too. Something designed but not built is
+**[planned]**, and something built in part is **[wip]**; a spec keeps those only while
+a milestone is being worked on. Ideas for later are in the
+[roadmap](roadmap.md#post-10-ideas), not in the specs.

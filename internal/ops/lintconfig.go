@@ -13,7 +13,7 @@ import (
 
 func init() { Default.Register(lintConfigOp{}) }
 
-// lintConfigOp changes the document's [lint] table (docs/lint.md#config).
+// lintConfigOp changes the document's [lint] table (docs/lint.md#config-done).
 // What is being done is an argument and not a third word of the name,
 // because the names of ops have at most two.
 type lintConfigOp struct{}

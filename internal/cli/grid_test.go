@@ -25,7 +25,7 @@ func TestGridTranscript(t *testing.T) {
 	s.in = "palette add o #1a1c2c ink\npalette add k #f2c3a0 skin\npalette add K #c08060 skin_dark\n"
 	s.sh("run -m palette")
 
-	// The example in docs/agent-workflow.md#grid-paint.
+	// The example in docs/agent-workflow.md#grid-paint-done.
 	s.in = "....oooooo....\n..oossssssoo..\n.ossSsssssssso\n"
 	s.run(`grid 4,2 --legend "s=skin S=skin_dark"`, "grid", "4,2", "--legend", "s=skin S=skin_dark")
 	s.sh("show --rulers --legend")

@@ -1,5 +1,5 @@
 // Package script reads batch scripts, the input of `pxo run`
-// (docs/agent-workflow.md#batch-scripts), into steps of op calls.
+// (docs/agent-workflow.md#batch-scripts-done), into steps of op calls.
 package script
 
 import (

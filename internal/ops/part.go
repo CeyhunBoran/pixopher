@@ -199,7 +199,7 @@ func (partListOp) Spec() Spec {
 }
 
 // PartListReport is the result of part list. Its JSON form is the --json
-// output of `pxo part list` (docs/cli.md#parts-regions-anchors-m2).
+// output of `pxo part list` (docs/cli.md#parts-regions-anchors-done).
 type PartListReport struct {
 	Parts []PartInfo `json:"parts"` // sorted by name
 }

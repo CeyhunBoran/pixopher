@@ -191,8 +191,9 @@ using only MCP tools, with viewers updating live.
 - [ ] AUR package `pixopher-bin`: built and checked; open until the AUR takes new accounts again
 - [x] `completion --name`, and shell completion for both `pixopher` and `pxo`, installed by the packages above
 - [ ] Tileset files that say which tile is for which neighbors, for the game editors that testers use (once they say which)
-- [ ] Format version frozen at `pixopher = 1`, with a stability promise for the CLI, error codes and atlas JSON
-- [ ] Full docs pass: every `[planned]` marker is `[done]` or moved to a post-1.0 list
+- [x] Format version frozen at `pixopher = 1`, with a stability promise for the CLI, error codes and atlas JSON: see [stability](stability.md). It binds from the 1.0 tag, which waits for testers but not for the two open items above
+- [x] Full docs pass: every `[planned]` marker is `[done]` or moved to the post-1.0 list
+- [ ] Tag 1.0, once testers have used it and what they trip over is fixed
 
 ## Post-1.0 ideas
 
@@ -200,3 +201,16 @@ A named style anchor stored in `[meta]`, asset library tags and projects, export
 animated WebP, several drawings in one ICO, RotSprite rotation, `lint --compare ref`, a plugin hook for
 custom lint rules, more than one `fill` tile in an autotile sheet and animated ones,
 `layer import --frames` from a frame other than the first or from a sprite sheet (if someone asks).
+
+Moved here from the specs:
+
+- **Drawing**: `aa`, which softens jagged curves with ramp midtones; radial symmetry; parts whose colors are
+  ramp steps bound at stamp time (`stamp hand --slots skin`), so that one hand works for every character.
+- **History**: a full copy of the document in the log every 100 revs, and `log --compact`, which drops the
+  steps before it. An older version would refuse the history of such a log.
+- **`watch`**: `sixel` graphics, a side panel with the palette and layers, a minimap for large canvases, and
+  toggles for a pixel grid and the regions and anchors, which the web viewer has. The symmetry axis, in both.
+- **Export**: `--crop auto`, `--padding n`, `--size 128x128` and `packed` sprite sheets.
+- **Starting points**: `new --style 16x16-icon` (palette, outline, light and lint limits in one go) and
+  `new --template humanoid-32` (regions, anchors and a guide layer for proportions).
+- **`migrate`**, for the day there is a `pixopher = 2`.

@@ -59,9 +59,9 @@ holding one of these objects. `file` is the name the server was given.
   of its own. It needs the same `token` as the viewer's writes, which the
   printed address holds, and is refused without it (401).
 
-## `pxo watch` (terminal viewer) [wip]
+## `pxo watch` (terminal viewer) [done]
 
-Done so far: the `halfblock`, `kitty` and `ascii` modes, auto-fit,
+It has the `halfblock`, `kitty` and `ascii` modes, auto-fit,
 `+`/`-`/`f` zoom, `hjkl` and arrow panning, the `b` background toggle,
 `u`/`U` undo and redo, `--poll` for mounts without change events, following
 a server's event stream, a header and key help, and `q` to quit. The view **follows the document**:
@@ -70,8 +70,7 @@ of another process starting a command, caption included (measured with the
 built binary in a pty). The pixels the newest step
 changed flash for 600 ms, and a **caption bar** under the canvas shows who drew
 the step, its message (or its first op), how many pixels it changed and how
-long ago. Not built yet: `sixel`, the side panel and minimap, and the other
-toggles.
+long ago.
 
 ![pxo watch in alacritty under tmux: the finished character on a checkerboard, with the caption bar and key help below](media/watch-halfblock.png)
 
@@ -85,28 +84,11 @@ happens.*
 *`pxo watch --mode kitty` in kitty 0.51: real pixels, so the zoom is
 sharp.*
 
-The full layout planned for `watch`, with the side panel and layer list that
-are not built yet (the screenshot above is what exists today):
-
-```
-┌ hero.pxo  32x32  rev 13  layer body  frame 0/3 ──────────────────────────┐
-│                                         │ palette                        │
-│        ▄▄████▄▄                         │ o ink        ██                │
-│      ▄██▀▀▀▀▀▀██▄                       │ s skin       ██  ramp skin 1/3 │
-│      ██  ▄▄  ▄▄██      (canvas)         │ S skin_dark  ██                │
-│      ▀██▄▄▄▄▄▄██▀                       │ layers                         │
-│                                         │ ▸ body  ◉   shine ◉   ref ○    │
-├─────────────────────────────────────────┴────────────────────────────────┤
-│ agent ▸ step 3/3: "first shading pass"                      86 px  3s ago│
-└──────────────────────────────────────────────────────────────────────────┘
-```
-
 ### Rendering modes (`--mode`, default `auto`)
 
 | Mode | How | When |
 | --- | --- | --- |
 | `kitty` [done] | kitty graphics protocol with Unicode placeholders: real pixels, crisp at any zoom | kitty and Ghostty (detected via query); WezTerm and Konsole take graphics but not placeholders, so `auto` leaves them on halfblock |
-| `sixel` | sixel images | xterm with sixel, foot, mlterm, some others |
 | `halfblock` [done] | `▀` with truecolor fg/bg, giving 2 pixels per cell vertically | any truecolor terminal (alacritty, gnome-terminal, ...) |
 | `ascii` [done] | palette keys as characters, like `show --grid` | no color, logging, accessibility |
 
@@ -130,7 +112,7 @@ or checker background).
 ### Features
 
 - Auto-fit zoom, with `+`/`-` for integer zoom and arrow keys or `hjkl` to
-  pan. A 1024x1024 canvas is shown with a viewport and a minimap.
+  pan. A canvas too big for the terminal is shown in part.
 - **Stroke flash** [done]: pixels changed by the latest step briefly highlight
   (pulled halfway to white, or to black on light pixels; reverse video in
   `ascii`), so you see where the agent is drawing. A `run` with several steps
@@ -138,8 +120,7 @@ or checker background).
 - **Caption bar** [done]: the current author, step and message, from the history log.
   `step 3/3` shows for a `run` with step markers: its entries are appended
   together, so the viewer always sees the last one.
-- Toggles: `g` pixel grid (kitty/sixel only, not built), `r` regions/anchors overlay,
-  `s` symmetry axis, `t` the canvas three times side by side in each direction, or in those of
+- Toggles: `t` the canvas three times side by side in each direction, or in those of
   [tile mode](drawing.md#tile-mode-done) **[done]** (the header says `tiled 3x3`). Animation keys **[done]**:
   `space` plays and pauses the animation with each frame's own duration (it
   loops the tag that holds the active frame, in its direction, or all the
@@ -166,8 +147,7 @@ or checker background).
   (`show-options -pAv allow-passthrough`, the pane's value or what it
   inherits): when that is `off`, or the tmux is older than 3.3 and has no
   such option, it draws in halfblock instead, and the caption bar says why
-  for 10 seconds. A tmux that can't be asked is trusted. `--mode sixel`
-  is not built.
+  for 10 seconds. A tmux that can't be asked is trusted.
 - `--poll <interval>` [done] re-reads the document and its log on
   a timer, as well as on change events. Some network and container mounts
   deliver no events, and the view then never updates; `--poll 2s` fixes
@@ -301,7 +281,7 @@ status of 400 (a bad parameter or a refused change), 401 (no token), 404
 (the server is stopping). A read never
 waits for a transaction under way.
 
-## Replay and timelapse [M7]
+## Replay and timelapse [done]
 
 - **[done]** `pxo replay [doc.pxo] [--from rev] [--to rev] [--speed 2x]
   [--mode m]` plays the history log in the terminal viewer of `watch` (same

@@ -10,7 +10,7 @@ import (
 )
 
 // Regions are named rects and anchors named points, which arguments refer
-// to as %name and @name (docs/drawing.md#regions-and-anchors).
+// to as %name and @name (docs/drawing.md#regions-and-anchors-done).
 
 func init() {
 	for _, op := range []Op{
@@ -83,7 +83,7 @@ func (regionListOp) Spec() Spec {
 }
 
 // RegionListReport is the result of region list. Its JSON form is the
-// --json output of `pxo region list` (docs/cli.md#parts-regions-anchors-m2).
+// --json output of `pxo region list` (docs/cli.md#parts-regions-anchors-done).
 type RegionListReport struct {
 	Regions []RegionInfo `json:"regions"` // sorted by name
 }
@@ -230,7 +230,7 @@ func (anchorListOp) Spec() Spec {
 }
 
 // AnchorListReport is the result of anchor list. Its JSON form is the
-// --json output of `pxo anchor list` (docs/cli.md#parts-regions-anchors-m2).
+// --json output of `pxo anchor list` (docs/cli.md#parts-regions-anchors-done).
 type AnchorListReport struct {
 	Anchors []AnchorInfo `json:"anchors"` // sorted by name
 }

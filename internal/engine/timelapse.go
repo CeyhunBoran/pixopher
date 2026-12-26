@@ -16,7 +16,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/render"
 )
 
-// Timelapse limits and defaults (docs/live-view.md#replay-and-timelapse-m7).
+// Timelapse limits and defaults (docs/live-view.md#replay-and-timelapse-done).
 const (
 	DefaultFPS      = 12
 	MaxFPS          = 50

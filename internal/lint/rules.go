@@ -118,7 +118,7 @@ func manyColors(in *Input) []Finding {
 }
 
 // offPalette: a color in use that drawing added for a raw hex color
-// (docs/file-format.md#palette), named auto_rrggbb, and nobody has named.
+// (docs/file-format.md#palette-keys), named auto_rrggbb, and nobody has named.
 func offPalette(in *Input) []Finding {
 	var out []Finding
 	for i, n := range usage(in.Doc, false) {

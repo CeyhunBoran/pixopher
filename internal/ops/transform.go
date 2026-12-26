@@ -5,7 +5,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/errs"
 )
 
-// The transforms (docs/drawing.md#transforms). They move the pixels of
+// The transforms (docs/drawing.md#transforms-done). They move the pixels of
 // the target cel, of a region of it, or of the whole document.
 
 func init() {
