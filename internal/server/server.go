@@ -3,6 +3,7 @@ package server
 import (
 	"bytes"
 	"cmp"
+	"context"
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/json"
@@ -33,6 +34,10 @@ const ioTimeout = 30 * time.Second
 // closeTimeout bounds waiting for a client to close its end once it has its
 // answer.
 const closeTimeout = 5 * time.Second
+
+// drainTimeout bounds waiting for viewers to take the last events when the
+// server stops. One that has stalled is cut off.
+const drainTimeout = time.Second
 
 // Config is what a server serves.
 type Config struct {
@@ -172,10 +177,6 @@ func (s *Server) Close() error {
 	if s.watcher != nil {
 		errList = append(errList, s.watcher.Close())
 	}
-	s.events.close()
-	if s.http != nil {
-		errList = append(errList, s.http.Close())
-	}
 	s.mu.Lock()
 	if !s.closing {
 		close(s.done)
@@ -186,6 +187,16 @@ func (s *Server) Close() error {
 	}
 	s.mu.Unlock()
 	s.wg.Wait()
+	// Only now, so that viewers hear of what the last commands wrote. The
+	// streams end once they have sent what is queued.
+	s.events.close()
+	if s.http != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), drainTimeout)
+		if s.http.Shutdown(ctx) != nil {
+			errList = append(errList, s.http.Close())
+		}
+		cancel()
+	}
 	for _, d := range s.docs {
 		// Closing a Unix listener already removes its socket.
 		if err := os.Remove(d.endpoint); err != nil && !errors.Is(err, os.ErrNotExist) {

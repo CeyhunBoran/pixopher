@@ -54,6 +54,8 @@ holding one of these objects. `file` is the name the server was given.
   first call applies.
 - A viewer that falls far behind is disconnected. It can connect again, and
   starts with a `reload`.
+- When the server stops, it lets running commands finish and sends the events
+  still waiting, for at most a second, before the stream ends.
 - The stream is read only. A request whose `Host` is not `127.0.0.1` or
   `localhost` is refused (403), so a web page can't reach it through a name
   of its own. It needs the same `token` as the viewer's writes, which the

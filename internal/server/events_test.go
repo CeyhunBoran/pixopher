@@ -370,7 +370,66 @@ func TestCloseEndsStreamsAndPacing(t *testing.T) {
 	if d.Rev != 1 {
 		t.Errorf("the run that was paced left rev %d", d.Rev)
 	}
-	for range v.events { // ends, or the test times out
+	last := ""
+	for a := range v.events { // ends, or the test times out
+		last = a.data
+	}
+	if !strings.HasPrefix(last, `{"type":"tx"`) {
+		t.Errorf("the last event is %s, want the tx of the run that Close waited for", last)
+	}
+}
+
+// TestCloseSendsWhatIsQueued: stopping right after a change loses none of its
+// events.
+func TestCloseSendsWhatIsQueued(t *testing.T) {
+	f := newFixture(t)
+	s, err := Listen(f.config())
+	if err != nil {
+		t.Fatal(err)
+	}
+	v := view(t, s, "")
+	// More than a connection takes at once, so some still wait when Close starts.
+	const events = 10
+	data := encode(strings.Repeat("x", 4<<20))
+	s.events.mu.Lock()
+	for range events {
+		s.events.send(s.docs[0], data)
+	}
+	s.events.mu.Unlock()
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	for range v.events {
+		n++
+	}
+	if want := 1 + events; n != want { // and the reload at the start
+		t.Errorf("%d events, want %d", n, want)
+	}
+}
+
+// TestCloseCutsOffAStalledViewer: a viewer that reads nothing can't keep the
+// server from stopping.
+func TestCloseCutsOffAStalledViewer(t *testing.T) {
+	f := newFixture(t)
+	s, err := Listen(f.config())
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, err := http.Get(s.EventsURL())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	for range 4 { // more than the buffers of a connection hold
+		s.events.publish(s.docs[0], strings.Repeat("x", 8<<20))
+	}
+	start := time.Now()
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if took := time.Since(start); took > drainTimeout+4*time.Second {
+		t.Errorf("Close took %s", took)
 	}
 }
 
