@@ -1,6 +1,7 @@
 package ops
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -216,7 +217,7 @@ func TestAAColors(t *testing.T) {
 	d = aaDoc(t, 11, 7)
 	stairs(d, "k", "g")
 	got, w := soften(d)
-	if got != "g" || !strings.HasPrefix(w, "2 steps between k and g were not softened: the palette has no color halfway; add one like #") {
+	if got != "g" || !strings.HasPrefix(w, "aa left the steps between k and g: the palette has no color halfway; add one like #") {
 		t.Fatalf("no middle: %s, %q", got, w)
 	}
 	_, rest, _ := strings.Cut(w, "#")
@@ -233,5 +234,17 @@ func TestAAColors(t *testing.T) {
 	runLines(t, ctx, "region set box 8,0 2,2", "aa --mask %box")
 	if w := ctx.Warnings(); len(w) != 0 {
 		t.Errorf("outside the mask: %q", w)
+	}
+}
+
+// TestAASeam: in tile mode a step at the seam is softened like any other.
+func TestAASeam(t *testing.T) {
+	soften := func(x int) int {
+		d := tileDoc(t, "xy")
+		run(t, d, "rect 0,0 16,16 white", fmt.Sprintf("line %d,5 %d,8 ink", x, x+13))
+		return run(t, d, "aa")
+	}
+	if in, over := soften(1), soften(9); in == 0 || in != over {
+		t.Errorf("%d pixels inside the tile, %d across the seam", in, over)
 	}
 }

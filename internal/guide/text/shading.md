@@ -22,7 +22,7 @@ pxo look --critique
 - `--occluder %brim --shadow 2` casts a shadow from a region, such as a hat over a face.
 - `highlight` puts the lightest step on the few edge pixels that face the light most directly.
 - `ink` pixels and dark outlines stay as they are.
-- `aa`, run last, softens long curves, shallow lines and outlines with one in-between pixel per step, in colors the palette has. Steps shorter than 3 px and edges against transparent pixels stay as they are. It suits sprites from about 24 px up and big round shapes. On a 16 px sprite each such pixel shows, so compare with `look` and `undo` it if the sprite looks smudged. It works within one layer.
+- `aa`, run last, softens long curves, shallow lines and outlines with one in-between pixel per step, in colors the palette has. Steps shorter than 3 px and edges against transparent pixels stay as they are. It helps long shallow lines and large curves. At 16 to 32 px it changes little and can leave a lone dark pixel, so compare with `look` and `undo` it if it doesn't help. It works within one layer.
 
 ## Boxes and cylinders
 

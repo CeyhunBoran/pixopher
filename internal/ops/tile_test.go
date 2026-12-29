@@ -65,7 +65,7 @@ func TestTileMovesWithTheShape(t *testing.T) {
 		"shade soft": {"circle @8,8; 6 red", "shade --style soft"},
 		"shade rim":  {"circle @8,8; 6 red", "shade --style rim"},
 		"highlight":  {"circle @8,8; 6 red", "highlight"},
-		"aa":         {"rect 0,0 16,16 yellow", "circle @8,8; 6 red", "aa"},
+		"aa":         {"rect 0,0 16,16 white", "line @1,5; @14,8; ink", "aa"},
 		"shadow":     {"rect 0,0 16,16 red", "layer add top", "circle @8,8; 3 blue --layer top", "region set o 0,0 16,16", "shade --layer main --occluder %o"},
 	} {
 		t.Run(name, func(t *testing.T) {

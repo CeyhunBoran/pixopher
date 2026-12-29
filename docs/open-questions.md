@@ -36,3 +36,7 @@ when it is fixed or turned down.
   leave it, or count every color on the fill's side as one (then a second `aa` would soften more).
 - **`aa` leaves long, shallow steps visible**, with one pixel for each. Options: leave it, or a flag that softens part of
   the step (smoother on large art, blurry on small).
+- **`aa` can leave a lone darker pixel on a small sprite**, such as one at each end of a hairline, and looks patchy where the
+  palette has a color between for one edge and not for the next. Options: leave it to the eye, or skip an edge with only one or two such steps.
+- **`aa` says nothing when there was nothing it could soften**: edges against transparent pixels, short steps, or colors that
+  are neighbors in a ramp, as in a 1-bit palette. Options: a warning that says which, or leave it at `+0px`.

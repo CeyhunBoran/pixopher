@@ -46,7 +46,8 @@ func ToLab(c doc.RGBA) Lab {
 // apart side by side.
 func DeltaE(a, b doc.RGBA) float64 {
 	x, y := ToLab(a), ToLab(b)
-	return 100 * math.Sqrt((x.L-y.L)*(x.L-y.L)+(x.A-y.A)*(x.A-y.A)+(x.B-y.B)*(x.B-y.B))
+	dl, da, db := x.L-y.L, x.A-y.A, x.B-y.B
+	return 100 * math.Sqrt(float64(dl*dl)+float64(da*da)+float64(db*db)) // converted as in ToLab
 }
 
 // MatchDistance is how far a color is from standing in for another when a

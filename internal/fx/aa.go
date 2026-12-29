@@ -93,7 +93,7 @@ func (g Grid) notch(x, y, sx, sy int) bool {
 	// over by one pixel in the direction w: at reads the pixel that is u and w
 	// away.
 	step := func(at func(u, w int) doc.Index) bool {
-		runs := at(1, 0) == b && at(1, -1) == a && at(2, 0) == b && at(2, -1) == a // and at(0, -1) == a
+		runs := at(1, 0) == b && at(1, -1) == a && at(2, 0) == b && at(2, -1) == a
 		opens := at(0, 1) == b && at(-1, 1) == b
 		// Where the corner is filled in, the edge must go on past it. Else it
 		// is the end of a line that another one meets, like the bar of a T.

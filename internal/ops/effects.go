@@ -526,6 +526,6 @@ func warnNoMiddle(ctx *Ctx, missed []fx.Unsoftened) {
 		return
 	}
 	dark, light := ctx.Doc.Palette.Entries[most.dark], ctx.Doc.Palette.Entries[most.light]
-	ctx.Warn("%d steps between %s and %s were not softened: the palette has no color halfway; add one like %s with palette add",
-		count[most], Quote(dark.Name), Quote(light.Name), color.Hex(color.Mix(dark.Color, light.Color)))
+	ctx.Warn("aa left the steps between %s and %s: the palette has no color halfway; add one like %s with palette add",
+		Quote(dark.Name), Quote(light.Name), color.Hex(color.Mix(dark.Color, light.Color)))
 }
