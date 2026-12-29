@@ -161,6 +161,25 @@ func TestPacedRunStreamsEachCall(t *testing.T) {
 	}
 }
 
+// TestPacedRunIsStampedWhenWritten: the time in the log is the client's clock at
+// the end of the run, not at its start.
+func TestPacedRunIsStampedWhenWritten(t *testing.T) {
+	f := newFixture(t)
+	s := f.serve(f.config())
+	v := view(t, s, "")
+	v.expect(f.reload("0"))
+	start := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	f.mustRun("px 1,1 ink\npx 2,1 ink\n", engine.Options{Pace: 600 * time.Millisecond, Now: func() time.Time { return start }})
+	_, chain, err := engine.Direct{}.History(f.path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ts, err := time.Parse(time.RFC3339, chain.Entries[0].TS)
+	if took := ts.Sub(start); err != nil || took < time.Second || took > time.Minute {
+		t.Errorf("a run of 1.2s that started at %s is stamped %s (%v)", start, ts, err)
+	}
+}
+
 func TestPaceWaitsOnlyForViewers(t *testing.T) {
 	f := newFixture(t)
 	f.serve(f.config())

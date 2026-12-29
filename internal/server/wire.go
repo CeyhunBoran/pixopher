@@ -48,6 +48,8 @@ type request struct {
 	Undo    *history.Request `json:"undo,omitempty"`
 	Name    string           `json:"name,omitempty"` // checkpoint
 	To      string           `json:"to,omitempty"`   // restore: a rev or a checkpoint name
+
+	received time.Time // when it came in; not sent
 }
 
 // options is engine.Options without what stays in the client's process.

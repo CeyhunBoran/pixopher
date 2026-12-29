@@ -524,8 +524,8 @@ func (s *Server) write(w http.ResponseWriter, r *http.Request, docs []*served, r
 	s.wg.Add(1)
 	s.mu.Unlock()
 	defer s.wg.Done()
-	req.Token, req.Path = d.token, d.path
-	req.Options = options{Author: viewerAuthor, Now: time.Now().UTC()}
+	req.Token, req.Path, req.received = d.token, d.path, time.Now()
+	req.Options = options{Author: viewerAuthor, Now: req.received}
 	res, err := s.transact(d, req)
 	d.cache.Warm(d.path)
 	if err != nil {

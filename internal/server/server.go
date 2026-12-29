@@ -405,6 +405,7 @@ func (s *Server) read(conn net.Conn) (req request, ok bool) {
 	if !s.waitOn(conn, func() { err = json.NewDecoder(conn).Decode(&req) }) {
 		return req, false
 	}
+	req.received = time.Now()
 	return req, err == nil
 }
 
@@ -505,7 +506,9 @@ func (s *Server) execute(d *served, req request, opt engine.Options) (engine.Res
 	o := req.Options
 	opt.Author, opt.ExpectRev, opt.DryRun, opt.Force = o.Author, o.ExpectRev, o.DryRun, o.Force
 	opt.Message, opt.ContinueOnError = o.Message, o.ContinueOnError
-	opt.Now = func() time.Time { return o.Now }
+	// The client's clock, moved on by what the request has waited and run since:
+	// a paced run is stamped with when it was written, not with when it started.
+	opt.Now = func() time.Time { return o.Now.Add(time.Since(req.received)) }
 	switch {
 	case req.Op == opApply:
 		steps := make([]engine.Step, len(req.Steps))
