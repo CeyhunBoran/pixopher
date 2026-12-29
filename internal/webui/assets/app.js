@@ -47,7 +47,8 @@ function newDoc(file) {
     frame: 0, activeFrame: -1, info: null, palette: null, lint: null, entries: [], revs: [0],
     colors: {}, bitmap: null, changed: false, flashes: [], focus: null, seq: 0, cache: new Map(),
     tile: '', around: false, // around: show the copies of a tile beside it
-    caption: '', rec: null, // rec: the rev Record started at
+    caption: '', settle: false, // settle: the caption is out of date until the log is read
+    rec: null, // rec: the rev Record started at
   };
 }
 const cur = () => S.docs[S.cur];
@@ -103,6 +104,8 @@ async function loadLog(d) {
     d.head = log.rev;
     d.revs = [0, ...log.entries.map((e) => e.rev).reverse()];
     if (d.revs[d.revs.length - 1] !== log.rev) d.revs.push(log.rev);
+    if (d.settle && d.view == null) setCaption(d, d.entries.length ? captionOf(d.entries[0]) : '');
+    d.settle = false;
     if (d === cur()) renderTimeline();
   } catch (e) { notice(e.message); }
 }
@@ -155,10 +158,13 @@ function handle(ev) {
   if (ev.type === 'op') {
     if (shown && d.view == null && !S.playing) paintOp(d, ev);
     else if (!shown) markChanged(d);
-    if (shown) setCaption(d, 'drawing: ' + ev.op);
+    if (shown) { d.settle = false; setCaption(d, 'drawing: ' + ev.op); }
     return;
   }
   d.head = ev.rev;
+  // A run that failed or an edit from outside has no tx event to caption it, and
+  // a hidden tab doesn't caption its own.
+  d.settle = ev.type !== 'tx' || !shown;
   if (ev.type === 'tx') {
     d.last = ev;
     if (d.rec != null && shown) renderRecord();
