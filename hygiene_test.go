@@ -19,7 +19,7 @@ func TestNoDecisionIDs(t *testing.T) {
 	texts := map[string]bool{".go": true, ".md": true, ".yaml": true, ".yml": true, ".toml": true, ".html": true, ".js": true, ".css": true, ".sh": true}
 	// The project's own files: local, untracked files at the root are not
 	// scanned.
-	roots := []string{"cmd", "internal", "docs", "palettes", "packaging", ".github", "README.md", "AGENTS.md", ".goreleaser.yaml", "hygiene_test.go"}
+	roots := []string{"cmd", "internal", "docs", "palettes", "packaging", ".github", "README.md", "AGENTS.md", "CONTRIBUTING.md", "SECURITY.md", ".goreleaser.yaml", "hygiene_test.go"}
 	visit := func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err

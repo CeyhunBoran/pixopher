@@ -1,0 +1,34 @@
+name: Bug
+description: Something fails, or does the wrong thing
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: Include the full error message, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: The command or script you ran
+      description: If it needs a document to fail, attach the .pxo file in a zip, or paste it.
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The output of `pxo version`
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: Operating system, and the terminal or browser if the problem is in `watch` or `serve`
+      placeholder: Ubuntu 24.04, kitty
+    validations:
+      required: true
