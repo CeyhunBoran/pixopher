@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -13,6 +15,7 @@ import (
 
 	"github.com/CeyhunBoran/pixopher/internal/engine"
 	"github.com/CeyhunBoran/pixopher/internal/errs"
+	"github.com/CeyhunBoran/pixopher/internal/pxofile"
 )
 
 // follow starts a follower on path. It returns the channel its messages
@@ -216,4 +219,38 @@ func TestFollowerOfALink(t *testing.T) {
 		d, ok := m.(DocMsg)
 		return ok && d.Doc.Rev == 1 && len(d.Log) == 1
 	})
+}
+
+// TestAnUnreadableLogShowsWhy: the document still shows, the caption bar has the
+// reason, and the caption comes back with the log.
+func TestAnUnreadableLogShowsWhy(t *testing.T) {
+	path := newDoc(t)
+	draw(t, path, "rect 0,0 2,2 o")
+	log := pxofile.LogPath(path)
+	good, err := os.ReadFile(log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := viewer(t, path, Halfblock)
+	msgs := follow(t, path)
+	m, _ = send(m, next(t, msgs, "the first read", isDoc))
+	caption := m.captionBar()
+
+	for name, line := range map[string]string{"damaged": "not json\n", "newer": "{\"rev\":2,\"from_the_future\":1}\n"} {
+		if err := os.WriteFile(log, append(slices.Clone(good), line...), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		msg := next(t, msgs, "a log error", func(m tea.Msg) bool { d, ok := m.(DocMsg); return ok && d.LogErr != "" })
+		m, _ = send(m, msg)
+		if got := m.captionBar(); !strings.HasPrefix(got, "! can't read the history: "+filepath.Base(log)+" line 2") {
+			t.Errorf("%s: caption bar = %q", name, got)
+		}
+		if err := os.WriteFile(log, good, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		m, _ = send(m, next(t, msgs, "the log again", func(m tea.Msg) bool { d, ok := m.(DocMsg); return ok && d.LogErr == "" && len(d.Log) > 0 }))
+		if got := m.captionBar(); !strings.HasPrefix(got, caption[:6]) {
+			t.Errorf("%s: the caption didn't come back: %q", name, got)
+		}
+	}
 }

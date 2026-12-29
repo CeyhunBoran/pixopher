@@ -72,7 +72,8 @@ of another process starting a command, caption included (measured with the
 built binary in a pty). The pixels the newest step
 changed flash for 600 ms, and a **caption bar** under the canvas shows who drew
 the step, its message (or its first op), how many pixels it changed and how
-long ago.
+long ago. When the history log is damaged or from a newer version, the document still shows, and the
+bar says why the log can't be read.
 
 ![pxo watch in alacritty under tmux: the finished character on a checkerboard, with the caption bar and key help below](media/watch-halfblock.png)
 

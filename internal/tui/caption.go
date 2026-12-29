@@ -29,7 +29,7 @@ func (m *Model) arrive(msg DocMsg) tea.Cmd {
 	if !msg.At.IsZero() {
 		m.now = msg.At
 	}
-	m.err = ""
+	m.err, m.logErr = "", msg.LogErr
 	if (m.live || m.drawing != "") && !m.settled && msg.Doc.Rev == m.d.Rev {
 		return nil // a read in the middle of a run: its strokes stay
 	}
@@ -136,7 +136,7 @@ func age(now, t time.Time) string {
 
 // captionBar is the row under the canvas: who drew the newest step and
 // what they said on the left, and how much it changed and when on the
-// right. A document that can't be read shows why instead.
+// right. A document or a log that can't be read shows why instead.
 func (m Model) captionBar() string {
 	if m.err != "" {
 		return clip("! "+m.err, m.width)
@@ -152,6 +152,9 @@ func (m Model) captionBar() string {
 	}
 	if m.drawing != "" {
 		return clip("drawing ▸ "+m.drawing, m.width)
+	}
+	if m.logErr != "" {
+		return clip("! can't read the history: "+m.logErr, m.width)
 	}
 	c := m.caption
 	if c.rev == 0 {

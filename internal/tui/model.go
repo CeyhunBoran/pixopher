@@ -54,7 +54,10 @@ type DocMsg struct {
 	// entry, so Log may end at an older rev than Doc; the entry arrives
 	// with the next message.
 	Log []pxofile.Entry
-	At  time.Time // when it was read, the viewer's clock
+	// LogErr says why the log can't be read, "" when it can or is missing. The
+	// caption bar shows it until a message comes without one.
+	LogErr string
+	At     time.Time // when it was read, the viewer's clock
 }
 
 // ErrMsg tells the viewer that the document can't be read. The caption bar
@@ -87,6 +90,7 @@ type Model struct {
 	flash      *render.Flash
 	flashUntil time.Time
 	caption    caption
+	logErr     string // why there is no caption: the log can't be read
 	err        string // why the document can't be read, or ""
 
 	gfx      Graphics

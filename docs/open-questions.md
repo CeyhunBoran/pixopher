@@ -21,10 +21,7 @@ when it is fixed or turned down.
 - **Memory grows with the pixels a step changes**: replacing or undoing a million takes about 0.35 GB.
 - **A timelapse holds every frame at the size of the drawing**, 4 bytes a pixel: about 1.3 GB for 250 frames
   of 1024x1024, but 34 MB for 64x64. The scale doesn't matter.
-- **On a file system that ignores case, `--atlas S.png` can overwrite the sheet `s.png`.**
 - **`mcp` refuses JSON-RPC batches**, which only the 2025-03-26 version of the protocol has.
-- **`watch` doesn't say when it can't read the history log**, damaged or from a newer version: the caption
-  bar is just empty. Options: show the error there, show it for a few seconds, or leave it.
 - **The contract test misses three kinds of break**: a shape that comes out different (only ordinary golden
   files show it, and `-update` rewrites them), a default that only the help text states (`shade --shadow`), and a
   JSON key that is there less often than before. Options: a baseline of what each drawing command draws; give those flags a real default in their spec (`schema`

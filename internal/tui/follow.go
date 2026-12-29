@@ -3,6 +3,7 @@ package tui
 import (
 	"context"
 	"path/filepath"
+	"strings"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -142,8 +143,8 @@ func (f *Follower) Run(ctx context.Context, send func(tea.Msg)) {
 }
 
 // read loads the document and its history. They are read separately: a log
-// that can't be read still lets the new document show, with the old
-// caption. The log is read after the document, and a log that is behind it
+// that can't be read still lets the new document show, with the reason in
+// place of the caption. The log is read after the document, and a log that is behind it
 // (the document is written first) is caught up by the next event.
 func (f *Follower) read(ctx context.Context) tea.Msg {
 	var msg DocMsg
@@ -161,8 +162,12 @@ func (f *Follower) read(ctx context.Context) tea.Msg {
 		case <-time.After(readRetryWait):
 		}
 	}
-	if log, err := pxofile.ReadLog(pxofile.LogPath(pxofile.RealPath(f.path))); err == nil {
+	path := pxofile.LogPath(pxofile.RealPath(f.path))
+	if log, err := pxofile.ReadLog(path); err == nil {
 		msg.Log = history.Build(log, msg.Doc.Rev).Entries
+	} else {
+		// The bar is short, and the viewer shows one document: the name will do.
+		msg.LogErr = strings.ReplaceAll(err.Error(), path, filepath.Base(path))
 	}
 	msg.At = time.Now()
 	return msg
