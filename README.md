@@ -23,7 +23,7 @@ swaps the palette, and hidden layers with `add` blending hold the light.
 under tmux, follows the document and shows the step's caption. Recorded from a
 real terminal by [`docs/media/record.sh`](docs/media/record.sh).*
 
-> **Status: 0.7.** You can create a document, draw with primitives, symmetry,
+> **Status: 0.8.** You can create a document, draw with primitives, symmetry,
 > regions, anchors and parts on layers and animation frames, undo and redo,
 > and watch it all live with `watch` in the terminal or `serve` in the
 > browser. Agents read the work back with `show`, `get`, `stats`, `diff` and
@@ -31,7 +31,7 @@ real terminal by [`docs/media/record.sh`](docs/media/record.sh).*
 > into documents, layers or references, and `palette load` and `palette save`
 > exchange palettes with other programs. Export to PNG, WebP, JPEG, SVG, GIF,
 > ICO, spritesheets with an atlas, or JSON. `outline`, `shade` and `highlight`
-> light a flat-colored sprite, `ramp gen` builds hue-shifted ramps and recolor
+> light a flat-colored sprite, `pxo aa` softens its jagged edges, `ramp gen` builds hue-shifted ramps and recolor
 > variants export in one go. `palette library` lists 16 built-in palettes,
 > `tween` and `anim` make in-between frames and small movements, and tile mode
 > with `tileset autotile` makes tiles that repeat. Transforms flip, turn, shift,
@@ -129,7 +129,8 @@ reference.
 - **Exports**: PNG, lossless WebP, SVG, GIF, spritesheet + JSON atlas, JSON,
   multi-size ICO icons, and JPEG for previews.
 - **Style helpers**: selective outline, light-direction shading with cast
-  shadows and a light per region, highlights and hue-shifted ramp generation.
+  shadows and a light per region, highlights, hue-shifted ramp generation, and
+  `pxo aa`, which softens jagged edges with one in-between pixel per step.
 - **Transforms**: flip, quarter turns, shift with wrap for tiles, shear,
   integer scale, resize and crop, for a layer, a rect or the whole document.
 - **Palette files**: `palette load` and `new --palette` read `.hex`, `.gpl`,
