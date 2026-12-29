@@ -464,17 +464,22 @@ func (b Direct) History(path string) (*doc.Doc, history.Chain, error) {
 	}
 	file := pxofile.RealPath(path)
 	var log []pxofile.Entry
-	last := func() int { return log[len(log)-1].Rev }
+	last := func() int { // 0 before the first append
+		if len(log) == 0 {
+			return 0
+		}
+		return log[len(log)-1].Rev
+	}
 	for try := 0; ; try++ {
 		if log, err = pxofile.ReadLog(pxofile.LogPath(file)); err != nil {
 			return nil, history.Chain{}, err
 		}
-		if len(log) == 0 || last() >= d.Rev || try == historyRetries {
+		if last() >= d.Rev || try == historyRetries {
 			break
 		}
-		time.Sleep(historyRetryWait) // for the append
+		waitForAppend()
 	}
-	if len(log) > 0 && last() > d.Rev {
+	if last() > d.Rev {
 		if now, err := pxofile.ReadFile(file); err == nil && !bytes.Equal(now, data) {
 			log = slices.DeleteFunc(log, func(e pxofile.Entry) bool { return e.Rev > d.Rev })
 		}
@@ -482,12 +487,12 @@ func (b Direct) History(path string) (*doc.Doc, history.Chain, error) {
 	return d, history.Build(log, d.Rev), nil
 }
 
-// historyRetries and historyRetryWait are how often, and how far apart,
-// History reads the log again. An append takes far less than one wait.
-const (
-	historyRetries   = 3
-	historyRetryWait = 2 * time.Millisecond
-)
+// historyRetries is how often History reads the log again.
+const historyRetries = 3
+
+// waitForAppend is the pause before each of those reads. An append takes far
+// less. Tests replace it.
+var waitForAppend = func() { time.Sleep(2 * time.Millisecond) }
 
 // txn is a transaction on one document: what begin read, for the change to be
 // made to doc and commit to write.
