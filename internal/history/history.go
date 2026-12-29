@@ -61,12 +61,12 @@ func Build(entries []pxofile.Entry, rev int) Chain {
 	}
 	c.undone = map[int]bool{}
 	c.view = map[int]bool{}
-	normal := map[int]bool{}
+	normal, readable := map[int]bool{}, map[string]bool{}
 	for _, e := range c.Entries {
 		switch e.Kind {
 		case "":
 			normal[e.Rev] = true
-			if viewOnly(e) {
+			if viewOnly(e, readable) {
 				c.view[e.Rev] = true
 			}
 		case pxofile.KindUndo, pxofile.KindRedo:

@@ -1,6 +1,9 @@
 package history
 
 import (
+	"slices"
+	"strings"
+
 	"github.com/CeyhunBoran/pixopher/internal/doc"
 	"github.com/CeyhunBoran/pixopher/internal/pxofile"
 )
@@ -14,18 +17,59 @@ import (
 // pixel, link or shifted-slot deltas, and the header snapshots of its meta
 // delta are the same once the view settings are set aside. An entry that
 // can't be read is not view-only.
-func viewOnly(e pxofile.Entry) bool {
+//
+// Every reading of the history asks this of every entry, so it compares the
+// text of the headers, which is canonical, and parses only those that pass.
+// readable remembers which texts parse, from one entry to the next.
+func viewOnly(e pxofile.Entry, readable map[string]bool) bool {
 	u := e.Undo
-	if e.Kind != "" || u.Pixels != "" || len(u.Links) > 0 || len(u.Shifted) > 0 || len(u.Meta) == 0 {
+	if e.Kind != "" || u.Pixels != "" || len(u.Links) > 0 || len(u.Shifted) > 0 || len(u.Meta) != 1 {
 		return false
 	}
-	m, err := pxofile.DecodeMeta(u.Meta)
-	if err != nil || m == nil {
+	before, after := u.Meta[0].Before, u.Meta[0].After
+	if textWithoutView(before) != textWithoutView(after) {
 		return false
 	}
-	before, err1 := headerText(m.Before.WithoutView())
-	after, err2 := headerText(m.After.WithoutView())
-	return err1 == nil && err2 == nil && before == after
+	for _, text := range []string{before, after} {
+		ok, seen := readable[text]
+		if !seen {
+			_, err := pxofile.Parse([]byte(text))
+			ok = err == nil
+			readable[text] = ok
+		}
+		if !ok {
+			return false
+		}
+	}
+	return true
+}
+
+// viewKeys are the lines of [meta] that hold the view settings (doc.View).
+var viewKeys = []string{"active_layer", "active_frame", "solo_layer", "onion_before", "onion_after"}
+
+// textWithoutView is the canonical header text without the view settings, and
+// without [meta] when it holds nothing else, as doc.WithoutView would be written.
+func textWithoutView(text string) string {
+	const section = "\n[meta]\n"
+	head, body, found := strings.Cut(text, section)
+	if !found {
+		return text
+	}
+	rest := ""
+	if end := strings.Index(body, "\n\n"); end >= 0 { // a blank line ends a section
+		body, rest = body[:end+1], body[end+1:]
+	}
+	var kept strings.Builder
+	for line := range strings.Lines(body) {
+		key, _, _ := strings.Cut(line, " = ")
+		if !slices.Contains(viewKeys, key) {
+			kept.WriteString(line)
+		}
+	}
+	if kept.Len() == 0 {
+		return head + rest
+	}
+	return head + section + kept.String() + rest
 }
 
 // ViewOnly reports whether the normal entry at rev changes only view

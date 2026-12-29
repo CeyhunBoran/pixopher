@@ -39,8 +39,9 @@ func At(d *doc.Doc, c Chain, rev int) (*doc.Doc, error) {
 	}
 
 	out := d.Clone()
+	var metas pxofile.MetaReader
 	for _, e := range slices.Backward(back) {
-		if err := revert(out, e); err != nil {
+		if err := revert(out, e, &metas); err != nil {
 			return nil, err
 		}
 	}
@@ -94,8 +95,8 @@ func checkWidth(d *doc.Doc, e pxofile.Entry, meta *doc.MetaDelta, width int) err
 }
 
 // revert undoes entry e on d, which holds the state e left.
-func revert(d *doc.Doc, e pxofile.Entry) error {
-	meta, err := pxofile.DecodeMeta(e.Undo.Meta)
+func revert(d *doc.Doc, e pxofile.Entry, metas *pxofile.MetaReader) error {
+	meta, err := metas.Decode(e.Undo.Meta)
 	if err != nil {
 		return err
 	}

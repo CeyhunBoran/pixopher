@@ -101,6 +101,47 @@ func DecodeMeta(snaps []MetaSnap) (*doc.MetaDelta, error) {
 	return &doc.MetaDelta{Before: before.Header(), After: after.Header()}, nil
 }
 
+// MetaReader is DecodeMeta for walking a log. A step's header is mostly the one
+// the step before it left, so it keeps the last two it parsed. The documents it
+// returns are shared: they must not be changed.
+type MetaReader struct {
+	last [2]struct {
+		text   string
+		header *doc.Doc
+	}
+}
+
+// Decode is DecodeMeta, with headers that may be shared.
+func (r *MetaReader) Decode(snaps []MetaSnap) (*doc.MetaDelta, error) {
+	if len(snaps) != 1 {
+		return DecodeMeta(snaps)
+	}
+	before, err := r.header(snaps[0].Before)
+	if err != nil {
+		return nil, err
+	}
+	after, err := r.header(snaps[0].After)
+	if err != nil {
+		return nil, err
+	}
+	r.last[0].text, r.last[0].header = snaps[0].Before, before
+	r.last[1].text, r.last[1].header = snaps[0].After, after
+	return &doc.MetaDelta{Before: before, After: after}, nil
+}
+
+func (r *MetaReader) header(text string) (*doc.Doc, error) {
+	for _, l := range r.last {
+		if l.header != nil && l.text == text {
+			return l.header, nil
+		}
+	}
+	d, err := Parse([]byte(text))
+	if err != nil {
+		return nil, err
+	}
+	return d.Header(), nil
+}
+
 // pixelsVersion is the first byte of packed pixel deltas.
 const pixelsVersion = 1
 

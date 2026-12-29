@@ -31,6 +31,7 @@ type Walker struct {
 	// walker's own copy; Step changes it in place.
 	Doc     *doc.Doc
 	entries []pxofile.Entry // the entries still to apply, oldest first
+	metas   pxofile.MetaReader
 }
 
 // Walk starts a walker at rev from of d, the document the chain was built
@@ -71,7 +72,7 @@ func (w *Walker) Step(pixels func(n, of int)) (pxofile.Entry, error) {
 		return e, errs.New(errs.NoHistory, "no entry left to step through")
 	}
 	w.entries = w.entries[1:]
-	if err := forward(w.Doc, e, pixels); err != nil {
+	if err := forward(w.Doc, e, &w.metas, pixels); err != nil {
 		return e, err
 	}
 	w.Doc.Rev = e.Rev
@@ -86,8 +87,8 @@ func PixelCount(e pxofile.Entry) (int, error) {
 // forward applies entry e to d, which holds the state before it: the
 // mirror of revert, in the order of ops.Reapply. Every earlier entry
 // has been applied, so the After values are written as they are.
-func forward(d *doc.Doc, e pxofile.Entry, each func(n, of int)) error {
-	meta, err := pxofile.DecodeMeta(e.Undo.Meta)
+func forward(d *doc.Doc, e pxofile.Entry, metas *pxofile.MetaReader, each func(n, of int)) error {
+	meta, err := metas.Decode(e.Undo.Meta)
 	if err != nil {
 		return err
 	}
