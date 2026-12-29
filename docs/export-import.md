@@ -211,7 +211,10 @@ was not enlarged).
   reference's picture of the frame before it and doesn't go on with the GIF.
   An image with one frame is `usage`.
 - `--sheet` needs columns and rows that divide the image's size. Clear cells at
-  the end are left out. The frames take the default duration.
+  the end are left out. The frames take the default duration. It warns when the
+  frames come out smaller than 8 pixels and the numbers would do as the size of a
+  frame, and names the columns and rows for that: `--sheet 16x16` on a 48x16
+  sheet should be `--sheet 3x1`.
 - An animated WebP is `unsupported_format`.
 
 ### Reference layers [done]

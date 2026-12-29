@@ -104,7 +104,10 @@ func TestImportErrors(t *testing.T) {
 
 func TestImportWarnings(t *testing.T) {
 	for line, want := range map[string]string{
-		"import gem.png a.pxo":                                            "",
+		"import gem.png a.pxo": "",
+		"import ball.png a.pxo --palette quantize:6 --sheet 32x32":        "for frames of 32x32 use --sheet 3x2",
+		"import ball.png a.pxo --palette quantize:6 --sheet 3x2":          "",
+		"import ball.png a.pxo --palette quantize:6 --sheet 24x1":         "",
 		"import gem4x.png a.pxo":                                          "enlarged 4 times; --detect-scale imports it at 8x8",
 		"import gem4x.jpg a.pxo --detect-scale":                           "its scale is a guess: 4 times, which makes it 8x8",
 		"import gem4x.jpg a.pxo --palette quantize:6":                     "enlarged 4 times",

@@ -33,6 +33,10 @@ const (
 // manyColors is how many colors an import takes without a word.
 const manyColors = 64
 
+// smallFrame is the side below which the frames of a sheet are likely a mistake,
+// when the numbers of --sheet would also do as the size of a frame.
+const smallFrame = 8
+
 var (
 	imageArg    = ArgSpec{Name: "image", Kind: KindFile, Required: true, Help: "a " + importer.ImageFormats + " file"}
 	pixelateArg = ArgSpec{Name: "pixelate", Kind: KindSize, Flag: true, Help: "shrink a large image to fit this size, such as 32x32, keeping its proportions and crisp edges"}
@@ -105,9 +109,13 @@ func readPicture(args Args, frames bool) (*picture, []string, error) {
 			return nil, nil, errs.New(errs.Usage, "the image is an animation, not a sprite sheet").
 				WithHint("import its frames with --frames instead").WithArg("sheet")
 		}
-		s := args.Size("sheet")
+		s, w, h := args.Size("sheet"), im.W, im.H
 		if err := im.Split(s.W, s.H); err != nil {
 			return nil, nil, withArg(err, "sheet")
+		}
+		if min(im.W, im.H) < smallFrame && im.W <= s.W && im.H <= s.H {
+			notes = append(notes, fmt.Sprintf("the frames are only %dx%d: --sheet takes how many columns and rows the sheet has, not the size of a frame; for frames of %dx%d use --sheet %dx%d",
+				im.W, im.H, s.W, s.H, w/s.W, h/s.H))
 		}
 	}
 	if args.Has("pixelate") {
