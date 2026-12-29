@@ -477,7 +477,7 @@ func (b Direct) History(path string) (*doc.Doc, history.Chain, error) {
 		if last() >= d.Rev || try == historyRetries {
 			break
 		}
-		waitForAppend()
+		waitForAppend(try)
 	}
 	if last() > d.Rev {
 		if now, err := pxofile.ReadFile(file); err == nil && !bytes.Equal(now, data) {
@@ -488,11 +488,13 @@ func (b Direct) History(path string) (*doc.Doc, history.Chain, error) {
 }
 
 // historyRetries is how often History reads the log again.
-const historyRetries = 3
+const historyRetries = 7
 
-// waitForAppend is the pause before each of those reads. An append takes far
-// less. Tests replace it.
-var waitForAppend = func() { time.Sleep(2 * time.Millisecond) }
+// waitForAppend is the pause before each of those reads: 2 ms, then twice as
+// long each time, about a quarter of a second in all. An append takes far less,
+// but a slow disk can hold it up. Only a log that is really behind waits for all
+// of it. Tests replace it.
+var waitForAppend = func(try int) { time.Sleep(2 * time.Millisecond << try) }
 
 // txn is a transaction on one document: what begin read, for the change to be
 // made to doc and commit to write.

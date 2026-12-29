@@ -112,12 +112,12 @@ func TestHistoryBeforeTheFirstAppend(t *testing.T) {
 	wait := waitForAppend
 	t.Cleanup(func() { waitForAppend = wait })
 	waits := 0
-	waitForAppend = func() { waits++ }
+	waitForAppend = func(int) { waits++ }
 	_, chain, err := Direct{}.History(path)
 	if err != nil || len(chain.Warnings) != 1 || waits != historyRetries {
 		t.Errorf("without a log: warnings %q after %d waits, %v", chain.Warnings, waits, err)
 	}
-	waitForAppend = func() {
+	waitForAppend = func(int) {
 		if err := os.WriteFile(file, log, 0o644); err != nil {
 			t.Error(err)
 		}
