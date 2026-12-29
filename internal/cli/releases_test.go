@@ -40,8 +40,8 @@ func TestFilesOfEveryRelease(t *testing.T) {
 		file := filepath.Join(filepath.Dir(p), m[1]+".pxo")
 		docs[file] = append(docs[file], p)
 	}
-	if len(docs) < 21 {
-		t.Fatalf("%d documents in %s, want three for each of seven releases", len(docs), root)
+	if len(docs) < 24 {
+		t.Fatalf("%d documents in %s, want three for each of eight releases", len(docs), root)
 	}
 	for file, pictures := range docs {
 		t.Run(filepath.Base(filepath.Dir(file))+"/"+filepath.Base(file), func(t *testing.T) {

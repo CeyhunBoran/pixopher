@@ -61,14 +61,13 @@ and exports a sprite, and uninstalls. Name some to run only those:
 `packaging/check.sh deb aur`. CI does the same on every push, and installs the
 cask with `packaging/check-cask.sh` on a Mac and on Linux.
 After a release, add documents drawn with it, so that later versions are tested
-with them: `testdata/releases/make.sh <its pxo> v0.8.0`.
+with them: `testdata/releases/make.sh <its pxo> v0.9.0`.
 Leave out `--skip=docker` where `docker buildx` is installed.
 
 Not covered: the arm64 deb, rpm, AUR package and image, Macs with an Intel
 processor, and the uploads: a snapshot never reaches the tap or the AUR, so
-a mistake in their settings shows only in a release. The cask of 0.7.0 was
-put into the tap by hand for that reason; 0.7.1 or later is the first to test
-the upload. The Mac job sometimes gets no machine from GitHub
+a mistake in their settings shows only in a release. The upload to the
+tap works since 0.8.0; the one to the AUR has not run yet. The Mac job sometimes gets no machine from GitHub
 and is cancelled after 15 minutes; run it again.
 
 ## One-time setup
