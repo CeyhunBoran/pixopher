@@ -40,6 +40,7 @@ go build ./cmd/pixopher
 go test ./...                 # add -update to refresh golden files
 go test -race ./...
 go vet ./... && golangci-lint run
+go test ./internal/engine -run Random -random-docs 2000   # after a change to ops, history or the log
 ```
 
 ## Commits
