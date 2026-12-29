@@ -296,14 +296,14 @@ func exportDoc(d *doc.Doc, name string, args ops.Args, version string, seen map[
 		// that works on one system works on the others.
 		file := filepath.Clean(path)
 		same := strings.ToLower(file)
-		if before, ok := seen[same]; ok && before != file {
+		if before, ok := seen[same]; ok && filepath.Clean(before) != file {
 			return errs.New(errs.Usage, "%q and %q are the same file on systems that ignore case", before, path).
 				WithHint("give them names that differ in more than capital letters").WithArg(arg)
 		} else if ok {
 			hint := "add {name}, {frame}, {layer} or {variant} to the path, whichever tells the files apart"
 			return errs.New(errs.Usage, "more than one file would be written to %q", path).WithHint("%s", hint).WithArg(arg)
 		}
-		seen[same] = file
+		seen[same] = path // as typed, for the message
 		return nil
 	}
 	for i := range outs {
