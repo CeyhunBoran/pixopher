@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -417,6 +418,34 @@ func TestWebRestore(t *testing.T) {
 	if status, _, body := f.send(s, "POST", restorePth, "rev", "9"); status != 400 || !strings.Contains(string(body), "out_of_bounds") {
 		t.Errorf("rev 9: %d %s", status, body)
 	}
+}
+
+// TestWebWritesTakeTheLockBack: the viewer writes under the lock like a command
+// does, also when someone deleted the lock file and another writer has the new one.
+func TestWebWritesTakeTheLockBack(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("an open file can't be deleted")
+	}
+	f := newFixture(t)
+	s := f.serve(f.config())
+	f.mustRun("px 1,1 ink\n", engine.Options{})
+	if err := os.Remove(engine.LockPath(f.path)); err != nil {
+		t.Fatal(err)
+	}
+	other, err := engine.Lock(f.path, time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := f.read()
+	status, _, body := f.send(s, "POST", undoPath)
+	if status != 409 || !strings.Contains(string(body), `"code":"locked"`) || f.read() != before {
+		t.Errorf("undo while another writer has the lock: %d %s", status, body)
+	}
+	other.Release()
+	if status, _, body = f.send(s, "POST", restorePth, "rev", "0"); status != 200 {
+		t.Errorf("restore once the lock is free: %d %s", status, body)
+	}
+	wantCode(t, f.direct("px 2,2 ink"), errs.Locked)
 }
 
 // inkAt reports whether pixel 1,1 of the first cel is drawn.
