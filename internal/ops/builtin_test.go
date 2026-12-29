@@ -617,6 +617,8 @@ var builtinCases = []struct {
 	{"shade-occluder", "hat", []string{"shade --occluder %brim --light top --shadow 3 --layer main"}},
 	{"shade-document-light", "flat", []string{"highlight --light bottom-right", "shade"}},
 	{"highlight", "flat", []string{"highlight"}},
+	{"aa", "flat", []string{"outline --color ink", "aa"}},
+	{"aa-mask", "flat", []string{"outline --color ink", "aa --mask %cap"}},
 	{"highlight-light", "flat", []string{"highlight --light bottom"}},
 	{"layer-add", "potion", []string{"layer add glow"}},
 	{"layer-add-below", "stacked", []string{"layer add mid --below shine"}},

@@ -41,7 +41,8 @@ Agents can write code, but drawing pixel art with today's tools is painful:
 ## Non-goals
 
 - A general-purpose raster editor. No brushes with soft edges, no
-  anti-aliased painting, no photo editing.
+  anti-aliased painting, no photo editing. (`aa` is something else: it puts single
+  pixels in palette colors into the steps of an edge.)
 - A native desktop GUI window. The terminal and browser viewers cover live
   viewing without GUI dependencies.
 - Canvases larger than 1024x1024. Above that it is not pixel art any more.

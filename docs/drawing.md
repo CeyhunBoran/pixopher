@@ -225,7 +225,7 @@ What `shade` leaves alone:
   ramp inside, that touches a lighter pixel. This keeps an outline drawn
   before shading. A flat shape has no line pixels, whatever its color.
 
-`shade`, `highlight` and `outline` warn when the layer has no pixels in the frame: the
+`shade`, `highlight`, `outline` and `aa` warn when the layer has no pixels in the frame: the
 active layer is likely not the one that was meant.
 
 When `shade` or `highlight` changes nothing and most of what is drawn there, `ink` aside,
@@ -256,6 +256,33 @@ when that leaves no highlight at all.
 Lint catches "pillow shading" (shading that follows the outline evenly on all
 sides) and "banding"; `shade` produces neither, which its tests check over
 many shapes, styles and lights.
+
+`pxo aa` [done] softens jagged edges between two colors of a layer: slanted lines, curves, and outlines against
+the fill inside them. In the notch of each step, one pixel takes a color between the two:
+
+```
+wkkkwwwwwww      wkkk3wwwwww
+wwwwkkkwwww  ->  www3kkk3www      k dark, w light, 3 in between
+wwwwwwwkkkw      wwwwww3kkkw
+```
+
+- **Which steps**: where the edge moves over by one pixel after running straight for three or more. Steeper
+  lines, square corners, the end of a T and small shapes, such as an eye, stay as they are: with steps of two, small dots
+  would dissolve and thin lines would look like ropes.
+- **Which side**: the lighter color gives up the pixel, so a dark outline keeps its weight. When the lighter one is
+  a 1-px line, the ground beside it does. A line never loses a pixel.
+- **Which color**: the middle step of a ramp that holds both colors; else a darker step from the
+  ramp of the lighter one, in the middle half of the way by lightness (red between ink and coral) and not far
+  from it in hue; else the palette color
+  closest to the middle of the two, at most 1/8 of their distance away from it. Two neighbors in a ramp need none. `aa` never
+  adds a color. When it leaves steps because none fits, it warns and gives a color to add.
+- **What it leaves alone**: the edge against transparent pixels, which would get a halo on another background, and
+  steps where a third color comes in, such as an outline just where a shadow begins.
+- **One layer**: it doesn't see an edge between two layers, so a line made by
+  `outline --to-layer` is not softened against its fill.
+
+Run it last, after shading. A second call finds nothing more to do on lines and shapes. It takes no symmetry, but does the same on
+both halves of a mirrored drawing.
 
 ## Transforms [done]
 
@@ -386,6 +413,7 @@ bottom) or `xy`. `pxo tile off` ends it. It is stored in the document
 - **`outline`, `shade` and `highlight` see the art repeated**: no edge and no shadow is
   drawn where a shape goes on across the seam. A tile without an empty pixel
   sticks out nowhere, so `shade` and `outline --inner` change nothing on it.
+- **`aa` softens steps across the seam** like any other.
 - **Mirrored pixels wrap too**, when symmetry is on.
 - **Where a shape overlaps itself**, the part that is on the canvas wins, and
   then what was drawn first. A shape can reach 1024 pixels beyond the canvas;

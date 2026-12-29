@@ -65,6 +65,7 @@ Start with the [guide](guide.md). `pxo schema --json` has the same facts for pro
 
 ## Effects
 
+- [aa](aa.md): Soften jagged edges between two colors with one in-between pixel per step
 - [highlight](highlight.md): Put the lightest ramp step on the edge pixels that face the light most directly
 - [outline](outline.md): Draw a 1-px line around the content of a layer, or on its border pixels
 - [shade](shade.md): Light the shapes of a layer, moving each pixel along its own ramp

@@ -1,3 +1,10 @@
+command aa
+command aa --frame type=string short="" default="" repeat=false min=0
+command aa --layer type=string short="" default="" repeat=false min=0
+command aa --mask type=mask short="" default="" repeat=false min=0
+command aa: common flags of change
+command aa: requires nothing
+command aa: works in scripts
 command anchor
 command anchor list
 command anchor list: common flags of read

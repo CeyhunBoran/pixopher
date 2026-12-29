@@ -127,7 +127,7 @@ Built in slices.
 - [x] Slice 2: `ramp gen` (OKLCH, hue shift)
 - [x] Slice 2: `variant` and `recolor`, `export --variants`, `look --variants`
 - [x] Slice 3: transforms: `flip`, `rotate`, `shift --wrap`, `shear`, `scale`, `resize`, `crop`, `--move-markers`
-- [ ] Slice 3: `aa` pass (optional, slipped to later)
+- [x] Slice 3: `aa`, which softens jagged edges with one in-between pixel per step (built after 0.7)
 
 **Done when** a flat-colored sprite goes through `outline --selective` +
 `shade --light top-left` and produces the golden result, and `export
@@ -204,8 +204,7 @@ custom lint rules, more than one `fill` tile in an autotile sheet and animated o
 
 Moved here from the specs:
 
-- **Drawing**: `aa`, which softens jagged curves with ramp midtones; radial symmetry; parts whose colors are
-  ramp steps bound at stamp time (`stamp hand --slots skin`), so that one hand works for every character.
+- **Drawing**: radial symmetry; parts whose colors are ramp steps bound at stamp time (`stamp hand --slots skin`), so that one hand works for every character.
 - **History**: a full copy of the document in the log every 100 revs, and `log --compact`, which drops the
   steps before it. An older version would refuse the history of such a log.
 - **`watch`**: `sixel` graphics, a side panel with the palette and layers, a minimap for large canvases, and

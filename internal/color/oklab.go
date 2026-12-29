@@ -58,3 +58,10 @@ func MatchDistance(a, b Lab, aa, ab uint8) float64 {
 	dl, da, db := (a.L-b.L)/2, a.A-b.A, a.B-b.B
 	return 100*math.Sqrt(float64(dl*dl)+float64(da*da)+float64(db*db)) + 100*float64(max(aa, ab)-min(aa, ab))/255
 }
+
+// Mix is the color halfway between a and b in OKLab, with the alpha of a.
+func Mix(a, b doc.RGBA) doc.RGBA {
+	x, y := ToLab(a), ToLab(b)
+	c := linearRGB(Lab{L: (x.L + y.L) / 2, A: (x.A + y.A) / 2, B: (x.B + y.B) / 2})
+	return doc.RGBA{R: encode(c[0]), G: encode(c[1]), B: encode(c[2]), A: a.A}
+}

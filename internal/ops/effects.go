@@ -16,7 +16,7 @@ import (
 // light around.
 
 func init() {
-	for _, op := range []Op{outlineOp{}, shadeOp{}, highlightOp{}} {
+	for _, op := range []Op{outlineOp{}, shadeOp{}, highlightOp{}, aaOp{}} {
 		Default.Register(op)
 	}
 }
@@ -478,4 +478,54 @@ func (highlightOp) Apply(ctx *Ctx, a Args) error {
 	}
 	d.Meta.Light = light
 	return nil
+}
+
+type aaOp struct{}
+
+func (aaOp) Spec() Spec {
+	return Spec{
+		Name: "aa", Group: "effects", Summary: "Soften jagged edges between two colors with one in-between pixel per step", Mutates: true, Mask: true,
+		Examples: []string{"aa", "aa --layer body", "aa --mask %head"},
+	}
+}
+
+func (aaOp) Apply(ctx *Ctx, _ Args) error {
+	if err := writable(ctx); err != nil {
+		return err
+	}
+	d := ctx.Doc
+	g := celGrid(d, ctx.Layer, ctx.Frame)
+	warnEmpty(ctx, ctx.Layer, g)
+	paints, missed := fx.AA(d, g)
+	for _, p := range paints {
+		ctx.Set(p.X, p.Y, p.V)
+	}
+	warnNoMiddle(ctx, missed)
+	return nil
+}
+
+// warnNoMiddle warns when aa left steps because the palette has no color
+// between the ones that meet. It names the pair with the most steps, or the
+// first of those. With --mask, only the steps inside count.
+func warnNoMiddle(ctx *Ctx, missed []fx.Unsoftened) {
+	type pair struct{ dark, light doc.Index }
+	count := map[pair]int{}
+	var most pair
+	for _, m := range missed {
+		if ctx.mask != nil && !ctx.mask[m.Y*ctx.Doc.W+m.X] {
+			continue
+		}
+		count[pair{m.Dark, m.Light}]++
+	}
+	for _, m := range missed {
+		if p := (pair{m.Dark, m.Light}); count[p] > count[most] {
+			most = p
+		}
+	}
+	if count[most] == 0 {
+		return
+	}
+	dark, light := ctx.Doc.Palette.Entries[most.dark], ctx.Doc.Palette.Entries[most.light]
+	ctx.Warn("%d steps between %s and %s were not softened: the palette has no color halfway; add one like %s with palette add",
+		count[most], Quote(dark.Name), Quote(light.Name), color.Hex(color.Mix(dark.Color, light.Color)))
 }

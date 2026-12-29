@@ -46,7 +46,7 @@ events it doesn't know, and treat an unknown error code by its exit code.
 
 - **Shapes stay the same, to the pixel**: lines, shapes, fills, gradients,
   dithering, grids, stamps, symmetry, transforms and everything else not named below.
-- **Effects may get better**: `shade`, `highlight`, `outline`, `ramp gen`, `tween`,
+- **Effects may get better**: `shade`, `highlight`, `outline`, `aa`, `ramp gen`, `tween`,
   `anim`, the pixels of `tileset autotile`, `lint fix`, and how `import`,
   `layer import` and `palette load --remap` match and reduce colors. The release notes say
   when one changes.

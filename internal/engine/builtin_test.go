@@ -123,6 +123,7 @@ var builtinUndoCases = []struct {
 	{"outline-hex-to-layer", "flat", []string{"outline --to-layer line --color #ff0000"}},
 	{"outline-each", "potion", []string{"outline --each --corners"}},
 	{"shade", "flat", []string{"outline --selective", "shade --light top-left"}},
+	{"aa", "flat", []string{"outline --color ink", "aa"}},
 	{"highlight", "flat", []string{"highlight --light top"}},
 	{"lint-fix", "potion", []string{"palette add j #1a1c2d ink2", "px 5,5 j", "palette add h #ffffff28 haze", "px 3,3 haze", "lint fix"}},
 	{"lint-fix-unused", "ink", []string{"ramp gen gem #c02840", "ramp gen sky #3b5dc9", "px 0,0 sky_1", "lint fix --rule unused-color"}},

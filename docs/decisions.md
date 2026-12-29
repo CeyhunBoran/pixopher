@@ -2886,7 +2886,7 @@ layer may move with the canvas but not lose pixels.
 *Why*: a marker names a place on the picture, not a number.
 
 **D126: `aa` slips** (2026-12-10)
-*Status*: current.
+*Status*: overtaken by D180, which builds it.
 `pxo aa` is left for later, as the roadmap allows. Which corners of a curve
 to soften, and with which color, is a matter of taste that needs examples to
 judge, and a poor pass makes small sprites blurry.
@@ -4149,3 +4149,14 @@ A finished scene of 192x128 with 8 frames gave 55 KB of findings, mostly the sam
   *Cost*: a script that reads `w` and `h` breaks.
 - **`version` says which pixopher wrote the file.** *Cost*: the file changes with an upgrade, also when the
   drawing doesn't.
+
+**D180: `aa`, one pixel per step** (2026-12-29)
+*Status*: current. The user chose the look, the colors and the grammar from rendered examples.
+- **Look**: one in-between pixel in the notch of each step. Rejected: half of each step (blurry at 16 and 32 px),
+  and every corner (45-degree lines look twice as thick).
+- **Only steps of 3 px or more**, chosen after a test on real sprites. Rejected: from 2 px (a 5 px dot loses 8 of its 12
+  pixels, and thin lines look like ropes), and from 2 px but not on small shapes (an arbitrary size, and lines stay ropes).
+- **Colors**: from ramps, then the palette, else the edge stays. Rejected: only a ramp that holds both
+  colors (an ink outline is often in none), and adding colors (the palette would grow by itself).
+- **Grammar**: `aa` with the usual `--layer`, `--frame` and `--mask`. A flag can still be added. Rejected: `--strength`
+  (kept forever, and it invites blur), and `outline --aa` (it can't soften an edge between two fills).

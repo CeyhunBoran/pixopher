@@ -90,7 +90,7 @@ are **[done]**. `--mask` is **[done]** too, but it is an op argument like
 the logged line. Only the ops that write pixels of the target cel
 take it (`px`, `line`, `rect`, `fill`, `erase`, `replace`, `clear`,
 `gradient`, `dither`, `grid`, `stamp`, `ellipse`, `circle`, `poly`,
-`polyline`, `mirror`, `outline`, `shade`, `highlight`, `lint fix`); on the
+`polyline`, `mirror`, `outline`, `shade`, `highlight`, `aa`, `lint fix`); on the
 others it is an unknown flag, a `usage` error. `new` creates its document instead of changing one, so it
 takes only `--dry-run`, `--json` and its own `--force`. The others arrive with the features they control. An op can't
 define a flag with the same name or short letter as a common flag.
@@ -467,10 +467,11 @@ A missing frame is `unknown_frame`. The commands are in the `markers` group.
 pxo outline [--color ink|auto] [--outer|--inner] [--corners] [--selective] [--light L] [--no-region-lights] [--to-layer L2] [--each]   [done]
 pxo shade [--light L] [--style hard|soft|rim] [--strength 1] [--region-light %r=L,...|--no-region-lights] [--occluder %r,...] [--shadow 2]   [done]
 pxo highlight [--light L] [--no-region-lights]     specular pixels on the edges facing the light   [done]
+pxo aa     one in-between pixel per step of a jagged edge   [done]
 ```
 
-`L` is a [light direction](drawing.md#light-done). `outline`, `shade` and
-`highlight` take `--layer`, `--frame` and `--mask`, and no symmetry. `usage`
+`L` is a [light direction](drawing.md#light-done). `outline`, `shade`,
+`highlight` and `aa` take `--layer`, `--frame` and `--mask`, and no symmetry. `usage`
 errors: `--inner` with `--outer`, `--light` or `--no-region-lights` without
 `--selective`, `--region-light` with `--no-region-lights`, `--each`
 with `--layer` or `--to-layer`, `--to-layer` naming the source layer,

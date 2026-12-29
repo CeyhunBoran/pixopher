@@ -101,6 +101,7 @@ markers:
   region rm <name>
   region set <name> <rect>
 effects:
+  aa *
   highlight [--light string] [--no-region-lights] *
   outline [--color auto] [--outer] [--inner] [--corners] [--selective] [--light string] [--no-region-lights] [--to-layer string] [--each] *
   shade [--light string] [--style hard|soft|rim] [--strength 1] [--region-light string] [--no-region-lights] [--occluder string] [--shadow int] *

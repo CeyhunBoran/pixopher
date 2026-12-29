@@ -32,3 +32,7 @@ when it is fixed or turned down.
 - **`lint --fail-on` in a build can start to fail after an upgrade**, when a rule is new or finds more. Options: leave
   it as documented, a flag that pins the rules of a version, or only new rules that start as `info`.
 - **The atlas files don't say which version wrote them**, unlike the JSON export. A key can be added in any version.
+- **`aa` skips the steps of an outline where a shadow or light begins beside it**, because three colors meet there. Options:
+  leave it, or count every color on the fill's side as one (then a second `aa` would soften more).
+- **`aa` leaves long, shallow steps visible**, with one pixel for each. Options: leave it, or a flag that softens part of
+  the step (smoother on large art, blurry on small).

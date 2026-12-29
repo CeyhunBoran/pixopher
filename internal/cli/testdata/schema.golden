@@ -1759,6 +1759,40 @@
       ]
     },
     {
+      "name": "aa",
+      "group": "effects",
+      "kind": "change",
+      "script": true,
+      "summary": "Soften jagged edges between two colors with one in-between pixel per step",
+      "usage": "pxo aa",
+      "args": [
+        {
+          "name": "mask",
+          "type": "mask",
+          "flag": true,
+          "help": "only change pixels inside this %region, or where this layer has pixels (in the target frame)"
+        },
+        {
+          "name": "layer",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this layer (name or index) for this call; default: the active layer"
+        },
+        {
+          "name": "frame",
+          "type": "string",
+          "flag": true,
+          "help": "draw on this frame (index or tag:<name>) for this call; default: the active frame"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo aa",
+        "pxo aa --layer body",
+        "pxo aa --mask %head"
+      ]
+    },
+    {
       "name": "highlight",
       "group": "effects",
       "kind": "change",
