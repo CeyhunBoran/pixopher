@@ -17,7 +17,8 @@ other lowercase word in braces is `usage`. A timelapse fills them in too:
 `{frame}` is the index given with `--frame`, or `all`. When an export makes several
 files, the path must tell them apart (`{frame}` for one file per frame,
 `{layer}` for `--each-layer`, `{variant}` for several variants), or it is
-`usage` and nothing is written.
+`usage` and nothing is written. So are paths that differ only in capital letters, such as a sheet
+`s.png` with the atlas `S.png`: on macOS and Windows they are one file.
 
 ### Common options
 

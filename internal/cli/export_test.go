@@ -144,6 +144,7 @@ func TestExportTranscript(t *testing.T) {
 		"export idle.pxo other.pxo --out none/same.png --json",
 		"export idle.pxo --each-layer --sheet row none/{layer}.png --atlas none/a.json --json",
 		"export idle.pxo --sheet row none/s.png --atlas none/s.png --json",
+		"export idle.pxo --sheet row none/s.png --atlas none/S.png --json",
 		"export idle.pxo other.pxo --out none/{name}.png --layer arm --json",
 	} {
 		s.sh(l)

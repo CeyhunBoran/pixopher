@@ -508,6 +508,11 @@ exit 1
 --- stdout
 {"ok":false,"error":{"code":"usage","message":"more than one file would be written to \"none/s.png\"","hint":"add {name}, {frame}, {layer} or {variant} to the path, whichever tells the files apart","arg":"atlas"}}
 
+$ pxo export idle.pxo --sheet row none/s.png --atlas none/S.png --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"\"none/s.png\" and \"none/S.png\" are the same file on systems that ignore case","hint":"give them names that differ in more than capital letters","arg":"atlas"}}
+
 $ pxo export idle.pxo other.pxo --out none/{name}.png --layer arm --json
 exit 2
 --- stdout

@@ -104,7 +104,7 @@ type ExportResult struct {
 // that fails. version is that of pixopher, for the formats that say it.
 func Export(b engine.Backend, paths []string, args ops.Args, version string) (files []File, warnings []string, err error) {
 	warnings = []string{}
-	seen := map[string]bool{}
+	seen := map[string]string{}
 	for _, path := range paths {
 		fs, ws, err := exportPath(b, path, args, version, seen)
 		if err != nil {
@@ -124,7 +124,7 @@ func Export(b engine.Backend, paths []string, args ops.Args, version string) (fi
 	return files, warnings, nil
 }
 
-func exportPath(b engine.Backend, path string, args ops.Args, version string, seen map[string]bool) ([]File, []string, error) {
+func exportPath(b engine.Backend, path string, args ops.Args, version string, seen map[string]string) ([]File, []string, error) {
 	d, err := b.Load(path)
 	if err != nil {
 		return nil, nil, err
@@ -228,7 +228,7 @@ type File struct {
 // exportDoc renders one document as the arguments say. It returns the files
 // to write and fails when one of them would have the path of another in
 // seen, which it fills.
-func exportDoc(d *doc.Doc, name string, args ops.Args, version string, seen map[string]bool) (files []File, warnings []string, err error) {
+func exportDoc(d *doc.Doc, name string, args ops.Args, version string, seen map[string]string) (files []File, warnings []string, err error) {
 	out := args.String("out")
 	format := args.String("format")
 	switch format {
@@ -291,12 +291,19 @@ func exportDoc(d *doc.Doc, name string, args ops.Args, version string, seen map[
 		if err := notDocument(path, arg); err != nil {
 			return err
 		}
-		file := filepath.Clean(path) // ./a.png is a.png
-		if seen[file] {
+		// ./a.png is a.png, and on many systems A.png is too: there the second
+		// file would replace the first. Refused everywhere, so that an export
+		// that works on one system works on the others.
+		file := filepath.Clean(path)
+		same := strings.ToLower(file)
+		if before, ok := seen[same]; ok && before != file {
+			return errs.New(errs.Usage, "%q and %q are the same file on systems that ignore case", before, path).
+				WithHint("give them names that differ in more than capital letters").WithArg(arg)
+		} else if ok {
 			hint := "add {name}, {frame}, {layer} or {variant} to the path, whichever tells the files apart"
 			return errs.New(errs.Usage, "more than one file would be written to %q", path).WithHint("%s", hint).WithArg(arg)
 		}
-		seen[file] = true
+		seen[same] = file
 		return nil
 	}
 	for i := range outs {
