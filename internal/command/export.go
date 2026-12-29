@@ -101,12 +101,12 @@ type ExportResult struct {
 
 // Export renders every document in paths with the same arguments. It writes
 // nothing: the caller gets every file, or an error for the first document
-// that fails.
-func Export(b engine.Backend, paths []string, args ops.Args) (files []File, warnings []string, err error) {
+// that fails. version is that of pixopher, for the formats that say it.
+func Export(b engine.Backend, paths []string, args ops.Args, version string) (files []File, warnings []string, err error) {
 	warnings = []string{}
 	seen := map[string]bool{}
 	for _, path := range paths {
-		fs, ws, err := exportPath(b, path, args, seen)
+		fs, ws, err := exportPath(b, path, args, version, seen)
 		if err != nil {
 			if len(paths) > 1 {
 				err = inDocument(path, err)
@@ -124,12 +124,12 @@ func Export(b engine.Backend, paths []string, args ops.Args) (files []File, warn
 	return files, warnings, nil
 }
 
-func exportPath(b engine.Backend, path string, args ops.Args, seen map[string]bool) ([]File, []string, error) {
+func exportPath(b engine.Backend, path string, args ops.Args, version string, seen map[string]bool) ([]File, []string, error) {
 	d, err := b.Load(path)
 	if err != nil {
 		return nil, nil, err
 	}
-	return exportDoc(d, docName(path), args, seen)
+	return exportDoc(d, docName(path), args, version, seen)
 }
 
 // inDocument names the document that err is about, unless err does already.
@@ -228,7 +228,7 @@ type File struct {
 // exportDoc renders one document as the arguments say. It returns the files
 // to write and fails when one of them would have the path of another in
 // seen, which it fills.
-func exportDoc(d *doc.Doc, name string, args ops.Args, seen map[string]bool) (files []File, warnings []string, err error) {
+func exportDoc(d *doc.Doc, name string, args ops.Args, version string, seen map[string]bool) (files []File, warnings []string, err error) {
 	out := args.String("out")
 	format := args.String("format")
 	switch format {
@@ -315,7 +315,7 @@ func exportDoc(d *doc.Doc, name string, args ops.Args, seen map[string]bool) (fi
 		if err := claim(o.path, "out"); err != nil {
 			return nil, nil, err
 		}
-		data, ws, err := renderOutput(o.variant.doc, args, format, *o, sizes)
+		data, ws, err := renderOutput(o.variant.doc, args, format, version, *o, sizes)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -636,7 +636,7 @@ func exportVariants(d *doc.Doc, name string, args ops.Args) ([]variantView, erro
 }
 
 // renderOutput makes the bytes of one output file.
-func renderOutput(d *doc.Doc, args ops.Args, format string, o output, sizes []int) ([]byte, []string, error) {
+func renderOutput(d *doc.Doc, args ops.Args, format, version string, o output, sizes []int) ([]byte, []string, error) {
 	scale := args.Int("scale")
 	bg, err := background(d, args, format)
 	if err != nil {
@@ -738,7 +738,7 @@ func renderOutput(d *doc.Doc, args ops.Args, format string, o output, sizes []in
 		for i, f := range o.frames {
 			ds[i] = d.Frames[f].DurationMS
 		}
-		if err := export.Dump(&buf, imgs, ds); err != nil {
+		if err := export.Dump(&buf, imgs, ds, version); err != nil {
 			return nil, nil, &errs.Error{Code: errs.IO, Message: err.Error()}
 		}
 	}

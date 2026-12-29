@@ -592,7 +592,7 @@ func (s *Server) exportTool() tool {
 			case args.Bool("timelapse"):
 				files, warnings, err = command.Timelapse(s.cfg.Backend, file, args)
 			default:
-				files, warnings, err = command.Export(s.cfg.Backend, []string{file}, args)
+				files, warnings, err = command.Export(s.cfg.Backend, []string{file}, args, s.cfg.Version)
 			}
 			if err != nil {
 				return nil, err

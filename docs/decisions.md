@@ -2309,7 +2309,7 @@ active" is, and keeping the keys viewer-only keeps `u`/`U` the only write
 from the viewer (D99).
 
 **D110: Animation export, sheets, SVG, JSON and path templates** (2026-12-09)
-*Status*: partly overtaken by D165 (`--bg`, JPEG, WebP and ICO are built) and
+*Status*: partly overtaken by D179 (the keys of the JSON export), D165 (`--bg`, JPEG, WebP and ICO are built) and
 D166 (`--sheet` takes WebP too).
 Seventh slice of M4; `export` stays a plain command (D58) and grows these.
 - **Choosing what to export**: `--frame n|tag:name`, `--tag name` or
@@ -4141,3 +4141,11 @@ A finished scene of 192x128 with 8 frames gave 55 KB of findings, mostly the sam
   2.0), and nothing (nobody could build art from scripts).
 - **Tests hold it**: documents drawn by each release, and baselines of the interface that `-update` can only add to.
   Shapes have only the ordinary golden files.
+
+**D179: The JSON export has `size` and `version`** (2026-12-29)
+*Status*: current. The user chose it. It overtakes the JSON keys in D110.
+- **`"size": [w, h]` replaces `w` and `h`**, as in all other output, while a break is still allowed.
+  Rejected: both (the same fact twice for all of 1.x), and leaving it (no fix before 2.0).
+  *Cost*: a script that reads `w` and `h` breaks.
+- **`version` says which pixopher wrote the file.** *Cost*: the file changes with an upgrade, also when the
+  drawing doesn't.

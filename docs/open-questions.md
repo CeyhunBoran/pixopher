@@ -31,5 +31,4 @@ when it is fixed or turned down.
   then shows it), list the keys that are always there, or leave it to review.
 - **`lint --fail-on` in a build can start to fail after an upgrade**, when a rule is new or finds more. Options: leave
   it as documented, a flag that pins the rules of a version, or only new rules that start as `info`.
-- **The JSON export has `w` and `h` where all other output has `size`**, and no JSON file says which version wrote it.
-  Both could still change before 1.0: change them, add keys next to the old ones, or leave it.
+- **The atlas files don't say which version wrote them**, unlike the JSON export. A key can be added in any version.

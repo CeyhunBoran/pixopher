@@ -1,6 +1,6 @@
 {
-  "w": 2,
-  "h": 2,
+  "version": "0.8.0",
+  "size": [2, 2],
   "durations_ms": [100],
   "frames": [
     [

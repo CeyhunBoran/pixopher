@@ -102,7 +102,7 @@ func newRoot(info BuildInfo, st *state) *cobra.Command {
 	root.AddCommand(newHistoryCmds(st)...)
 	groupCommand(root, "palette").AddCommand(newPaletteSaveCmd(st), newPaletteLibraryCmd(st))
 	groupCommand(root, "tileset").AddCommand(newAutotileCmd(st))
-	root.AddCommand(newExportCmd(st), newLookCmd(st), newRunCmd(st), newWatchCmd(st), newReplayCmd(st), newServeCmd(info, st), newMCPCmd(info, st))
+	root.AddCommand(newExportCmd(info, st), newLookCmd(st), newRunCmd(st), newWatchCmd(st), newReplayCmd(st), newServeCmd(info, st), newMCPCmd(info, st))
 	root.AddCommand(newSchemaCmd(st), newGuideCmd(st), newDocsCmd(st))
 	addCompletionCmds(root)
 	root.SetHelpCommand(newHelpCmd(st))

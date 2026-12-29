@@ -92,5 +92,6 @@ dump .frames list
 dump .frames[] list
 dump .frames[][] list
 dump .frames[][][] string
-dump .h number
-dump .w number
+dump .size list
+dump .size[] number
+dump .version string

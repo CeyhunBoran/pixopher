@@ -1,6 +1,6 @@
 {
-  "w": 8,
-  "h": 8,
+  "version": "v0.0.0-test",
+  "size": [8, 8],
   "durations_ms": [100, 120, 85, 100],
   "frames": [
     [

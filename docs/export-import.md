@@ -65,7 +65,7 @@ doesn't take it.
 | **JPEG** | M9 **[done]** | Lossy. It **always flattens** onto `--bg` (default white) and **always gives a warning**, once per export: "JPEG blurs pixel art; prefer PNG/WebP". `--quality` is 1 to 100, by default 95. Color is stored at full resolution (4:4:4), so it doesn't smear over the edges of the pixels. It is mostly useful for previews and social posts at a large `--scale`. |
 | **WebP** | M9 **[done]** | **Lossless only** (pure Go encoder), see-through colors included. With 256 colors or fewer it has a palette, which is smaller and many times faster to write. The largest images with noise in them can take over ten seconds; drawings with flat areas are fast. Use JPEG for lossy previews. It is never animated. |
 | **ICO** | M9 **[done]** | Multi-size favicon/app icon, see [icons](#icons-done). |
-| **JSON** | M4 **[done]** | `export doc.json`: a resolved, flattened RGBA dump (`{w,h,frames:[[["#rrggbbaa",...]]]}`) for tooling. |
+| **JSON** | M4 **[done]** | `export doc.json`: a resolved, flattened RGBA dump (`{version,size,durations_ms,frames:[[["#rrggbbaa",...]]]}`) for tooling. |
 
 Every export prints the written paths (or JSON `{"written":[...]}`). A warning
 that several of its files share comes once.
@@ -79,8 +79,9 @@ frames out without padding. The
 atlas is written next to the sheet with `--atlas`; its `anchors` are in
 pixels from the frame's own corner, scaled, and its tags use positions in its
 `frames` list. SVG is one `<g>` per color of `<rect>`s. `export x.json` is
-`{"w", "h", "durations_ms", "frames": [frame][row][column]}` of `#rrggbb` or
-`#rrggbbaa` strings, transparent as `#00000000`.
+`{"version", "size": [w, h], "durations_ms", "frames": [frame][row][column]}`, with colors as `#rrggbb` or
+`#rrggbbaa` strings, transparent as `#00000000`. `version` is that of the pixopher that
+wrote it, as `pxo version --json` gives it, so the file changes with an upgrade.
 
 ### Icons [done]
 

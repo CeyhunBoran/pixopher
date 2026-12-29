@@ -12,19 +12,20 @@ import (
 
 // Dump writes frames as a JSON document for tooling:
 //
-//	{"w": 2, "h": 1, "durations_ms": [100], "frames": [[["#00000000", "#1a1c2c"]]]}
+//	{"version": "0.8.0", "size": [2, 1], "durations_ms": [100], "frames": [[["#00000000", "#1a1c2c"]]]}
 //
+// version is that of the pixopher that wrote it.
 // frames[frame][row][column] is the pixel's color as #rrggbb, or #rrggbbaa
 // when not opaque, and a fully transparent pixel is #00000000. The text is
 // laid out one row of pixels per line.
-func Dump(w io.Writer, frames []*image.NRGBA, durationsMS []int) error {
+func Dump(w io.Writer, frames []*image.NRGBA, durationsMS []int, version string) error {
 	var b strings.Builder
 	cw, ch := frames[0].Rect.Dx(), frames[0].Rect.Dy()
 	ds := make([]string, len(durationsMS))
 	for i, d := range durationsMS {
 		ds[i] = fmt.Sprint(d)
 	}
-	fmt.Fprintf(&b, "{\n  \"w\": %d,\n  \"h\": %d,\n  \"durations_ms\": [%s],\n  \"frames\": [", cw, ch, strings.Join(ds, ", "))
+	fmt.Fprintf(&b, "{\n  \"version\": %q,\n  \"size\": [%d, %d],\n  \"durations_ms\": [%s],\n  \"frames\": [", version, cw, ch, strings.Join(ds, ", "))
 	for i, f := range frames {
 		if i > 0 {
 			b.WriteByte(',')

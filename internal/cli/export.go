@@ -12,7 +12,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/ops"
 )
 
-func newExportCmd(st *state) *cobra.Command {
+func newExportCmd(info BuildInfo, st *state) *cobra.Command {
 	common := []ops.ArgSpec{command.FileFlag, command.JSONFlag, command.OutFlag}
 	cmd := historyCmd(st, command.ExportSpec, common, nil)
 	cmd.Use = command.ExportUsage
@@ -35,7 +35,7 @@ func newExportCmd(st *state) *cobra.Command {
 			if args.Bool("timelapse") {
 				return st.exportTimelapse(cmd, args, path)
 			}
-			return st.exportDocs(cmd, args, []string{path})
+			return st.exportDocs(cmd, info, args, []string{path})
 		}
 		// --out: every .pxo positional is an input, and the template is the
 		// output of each.
@@ -65,7 +65,7 @@ func newExportCmd(st *state) *cobra.Command {
 			}
 			args, paths = a, []string{path}
 		}
-		return st.exportDocs(cmd, args, paths)
+		return st.exportDocs(cmd, info, args, paths)
 	}
 	return cmd
 }
@@ -91,8 +91,8 @@ func oneDocument(pos []string, timelapse bool) error {
 
 // exportDocs exports every document in paths with the same arguments and
 // prints what was written.
-func (st *state) exportDocs(cmd *cobra.Command, args ops.Args, paths []string) error {
-	files, warnings, err := command.Export(st.cfg.backend, paths, args)
+func (st *state) exportDocs(cmd *cobra.Command, info BuildInfo, args ops.Args, paths []string) error {
+	files, warnings, err := command.Export(st.cfg.backend, paths, args, info.Version)
 	return st.writeExport(cmd, files, warnings, err)
 }
 

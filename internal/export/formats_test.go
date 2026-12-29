@@ -189,7 +189,7 @@ func TestSVGMergesRects(t *testing.T) {
 
 func TestDump(t *testing.T) {
 	var buf bytes.Buffer
-	if err := Dump(&buf, []*image.NRGBA{frame(t, "r.", "hb")}, []int{100}); err != nil {
+	if err := Dump(&buf, []*image.NRGBA{frame(t, "r.", "hb")}, []int{100}, "0.8.0"); err != nil {
 		t.Fatal(err)
 	}
 	golden.Check(t, filepath.Join("testdata", "dump.json"), buf.Bytes())
