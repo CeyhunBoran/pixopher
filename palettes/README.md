@@ -44,9 +44,6 @@ Checked on 2026-12-24.
   a public palette list, is widely used, and is included with credit. Kerrie Lake
   has told a user in the comments of the page linked above that Resurrect 64 may be used in a commercial game.
 
-`citadelia` is pixopher's own. Its mood, deep cool shadows under natural colors, was
-inspired by Apollo; the colors are mixed anew.
-
 If you made one of these palettes and don't want it here, open an issue and it
 will be removed.
 
