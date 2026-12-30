@@ -14,7 +14,7 @@ import (
 
 func TestBuiltins(t *testing.T) {
 	want := []string{
-		"default", "1bit", "aap64", "apollo", "axulart32", "db16", "db32", "ember", "endesga32", "endesga64",
+		"default", "1bit", "aap64", "apollo", "axulart32", "citadelia", "db16", "db32", "ember", "endesga32", "endesga64",
 		"frost", "gameboy", "na16", "pastel", "pico8", "resurrect64",
 	}
 	if got := Names(); !slices.Equal(got, want) {

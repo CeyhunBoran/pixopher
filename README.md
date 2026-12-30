@@ -32,7 +32,7 @@ real terminal by [`docs/media/record.sh`](docs/media/record.sh).*
 > exchange palettes with other programs. Export to PNG, WebP, JPEG, SVG, GIF,
 > ICO, spritesheets with an atlas, or JSON. `outline`, `shade` and `highlight`
 > light a flat-colored sprite, `pxo aa` softens its jagged edges, `ramp gen` builds hue-shifted ramps and recolor
-> variants export in one go. `palette library` lists 16 built-in palettes,
+> variants export in one go. `palette library` lists 17 built-in palettes,
 > `tween` and `anim` make in-between frames and small movements, and tile mode
 > with `tileset autotile` makes tiles that repeat. Transforms flip, turn, shift,
 > lean, scale, resize and crop. `checkpoint` and `restore` mark and return to a point in the
@@ -140,7 +140,7 @@ reference.
   their own colors, a reduced set or a palette of yours. `--detect-scale`
   brings enlarged pixel art in at its real size, `--pixelate` shrinks photos, and a reference layer is
   there to draw over and left out of exports.
-- **Built-in palettes**: 16 of them, from 2 to 64 colors, with ramps for common
+- **Built-in palettes**: 17 of them, from 2 to 64 colors, with ramps for common
   materials so that shading works at once. `palette library` lists what each is
   good for and [who made it](palettes/README.md).
 - **Recolor variants**: palette swaps stored in the document, previewed by

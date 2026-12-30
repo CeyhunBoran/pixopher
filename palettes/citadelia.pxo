@@ -1,0 +1,92 @@
+# Citadelia by pixopher (see README.md).
+#
+# title: Citadelia
+# by: pixopher
+# source: https://github.com/CeyhunBoran/pixopher
+# license: MIT
+# tags: earthy, all-purpose
+# good for: medieval villages, farmland and forests
+pixopher = 1
+size = [1, 1]
+
+[palette]
+a = ["#15131f", "ink"]
+b = ["#1c2140", "dusk_0"]
+c = ["#2e3a66", "dusk_1"]
+d = ["#4c5b90", "dusk_2"]
+e = ["#7c8ab8", "dusk_3"]
+f = ["#2f4a30", "grass_0"]
+g = ["#4c6c34", "grass_1"]
+h = ["#749440", "grass_2"]
+i = ["#9eb44f", "grass_3"]
+j = ["#d0d077", "grass_4"]
+k = ["#1b4231", "leaf_0"]
+l = ["#2a6740", "leaf_1"]
+m = ["#498c46", "leaf_2"]
+n = ["#7db455", "leaf_3"]
+o = ["#13293a", "pine_0"]
+p = ["#1c464b", "pine_1"]
+q = ["#30665f", "pine_2"]
+r = ["#5c9181", "pine_3"]
+s = ["#dfa535", "wheat_0"]
+t = ["#f3cd5a", "wheat_1"]
+u = ["#fbeba2", "wheat_2"]
+v = ["#4a1f28", "clay_0"]
+w = ["#7f3428", "clay_1"]
+x = ["#b3552f", "clay_2"]
+y = ["#da8145", "clay_3"]
+z = ["#f4b880", "clay_4"]
+A = ["#272d3d", "stone_0"]
+B = ["#434c5c", "stone_1"]
+C = ["#69737f", "stone_2"]
+D = ["#959e9d", "stone_3"]
+E = ["#c3c6ba", "stone_4"]
+F = ["#2e1c24", "wood_0"]
+G = ["#563029", "wood_1"]
+H = ["#845030", "wood_2"]
+I = ["#b37c46", "wood_3"]
+J = ["#dbad70", "wood_4"]
+K = ["#5e1734", "roof_0"]
+L = ["#98283c", "roof_1"]
+M = ["#cc4540", "roof_2"]
+N = ["#f07a66", "roof_3"]
+O = ["#8b6c5b", "wall_0"]
+P = ["#bd9b7a", "wall_1"]
+Q = ["#e3ca9f", "wall_2"]
+R = ["#f8edd0", "wall_3"]
+S = ["#1e3158", "water_0"]
+T = ["#2d5683", "water_1"]
+U = ["#4287ad", "water_2"]
+V = ["#78b9cb", "water_3"]
+W = ["#c4e8e3", "water_4"]
+X = ["#95abcc", "snow_0"]
+Y = ["#c2d5e7", "snow_1"]
+Z = ["#f5faf9", "snow_2"]
+0 = ["#5e443b", "loam"]
+1 = ["#8d3b64", "bloom_0"]
+2 = ["#ce6a8d", "bloom_1"]
+3 = ["#f5b4c4", "bloom_2"]
+4 = ["#ff9a3c", "lantern"]
+5 = ["#432c60", "royal_0"]
+6 = ["#7a54a0", "royal_1"]
+7 = ["#b394d6", "royal_2"]
+8 = ["#c98a66", "tan"]
+
+[ramps]
+bloom = ["1", "2", "3"]
+clay = ["v", "w", "x", "y", "z"]
+dusk = { steps = ["b", "c", "d", "e"], base = "d" }
+glow = ["M", "4", "t", "u"]
+grass = ["f", "g", "h", "i", "j"]
+leaf = { steps = ["k", "l", "m", "n"], base = "m" }
+pine = { steps = ["o", "p", "q", "r"], base = "q" }
+roof = { steps = ["K", "L", "M", "N"], base = "M" }
+royal = ["5", "6", "7"]
+skin = { steps = ["O", "8", "z", "R"], base = "z" }
+snow = { steps = ["e", "X", "Y", "Z"], base = "Y" }
+soil = ["0", "O", "P"]
+stone = ["A", "B", "C", "D", "E"]
+wall = { steps = ["O", "P", "Q", "R"], base = "Q" }
+water = ["S", "T", "U", "V", "W"]
+wheat = ["H", "I", "s", "t", "u"]
+wood = ["F", "G", "H", "I", "J"]
