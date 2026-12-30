@@ -21,11 +21,11 @@ pxo palette list
 - Avoid raw hex while drawing. Each new hex adds an unnamed palette entry, and `lint` reports it as `off-palette`.
 - `palette tidy` names those colors after how they look (`dark_red`) and merges equal ones, without changing the drawing. `--unused` also drops the ramps and colors you never drew with: leave it for the end.
 - `palette set NAME COLOR` changes a color everywhere at once, also after drawing.
-- Pure black and pure white are harsh; the default `ink` and `white` are tinted.
+- Pure black and white are harsh; the default `ink` and `white` are tinted.
 
 ## Variants
 
-A variant is the same sprite in other colors, such as a blue potion next to a green one. It stores only the colors that differ.
+A variant is the same sprite in other colors, such as a blue potion beside a green one. It stores only what differs.
 
 ```sh
 pxo variant add ice --swap ruby=blue
@@ -33,7 +33,7 @@ pxo look --variants
 pxo export 'gem-{variant}.png' --variants all
 ```
 
-`pxo recolor ruby=blue` repaints the pixels themselves. Both ways map step to step, so the two ramps need the same number of steps.
+`pxo recolor ruby=blue` repaints the pixels. Both map step to step, so the ramps need equally many steps.
 
 ## Choosing a built-in palette
 
@@ -41,10 +41,10 @@ The first that fits:
 
 1. The palette the user names.
 2. One whose tags or "good for" match the user's words: "retro" is `retro-console`, "cozy" is `warm` or `muted`.
-3. One of a fitting size: 4 to 16 colors for a sprite up to 32x32, 32 to 64 for a scene.
+3. One of a fitting size: 4 to 16 colors up to 32x32, 32 to 64 for a scene.
 4. `default`.
 
-When several fit, prefer the one whose "good for" is closest, then the smaller one.
+If several fit, take the closest "good for", then the smaller.
 
 | Name | Colors | Tags | Good for |
 | --- | --- | --- | --- |
@@ -53,6 +53,7 @@ When several fit, prefer the one whose "good for" is closest, then the smaller o
 | `aap64` | 64 | earthy, all-purpose | scenes of natural materials: rock, sand, wood, skin, grass and water |
 | `apollo` | 46 | muted, all-purpose | moody scenes and characters with smooth, natural ramps |
 | `axulart32` | 32 | bright, retro-console, all-purpose | handheld-console style characters, magic and clear skies |
+| `citadelia` | 61 | earthy, all-purpose | medieval villages, farmland and forests |
 | `db16` | 16 | muted, earthy, all-purpose | natural game art, such as dirt, stone, plants and characters, in few colors |
 | `db32` | 32 | muted, earthy, all-purpose | game sprites and tiles of many materials: wood, skin, plants, water and stone |
 | `ember` | 8 | warm, high-contrast | fire, lava, autumn and sunset sprites |
@@ -72,7 +73,7 @@ pxo palette load db16 --remap -f fox.pxo
 ```
 
 - Each has ramps, so `shade` works at once. From 16 colors up most are materials, such as `skin`, `leaf`, `water` and `fire`. `palette library NAME` shows them.
-- The dark color for outlines is `ink` in all of them.
+- The dark outline color is `ink` in all.
 - **A color can be in several ramps.** `shade` uses the one it is the base of, else the first by name. So fill with a ramp's name (`skin`), and white fur or cloth with `bone` where there is one.
 - When you change palettes, a ramp of the drawing that stays keeps its name, and the new palette's comes as `fire_db16`. `--remap --match-ramps` repaints `fire` in the new `fire`. Keys can differ from the library's: run `palette list` before you draw on.
 - **Stay in one palette**, so that everything looks lit by the same light. Use 3 to 5 steps for each material. `lint` reports `many-colors` when a small canvas has too many.

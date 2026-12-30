@@ -8,7 +8,7 @@ pxo palette load <palette> [flags]
 
 ## Arguments
 
-- `<palette>`: text; a file ending in .hex, .gpl, .pal, .ase or .png, a built-in palette (default, 1bit, aap64, apollo, axulart32, db16, db32, ember, endesga32, endesga64, frost, gameboy, na16, pastel, pico8, resurrect64), or a list such as '#1a1c2c=ink,#b13e53'
+- `<palette>`: text; a file ending in .hex, .gpl, .pal, .ase or .png, a built-in palette (default, 1bit, aap64, apollo, axulart32, citadelia, db16, db32, ember, endesga32, endesga64, frost, gameboy, na16, pastel, pico8, resurrect64), or a list such as '#1a1c2c=ink,#b13e53'
 
 ## Flags
 

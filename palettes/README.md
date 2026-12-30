@@ -16,6 +16,7 @@ names, keys, ramps, tags and descriptions are pixopher's own.
 | `aap64` | 64 | AAP-64 | Adigun A. Polack | free to use | <https://pixeljoint.com/pixelart/119466.htm> |
 | `apollo` | 46 | Apollo | AdamCYounis | none stated | <https://lospec.com/palette-list/apollo> |
 | `axulart32` | 32 | AxulArt 32 | AxulArt | CC-BY-4.0 | <https://axulart.itch.io/axulart-32-color-palette> |
+| `citadelia` | 61 | Citadelia | pixopher | MIT | <https://github.com/CeyhunBoran/pixopher> |
 | `db16` | 16 | DB16 | DawnBringer | free to use | <https://pixeljoint.com/forum/forum_posts.asp?TID=12795> |
 | `db32` | 32 | DB32 | DawnBringer | none stated | <https://pixeljoint.com/forum/forum_posts.asp?TID=16247> |
 | `ember` | 8 | Ember | pixopher | MIT | <https://github.com/CeyhunBoran/pixopher> |
@@ -42,6 +43,9 @@ Checked on 2026-12-24.
 - **none stated**: we found no terms of the author's. The palette is published on
   a public palette list, is widely used, and is included with credit. Kerrie Lake
   has told a user in the comments of the page linked above that Resurrect 64 may be used in a commercial game.
+
+`citadelia` is pixopher's own. Its mood, deep cool shadows under natural colors, was
+inspired by Apollo; the colors are mixed anew.
 
 If you made one of these palettes and don't want it here, open an issue and it
 will be removed.

@@ -196,6 +196,85 @@ palette axulart32 ramp sand j i h base 1
 palette axulart32 ramp teal w v u x base 2
 palette axulart32 ramp violet C B d c base 1
 palette axulart32 ramp water g f A z y x base 2
+palette citadelia entry . transparent {0 0 0 0}
+palette citadelia entry 0 loam {94 68 59 255}
+palette citadelia entry 1 bloom_0 {141 59 100 255}
+palette citadelia entry 2 bloom_1 {206 106 141 255}
+palette citadelia entry 3 bloom_2 {245 180 196 255}
+palette citadelia entry 4 lantern {255 154 60 255}
+palette citadelia entry 5 royal_0 {67 44 96 255}
+palette citadelia entry 6 royal_1 {122 84 160 255}
+palette citadelia entry 7 royal_2 {179 148 214 255}
+palette citadelia entry 8 tan {201 138 102 255}
+palette citadelia entry A stone_0 {39 45 61 255}
+palette citadelia entry B stone_1 {67 76 92 255}
+palette citadelia entry C stone_2 {105 115 127 255}
+palette citadelia entry D stone_3 {149 158 157 255}
+palette citadelia entry E stone_4 {195 198 186 255}
+palette citadelia entry F wood_0 {46 28 36 255}
+palette citadelia entry G wood_1 {86 48 41 255}
+palette citadelia entry H wood_2 {132 80 48 255}
+palette citadelia entry I wood_3 {179 124 70 255}
+palette citadelia entry J wood_4 {219 173 112 255}
+palette citadelia entry K roof_0 {94 23 52 255}
+palette citadelia entry L roof_1 {152 40 60 255}
+palette citadelia entry M roof_2 {204 69 64 255}
+palette citadelia entry N roof_3 {240 122 102 255}
+palette citadelia entry O wall_0 {139 108 91 255}
+palette citadelia entry P wall_1 {189 155 122 255}
+palette citadelia entry Q wall_2 {227 202 159 255}
+palette citadelia entry R wall_3 {248 237 208 255}
+palette citadelia entry S water_0 {30 49 88 255}
+palette citadelia entry T water_1 {45 86 131 255}
+palette citadelia entry U water_2 {66 135 173 255}
+palette citadelia entry V water_3 {120 185 203 255}
+palette citadelia entry W water_4 {196 232 227 255}
+palette citadelia entry X snow_0 {149 171 204 255}
+palette citadelia entry Y snow_1 {194 213 231 255}
+palette citadelia entry Z snow_2 {245 250 249 255}
+palette citadelia entry a ink {21 19 31 255}
+palette citadelia entry b dusk_0 {28 33 64 255}
+palette citadelia entry c dusk_1 {46 58 102 255}
+palette citadelia entry d dusk_2 {76 91 144 255}
+palette citadelia entry e dusk_3 {124 138 184 255}
+palette citadelia entry f grass_0 {47 74 48 255}
+palette citadelia entry g grass_1 {76 108 52 255}
+palette citadelia entry h grass_2 {116 148 64 255}
+palette citadelia entry i grass_3 {158 180 79 255}
+palette citadelia entry j grass_4 {208 208 119 255}
+palette citadelia entry k leaf_0 {27 66 49 255}
+palette citadelia entry l leaf_1 {42 103 64 255}
+palette citadelia entry m leaf_2 {73 140 70 255}
+palette citadelia entry n leaf_3 {125 180 85 255}
+palette citadelia entry o pine_0 {19 41 58 255}
+palette citadelia entry p pine_1 {28 70 75 255}
+palette citadelia entry q pine_2 {48 102 95 255}
+palette citadelia entry r pine_3 {92 145 129 255}
+palette citadelia entry s wheat_0 {223 165 53 255}
+palette citadelia entry t wheat_1 {243 205 90 255}
+palette citadelia entry u wheat_2 {251 235 162 255}
+palette citadelia entry v clay_0 {74 31 40 255}
+palette citadelia entry w clay_1 {127 52 40 255}
+palette citadelia entry x clay_2 {179 85 47 255}
+palette citadelia entry y clay_3 {218 129 69 255}
+palette citadelia entry z clay_4 {244 184 128 255}
+palette citadelia ramp bloom 1 2 3 base 1
+palette citadelia ramp clay v w x y z base 2
+palette citadelia ramp dusk b c d e base 2
+palette citadelia ramp glow M 4 t u base 1
+palette citadelia ramp grass f g h i j base 2
+palette citadelia ramp leaf k l m n base 2
+palette citadelia ramp pine o p q r base 2
+palette citadelia ramp roof K L M N base 2
+palette citadelia ramp royal 5 6 7 base 1
+palette citadelia ramp skin O 8 z R base 2
+palette citadelia ramp snow e X Y Z base 2
+palette citadelia ramp soil 0 O P base 1
+palette citadelia ramp stone A B C D E base 2
+palette citadelia ramp wall O P Q R base 2
+palette citadelia ramp water S T U V W base 2
+palette citadelia ramp wheat H I s t u base 2
+palette citadelia ramp wood F G H I J base 2
 palette db16 entry . transparent {0 0 0 0}
 palette db16 entry a gray {117 113 97 255}
 palette db16 entry b blue {89 125 206 255}
