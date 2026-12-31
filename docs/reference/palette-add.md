@@ -8,7 +8,7 @@ pxo palette add <key> <color> <name> [flags]
 
 ## Arguments
 
-- `<key>`: text; grid key, key_width characters long
+- `<key>`: text; grid key: one character, or two after palette widen; letters, digits and signs, but not a space or any of " ' \ # @ % : + - , . _
 - `<color>`: color: key, name, ramp step, #hex or .; a #hex color
 - `<name>`: text; entry name
 

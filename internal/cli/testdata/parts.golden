@@ -165,7 +165,7 @@ $ pxo part add bad-name o
 exit 1
 --- stderr
 error[usage]: invalid name "bad-name"
-hint: names are letters, digits and _, start with a letter or _, and are at most 64 characters; transparent, none, key and name are reserved
+hint: did you mean "bad_name"? names are letters, digits and _, start with a letter or _, and are at most 64 characters; transparent, none, key and name are reserved
 
 $ pxo part add ragged oo,o --json
 exit 2

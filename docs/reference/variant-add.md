@@ -14,7 +14,7 @@ pxo variant add <name> [flags]
 
 - `--ramp <string>`: new colors per ramp, one per step: "glass=#29366f,#3b5dc9 liquid=#000,#fff"
 - `--set <string>`: new colors per palette entry: "shine=#94b0c2 ink=#000"
-- `--swap <string>`: give a ramp the colors another of its length has now: "leaves=snow"
+- `--swap <string>`: give a ramp the colors another of its length has now: "leaves=snow bark=stone"
 
 ## Common flags
 
@@ -37,6 +37,7 @@ In a `pxo run` script, write the same line without `pxo` and without the common 
 ```sh
 pxo variant add night --ramp 'glass=#29366f,#3b5dc9,#41a6f6' --set 'shine=#94b0c2'
 pxo variant add winter --swap leaves=snow
+pxo variant add frost --swap 'leaves=snow bark=stone'
 ```
 
 Related: `palette add`, `palette library`, `palette list`, `palette load`, `palette rename`, `palette rm`, `palette save`, `palette set`, `palette tidy`, `palette widen`, `ramp add`, `ramp gen`, `ramp rm`, `recolor`, `variant list`, `variant rm`

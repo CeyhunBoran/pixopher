@@ -56,13 +56,14 @@ func (variantAddOp) Spec() Spec {
 		Summary: "Add a recolor variant: palette overrides, without copying any pixels",
 		Args: []ArgSpec{
 			{Name: "name", Kind: KindString, Required: true, Help: "variant name"},
-			{Name: "ramp", Kind: KindString, Flag: true, Help: `new colors per ramp, one per step: "glass=#29366f,#3b5dc9 liquid=#000,#fff"`},
-			{Name: "set", Kind: KindString, Flag: true, Help: `new colors per palette entry: "shine=#94b0c2 ink=#000"`},
-			{Name: "swap", Kind: KindString, Flag: true, Help: `give a ramp the colors another of its length has now: "leaves=snow"`},
+			{Name: "ramp", Kind: KindString, Flag: true, Help: `new colors per ramp, one per step: "glass=#29366f,#3b5dc9 liquid=#000,#fff"`, Several: "glass=#29366f,#3b5dc9 liquid=#000,#fff"},
+			{Name: "set", Kind: KindString, Flag: true, Help: `new colors per palette entry: "shine=#94b0c2 ink=#000"`, Several: "shine=#94b0c2 ink=#000"},
+			{Name: "swap", Kind: KindString, Flag: true, Help: `give a ramp the colors another of its length has now: "leaves=snow bark=stone"`, Several: "leaves=snow bark=stone"},
 		},
 		Examples: []string{
 			"variant add night --ramp 'glass=#29366f,#3b5dc9,#41a6f6' --set 'shine=#94b0c2'",
 			"variant add winter --swap leaves=snow",
+			"variant add frost --swap 'leaves=snow bark=stone'",
 		},
 	}
 }

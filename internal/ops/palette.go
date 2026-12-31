@@ -85,8 +85,12 @@ func nameArg(arg, name string) error {
 	if doc.ValidName(name) {
 		return nil
 	}
+	try := ""
+	if s := strings.NewReplacer("-", "_", " ", "_", ".", "_").Replace(name); doc.ValidName(s) {
+		try = fmt.Sprintf("did you mean %q? ", s)
+	}
 	return errs.New(errs.Usage, "invalid name %q", name).
-		WithHint("names are letters, digits and _, start with a letter or _, and are at most %d characters; transparent, none, key and name are reserved", doc.MaxNameLen).
+		WithHint("%snames are letters, digits and _, start with a letter or _, and are at most %d characters; transparent, none, key and name are reserved", try, doc.MaxNameLen).
 		WithArg(arg)
 }
 
@@ -226,7 +230,7 @@ func (paletteAddOp) Spec() Spec {
 	return Spec{
 		Name: "palette add", Group: "palette", Summary: "Add a palette entry at the end", Mutates: true,
 		Args: []ArgSpec{
-			{Name: "key", Kind: KindString, Required: true, Help: "grid key, key_width characters long"},
+			{Name: "key", Kind: KindString, Required: true, Help: `grid key: one character, or two after palette widen; letters, digits and signs, but not a space or any of " ' \ # @ % : + - , . _`},
 			{Name: "color", Kind: KindColor, Required: true, Help: "a #hex color"},
 			{Name: "name", Kind: KindString, Required: true, Help: "entry name"},
 		},

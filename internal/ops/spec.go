@@ -46,6 +46,9 @@ type ArgSpec struct {
 	Default  string   // default in text form, shown in help and omitted from logged lines
 	Enum     []string // allowed values for KindEnum; for KindRect, words taken in place of a rect
 	Help     string
+	// Several is an example value of a flag that takes several items in one
+	// value, for the hint when the flag is given twice.
+	Several string
 }
 
 // Spec describes an op. It is the single source for the op's CLI command,

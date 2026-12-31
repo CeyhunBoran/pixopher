@@ -63,7 +63,7 @@ func (gridOp) Spec() Spec {
 		Args: []ArgSpec{
 			{Name: "at", Kind: KindPoint, Required: true, Help: "top-left of the grid; the grid may reach off the canvas"},
 			{Name: "grid", Kind: KindGrid, Required: true, Help: "rows joined by commas, or one row per line on stdin when not given; . leaves a pixel alone, _ erases it"},
-			{Name: "legend", Kind: KindString, Flag: true, Help: `letters for this call only, such as "s=skin S=skin_dark"`},
+			{Name: "legend", Kind: KindString, Flag: true, Help: `letters for this call only, such as "s=skin S=skin_dark"`, Several: "s=skin S=skin_dark"},
 			{Name: "opaque", Kind: KindBool, Flag: true, Help: ". erases instead of leaving the pixel alone"},
 		},
 		Examples: []string{"grid 0,0 .oo.,oRRo,.oo.", "grid 4,2 sss,sSs --legend 's=skin S=skin_dark'", "grid 2,2 o_o,_o_ --opaque"},

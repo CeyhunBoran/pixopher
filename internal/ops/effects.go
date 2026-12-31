@@ -239,7 +239,7 @@ func (shadeOp) Spec() Spec {
 			lightArgSpec,
 			{Name: "style", Kind: KindEnum, Flag: true, Enum: []string{fx.ShadeHard, fx.ShadeSoft, fx.ShadeRim}, Default: fx.ShadeHard, Help: "hard: one shadow and one light; soft: two of each, dithered; rim: edges only"},
 			{Name: "strength", Kind: KindNumber, Flag: true, Default: "1", Help: "ramp steps per level of light, up to 4"},
-			{Name: "region-light", Kind: KindString, Flag: true, Help: "another light inside regions: %face=top,%hat=left; the document remembers them for later calls, and none forgets them all"},
+			{Name: "region-light", Kind: KindString, Flag: true, Help: "another light inside regions: %face=top,%hat=left; the document remembers them for later calls, and none forgets them all", Several: "%face=top,%hat=left"},
 			noRegionLightsArg,
 			{Name: "occluder", Kind: KindString, Flag: true, Help: "regions that cast a shadow away from the light: %brim,%chin"},
 			{Name: "shadow", Kind: KindInt, Flag: true, Help: "length of the occluders' shadow in pixels, default 2"},
