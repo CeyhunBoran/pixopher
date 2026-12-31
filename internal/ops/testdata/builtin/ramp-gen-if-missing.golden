@@ -1,0 +1,45 @@
+$ ramp gen skin #e0a070 --if-missing
+$ ramp gen skin #3b5dc9 --if-missing
+changed 0  bbox 0,0 0,0  meta true
+--- document
+pixopher = 1
+size = [8, 8]
+rev = 0
+key_width = 1
+
+[palette]
+"." = ["#00000000", "transparent"]
+o = ["#1a1c2c", "ink"]
+p = ["#5d275d", "plum"]
+r = ["#b13e53", "red"]
+c = ["#ef7d57", "coral"]
+y = ["#ffcd75", "yellow"]
+l = ["#a7f070", "lime"]
+g = ["#38b764", "green"]
+t = ["#257179", "teal"]
+n = ["#29366f", "navy"]
+b = ["#3b5dc9", "blue"]
+s = ["#41a6f6", "sky"]
+i = ["#73eff7", "ice"]
+w = ["#f4f4f4", "white"]
+f = ["#94b0c2", "fog"]
+a = ["#566c86", "ash"]
+d = ["#333c57", "dusk"]
+e = ["#703f3a", "skin_0"]
+h = ["#965d4c", "skin_1"]
+j = ["#bb7d5e", "skin_2"]
+k = ["#e0a070", "skin_3"]
+m = ["#fbc894", "skin_4"]
+
+[ramps]
+blue = ["n", "b", "s", "i"]
+gray = ["o", "d", "a", "f", "w"]
+green = ["t", "g", "l"]
+skin = { steps = ["e", "h", "j", "k", "m"], base = "k" }
+warm = { steps = ["p", "r", "c", "y"], base = "c" }
+
+[[layers]]
+name = "main"
+
+[[frames]]
+duration_ms = 100

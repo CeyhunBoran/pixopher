@@ -3,6 +3,7 @@ package ops
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/CeyhunBoran/pixopher/internal/color"
@@ -36,8 +37,9 @@ func (rampGenOp) Spec() Spec {
 			{Name: "steps", Kind: KindInt, Flag: true, Help: fmt.Sprintf("how many colors, 2 to %d (default: the number of --keys, else %d)", MaxRampSteps, DefaultRampSteps)},
 			{Name: "hue-shift", Kind: KindNumber, Flag: true, Default: DefaultHueShift, Help: fmt.Sprintf("degrees the hue turns per step, toward blue-purple in the dark and yellow in the light, 0 to %d", MaxHueShift)},
 			{Name: "keys", Kind: KindString, Flag: true, Help: `palette keys for the steps, darkest first, such as "S s t T" (default: free keys)`},
+			{Name: "if-missing", Kind: KindBool, Flag: true, Help: "keep a ramp that already has this name, whatever its colors, instead of failing"},
 		},
-		Examples: []string{"ramp gen skin '#e0a070'", "ramp gen skin '#e0a070' --steps 4 --hue-shift 12 --keys 'S s t T'", "ramp gen moss green"},
+		Examples: []string{"ramp gen skin '#e0a070'", "ramp gen skin '#e0a070' --steps 4 --hue-shift 12 --keys 'S s t T'", "ramp gen moss green", "ramp gen steel '#959e9d' --if-missing"},
 	}
 }
 
@@ -47,9 +49,11 @@ func (rampGenOp) Apply(ctx *Ctx, args Args) error {
 	if err := nameArg("name", name); err != nil {
 		return err
 	}
-	if _, ok := d.Ramps[name]; ok {
+	old, exists := d.Ramps[name]
+	if exists && !args.Bool("if-missing") {
+		// Not "ramp rm": the entries name_0 and up would stay and be in the way.
 		return errs.New(errs.AlreadyExists, "ramp %q already exists", name).
-			WithHint("pick another name, or remove it first: ramp rm %s", name).WithArg("name")
+			WithHint("it has %d steps; use it (--if-missing keeps it instead of failing), or pick another name", len(old.Steps)).WithArg("name")
 	}
 	keys := strings.Fields(args.String("keys"))
 	n := DefaultRampSteps
@@ -73,6 +77,10 @@ func (rampGenOp) Apply(ctx *Ctx, args Args) error {
 	shift := float64(args.Number("hue-shift")) / NumberScale
 	if shift < 0 || shift > MaxHueShift {
 		return errs.New(errs.Usage, "--hue-shift is 0 to %d degrees", MaxHueShift).WithArg("hue-shift")
+	}
+	if exists {
+		keepRamp(ctx, name, n, keys)
+		return nil
 	}
 	base, err := color.Resolve(d, args.String("base"))
 	if err != nil {
@@ -131,6 +139,24 @@ func (rampGenOp) Apply(ctx *Ctx, args Args) error {
 	ctx.ramp, ctx.ramps = new(rampReport(d, d.Ramps[name])), append(ctx.ramps, name)
 	warnTwin(ctx, steps[at], had)
 	return nil
+}
+
+// keepRamp reports the ramp called name, which ramp gen --if-missing leaves as
+// it is, and warns when its steps or keys are not the n steps and the keys
+// asked for: later lines may count on those.
+func keepRamp(ctx *Ctx, name string, n int, keys []string) {
+	r := rampReport(ctx.Doc, ctx.Doc.Ramps[name])
+	ctx.ramp, ctx.ramps = &r, append(ctx.ramps, name)
+	var differs []string
+	if len(r.Steps) != n {
+		differs = append(differs, fmt.Sprintf("%d steps, not %d", len(r.Steps), n))
+	}
+	if len(keys) > 0 && !slices.Equal(keys, r.Steps) {
+		differs = append(differs, fmt.Sprintf("the keys %s, not %s", strings.Join(r.Steps, " "), strings.Join(keys, " ")))
+	}
+	if len(differs) > 0 {
+		ctx.Warn("ramp %s was there already and is kept: it has %s", name, strings.Join(differs, ", and "))
+	}
 }
 
 // warnTwin warns when one of the first had entries has the color of base, the

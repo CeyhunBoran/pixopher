@@ -4160,3 +4160,10 @@ A finished scene of 192x128 with 8 frames gave 55 KB of findings, mostly the sam
   colors (an ink outline is often in none), and adding colors (the palette would grow by itself).
 - **Grammar**: `aa` with the usual `--layer`, `--frame` and `--mask`. A flag can still be added. Rejected: `--strength`
   (kept forever, and it invites blur), and `outline --aa` (it can't soften an edge between two fills).
+
+**D181: `ramp gen --if-missing`, an empty `lint`, and warnings in `version`** (2026-12-31)
+*Status*: current. From using the CLI for the art of a game.
+- **`--if-missing` keeps any ramp of that name**, and warns when the number of steps or the keys differ.
+  Rejected: failing when the steps differ (scripts would still stop at many built-in palettes), and keeping it
+  silently. *Cost*: `steel:4` can be another shade than the script's author saw. There is no `--replace`:
+  what happens to pixels and variants that use the old steps is open.

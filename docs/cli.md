@@ -135,7 +135,7 @@ many times the image was enlarged. The text says the same:
 {"ok": true, "rev": 0, "changed": 46, "bbox": [0, 0, 8, 8], "size": [8, 8], "scale": 4, "colors": 5, "warnings": []}
 ```
 
-`ramp gen` adds the ramp it made, in the form `palette list` has it: `base` is
+`ramp gen` adds the ramp it made, or kept with `--if-missing`, in the form `palette list` has it: `base` is
 the position of the base step, from 0. The text gets a second line,
 `ramp gem  b c [d] e f`.
 
@@ -319,8 +319,8 @@ pxo palette save <out.(hex|gpl|pal|ase|png)>
 pxo palette tidy [--unused]
 pxo palette widen
 pxo ramp add <name> <entry>... [--base entry] | rm <name>
-pxo ramp gen <name> <color> [--steps 5] [--hue-shift 10] [--keys "a b c d"]
-pxo variant add <name> [--ramp 'glass=#hex,...'] [--set 'entry=#hex'] [--swap 'ramp=ramp']
+pxo ramp gen <name> <color> [--steps 5] [--hue-shift 10] [--keys "a b c d"] [--if-missing]
+pxo variant add <name> [--ramp 'glass=#hex,...'] [--set 'entry=#hex'] [--swap 'ramp=ramp ...']
 pxo variant list | rm <name>
 pxo recolor <from>=<to>... [--region rect|%r] | --variant <name>
 ```

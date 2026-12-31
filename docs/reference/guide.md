@@ -125,7 +125,7 @@ palette:
   palette tidy [--unused]
   palette widen
   ramp add <name> <step> [<step> ...] [--base string]
-  ramp gen <name> <base> [--steps int] [--hue-shift 10] [--keys string]
+  ramp gen <name> <base> [--steps int] [--hue-shift 10] [--keys string] [--if-missing]
   ramp rm <name>
   recolor [<pair> ...] [--region rect] [--variant string]
   variant add <name> [--ramp string] [--set string] [--swap string]

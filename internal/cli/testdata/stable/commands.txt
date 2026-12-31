@@ -709,6 +709,7 @@ command ramp add: requires name step
 command ramp add: works in scripts
 command ramp gen
 command ramp gen --hue-shift type=number short="" default="10" repeat=false min=0
+command ramp gen --if-missing type=bool short="" default="" repeat=false min=0
 command ramp gen --keys type=string short="" default="" repeat=false min=0
 command ramp gen --steps type=int short="" default="" repeat=false min=0
 command ramp gen argument 1 name type=string short="" default="" repeat=false min=0

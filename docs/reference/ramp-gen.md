@@ -16,6 +16,7 @@ pxo ramp gen <name> <base> [flags]
 - `--steps <int>`: how many colors, 2 to 16 (default: the number of --keys, else 5)
 - `--hue-shift <number>`: degrees the hue turns per step, toward blue-purple in the dark and yellow in the light, 0 to 60 (default `10`)
 - `--keys <string>`: palette keys for the steps, darkest first, such as "S s t T" (default: free keys)
+- `--if-missing`: keep a ramp that already has this name, whatever its colors, instead of failing
 
 ## Common flags
 
@@ -44,6 +45,7 @@ In a `pxo run` script, write the same line without `pxo` and without the common 
 pxo ramp gen skin '#e0a070'
 pxo ramp gen skin '#e0a070' --steps 4 --hue-shift 12 --keys 'S s t T'
 pxo ramp gen moss green
+pxo ramp gen steel '#959e9d' --if-missing
 ```
 
 Related: `palette add`, `palette library`, `palette list`, `palette load`, `palette rename`, `palette rm`, `palette save`, `palette set`, `palette tidy`, `palette widen`, `ramp add`, `ramp rm`, `recolor`, `variant add`, `variant list`, `variant rm`
