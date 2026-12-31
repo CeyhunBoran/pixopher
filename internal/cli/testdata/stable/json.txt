@@ -182,6 +182,7 @@ json lint .counts.info number
 json lint .counts.warn number
 json lint .disabled list
 json lint .disabled[] string
+json lint .empty bool
 json lint .findings list
 json lint .findings[] object
 json lint .findings[].at list

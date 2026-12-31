@@ -4167,3 +4167,6 @@ A finished scene of 192x128 with 8 frames gave 55 KB of findings, mostly the sam
   Rejected: failing when the steps differ (scripts would still stop at many built-in palettes), and keeping it
   silently. *Cost*: `steel:4` can be another shade than the script's author saw. There is no `--replace`:
   what happens to pixels and variants that use the old steps is open.
+- **`lint --json` has `"empty": true` only when nothing is drawn**, as with `disabled` and `omitted`. Rejected: always
+  writing it, and a text in `warnings` (a program would have to read prose). It is no finding, so a
+  new document still passes `--fail-on`.

@@ -55,6 +55,7 @@ type LintReport struct {
 	Omitted  map[string]int `json:"omitted,omitempty"`  // by rule, how many findings --limit left out
 	Counts   LintCounts     `json:"counts"`             // of every finding, the omitted ones too
 	Disabled []string       `json:"disabled,omitempty"` // the rules that didn't run because [lint] disable lists them; none with --rule
+	Empty    bool           `json:"empty,omitempty"`    // nothing is drawn in the document, reference layers aside
 	failOn   lint.Severity
 }
 
@@ -129,7 +130,7 @@ func (lintOp) Observe(d *doc.Doc, args Args) (Report, error) {
 	if !va.Has("layer") {
 		va["composite"] = true // the default
 	}
-	r := &LintReport{failOn: lint.Severity(args.String("fail-on"))}
+	r := &LintReport{Empty: lint.Empty(d), failOn: lint.Severity(args.String("fail-on"))}
 	if len(only) == 0 {
 		r.Disabled = d.Lint.Disable
 	}
@@ -263,7 +264,7 @@ func plural(n int, noun string) string {
 }
 
 // Text is the human form: one line per finding with its hint on the next,
-// then a summary, what --limit left out, and the rules that are switched off.
+// then a summary, what --limit left out, whether nothing is drawn yet, and the rules that are switched off.
 //
 //	warn  orphan-pixel  12,7  single pixel of "skin_dark" surrounded by "skin"
 //	      hint: paint it skin to clean it up, or leave it ...
@@ -275,7 +276,13 @@ func (r *LintReport) Text() string {
 	if len(r.Disabled) > 0 {
 		off = "disabled: " + strings.Join(r.Disabled, ", ") + "\n"
 	}
+	if r.Empty {
+		off = "nothing drawn yet\n" + off
+	}
 	if len(r.Findings) == 0 {
+		if r.Empty {
+			return off // "no findings" would read as praise
+		}
 		return "no findings\n" + off
 	}
 	rw, aw := 0, 0

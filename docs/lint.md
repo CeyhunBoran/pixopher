@@ -15,7 +15,8 @@ warn  orphan-pixel      12,7  single pixel of "skin_dark" surrounded by "skin"
 
 A finding is one line, with its hint on the line below. A clean document
 prints `no findings`. When `[lint] disable` lists rules, a last line names them:
-`disabled: banding, orphan-pixel`.
+`disabled: banding, orphan-pixel`. A document with nothing drawn, reference layers
+aside, prints `nothing drawn yet` instead, so that it doesn't read as praise.
 
 `--json` prints one object:
 
@@ -23,6 +24,8 @@ prints `no findings`. When `[lint] disable` lists rules, a last line names them:
 {"ok":true,"frame":0,"findings":[{"rule":"orphan-pixel","severity":"warn","at":[12,7],"message":"...","hint":"..."}],"counts":{"error":1,"warn":1,"info":0}}
 ```
 
+`"empty":true` is there only when nothing is drawn in the whole document, reference
+layers aside; it is not a finding, so `--fail-on` ignores it.
 `disabled` lists the rules that didn't run because the document
 [switches them off](#config-done), such as `"disabled":["banding"]`. It is left
 out when there are none, and with `--rule`, which runs just the rules it names.
