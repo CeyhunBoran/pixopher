@@ -2742,13 +2742,20 @@
           "type": "string",
           "flag": true,
           "help": "palette keys for the steps, darkest first, such as \"S s t T\" (default: free keys)"
+        },
+        {
+          "name": "if-missing",
+          "type": "bool",
+          "flag": true,
+          "help": "keep a ramp that already has this name, whatever its colors, instead of failing"
         }
       ],
       "common": "change",
       "examples": [
         "pxo ramp gen skin '#e0a070'",
         "pxo ramp gen skin '#e0a070' --steps 4 --hue-shift 12 --keys 'S s t T'",
-        "pxo ramp gen moss green"
+        "pxo ramp gen moss green",
+        "pxo ramp gen steel '#959e9d' --if-missing"
       ]
     },
     {

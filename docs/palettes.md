@@ -270,6 +270,13 @@ color in OKLCH space:
   steps move apart or closer to keep it. When `--steps` colors can't, it is a
   `usage` error that says how many fit.
 
+`--if-missing` keeps a ramp that already has the name and changes nothing, so a
+script also works with a palette that has, say, its own `steel`. The output shows the ramp
+that is there. A warning says when its number of steps or its keys are not the ones asked
+for (5 steps when neither flag is given). In such a script write `steel`, `steel+1` or
+`steel:0`, not `steel_0`: the entries of the kept ramp can have other names. Without the
+flag an existing ramp is `already_exists`.
+
 `<base>` is any color: `'#e0a070'`, or a palette color such as `green`, which
 the new entries copy. `--steps` is 2 to 16 and defaults to the number of
 `--keys`, else 5: two steps below the base, so that a selective outline stays

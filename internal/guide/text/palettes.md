@@ -14,7 +14,7 @@ pxo palette list
 ```
 
 - **Plan by material.** One ramp each for skin, cloth, metal and so on, with 3 to 5 steps. Share the darkest color between ramps to save colors and tie the sprite together.
-- `ramp gen` makes the entries `ruby_0` (darkest) to `ruby_3` and the ramp `ruby`. Default: 5. The result has the ramp's keys, also when a script made it. `ramp add` makes a ramp from entries you already have, dark to light: `pxo ramp add rust plum red coral`.
+- `ramp gen` makes the entries `ruby_0` (darkest) to `ruby_3` and the ramp `ruby`. Default: 5. The result has the ramp's keys, also when a script made it. In a script for any palette, `--if-missing` keeps a ramp that is there. `ramp add` makes a ramp from entries you already have, dark to light: `pxo ramp add rust plum red coral`.
 - A ramp's **base** is the step its bare name means. `palette list` shows it in brackets: `ramp warm p r [c] y`. Fill shapes with the base, so there is room to go darker and lighter. `ramp add --base` chooses it.
 - **`shade`, `highlight` and `outline --selective` need ramps.** They move a pixel along its own ramp, and leave a color that is in no ramp alone. Put one into a ramp with `ramp gen cloth KEY`, then `palette tidy`.
 - **Neighbors on a ramp must differ clearly.** `lint` reports `low-contrast-ramp` when two steps look the same at real size.
@@ -58,7 +58,7 @@ pxo palette load db16 --remap -f fox.pxo
 - The dark outline color is `ink` in all.
 - **A color can be in several ramps.** `shade` uses the one it is the base of, else the first by name. So fill with a ramp's name (`skin`), and white fur or cloth with `bone` where there is one.
 - When you change palettes, a ramp of the drawing that stays keeps its name, and the new palette's comes as `fire_db16`. `--remap --match-ramps` repaints `fire` in the new `fire`. Keys can differ from the library's: run `palette list` before you draw on.
-- **Stay in one palette**, so that everything looks lit by the same light. Use 3 to 5 steps for each material. `lint` reports `many-colors` when a small canvas has too many.
+- **Stay in one palette**. Use 3 to 5 steps for each material. `lint` reports `many-colors` when a small canvas has too many.
 
 ## Palettes from elsewhere
 
@@ -69,9 +69,9 @@ pxo ellipse 8,8 6,6 cream -f hero.pxo
 pxo palette load '#1a1c2c=ink,#b13e53=red,#ffcd75=gold' --remap -f hero.pxo
 ```
 
-- Files can be `.hex`, `.gpl`, `.pal`, `.ase`, or a `.png` with one pixel per color. A list of hex colors works in their place, with a name after `=` when you want to choose it.
-- `palette load` keeps the colors you have already drawn with, so the sprite looks the same. `--remap` repaints it with the closest new colors, and keeps the steps of a ramp apart where it can. Look at it, and read the warnings: close shades can become one.
-- A palette file holds no ramps. An old ramp stays when you drew with two or more of its steps; a warning names each one that goes though you had drawn with it. With `--remap` it stays when its new colors still go from dark to light. Add `--ramps auto` to have the colors grouped by hue (`blues`, `browns`), then run `palette list` for the new keys and ramps. It is a guess: where it is off, `ramp add` your own.
+- Files can be `.hex`, `.gpl`, `.pal`, `.ase`, or a `.png` with one pixel per color. A list of hex colors works too, each with a name after `=` if you like.
+- `palette load` keeps the colors you have already drawn with, so the sprite looks the same. `--remap` repaints it with the closest new colors, and keeps the steps of a ramp apart where it can. Read the warnings: close shades can become one.
+- A palette file holds no ramps. An old ramp stays when you drew with two or more of its steps; a warning names each one that goes though you had drawn with it. With `--remap` it stays when its new colors still go from dark to light. Add `--ramps auto` to have the colors grouped by hue (`blues`, `browns`), then run `palette list` for the new keys and ramps. Where it guesses wrong, `ramp add` your own.
 - `palette save` is a command of its own, not a script line; over MCP it is `pixopher_export` with such a file name, where a `.png` is the drawing. `.gpl` and `.ase` keep the names; `.hex`, `.pal` and `.png` hold just the colors.
 - Over 82 colors need two-character keys: `palette widen` doubles every key (`o` becomes `oo`).
 
@@ -83,7 +83,7 @@ pxo import knight@4x.png knight.pxo --detect-scale
 pxo layer import sketch.png sketch --reference --pixelate 16x16 -f hero.pxo
 ```
 
-- Pixel art keeps its own colors by default. It is often saved enlarged: `--detect-scale` brings it back to its real size. Give a JPEG `--palette quantize:N` too, because saving it made many near-equal colors. For a photo or a painting use `--pixelate` and `--palette quantize:N` together.
+- Pixel art keeps its own colors by default. It is often saved enlarged: `--detect-scale` brings it back to its real size. Give a JPEG `--palette quantize:N` too. For a photo or painting add `--pixelate`.
 - `import` makes a document, from an animation with `--frames` or a sprite sheet with `--sheet 8x1`. `layer import` adds a layer to one, in the document's own colors unless you pass `--palette keep`, and works in a script.
 - `--reference` makes it a picture to draw over: faint, locked, below everything. You see it in `look`, and it stays out of `export`, `lint` and `show --composite`. `show --layer sketch` reads its pixels. When you are done, leave it, or `layer unlock sketch` and `layer rm sketch`.
-- An import is a start, not a finished sprite. Lines thinner than half a new pixel are lost, so redraw them. Automatic ramps can join two materials: check `palette list` before you `shade`. Clean it up: `look`, then `lint`, then fix stray pixels and outlines by hand.
+- Lines thinner than half a new pixel are lost, so redraw them. Automatic ramps can join two materials, so check `palette list` before you `shade`. Clean it up: `look`, then `lint`, then fix stray pixels and outlines by hand.
