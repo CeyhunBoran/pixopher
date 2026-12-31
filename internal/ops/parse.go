@@ -65,7 +65,11 @@ func Split(specs []ArgSpec, tokens []string) (pos []string, flags map[string]str
 			return nil, nil, unknownFlag(specs, strings.SplitN(t, "=", 2)[0])
 		}
 		if _, dup := flags[a.Name]; dup {
-			return nil, nil, errs.New(errs.Usage, "--%s is given twice", a.Name).WithArg(a.Name)
+			e := errs.New(errs.Usage, "--%s is given twice", a.Name).WithArg(a.Name)
+			if a.Several != "" {
+				e = e.WithHint("put them all in one value: --%s '%s'", a.Name, a.Several)
+			}
+			return nil, nil, e
 		}
 		if !hasVal && a.Kind != KindBool {
 			if i+1 == len(tokens) {

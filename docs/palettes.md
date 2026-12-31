@@ -56,6 +56,10 @@ pxo ramp gen skin '#e0a070' --steps 4 --hue-shift 12 --keys "S s t T"   # [done]
 pxo ramp rm skin                       # [done]
 ```
 
+A key is one character, or two after [`palette widen`](#widen-done): a letter, a digit or a
+sign, but not a space or any of `" ' \ # @ % : + - , . _`. That leaves 82 keys of one
+character.
+
 Entries are picked by key or name (`key:` and `name:` force one); ramp steps
 and hex colors don't pick an entry. `add` and `set` take `#hex` colors.
 Removing an entry renumbers the entries after it on every cel and part, which
@@ -302,7 +306,7 @@ pxo export out/potion-{variant}.png --variants all
 pxo look --variants
 ```
 
-- A flag can't be given twice, so each takes several pairs separated by
+- A flag can't be given twice (the error's hint shows how to write several), so each takes several pairs separated by
   spaces inside quotes: `--ramp 'glass=#111,#222,#333 liquid=#444,#555,#666'`,
   `--set 'shine=#fff ink=#000'`, `--swap 'leaves=snow bark=stone'`.
 - `--ramp` takes one `#hex` color per step, darkest first. `--set` takes a

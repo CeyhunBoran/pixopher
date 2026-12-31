@@ -2420,7 +2420,7 @@
           "type": "string",
           "flag": false,
           "required": true,
-          "help": "grid key, key_width characters long"
+          "help": "grid key: one character, or two after palette widen; letters, digits and signs, but not a space or any of \" ' \\ # @ % : + - , . _"
         },
         {
           "name": "color",
@@ -2846,13 +2846,14 @@
           "name": "swap",
           "type": "string",
           "flag": true,
-          "help": "give a ramp the colors another of its length has now: \"leaves=snow\""
+          "help": "give a ramp the colors another of its length has now: \"leaves=snow bark=stone\""
         }
       ],
       "common": "change",
       "examples": [
         "pxo variant add night --ramp 'glass=#29366f,#3b5dc9,#41a6f6' --set 'shine=#94b0c2'",
-        "pxo variant add winter --swap leaves=snow"
+        "pxo variant add winter --swap leaves=snow",
+        "pxo variant add frost --swap 'leaves=snow bark=stone'"
       ]
     },
     {

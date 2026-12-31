@@ -33,7 +33,7 @@ pxo look --variants
 pxo export 'gem-{variant}.png' --variants all
 ```
 
-`pxo recolor ruby=blue` repaints the pixels. Both map step to step, so the ramps need equally many steps.
+`pxo recolor ruby=blue` repaints the pixels. Both map step to step, so the ramps need equally many steps. Put several swaps in one value: `--swap 'ruby=blue moss=gem'`.
 
 ## Choosing a built-in palette
 
@@ -91,7 +91,7 @@ pxo palette load '#1a1c2c=ink,#b13e53=red,#ffcd75=gold' --remap -f hero.pxo
 - `palette load` keeps the colors you have already drawn with, so the sprite looks the same. `--remap` repaints it with the closest new colors, and keeps the steps of a ramp apart where it can. Read the warnings: close shades can become one.
 - A palette file holds no ramps. An old ramp stays when you drew with two or more of its steps; a warning names each one that goes though you had drawn with it. With `--remap` it stays when its new colors still go from dark to light. Add `--ramps auto` to have the colors grouped by hue (`blues`, `browns`), then run `palette list` for the new keys and ramps. Where it guesses wrong, `ramp add` your own.
 - `palette save` is a command of its own, not a script line; over MCP it is `pixopher_export` with such a file name, where a `.png` is the drawing. `.gpl` and `.ase` keep the names; `.hex`, `.pal` and `.png` hold just the colors.
-- Over 82 colors need two-character keys: `palette widen` doubles every key (`o` becomes `oo`).
+- A key is a letter, digit or sign, but not a space or any of `" ' \ # @ % : + - , . _`: 82 of one character. For more colors, `palette widen` doubles every key (`o` becomes `oo`).
 
 ## Images
 
