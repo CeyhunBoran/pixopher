@@ -201,5 +201,5 @@ Global Flags:
 $ pxo version --json
 exit 0
 --- stdout
-{"ok":true,"version":"v0.0.0-test","commit":"abc1234","date":"2026-11-25T09:00:00Z"}
+{"ok":true,"version":"v0.0.0-test","commit":"abc1234","date":"2026-11-25T09:00:00Z","warnings":[]}
 

@@ -46,13 +46,16 @@ type config struct {
 	// tmuxOption reads an option of the tmux pane the viewer runs in, with
 	// what it inherits; nil leaves tmux unasked.
 	tmuxOption func(name string) (string, error)
+	// otherInstall is the warning of version about the program's other
+	// name, or ""; nil doesn't look.
+	otherInstall func() string
 }
 
 func defaultConfig() config {
 	return config{
 		ops: ops.Default, getenv: os.Getenv, now: time.Now,
 		isTerminal: isTerminal, watch: tui.Run, replay: tui.Replay, open: openBrowser,
-		tmuxOption: tmuxOption,
+		tmuxOption: tmuxOption, otherInstall: findOtherInstall,
 	}
 }
 

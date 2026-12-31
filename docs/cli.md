@@ -1130,6 +1130,11 @@ pxo version | help <cmd>
 pxo completion <bash|zsh|fish|powershell> [--name pxo] [--no-descriptions]
 ```
 
+`version` leaves out the commit and the build date when they aren't known, as after
+`go install` (`--json` has them as `none` and `unknown`). When `pxo` and `pixopher` are both
+installed and the other one on `PATH` is another version, a warning says so, in `warnings`
+with `--json`. It reads the version from the file and doesn't run it.
+
 `completion` prints the script that makes a shell complete commands. A script
 works for one command name: `--name` says which, and it is `pixopher` without
 it. An alias of your own works too, as long as it has only letters, digits,
