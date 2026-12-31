@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"os/exec"
 	"runtime/debug"
 	"slices"
 	"strings"
@@ -101,6 +102,71 @@ func TestResolve(t *testing.T) {
 				t.Fatalf("got %+v, want %+v", got, tt.want)
 			}
 		})
+	}
+}
+
+// TestBuildString checks that the version line leaves out what isn't known.
+func TestBuildString(t *testing.T) {
+	for _, tt := range []struct {
+		in   BuildInfo
+		want string
+	}{
+		{BuildInfo{"v0.8.0", DefaultCommit, DefaultDate}, "pixopher v0.8.0"},
+		{BuildInfo{"v0.8.0", "abc", DefaultDate}, "pixopher v0.8.0 (commit abc)"},
+		{BuildInfo{"v0.8.0", DefaultCommit, "2026-01-01"}, "pixopher v0.8.0 (built 2026-01-01)"},
+		{BuildInfo{"v0.8.0", "abc", "2026-01-01"}, "pixopher v0.8.0 (commit abc, built 2026-01-01)"},
+	} {
+		if got := tt.in.String(); got != tt.want {
+			t.Errorf("%+v is %q, want %q", tt.in, got, tt.want)
+		}
+	}
+}
+
+// TestOtherInstall checks when version warns about the program's other name.
+func TestOtherInstall(t *testing.T) {
+	info := func(path, version string) *debug.BuildInfo {
+		return &debug.BuildInfo{Main: debug.Module{Path: path, Version: version}}
+	}
+	for _, tt := range []struct {
+		name, exe, self string
+		other           *debug.BuildInfo // nil: not on PATH
+		want            string
+	}{
+		{"older", "/bin/pxo", "v0.8.0", info(module, "v0.6.0"), "pixopher (/x/pixopher) is v0.6.0, but this pxo is v0.8.0; update both together"},
+		{"windows name", "Pixopher.EXE", "v0.6.0", info(module, "v0.8.0"), "pxo (/x/pxo) is v0.8.0, but this pixopher is v0.6.0; update both together"},
+		{"same", "pxo", "v0.8.0", info(module, "v0.8.0"), ""},
+		{"not installed", "pxo", "v0.8.0", nil, ""},
+		{"another program", "pxo", "v0.8.0", info("example.com/pixopher", "v1.0.0"), ""},
+		{"other unknown", "pxo", "v0.8.0", info(module, "(devel)"), ""},
+		{"self unknown", "pxo", "(devel)", info(module, "v0.8.0"), ""},
+		{"own name", "my-pxo", "v0.8.0", info(module, "v0.6.0"), ""},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			got := otherInstall(tt.exe,
+				func() (*debug.BuildInfo, bool) { return info(module, tt.self), true },
+				func(n string) (string, error) {
+					if tt.other == nil {
+						return "", exec.ErrNotFound
+					}
+					return "/x/" + n, nil
+				},
+				func(string) (*debug.BuildInfo, error) { return tt.other, nil })
+			if got != tt.want {
+				t.Errorf("got %q, want %q", got, tt.want)
+			}
+		})
+	}
+	for _, args := range [][]string{{"version"}, {"version", "--json"}} {
+		var out, errOut strings.Builder
+		cfg := defaultConfig()
+		cfg.otherInstall = func() string { return "pxo is old" }
+		if code := execute(BuildInfo{Version: "v1"}, cfg, args, &out, &errOut); code != 0 {
+			t.Fatalf("exit %d: %s", code, &errOut)
+		}
+		if len(args) == 1 && errOut.String() != "warning: pxo is old\n" ||
+			len(args) == 2 && (errOut.Len() > 0 || !strings.Contains(out.String(), `"warnings":["pxo is old"]`)) {
+			t.Errorf("%v: stdout %q, stderr %q", args, &out, &errOut)
+		}
 	}
 }
 

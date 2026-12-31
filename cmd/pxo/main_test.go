@@ -67,7 +67,7 @@ func TestBothBuild(t *testing.T) {
 	if !bytes.Equal(outs[0], outs[1]) {
 		t.Fatalf("version differs: pixopher %q, pxo %q", outs[0], outs[1])
 	}
-	if want := "pixopher dev (commit none, built unknown)\n"; string(outs[1]) != want {
+	if want := "pixopher dev\n"; string(outs[1]) != want {
 		t.Fatalf("pxo version = %q, want %q", outs[1], want)
 	}
 }

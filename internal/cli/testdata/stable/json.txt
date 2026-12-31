@@ -487,3 +487,4 @@ json version .commit string
 json version .date string
 json version .ok bool
 json version .version string
+json version .warnings list

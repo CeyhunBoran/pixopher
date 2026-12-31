@@ -75,6 +75,9 @@ go install github.com/CeyhunBoran/pixopher/cmd/pixopher@latest
 pixopher version
 ```
 
+They are two separate installs, so update both together. `version` warns when
+the other one is a different version.
+
 Building from source with the version stamped in:
 
 ```sh

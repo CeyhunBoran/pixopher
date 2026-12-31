@@ -4170,3 +4170,4 @@ A finished scene of 192x128 with 8 frames gave 55 KB of findings, mostly the sam
 - **`lint --json` has `"empty": true` only when nothing is drawn**, as with `disabled` and `omitted`. Rejected: always
   writing it, and a text in `warnings` (a program would have to read prose). It is no finding, so a
   new document still passes `--fail-on`.
+- **`version --json` has `warnings`**, always, as other commands do. `commit` and `date` keep `none` and `unknown` there.
