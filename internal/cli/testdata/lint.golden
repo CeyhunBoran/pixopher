@@ -3,6 +3,16 @@ exit 0
 --- stdout
 ok rev 0  +0px
 
+$ pxo lint
+exit 0
+--- stdout
+nothing drawn yet
+
+$ pxo lint --json
+exit 0
+--- stdout
+{"ok":true,"frame":0,"findings":[],"counts":{"error":0,"warn":0,"info":0},"empty":true}
+
 $ pxo palette add s #e0a080 skin
 exit 0
 --- stdout

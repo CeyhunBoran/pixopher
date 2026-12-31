@@ -275,6 +275,7 @@ func TestLookCritique(t *testing.T) {
 
 	// With nothing to report the findings are still there, and empty.
 	s.sh("new clean.pxo --size 4x4")
+	s.sh("fill 0,0 blue -f clean.pxo")
 	table := append(readFile(t, "clean.pxo"), "\n[lint]\ndisable = [\"unused-color\"]\n"...)
 	if err := os.WriteFile("clean.pxo", table, 0o644); err != nil {
 		t.Fatal(err)

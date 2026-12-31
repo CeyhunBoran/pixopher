@@ -34,6 +34,10 @@ func anyPixels(d *doc.Doc) bool {
 	return false
 }
 
+// Empty reports whether nothing is drawn in the document, reference layers
+// aside. No finding says so, because a new document stays quiet.
+func Empty(d *doc.Doc) bool { return !anyPixels(d) }
+
 // emptyLayer: a layer with no pixels in any frame. It is one finding that
 // lists the layers, like unused-color. A document with nothing drawn
 // at all gets none, so a fresh document stays quiet.

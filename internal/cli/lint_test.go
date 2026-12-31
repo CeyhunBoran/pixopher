@@ -22,6 +22,8 @@ func TestLintTranscript(t *testing.T) {
 	s := &session{t: t, env: map[string]string{}, ops: ops.Default}
 
 	s.sh("new hero.pxo --size 7x5 --palette none")
+	s.sh("lint")
+	s.sh("lint --json")
 	s.sh("palette add s #e0a080 skin")
 	s.sh("palette add k #905040 skin_dark")
 	s.sh("fill 0,0 s")
