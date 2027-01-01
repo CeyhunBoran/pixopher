@@ -1,0 +1,8 @@
+{
+  "image": "one-lamp.png",
+  "size": [8, 11],
+  "scale": 1,
+  "sprites": {
+    "lamp": {"rect": [1, 1, 6, 9], "offset": [2, 2], "source_size": [10, 12], "anchors": {"flame": [4, 3]}, "data": {"solid": true}, "anchor_data": {"flame": {"flicker": true, "radius": 24}}}
+  }
+}

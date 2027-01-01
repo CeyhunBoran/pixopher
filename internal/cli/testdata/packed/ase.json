@@ -1,0 +1,18 @@
+{
+  "frames": {
+    "idle/0": {"frame": {"x": 8, "y": 1, "w": 6, "h": 6}, "rotated": false, "trimmed": true, "spriteSourceSize": {"x": 1, "y": 1, "w": 6, "h": 6}, "sourceSize": {"w": 8, "h": 8}, "duration": 100},
+    "idle/1": {"frame": {"x": 8, "y": 8, "w": 5, "h": 4}, "rotated": false, "trimmed": true, "spriteSourceSize": {"x": 2, "y": 3, "w": 5, "h": 4}, "sourceSize": {"w": 8, "h": 8}, "duration": 120},
+    "idle/2": {"frame": {"x": 15, "y": 1, "w": 6, "h": 6}, "rotated": false, "trimmed": true, "spriteSourceSize": {"x": 1, "y": 1, "w": 6, "h": 6}, "sourceSize": {"w": 8, "h": 8}, "duration": 85},
+    "idle/3": {"frame": {"x": 14, "y": 8, "w": 5, "h": 4}, "rotated": false, "trimmed": true, "spriteSourceSize": {"x": 2, "y": 3, "w": 5, "h": 4}, "sourceSize": {"w": 8, "h": 8}, "duration": 100},
+    "lamp": {"frame": {"x": 1, "y": 1, "w": 6, "h": 9}, "rotated": false, "trimmed": true, "spriteSourceSize": {"x": 2, "y": 2, "w": 6, "h": 9}, "sourceSize": {"w": 10, "h": 12}, "duration": 100}
+  },
+  "meta": {
+    "app": "pixopher",
+    "version": "1",
+    "image": "ase.png",
+    "format": "RGBA8888",
+    "size": {"w": 22, "h": 13},
+    "scale": "1",
+    "frameTags": []
+  }
+}

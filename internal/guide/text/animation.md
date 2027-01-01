@@ -27,6 +27,7 @@ pxo export slime.png --sheet row --atlas slime.json
 - `frame add --dup` copies the last frame and puts the copy after it; `--after N` copies frame N instead.
 - **Put moving parts on their own layers** (`layer add arm`), then move one with `shift 1,0 --layer arm --frame 1`. `shift 0,-1 --region %head` moves part of a layer.
 - **Share what doesn't move.** `cel link body all 0` shows frame 0's body in every frame, so a fix to it appears in all of them.
+- **Many drawings on one image for a game**: `pxo export *.pxo --out art.png --sheet packed --atlas art.json`. The atlas finds each by name, with its anchors and what `data set anchor:flame radius=24` keeps for the game.
 - An anchor can sit in another place in each frame: `anchor set hand 11,9 --frame 1`. Then `stamp sword @hand --frame 1` follows it.
 
 ## Ready-made motions

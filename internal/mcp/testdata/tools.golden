@@ -76,7 +76,7 @@
       "type": "boolean"
      },
      "atlas": {
-      "description": "with sheet: also write the frame rects, durations, tags and anchors to this JSON file",
+      "description": "with sheet: also write the rects, durations, tags and anchors to this JSON file, and with packed the data",
       "type": "string"
      },
      "atlas_format": {
@@ -166,6 +166,19 @@
       "description": "output file; the format comes from its extension (.png .gif .svg .json .jpg .jpeg .webp .ico); may hold {name} {frame} {tag} {layer} {variant} {scale}; .hex, .gpl, .pal or .ase saves the palette instead, and then nothing else is given",
       "type": "string"
      },
+     "pack": {
+      "description": "with sheet packed: what to put on it, whole frames, the regions of each frame, or the saved parts (default frames)",
+      "enum": [
+       "frames",
+       "regions",
+       "parts"
+      ],
+      "type": "string"
+     },
+     "padding": {
+      "description": "with sheet packed: clear pixels around each picture, before scale, 0 to 64 (default 1)",
+      "type": "integer"
+     },
      "per_pixel": {
       "description": "with timelapse: draw each step in up to 32 frames, a few pixels at a time",
       "type": "boolean"
@@ -195,11 +208,12 @@
       "type": "integer"
      },
      "sheet": {
-      "description": "png, webp: put the frames on one sprite sheet",
+      "description": "png, webp: put the frames on one sprite sheet; packed cuts off clear edges, takes several documents and has the same layout in every variant",
       "enum": [
        "grid",
        "row",
-       "col"
+       "col",
+       "packed"
       ],
       "type": "string"
      },

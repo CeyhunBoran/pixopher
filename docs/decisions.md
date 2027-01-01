@@ -4201,3 +4201,16 @@ A finished scene of 192x128 with 8 frames gave 55 KB of findings, mostly the sam
   settings of every user). *Cost*: the addresses and the signing key can't change without every user adding them again.
 - **Only the index is signed**, which has the checksums. Rejected: signing each rpm, which would make it another file than the one on the releases page.
 - **The five newest releases**, because a site can have 1 GB and a release takes about 27 MB.
+
+**D185: Packed sheets, and data for the game in the document** (2027-01-01)
+*Status*: current. The user chose what can be packed, where data lives, the shape of the atlas, and one atlas for all variants.
+- **`--sheet packed` takes frames, regions or parts** (`--pack`). Rejected: only documents (hundreds of files for hundreds of small
+  pictures), and anchors on parts (one more addition to the format). *Cost*: a part in an atlas has no anchors.
+- **Sprites are an object by name.** Rejected: a list like `frames` in the plain atlas (every game builds its own table from it),
+  and frames nested under a name (longer to reach for the pictures that have one). *Cost*: names must be unique on a sheet.
+- **One atlas lists the image of every variant.** Rejected: an atlas for each (12 files that differ in one line) and no image names.
+  *Cost*: a reader looks for `image` or `images`.
+- **Data is in the `.pxo` file**, under `[data]`. Rejected: a JSON file given to `export` (names kept in two places). *Cost*: 0.9 and older
+  refuse a file that has data, and its history.
+- **Values are text, numbers and booleans.** A value that starts with `[` or `{` is refused, not taken as text, so that lists can come later.
+- **Padding is 1 by default**, because a game that scales or rotates a sheet without it shows a line of the next picture.

@@ -1,0 +1,14 @@
+{
+  "frames": [
+    {"filename": "idle", "frame": {"x": 1, "y": 1, "w": 1, "h": 2}, "rotated": false, "trimmed": true, "spriteSourceSize": {"x": 6, "y": 2, "w": 1, "h": 2}, "sourceSize": {"w": 8, "h": 8}, "duration": 85}
+  ],
+  "meta": {
+    "app": "pixopher",
+    "version": "1",
+    "image": "array.png",
+    "format": "RGBA8888",
+    "size": {"w": 3, "h": 4},
+    "scale": "1",
+    "frameTags": []
+  }
+}

@@ -659,6 +659,8 @@ Examples:
   pxo export hero.pxo out/hero@4x.png --scale 4 --json
   pxo export idle.gif --tag idle --scale 4
   pxo export sheet.png --sheet row --atlas sheet.json
+  pxo export lamp.pxo tree.pxo --out town.png --sheet packed --atlas town.json
+  pxo export 'town-{variant}.png' --sheet packed --pack regions --variants all --atlas town.json
   pxo export 'out/{name}-{frame}.svg' --all-frames
   pxo export 'out/potion-{variant}.png' --variants all
   pxo export hero.jpg --scale 8 --bg '#1a1c2c'
@@ -668,7 +670,7 @@ Examples:
 
 Flags:
       --all-frames          export every frame
-      --atlas string        with --sheet: also write the frame rects, durations, tags and anchors to this JSON file
+      --atlas string        with --sheet: also write the rects, durations, tags and anchors to this JSON file, and with packed the data
       --atlas-format enum   with --atlas: the JSON layout (default pixopher) (one of: pixopher, aseprite, aseprite-array)
       --bg color            fill what is transparent with this solid color (default: white for jpg, nothing for the others)
       --captions            with --timelapse: write what each step did under the art
@@ -688,13 +690,15 @@ Flags:
       --layer string        export only this layer (name or index), even when hidden
       --loop int            gif: how many times it plays, 0 forever (default 0)
       --out string          output path for every document given, in place of the positional path; use {name} to tell them apart
+      --pack enum           with --sheet packed: what to put on it, whole frames, the regions of each frame, or the saved parts (default frames) (one of: frames, regions, parts)
+      --padding int         with --sheet packed: clear pixels around each picture, before --scale, 0 to 64 (default 1)
       --per-pixel           with --timelapse: draw each step in up to 32 frames, a few pixels at a time
       --per-tx              with --timelapse: one frame per transaction (a whole run) instead of per step
       --quality int         jpg: 1 to 100, higher is sharper and larger (default 95)
       --resample enum       ico: allow sizes that aren't a multiple of the canvas; pixels come out uneven or get lost (one of: nearest)
       --rgba                png: write truecolor even with 256 colors or fewer
       --scale int           integer nearest-neighbor upscale, 1 to 64; not for json and ico (default 1)
-      --sheet enum          png, webp: put the frames on one sprite sheet (one of: grid, row, col)
+      --sheet enum          png, webp: put the frames on one sprite sheet; packed cuts off clear edges, takes several documents and has the same layout in every variant (one of: grid, row, col, packed)
       --sizes string        ico: the sizes in the icon, such as 16,32,48, each 1 to 256; needed for an ico, and in place of --scale
       --tag string          export the frames of this tag
       --timelapse           gif: the drawing as it happened, from the history log, one frame per step

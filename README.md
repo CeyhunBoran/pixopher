@@ -143,7 +143,8 @@ reference.
   saves a timelapse GIF.
 - **History**: `checkpoint`, `restore`, `replay` in the terminal and
   `export --timelapse`, with captions, per step, per run or pixel by pixel.
-- **Exports**: PNG, lossless WebP, SVG, GIF, spritesheet + JSON atlas, JSON,
+- **Exports**: PNG, lossless WebP, SVG, GIF, spritesheet + JSON atlas, many
+  drawings packed on one sheet with your own data for the game, JSON,
   multi-size ICO icons, and JPEG for previews.
 - **Style helpers**: selective outline, light-direction shading with cast
   shadows and a light per region, highlights, hue-shifted ramp generation, and

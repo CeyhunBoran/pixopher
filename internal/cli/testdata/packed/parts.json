@@ -1,0 +1,9 @@
+{
+  "image": "parts.webp",
+  "size": [14, 8],
+  "scale": 1,
+  "sprites": {
+    "foot": {"rect": [10, 2, 2, 2], "offset": [0, 0], "source_size": [2, 2], "anchors": {}},
+    "top": {"rect": [2, 2, 6, 4], "offset": [0, 1], "source_size": [6, 5], "anchors": {}, "data": {"kind": "light"}}
+  }
+}

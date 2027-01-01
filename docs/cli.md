@@ -1099,7 +1099,7 @@ are in [agent-workflow.md](agent-workflow.md#mcp-server-done).
 ```
 pxo export [doc.pxo] <out.(png|svg|gif|json|jpg|webp|ico)> [--scale 4] [--rgba] [--frame n|--tag idle|--all-frames]
            [--layer L|--composite|--each-layer] [--include-hidden] [--format f] [--out template]
-           [--sheet grid|row|col --cols 8 --atlas out.json [--atlas-format aseprite|aseprite-array]]
+           [--sheet grid|row|col|packed --cols 8 --pack frames|regions|parts --padding 1 --atlas out.json [--atlas-format aseprite|aseprite-array]]
            [--loop n] [--css-vars]                                    [done, M4]
            [--variant v|--variants all|a,b]                           [done, M6]
            [--bg color] [--quality 95] [--sizes 16,32,48 [--resample nearest]]   [done, M9]
