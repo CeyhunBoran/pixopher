@@ -189,7 +189,7 @@ using only MCP tools, with viewers updating live.
 
 - [x] Homebrew tap, Docker image (headless, for CI agents): see [packaging](packaging.md)
 - [x] `.deb` / `.rpm` packages (goreleaser nfpm)
-- [ ] apt and dnf repositories on the documentation site: built and checked; open until `REPO_KEY` is set and the first one is published
+- [x] apt and dnf repositories on the documentation site: see [packaging](packaging.md)
 - [ ] AUR package `pixopher-bin`: built and checked; open until the AUR takes new accounts again
 - [x] `completion --name`, and shell completion for both `pixopher` and `pxo`, installed by the packages above
 - [ ] Tileset files that say which tile is for which neighbors, for the game editors that testers use (once they say which)
