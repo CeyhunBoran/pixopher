@@ -3,10 +3,16 @@ name: pages
 # Publishes docs/reference, the command reference that `pxo docs --markdown`
 # writes. A test keeps those files equal to the code, so nothing is
 # generated here. Needs Settings > Pages > Source: GitHub Actions.
+# The apt and dnf repositories are on the same site, in apt/ and rpm/. Each run
+# makes them again from the packages of the last releases, because a deploy
+# replaces the whole site. Without REPO_KEY they are left out.
 on:
   push:
     branches: [main]
-    paths: ["docs/reference/**", ".github/workflows/pages.yml"]
+    paths: ["docs/reference/**", ".github/workflows/pages.yml", "packaging/repo.sh"]
+  workflow_run:
+    workflows: [release]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -19,6 +25,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -33,6 +40,30 @@ jobs:
       # The site build turns each page into HTML. llms.txt links to the
       # Markdown, so serve that next to it.
       - run: sudo cp docs/reference/*.md _site/
+      - name: apt and dnf repositories
+        env:
+          REPO_KEY: ${{ secrets.REPO_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if [[ -z $REPO_KEY ]]; then
+            echo "::warning::no REPO_KEY, so the site has no apt and dnf repositories"
+            exit 0
+          fi
+          gpg --batch --quiet --import <<<"$REPO_KEY"
+          # The five newest releases with packages, to keep the site well under its 1 GB.
+          kept=0
+          for tag in $(gh release list --exclude-pre-releases --exclude-drafts --limit 20 --json tagName --jq '.[].tagName'); do
+            debs=$(gh release view "$tag" --json assets --jq '[.assets[].name | select(endswith(".deb"))] | length')
+            [[ $debs -gt 0 ]] || continue
+            gh release download "$tag" --pattern '*.deb' --pattern '*.rpm' --dir packages
+            kept=$((kept + 1))
+            [[ $kept -lt 5 ]] || break
+          done
+          sudo apt-get update -q
+          sudo apt-get install -qy --no-install-recommends apt-utils createrepo-c
+          packaging/repo.sh packages repo "https://ceyhunboran.github.io/pixopher"
+          sudo cp -r repo/apt repo/rpm _site/
       - uses: actions/upload-pages-artifact@v5
       - id: deployment
         uses: actions/deploy-pages@v5

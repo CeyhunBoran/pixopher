@@ -4,7 +4,7 @@
 #
 #	goreleaser release --snapshot --clean --skip=docker
 #	packaging/check.sh                 # all, at the same time
-#	packaging/check.sh deb aur         # or some: deb rpm aur cask docker
+#	packaging/check.sh deb aur         # or some: deb rpm aur cask docker repo
 #
 # Needs docker, and amd64. Nothing is published, and the containers have no
 # access to the working tree. CI installs the cask with check-cask.sh instead,
@@ -74,7 +74,43 @@ check_docker() {
 	return $status
 }
 
-[[ $# -gt 0 ]] || set -- deb rpm aur cask docker
+# The apt and dnf repositories, with a key made for the check, from files and
+# not from a web server. An index that another key signed must be refused.
+check_repo() {
+	docker build -t pixopher-check-repo - <<<"FROM debian:stable-slim
+RUN apt-get update && apt-get install -y --no-install-recommends apt-utils gnupg createrepo-c" || return 1
+	mkdir "$work/repo"
+	run -v "$work/repo:/repo" pixopher-check-repo bash -ec '
+		trap "chown -R '"$(id -u):$(id -g)"' /repo" EXIT
+		gpg --batch --quiet --passphrase "" --quick-gen-key check rsa3072 sign never
+		/check/repo.sh /dist /repo file:///repo
+		gpg --batch --quiet --passphrase "" --quick-gen-key other rsa3072 sign never
+		cp -r /repo/apt /repo/bad-apt && cp -r /repo/rpm /repo/bad-rpm
+		cd /repo/bad-apt/dists/stable && rm Release.gpg
+		gpg --batch --yes -u other --clearsign -o InRelease Release
+		cd /repo/bad-rpm/x86_64/repodata && gpg --batch --yes -u other --armor --detach-sign -o repomd.xml.asc repomd.xml' || return 1
+	local image
+	for image in debian:stable-slim ubuntu:22.04; do
+		run -v "$work/repo:/repo:ro" "$image" bash -ec '
+			rm -f /etc/dpkg/dpkg.cfg.d/{docker,excludes} /etc/apt/sources.list
+			rm -f /etc/apt/sources.list.d/*
+			sed "s#/repo/apt#/repo/bad-apt#" /repo/apt/pixopher.sources >/etc/apt/sources.list.d/pixopher.sources
+			if apt-get update --error-on=any; then echo "took another key"; exit 1; fi
+			cp /repo/apt/pixopher.sources /etc/apt/sources.list.d/
+			apt-get update --error-on=any
+			apt-get install -y pixopher
+			bash /check/verify.sh /usr/share/bash-completion/completions /usr/share/zsh/vendor-completions /usr/share/fish/vendor_completions.d /usr/share/doc/pixopher /usr/share/doc/pixopher' || return 1
+	done
+	run -v "$work/repo:/repo:ro" fedora:latest bash -ec '
+		sed "s#/repo/rpm/.basearch#/repo/bad-rpm/\$basearch#" /repo/rpm/pixopher.repo >/etc/yum.repos.d/pixopher.repo
+		if dnf install -y --repo=pixopher pixopher; then echo "took another key"; exit 1; fi
+		cp /repo/rpm/pixopher.repo /etc/yum.repos.d/
+		dnf clean all
+		dnf install -y --repo=pixopher pixopher
+		bash /check/verify.sh /usr/share/bash-completion/completions /usr/share/zsh/site-functions /usr/share/fish/vendor_completions.d /usr/share/licenses/pixopher /usr/share/doc/pixopher'
+}
+
+[[ $# -gt 0 ]] || set -- deb rpm aur cask docker repo
 declare -A pids
 for kind in "$@"; do
 	(set -e; "check_$kind") >"$work/$kind.log" 2>&1 &

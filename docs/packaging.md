@@ -16,6 +16,7 @@ new accounts, takes them again; releases skip it until then.
 | --- | --- | --- |
 | GitHub releases | archives for linux, macOS and Windows, amd64 and arm64 | nothing |
 | deb, rpm | `sudo apt install ./pixopher_<version>_linux_amd64.deb`, `sudo dnf install ./...rpm` | nothing; on the same releases page |
+| apt and dnf repositories | `sudo apt install pixopher`, `sudo dnf install pixopher`, after [adding the repository](../README.md#install) | `REPO_KEY` |
 | Homebrew | `brew install --cask ceyhunboran/tap/pixopher` | the tap and `HOMEBREW_TAP_TOKEN` |
 | AUR | `pixopher-bin`, with any AUR helper | an AUR account and `AUR_KEY` |
 | Docker | `ghcr.io/ceyhunboran/pixopher:<version>` and `:latest` | nothing |
@@ -30,7 +31,15 @@ new accounts, takes them again; releases skip it until then.
 - Without its secret, the tap or the AUR is skipped and the release goes on.
 - The binaries have no Apple signature. The cask removes the quarantine mark
   from them after the download, because macOS would refuse to start them.
-- The packages are not signed. `dnf install ./file.rpm` accepts that;
+- The apt and dnf repositories are part of the documentation site, under
+  `https://ceyhunboran.github.io/pixopher/apt` and `/rpm`.
+  [`pages.yml`](../.github/workflows/pages.yml) makes them with `packaging/repo.sh`
+  from the packages of the five newest releases, after each release and whenever
+  the site changes. These addresses are in the settings of everyone who added
+  them, so they must keep working.
+- The index of each repository is signed and has the checksum of every package.
+  Without `REPO_KEY` the site is published without the repositories.
+- The packages themselves are not signed. `dnf install ./file.rpm` accepts that;
   `rpm -i` refuses it on newer systems.
 
 ## The Docker image
@@ -58,7 +67,9 @@ packaging/check.sh
 `check.sh` installs each package in a container of its own, all at the same
 time, then runs both commands, completes a command with the bash script, draws
 and exports a sprite, and uninstalls. Name some to run only those:
-`packaging/check.sh deb aur`. CI does the same on every push, and installs the
+`packaging/check.sh deb aur`. `repo` makes the apt and dnf repositories with a
+key of its own, installs from them on Debian, Ubuntu and Fedora, and expects an index signed
+with another key to be refused. CI does the same on every push, and installs the
 cask with `packaging/check-cask.sh` on a Mac and on Linux.
 After a release, add documents drawn with it, so that later versions are tested
 with them: `testdata/releases/make.sh <its pxo> v0.10.0`.
@@ -81,3 +92,14 @@ and is cancelled after 15 minutes; run it again.
    new SSH key without a passphrase, and save the private half as the Actions
    secret `AUR_KEY`. The first release creates `pixopher-bin`.
 3. **Docker**: nothing. The image became public with the first release.
+4. **apt and dnf**: make a key without a passphrase that only signs the
+   repositories, and save its secret half as the Actions secret `REPO_KEY`:
+
+   ```sh
+   gpg --batch --passphrase '' --quick-gen-key 'pixopher packages <CeyhunBoran@users.noreply.github.com>' rsa4096 sign never
+   gpg --armor --export-secret-keys 'pixopher packages' | gh secret set REPO_KEY --repo CeyhunBoran/pixopher
+   ```
+
+   Then run the `pages` workflow. Keep a copy of the key somewhere safe: GitHub
+   doesn't show a secret again, and with a new key everyone has to add the
+   repository again.
