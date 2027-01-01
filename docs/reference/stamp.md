@@ -8,7 +8,7 @@ pxo stamp <part> <at> [flags]
 
 ## Arguments
 
-- `<part>`: text; part name
+- `<part>`: text; part name, or a part of another document as house.pxo:door
 - `<at>`: point x,y; where the part goes, as --align says; the part may reach off the canvas
 
 ## Flags
@@ -17,6 +17,7 @@ pxo stamp <part> <at> [flags]
 - `--rot <enum>`: one of 90, 180, 270; rotate the part clockwise, after --flip
 - `--align <enum>`: one of tl, c, bc; tl puts the part's top-left at the point, c its center, bc its bottom-center; an even side puts the point right of or below the middle (default `tl`)
 - `--opaque`: transparent pixels of the part clear the target instead of leaving it alone
+- `--add-colors`: for a part of another document: add the colors that the palette has no match for, instead of taking the closest
 - `--no-sym`: ignore the document's symmetry for this call
 - `--mask <mask>`: only change pixels inside this %region, or where this layer has pixels (in the target frame)
 - `--layer <string>`: draw on this layer (name or index) for this call; default: the active layer
@@ -50,6 +51,7 @@ pxo stamp eye 10,8
 pxo stamp eye 21,8 --flip h
 pxo stamp sword 12,20 --rot 90 --align c
 pxo stamp tree 16,31 --align bc
+pxo stamp house.pxo:door 4,8
 ```
 
 Related: `circle`, `dither`, `ellipse`, `erase`, `fill`, `gradient`, `grid`, `line`, `poly`, `polyline`, `px`, `rect`, `replace`

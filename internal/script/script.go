@@ -30,12 +30,13 @@ type Step struct {
 // checked when the calls apply.
 //
 // A palette file that a line names is read with file, and the line then holds
-// its colors (ops.Inline). With a nil file such a line is left as it is.
+// its colors (ops.Inline). Lines that name one file see the same content. With a nil file such a line is left as it is.
 func Parse(src string, reg *ops.Registry, file ops.ReadFile, keepGoing bool) ([]Step, error) {
 	var (
 		steps []Step
 		cur   Step
 	)
+	files := ops.NewInliner(file)
 	// Some editors start a UTF-8 file with a byte order mark.
 	lines := strings.Split(strings.TrimPrefix(src, "\ufeff"), "\n")
 	for i := 0; i < len(lines); i++ {
@@ -54,7 +55,7 @@ func Parse(src string, reg *ops.Registry, file ops.ReadFile, keepGoing bool) ([]
 			call, err = parseCall(tokens, block, reg)
 		}
 		if err == nil && file != nil {
-			err = ops.Inline(&call, file)
+			err = files.Inline(&call)
 		}
 		if err != nil {
 			if !keepGoing {

@@ -1,0 +1,9 @@
+$ part list
+{"parts":[{"name":"bubble","size":[3,3]},{"name":"door","size":[1,1],"from":"barn.pxo:door"},{"name":"gate","size":[1,1],"from":"house.pxo:door"},{"name":"lamp","size":[1,1],"from":"house.pxo:lamp"},{"name":"roof","size":[1,1],"from":"house.pxo:roof"},{"name":"window","size":[1,1]}]}
+---
+bubble  3x3
+door    1x1  from barn.pxo:door
+gate    1x1  from house.pxo:door
+lamp    1x1  from house.pxo:lamp
+roof    1x1  from house.pxo:roof
+window  1x1

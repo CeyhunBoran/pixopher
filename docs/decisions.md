@@ -4217,3 +4217,18 @@ A finished scene of 192x128 with 8 frames gave 55 KB of findings, mostly the sam
   refuse a file that has data, and its history.
 - **Values are text, numbers and booleans.** A value that starts with `[` or `{` is refused, not taken as text, so that lists can come later.
 - **Padding is 1 by default**, because a game that scales or rotates a sheet without it shows a line of the next picture.
+
+**D186: Parts and colors of another document** (2027-01-02)
+*Status*: current. The user chose the copy that remembers its source, `house.pxo:door`, the closest color by default, and `palette sync`.
+- **A part is copied, and `from` in the file says where it is from.** Rejected: a copy that forgets (every part is renewed by
+  hand) and a live link (undo, replay and export would depend on a file that can change or go). *Cost*: 0.9 and older refuse the file.
+- **`from` has the file's name without its folder**, like the history log. Rejected: the path as typed (it is relative to where
+  the command ran, and tells where things are on someone's disk). *Cost*: two files of one name are not told apart.
+- **`part import house.pxo:door`, as in `stamp`.** Rejected: `part import house.pxo door` (a first `.pxo` is the document to change),
+  and only `stamp`. *Cost*: one part in a call. The new name is `--name`, because `--as` is the author.
+- **`part sync <file>` renews what came from one document.** Rejected: one that finds all the files itself (the op runs where the
+  files may not be, and only names are stored).
+- **Without a match, the closest color and a warning; `--add-colors` adds it.** Rejected: always adding (the shared palette drifts
+  apart), no flag, and failing. Names come first, so that a part takes the colors of the document it goes to.
+- **`palette sync` only changes colors that match.** Rejected: `palette load style.pxo`, which replaces a palette and keeps an old
+  color beside the new one of its name.

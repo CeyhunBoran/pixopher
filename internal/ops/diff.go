@@ -376,6 +376,7 @@ type keyedPart struct {
 	w, h    int
 	pix     []string
 	anchors map[string]doc.Point
+	from    string
 }
 
 func wideKeys(d *doc.Doc, at []doc.Index) []string {
@@ -397,7 +398,7 @@ func keyedRamps(d *doc.Doc) map[string]keyedRamp {
 func keyedParts(d *doc.Doc) map[string]keyedPart {
 	out := map[string]keyedPart{}
 	for name, p := range d.Parts {
-		out[name] = keyedPart{p.W, p.H, wideKeys(d, p.Pix), p.Anchors}
+		out[name] = keyedPart{p.W, p.H, wideKeys(d, p.Pix), p.Anchors, p.From}
 	}
 	return out
 }

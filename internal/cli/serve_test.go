@@ -162,6 +162,18 @@ var servedScript = []struct{ stdin, line string }{
 	{"", "import gem.png s.pxo"},
 	{"", "new s.pxo --size 8x8 --force"},
 	{"", "new made.pxo --palette my.gpl"},
+	{"", "stamp shared/house.pxo:door 1,1"},
+	{"", "stamp shared/house.pxo:lamp 1,1 --add-colors --json"},
+	{"", "stamp shared/house.pxo:dor 1,1"},
+	{"", "stamp shared/barn.pxo:door 1,1 --json"},
+	{"", "part import shared/house.pxo:lamp --json"},
+	{"", "part import shared/house.pxo:lamp"},
+	{"", "part sync shared/house.pxo --json"},
+	{"", "palette sync shared/house.pxo"},
+	{"part import shared/house.pxo:door --name gate\nstamp gate 2,2\nstamp shared/house.pxo:window 0,0\nstamp shared/house.pxo:roof 0,0\n", "run - --continue-on-error"},
+	{"", "part list --json"},
+	{"", "log --limit 8"},
+	{"", "undo -n 7"},
 	{"", "px 1,1 ink 2,2 #ff0000 -m first"},
 	{"", "px 1,1 ink 2,2 red --json"},
 	{"", "rect 0,4 4,3 blue --as agent --expect-rev 2"},
@@ -235,6 +247,12 @@ func servedOutputIsTheSame(t *testing.T, watched bool) {
 			t.Fatal(err)
 		}
 		copyImages(t, filepath.Join(e.dir, "pics"), "gem.png")
+		if err := os.Mkdir(filepath.Join(e.dir, "shared"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(e.dir, "shared", "house.pxo"), readFile(t, filepath.Join(imagesDir, "..", "house.pxo")), 0o644); err != nil {
+			t.Fatal(err)
+		}
 		if err := os.WriteFile(filepath.Join(e.dir, "pics", "bad.png"), []byte("\x89PNG\r\n\x1a\nbroken"), 0o644); err != nil {
 			t.Fatal(err)
 		}

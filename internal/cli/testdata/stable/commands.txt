@@ -656,6 +656,11 @@ command palette set argument 2 color type=color short="" default="" repeat=false
 command palette set: common flags of change
 command palette set: requires entry color
 command palette set: works in scripts
+command palette sync
+command palette sync argument 1 source type=file short="" default="" repeat=false min=0
+command palette sync: common flags of change
+command palette sync: requires source
+command palette sync: works in scripts
 command palette tidy
 command palette tidy --unused type=bool short="" default="" repeat=false min=0
 command palette tidy: common flags of change
@@ -673,6 +678,14 @@ command part add argument 2 grid type=grid short="" default="" repeat=false min=
 command part add: common flags of change
 command part add: requires name grid
 command part add: works in scripts
+command part import
+command part import --add-colors type=bool short="" default="" repeat=false min=0
+command part import --name type=string short="" default="" repeat=false min=0
+command part import --replace type=bool short="" default="" repeat=false min=0
+command part import argument 1 part type=string short="" default="" repeat=false min=0
+command part import: common flags of change
+command part import: requires part
+command part import: works in scripts
 command part list
 command part list: common flags of read
 command part list: requires nothing
@@ -693,6 +706,12 @@ command part show --legend type=bool short="" default="" repeat=false min=0
 command part show argument 1 name type=string short="" default="" repeat=false min=0
 command part show: common flags of read
 command part show: requires name
+command part sync
+command part sync --add-colors type=bool short="" default="" repeat=false min=0
+command part sync argument 1 source type=file short="" default="" repeat=false min=0
+command part sync: common flags of change
+command part sync: requires source
+command part sync: works in scripts
 command part: usage part
 command poly
 command poly --frame type=string short="" default="" repeat=false min=0
@@ -930,6 +949,7 @@ command show --zoom type=int short="" default="" repeat=false min=0
 command show: common flags of read
 command show: requires nothing
 command stamp
+command stamp --add-colors type=bool short="" default="" repeat=false min=0
 command stamp --align takes bc
 command stamp --align takes c
 command stamp --align takes tl

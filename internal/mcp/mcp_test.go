@@ -546,6 +546,25 @@ func TestRoot(t *testing.T) {
 	if text, _, _ := c.call("run", `{"file": "a.pxo", "script": "layer import ../outside/p.png x"}`); !strings.Contains(text, `"cause":"outside_root"`) {
 		t.Errorf("an image outside the root in a script: %s", text)
 	}
+	// So is another document.
+	c.ok("new", `{"file": "lib.pxo", "size": "8x8"}`)
+	c.ok("run", `{"file": "lib.pxo", "script": "part add dot r"}`)
+	lib, err := os.ReadFile("lib.pxo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(out, "lib.pxo"), lib, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	c.ok("run", `{"file": "a.pxo", "script": "part import lib.pxo:dot\nstamp lib.pxo:dot 1,1\npart sync lib.pxo\npalette sync lib.pxo"}`)
+	for _, line := range []string{"stamp ../outside/lib.pxo:dot 1,1", "part import ../outside/lib.pxo:dot", "part sync ../outside/lib.pxo", "palette sync ../outside/lib.pxo"} {
+		if text, _, _ := c.call("run", `{"file": "a.pxo", "script": "`+line+`"}`); !strings.Contains(text, `"cause":"outside_root"`) {
+			t.Errorf("%s: %s", line, text)
+		}
+	}
+	if err := os.Remove(filepath.Join(out, "lib.pxo")); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.Remove(filepath.Join(out, "p.png")); err != nil {
 		t.Fatal(err)
 	}

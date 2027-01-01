@@ -174,7 +174,9 @@ in a server with another working directory, or behind the root of `mcp`. A
 palette goes into the line as a list of colors. An image is too large for
 that, so an argument of kind `File` holds its bytes beside the line: they
 travel to a server with the call (`ops.Payload`) and are not logged, which is
-fine because a logged line is never run again.
+fine because a logged line is never run again. Of another document (`stamp house.pxo:door`) only the palette, the
+ramps and the parts that the call needs travel, as a small document of their own, so `ops` also uses `pxofile`. An
+argument's `Source` in its spec says so. A script reads and parses each file once (`ops.Inliner`).
 `ops` imports `lint` for the `lint` op: the caller computes the pixels
 (a composite needs `render`) and hands them to `lint`, which reads only `doc`.
 `tui` reads `pxofile` and `history` for the caption bar, and draws with `render` and `ops`. `engine`

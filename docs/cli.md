@@ -12,7 +12,8 @@ Examples use `pxo`.
 Most commands act on one document. The document is chosen in this order:
 
 1. `-f, --file <path>` flag, or the first positional argument when it ends in
-   `.pxo` (`pxo rect hero.pxo 1,1 4,4 ink` is valid). Giving both is a
+   `.pxo` (`pxo rect hero.pxo 1,1 4,4 ink` is valid). `diff`, `part sync` and `palette sync` take another document as
+   their argument, so there a single `.pxo` is that one, and the first of two is this. Giving both is a
    `usage` error,
 2. `PIXOPHER_FILE` environment variable,
 3. `pxo use <path>`, which stores the current file in
@@ -316,6 +317,7 @@ pxo palette list | add <key> <#hex> <name> | set <entry> <#hex> | rename <entry>
 pxo palette library [name]
 pxo palette load <file.(hex|gpl|pal|ase|aseprite)|built-in|'#hex=name,#hex'> [--remap [--match-ramps]]
 pxo palette save <out.(hex|gpl|pal|ase|png)>
+pxo palette sync <file.pxo>
 pxo palette tidy [--unused]
 pxo palette widen
 pxo ramp add <name> <entry>... [--base entry] | rm <name>
@@ -340,7 +342,7 @@ pxo fill <x,y> <color> [--contiguous=true] [--8]   [--sample layer|composite]   
 pxo erase <rect|%region|x,y>                     to transparent   [done]
 pxo replace <from> <to> [--region rect|%r]       only inside the rect, clipped, with --region   [done]
 pxo grid <x,y> [grid] [--legend "a=skin b=ink"] [--opaque] <<'EOF' ... EOF   paint a letter grid (see agent-workflow.md)   [done]
-pxo stamp <part> <x,y|@anchor> [--flip h|v] [--rot 90|180|270] [--align tl|c|bc] [--opaque]   flip, then rotate clockwise; transparent part pixels leave the target alone unless --opaque   [done]
+pxo stamp <part> <x,y|@anchor> [--flip h|v] [--rot 90|180|270] [--align tl|c|bc] [--opaque] [--add-colors]   <part> can be one of another document, house.pxo:door; flip, then rotate clockwise; transparent part pixels leave the target alone unless --opaque   [done]
 pxo gradient <rect> <ramp> [--dir down|up|right|left] [--dither none|checker|bayer2|bayer4|bayer8]   darkest step first along --dir   [done]
 pxo dither <area|%r> <a> <b> [--pattern checker|bayer2|bayer4|bayer8] [--level 0.5]   --level is b's share; default pattern bayer4   [done]
 ```
@@ -429,6 +431,8 @@ writes its own mask layer is not cut short by itself.
 ```
 pxo part save <name> <rect|%region> [--layer L]      capture pixels as a reusable part; the rect must lie on the canvas   [done]
 pxo part add <name> <<'EOF' ... EOF                  define from a letter grid of palette keys and .   [done]
+pxo part import <file.pxo>:<part> [--name n] [--replace] [--add-colors]   copy a part of another document, with its anchors and data   [done]
+pxo part sync <file.pxo> [--add-colors]              copy the parts again that came from that document   [done]
 pxo part list | show <name> [--legend] | rm <name>   [done]
 pxo region set <name> <rect> | rm <name> | list   set adds or moves; the rect must lie on the canvas   [done]
 pxo anchor set <name> <x,y> [--frame n|--part p] | rm <name> [--frame n|--part p] | list   set adds or moves, or with --frame moves it in one frame; rm drops every frame's position too, or with --frame only that frame's; --part is an anchor of a part   [done]
@@ -436,15 +440,15 @@ pxo data set <on> <key=value>... | rm <on> [key...] | list   values for the game
 ```
 
 `part list` prints `eye   3x2` per part, sorted by name (`no parts` when
-there are none), and `part show` prints the part's rows as `show` does,
+there are none), with `  from house.pxo:door` after a copy, and `part show` prints the part's rows as `show` does,
 with the legend under `--legend`. Their `--json` forms are (each one line):
 
 ```json
-{"ok":true,"parts":[{"name":"drop","size":[1,3]},{"name":"eye","size":[3,2]}]}
+{"ok":true,"parts":[{"name":"drop","size":[1,3]},{"name":"eye","size":[3,2],"from":"face.pxo:eye"}]}
 {"ok":true,"name":"eye","size":[3,2],"rows":["ow.","oob"],"legend":{".":{"name":"transparent","color":"#00000000"},"b":{"name":"blue","color":"#3b5dc9"},"o":{"name":"ink","color":"#1a1c2c"},"w":{"name":"white","color":"#f4f4f4"}}}
 ```
 
-`part show`'s `legend` holds every key in `rows`, as in `show`. A part that
+`from` is left out for a part that is no copy. `part show`'s `legend` holds every key in `rows`, as in `show`. A part that
 doesn't exist is `unknown_part`, with a "did you mean" hint when a name is
 close.
 

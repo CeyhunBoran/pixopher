@@ -322,6 +322,7 @@ json palette save .written[] string
 json part list .ok bool
 json part list .parts list
 json part list .parts[] object
+json part list .parts[].from string
 json part list .parts[].name string
 json part list .parts[].size list
 json part list .parts[].size[] number

@@ -7,6 +7,8 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/CeyhunBoran/pixopher/internal/errs"
 )
@@ -360,6 +362,27 @@ func NearPart(p Point) bool {
 	return p.X >= -MaxSize && p.Y >= -MaxSize && p.X <= MaxSize && p.Y <= MaxSize
 }
 
+// maxFileName is the longest file name that the usual file systems allow.
+const maxFileName = 255
+
+// PartFrom is the form of Part.From for the part called part in the file
+// called file.
+func PartFrom(file, part string) string { return file + ":" + part }
+
+// CutFrom splits a Part.From into the file and the part in it, or returns false
+// when it isn't one: a file name ending in .pxo, without folders, a colon and
+// a part's name.
+func CutFrom(from string) (file, part string, ok bool) {
+	file, part, ok = strings.CutLast(from, ":")
+	if !ok {
+		return "", "", false
+	}
+	odd := func(r rune) bool { return unicode.IsControl(r) || r == '/' || r == '\\' }
+	ok = strings.HasSuffix(file, ".pxo") && len(file) > len(".pxo") && len(file) <= maxFileName &&
+		utf8.ValidString(file) && !strings.ContainsFunc(file, odd) && ValidName(part)
+	return file, part, ok
+}
+
 func (d *Doc) validateParts() error {
 	for _, name := range SortedKeys(d.Parts) {
 		p := d.Parts[name]
@@ -371,6 +394,10 @@ func (d *Doc) validateParts() error {
 		}
 		if err := d.checkPix(fmt.Sprintf("part %q", name), p.Pix, p.W*p.H); err != nil {
 			return err
+		}
+		if _, _, ok := CutFrom(p.From); p.From != "" && !ok {
+			return invalid("part %q is from %q, which is not a file name and a part", name, p.From).
+				WithHint(`write it as "house.pxo:door", without a folder`)
 		}
 		for _, a := range SortedKeys(p.Anchors) {
 			if !ValidName(a) {

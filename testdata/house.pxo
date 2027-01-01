@@ -1,0 +1,56 @@
+pixopher = 1
+size = [16, 16]
+rev = 1
+key_width = 1
+
+[palette]
+"." = ["#00000000", "transparent"]
+i = ["#101018", "ink"]
+a = ["#223355", "pane_dark"]
+b = ["#5588bb", "pane"]
+c = ["#aaddee", "pane_light"]
+w = ["#f4f4f4", "white"]
+d = ["#5a3a22", "wood_dark"]
+W = ["#8a5a34", "wood"]
+l = ["#b8824e", "wood_light"]
+m = ["#ff00aa80", "glow"]
+
+[ramps]
+glass = ["a", "b", "c"]
+timber = ["d", "W", "l"]
+
+[[layers]]
+name = "main"
+
+[[frames]]
+duration_ms = 100
+
+[parts.door]
+anchors = { knob = [1, 3] }
+grid = '''
+iiiii
+idWli
+idWli
+iwWli
+idWli
+'''
+
+[parts.lamp]
+anchors = { light = [1, 4] }
+grid = '''
+.i.
+iwi
+.m.
+'''
+
+[parts.window]
+grid = '''
+iiii
+iabi
+ibci
+iiii
+'''
+
+[data]
+"part:door" = { solid = true }
+"part:lamp/light" = { anim = "flicker", radius = 24 }

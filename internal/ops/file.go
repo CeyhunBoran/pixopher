@@ -3,6 +3,7 @@ package ops
 import (
 	"path/filepath"
 
+	"github.com/CeyhunBoran/pixopher/internal/doc"
 	"github.com/CeyhunBoran/pixopher/internal/errs"
 	"github.com/CeyhunBoran/pixopher/internal/importer"
 )
@@ -39,7 +40,7 @@ func fileOf(c Call) (f *File, arg string) {
 		return nil, ""
 	}
 	for _, a := range c.Op.Spec().Args {
-		if f, ok := c.Args[a.Name].(*File); ok && a.Kind == KindFile {
+		if f, ok := c.Args[a.Name].(*File); ok && (a.Kind == KindFile || a.Source == SourcePart) {
 			return f, a.Name
 		}
 	}
@@ -58,6 +59,16 @@ func Payload(c Call) []byte {
 
 // SetPayload gives c the content of its file.
 func SetPayload(c Call, data []byte) {
+	if c.Op != nil && data != nil {
+		// A line has house.pxo:door as plain text.
+		for _, a := range c.Op.Spec().Args {
+			if text, ok := c.Args[a.Name].(string); ok && a.Source == SourcePart {
+				if _, _, other := cutSource(text); other {
+					c.Args[a.Name] = &File{Path: text}
+				}
+			}
+		}
+	}
 	if f, _ := fileOf(c); f != nil {
 		f.Data = append([]byte{}, data...) // not nil, even for an empty file
 	}
@@ -70,13 +81,44 @@ type ReadFile func(path, arg string) ([]byte, error)
 // paletteFileArg is an op with an argument that may name a palette file.
 type paletteFileArg interface{ paletteArg() string }
 
+// Inliner reads the files that calls name (see Inline), each one once, so that
+// all lines of a script see the same content.
+type Inliner struct {
+	file ReadFile
+	data map[string][]byte
+	docs map[string]*doc.Doc // parsed; not to be changed
+}
+
+// NewInliner returns an Inliner that reads with read.
+func NewInliner(read ReadFile) *Inliner {
+	return &Inliner{file: read, data: map[string][]byte{}, docs: map[string]*doc.Doc{}}
+}
+
+func (in *Inliner) read(path, arg string) ([]byte, error) {
+	if data, ok := in.data[path]; ok {
+		return data, nil
+	}
+	data, err := in.file(path, arg)
+	if err == nil {
+		in.data[path] = data
+	}
+	return data, err
+}
+
+// Inline is the Inline of one call alone.
+func Inline(c *Call, read ReadFile) error { return NewInliner(read).Inline(c) }
+
 // Inline reads the files that c names, so that the call has everything it
 // needs. A palette file becomes the list of its colors in the call's own line:
-// then the history log doesn't depend on a file that may change. Whoever
-// parses a command calls it. Other calls are left alone.
-func Inline(c *Call, read ReadFile) error {
+// then the history log doesn't depend on a file that may change. Of another
+// document only what the op needs goes along. Whoever parses a command calls
+// it. Other calls are left alone.
+func (in *Inliner) Inline(c *Call) error {
+	if done, err := in.source(c); done || err != nil {
+		return err
+	}
 	if f, arg := fileOf(*c); f != nil {
-		data, err := read(f.Path, arg)
+		data, err := in.read(f.Path, arg)
 		if err != nil {
 			return err
 		}
@@ -94,7 +136,7 @@ func Inline(c *Call, read ReadFile) error {
 	if !importer.IsPaletteFile(path) {
 		return nil
 	}
-	data, err := read(path, arg)
+	data, err := in.read(path, arg)
 	if err != nil {
 		return err
 	}

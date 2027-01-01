@@ -12,7 +12,7 @@ import (
 
 func init() {
 	for _, op := range []Op{
-		partSaveOp{}, partAddOp{}, partListOp{}, partShowOp{}, partRmOp{}, stampOp{},
+		partSaveOp{}, partAddOp{}, partListOp{}, partShowOp{}, partRmOp{}, partImportOp{}, partSyncOp{}, stampOp{},
 	} {
 		Default.Register(op)
 	}
@@ -186,9 +186,15 @@ func (partRmOp) Apply(ctx *Ctx, args Args) error {
 		return err
 	}
 	delete(ctx.Doc.Parts, name)
-	own := doc.DataOn(doc.DataPart, name)
-	maps.DeleteFunc(ctx.Doc.Data, func(on string, _ map[string]any) bool { return on == own || strings.HasPrefix(on, own+"/") })
+	maps.DeleteFunc(ctx.Doc.Data, func(on string, _ map[string]any) bool { return onPart(on, name) })
 	return nil
+}
+
+// onPart reports whether the key on of Doc.Data is the part called name or one
+// of its anchors.
+func onPart(on, name string) bool {
+	own := doc.DataOn(doc.DataPart, name)
+	return on == own || strings.HasPrefix(on, own+"/")
 }
 
 type partListOp struct{}
@@ -210,22 +216,24 @@ type PartListReport struct {
 // PartInfo is one part of a PartListReport.
 type PartInfo struct {
 	Name string `json:"name"`
-	Size [2]int `json:"size"` // [w, h]
+	Size [2]int `json:"size"`           // [w, h]
+	From string `json:"from,omitempty"` // the part of another document it is a copy of
 }
 
 func (partListOp) Observe(d *doc.Doc, _ Args) (Report, error) {
 	r := PartListReport{Parts: []PartInfo{}}
 	for _, name := range doc.SortedKeys(d.Parts) {
 		p := d.Parts[name]
-		r.Parts = append(r.Parts, PartInfo{Name: name, Size: [2]int{p.W, p.H}})
+		r.Parts = append(r.Parts, PartInfo{Name: name, Size: [2]int{p.W, p.H}, From: p.From})
 	}
 	return &r, nil
 }
 
-// Text is the human form: one line per part with its size.
+// Text is the human form: one line per part with its size, and where a copy
+// is from.
 //
 //	bubble  3x3
-//	eye     3x2
+//	door    6x9  from house.pxo:door
 func (r *PartListReport) Text() string {
 	if len(r.Parts) == 0 {
 		return "no parts\n"
@@ -236,7 +244,11 @@ func (r *PartListReport) Text() string {
 	}
 	var b strings.Builder
 	for _, p := range r.Parts {
-		fmt.Fprintf(&b, "%-*s  %dx%d\n", width, p.Name, p.Size[0], p.Size[1])
+		fmt.Fprintf(&b, "%-*s  %dx%d", width, p.Name, p.Size[0], p.Size[1])
+		if p.From != "" {
+			b.WriteString("  from " + p.From)
+		}
+		b.WriteString("\n")
 	}
 	return b.String()
 }
@@ -320,14 +332,15 @@ func (stampOp) Spec() Spec {
 		Name: "stamp", Group: "draw", Mutates: true, Sym: true, Mask: true,
 		Summary: "Paste a part at a point, optionally flipped and rotated",
 		Args: []ArgSpec{
-			{Name: "part", Kind: KindString, Required: true, Help: "part name"},
+			{Name: "part", Kind: KindString, Required: true, Source: SourcePart, Help: "part name, or a part of another document as house.pxo:door"},
 			{Name: "at", Kind: KindPoint, Required: true, Help: "where the part goes, as --align says; the part may reach off the canvas"},
 			{Name: "flip", Kind: KindEnum, Flag: true, Enum: []string{"h", "v"}, Help: "mirror the part left-right (h) or top-bottom (v), before --rot"},
 			{Name: "rot", Kind: KindEnum, Flag: true, Enum: []string{"90", "180", "270"}, Help: "rotate the part clockwise, after --flip"},
 			alignArg,
 			{Name: "opaque", Kind: KindBool, Flag: true, Help: "transparent pixels of the part clear the target instead of leaving it alone"},
+			addColorsArg,
 		},
-		Examples: []string{"stamp eye 10,8", "stamp eye 21,8 --flip h", "stamp sword 12,20 --rot 90 --align c", "stamp tree 16,31 --align bc"},
+		Examples: []string{"stamp eye 10,8", "stamp eye 21,8 --flip h", "stamp sword 12,20 --rot 90 --align c", "stamp tree 16,31 --align bc", "stamp house.pxo:door 4,8"},
 	}
 }
 
@@ -335,7 +348,7 @@ func (stampOp) Apply(ctx *Ctx, args Args) error {
 	if err := writable(ctx); err != nil {
 		return err
 	}
-	p, err := partArg(ctx.Doc, "part", args.String("part"))
+	p, err := stampPart(ctx, args)
 	if err != nil {
 		return err
 	}

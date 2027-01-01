@@ -180,7 +180,11 @@ func (st *state) runOp(cmd *cobra.Command, op ops.Op, common []ops.ArgSpec, toke
 	// A Comparer's document is its first positional only when a second one
 	// follows: `diff cur.pxo old.pxo`. A lone .pxo is what to compare with.
 	cmp, isCmp := op.(ops.Comparer)
-	docFirst := !isCmp || len(pos) > 1
+	// So is the document that palette sync and part sync read from.
+	lone := isCmp || slices.ContainsFunc(spec.Args, func(a ops.ArgSpec) bool {
+		return !a.Flag && a.Kind == ops.KindFile && a.Source != ops.SourceNone
+	})
+	docFirst := !lone || len(pos) > 1
 	args, path, err := st.resolveDoc(spec.Args, c, pos, flags, docFirst)
 	if g, ok := gridArg(spec); ok && ops.Missing(err, g) {
 		// A grid that is not on the command line comes from stdin.

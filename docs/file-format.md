@@ -81,6 +81,7 @@ flask = [3, 4, 10, 11]
 cork = [8, 1]
 
 [parts.bubble]               # reusable stamp, own grid, uses the doc palette
+from = "orb.pxo:bubble"      # the part of another document it is a copy of; omitted when none
 anchors = { foot = [1, 5] }  # its own points, from its top-left pixel; omitted when none
 grid = '''
 .w.
@@ -274,7 +275,13 @@ So is an unknown `blend` mode, which would be drawn as something else.
 `anchor:<name>`: strings, booleans, integers and floats (see
 [data for the game](drawing.md#data-for-the-game-done)). Data on something that the document
 doesn't have is `parse_error`. Versions up to 0.9 don't know the section, or the
-`anchors` of a part, and refuse a file that has them.
+`anchors` and `from` of a part, and refuse a file that has them.
+
+### Copied parts
+
+`from` on a part says which part of which document it was copied from: a file name that ends in `.pxo`, without
+folders, a colon and the part's name. Anything else is `parse_error`. Only [`part
+sync`](drawing.md#parts-of-another-document-done) uses it, and the document never needs the other file.
 
 ### Canonical serialization
 

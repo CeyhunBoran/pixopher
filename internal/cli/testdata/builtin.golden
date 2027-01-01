@@ -496,6 +496,7 @@ Available Commands:
   rm          Remove a palette entry; pixels using it need --replace
   save        Write the palette to a file that other programs read
   set         Change a palette entry's color; every pixel using it changes
+  sync        Take over the colors of another document, by name or ramp step
   tidy        Clean up the palette without changing how the drawing looks: merge equal colors and name the auto_ ones
   widen       Make room for more than 82 colors: double every key (o becomes oo), so grids take two characters per pixel
 

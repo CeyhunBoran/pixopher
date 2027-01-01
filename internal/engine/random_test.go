@@ -229,7 +229,7 @@ func (run *randomRun) call() (ops.Call, bool) {
 	}
 	op := all[run.r.IntN(len(all))]
 	if run.r.IntN(3) == 0 { // more of what the others need to work on
-		o, _ := ops.Default.Lookup(run.pick("rect", "line", "grid", "shift", "frame add", "layer add", "palette add", "part add", "cel link", "resize", "data set", "anchor set"))
+		o, _ := ops.Default.Lookup(run.pick("rect", "line", "grid", "shift", "frame add", "layer add", "palette add", "part add", "cel link", "resize", "data set", "anchor set", "part import"))
 		op = o.(ops.Mutator)
 	}
 	spec := op.Spec()
@@ -258,6 +258,9 @@ func (run *randomRun) call() (ops.Call, bool) {
 	}
 	c := ops.Call{Op: op, Args: args, Line: ops.Format(spec, args)}
 	err = ops.Inline(&c, func(path, _ string) ([]byte, error) {
+		if strings.HasSuffix(path, Ext) {
+			return os.ReadFile(filepath.Join("..", "..", "testdata", path))
+		}
 		return os.ReadFile(filepath.Join("..", "..", "testdata", "images", path))
 	})
 	if err != nil {
@@ -288,7 +291,12 @@ func (run *randomRun) value(op string, a ops.ArgSpec) string {
 		if a.Kind == ops.KindString && len(d.Ramps) > 0 {
 			return run.pick(doc.SortedKeys(d.Ramps)...)
 		}
+	case "source":
+		return run.pick("house.pxo", "potion.pxo")
 	case "part":
+		if a.Source == ops.SourcePart && (op == "part import" || r.IntN(3) == 0) {
+			return run.pick("house.pxo:door", "house.pxo:lamp", "house.pxo:window", "potion.pxo:bubble")
+		}
 		return run.pick(append(doc.SortedKeys(d.Parts), "n1")...)
 	case "light":
 		return run.pick("top-left", "top", "right", "bottom-right")

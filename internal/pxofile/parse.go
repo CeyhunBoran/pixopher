@@ -93,6 +93,7 @@ type (
 	}
 	rawPart struct {
 		rawGrid
+		From    string           `toml:"from"`
 		Anchors map[string][]int `toml:"anchors"`
 	}
 	rawCel struct {
@@ -549,7 +550,7 @@ func buildParts(d *doc.Doc, parts map[string]rawPart) error {
 		if err != nil {
 			return err
 		}
-		p := doc.Part{W: g.W, H: g.H, Pix: g.Pix}
+		p := doc.Part{W: g.W, H: g.H, Pix: g.Pix, From: parts[name].From}
 		for _, a := range doc.SortedKeys(parts[name].Anchors) {
 			x, y, err := pair(fmt.Sprintf("anchor %q of part %q", a, name), parts[name].Anchors[a])
 			if err != nil {

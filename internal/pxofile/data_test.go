@@ -48,3 +48,18 @@ func TestPartAnchors(t *testing.T) {
 		}
 	}
 }
+
+// TestPartFrom: where a copied part is from comes first, and is never a path.
+func TestPartFrom(t *testing.T) {
+	const head = "pixopher = 1\nsize = [4, 4]\n[parts.p]\n"
+	const grid = "grid = \"\"\"\n.\n\"\"\"\n"
+	out := string(mustSerialize(t, mustParse(t, []byte(head+grid+"anchors = { a = [0, 0] }\nfrom = \"my house.pxo:door\"\n"))))
+	if want := "[parts.p]\nfrom = \"my house.pxo:door\"\nanchors = "; !strings.Contains(out, want) {
+		t.Errorf("no %q in\n%s", want, out)
+	}
+	for _, bad := range []string{"door", "house.pxo", "house.pxo:", "house:door", ".pxo:door", "a/house.pxo:door", `a\\house.pxo:door`, "house.pxo:two doors", `a\nb.pxo:door`} {
+		if _, err := Parse([]byte(head + grid + "from = \"" + bad + "\"\n")); err == nil || !strings.Contains(err.Error(), "is not a file name and a part") {
+			t.Errorf("from = %q: %v", bad, err)
+		}
+	}
+}

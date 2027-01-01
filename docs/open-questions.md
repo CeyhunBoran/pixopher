@@ -22,7 +22,9 @@ when it is fixed or turned down.
 - **A table of a `.pxo` file that a hand edit turned into a list or a number**, such as `regions = [1, 2]`, is read as empty instead of
   refused. Found while adding anchors to parts; it was so before.
 - **Undo and redo can move a palette entry to another place in the list**, when it was added while another author's step was
-  undone that is redone by then. Colors and pixels stay right. Seed 1338 of the random-document test shows it; 0.9.0 has it too.
+  undone that is redone by then. Colors and pixels stay right. Seed 1338 of the random-document test showed it in 0.9.0. The seeds draw other documents since the test also imports parts, and none of the first 2000 shows it now, but it is not fixed.
+- **`palette sync` leaves variants alone**, so a shared night has to be made again in each document after a change. Options: leave
+  it, `--variants` to copy the other document's as well, or a variant that stores its rule.
 - **`mcp` refuses JSON-RPC batches**, which only the 2025-03-26 version of the protocol has.
 - **The contract test misses three kinds of break**: a shape that comes out different (only ordinary golden
   files show it, and `-update` rewrites them), a default that only the help text states (`shade --shadow`), and a
