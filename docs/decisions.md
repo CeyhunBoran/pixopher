@@ -4180,3 +4180,16 @@ A finished scene of 192x128 with 8 frames gave 55 KB of findings, mostly the sam
   image has to be cut first). An image smaller than the canvas repeats, because that is what ground tiles do.
 - **Two more tiles, 1x and 2x, with some background around.** Rejected: a large one as well (the sheet grows, and
   the question is how it reads at real size), and in place of the dark and light tiles (the sheet would lack those).
+
+**D183: `variant add` with `--tint`, `--darken`, `--hue-shift` and `--from`** (2027-01-01)
+*Status*: current. The user chose the look from a rendered scene, and `--from`.
+- **A tint mixes lightness as well as hue, in OKLab.** Rejected: multiplying, as the light of a game engine does
+  (dark steps and outlines sink into black), and mixing only the hue (steps stay further apart, but the picture is gray).
+- **`--from` starts with another variant**, so 4 seasons x 3 times of day take 12 short lines. Rejected: only `--swap`
+  before the adjustment (an autumn made with `--hue-shift` can't get a night), and none. *Cost*: it copies, so a later
+  change to the first variant doesn't reach the second.
+- **The file has the resulting colors, not the rule**, so the format stays as it is and every version can read it.
+  *Cost*: colors added later are not in the variant.
+- **The warning about close steps starts at the limit of near duplicates, 3**, not at the 8 of `low-contrast-ramp`: at 8, the
+  night that the user chose would get 49 findings in a palette of 61 colors.
+- **`--hue-shift` up is red, yellow, green, blue**, as in CSS and most editors. So an autumn is a negative number.
