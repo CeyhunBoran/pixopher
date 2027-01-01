@@ -8,7 +8,7 @@ pxo import <image> <file> [flags]
 
 ## Arguments
 
-- `<image>`: file path; a PNG, GIF, JPEG or WebP file
+- `<image>`: file path; a PNG, GIF, JPEG or WebP file, or - for stdin
 - `<file>`: text; path of the new document, ending in .pxo
 
 ## Flags

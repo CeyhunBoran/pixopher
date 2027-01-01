@@ -85,10 +85,10 @@ func newRoot(info BuildInfo, st *state) *cobra.Command {
 		SilenceUsage:  true,
 	}
 	// --version is the same line as the version command, as plain text. The
-	// flag is declared here, with no -v, so cobra does not add its own.
+	// flag is declared here, so cobra does not add its own.
 	root.Version = info.String()
 	root.SetVersionTemplate("{{.Version}}\n")
-	root.Flags().Bool("version", false, "print the version, like the version command")
+	root.Flags().BoolP("version", "v", false, "print the version, like the version command")
 	root.PersistentFlags().Bool("json", false, "machine-readable output (PIXOPHER_JSON=1 turns it on everywhere)")
 	// cobra would put its suggestions into the message, on lines of their own.
 	root.DisableSuggestions = true

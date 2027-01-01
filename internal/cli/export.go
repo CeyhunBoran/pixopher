@@ -92,23 +92,58 @@ func oneDocument(pos []string, timelapse bool) error {
 // exportDocs exports every document in paths with the same arguments and
 // prints what was written.
 func (st *state) exportDocs(cmd *cobra.Command, info BuildInfo, args ops.Args, paths []string) error {
+	if err := st.checkStdout(cmd, args); err != nil {
+		return err
+	}
 	files, warnings, err := command.Export(st.cfg.backend, paths, args, info.Version)
-	return st.writeExport(cmd, files, warnings, err)
+	return st.writeExport(cmd, args, files, warnings, err)
 }
 
 // exportTimelapse writes the history of the document at path as a GIF:
 // `export --timelapse out.gif`.
 func (st *state) exportTimelapse(cmd *cobra.Command, args ops.Args, path string) error {
+	if err := st.checkStdout(cmd, args); err != nil {
+		return err
+	}
 	files, warnings, err := command.Timelapse(st.cfg.backend, path, args)
-	return st.writeExport(cmd, files, warnings, err)
+	return st.writeExport(cmd, args, files, warnings, err)
+}
+
+// checkStdout refuses an export to stdout when stdout is for the JSON answer, or
+// is a terminal and the file is not text.
+func (st *state) checkStdout(cmd *cobra.Command, args ops.Args) error {
+	if args.String("out") != command.Stdout {
+		return nil
+	}
+	if *st.json {
+		return errs.New(errs.Usage, "the export and the JSON answer can't both go to stdout").
+			WithHint("leave out --json, or pass --json=false when PIXOPHER_JSON is set; or give the export a path").WithArg("out")
+	}
+	f := args.String("format")
+	if text := f == "" || f == "svg" || f == "json"; !text && st.cfg.isTerminal != nil && st.cfg.isTerminal(cmd.OutOrStdout()) {
+		return errs.New(errs.Usage, "a terminal can't show a %s file", f).
+			WithHint("send it on with | or >, or give a path; `pxo show --ansi` draws in the terminal").WithArg("out")
+	}
+	return nil
 }
 
 // writeExport writes what an export made and prints the paths. Everything
 // is rendered by then, so a mistake in the last document leaves no files
 // behind.
-func (st *state) writeExport(cmd *cobra.Command, files []command.File, warnings []string, err error) error {
+func (st *state) writeExport(cmd *cobra.Command, args ops.Args, files []command.File, warnings []string, err error) error {
 	if err != nil {
 		return st.report(cmd, engine.Result{}, err)
+	}
+	if args.String("out") == command.Stdout {
+		for _, w := range warnings {
+			_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "warning: %s\n", w)
+		}
+		for _, f := range files {
+			if _, err := cmd.OutOrStdout().Write(f.Data); err != nil {
+				return &errs.Error{Code: errs.IO, Message: err.Error()}
+			}
+		}
+		return nil
 	}
 	written, err := command.WriteFiles(files)
 	if err != nil {

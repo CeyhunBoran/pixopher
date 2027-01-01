@@ -41,11 +41,13 @@ func TestVersionFlagMatchesCommand(t *testing.T) {
 	if out != want {
 		t.Fatalf("--version printed %q, version printed %q", out, want)
 	}
-	if code, _, _ := run(t, info, "-v"); code != 1 {
-		t.Fatalf("-v exit %d, want 1: it is not a flag", code)
+	if code, out, _ := run(t, info, "-v"); code != 0 || out != want {
+		t.Fatalf("-v exit %d, printed %q", code, out)
 	}
-	if code, _, _ := run(t, info, "show", "--version"); code != 1 {
-		t.Fatalf("show --version exit %d, want 1: only the root has it", code)
+	for _, f := range []string{"--version", "-v"} {
+		if code, _, _ := run(t, info, "show", f); code != 1 {
+			t.Fatalf("show %s exit %d, want 1: only the root has it", f, code)
+		}
 	}
 }
 

@@ -26,6 +26,14 @@ import (
 // is jpg.
 var exportFormats = []string{"png", "gif", "svg", "json", "jpg", "jpeg", "webp", "ico"}
 
+// Stdout is the output of an export that goes to stdout instead of a file.
+// ./- is a file of that name.
+const Stdout = "-"
+
+// ExportOutHelp describes the output of export where there is no stdout to
+// write to, as in MCP.
+const ExportOutHelp = "output file; the format comes from its extension (.png .gif .svg .json .jpg .jpeg .webp .ico); may hold {name} {frame} {tag} {layer} {variant} {scale}"
+
 // ExportSpec is export, which changes no document and writes files outside
 // it, so it is a plain command, not a registry op; MCP gets it as its own
 // tool. Its arguments parse like a generated command's.
@@ -34,7 +42,7 @@ var ExportSpec = ops.Spec{
 	Group:   "output",
 	Summary: "Write the document as an image, an animation, a sprite sheet, an icon, SVG or JSON",
 	Args: []ops.ArgSpec{
-		{Name: "out", Kind: ops.KindString, Required: true, Help: "output file; the format comes from its extension (.png .gif .svg .json .jpg .jpeg .webp .ico); may hold {name} {frame} {tag} {layer} {variant} {scale}"},
+		{Name: "out", Kind: ops.KindString, Required: true, Help: ExportOutHelp + "; - writes one file to stdout and needs --format"},
 		{Name: "format", Kind: ops.KindEnum, Flag: true, Enum: exportFormats, Help: "the format, when the extension doesn't say"},
 		{Name: "scale", Kind: ops.KindInt, Flag: true, Default: "1", Help: fmt.Sprintf("integer nearest-neighbor upscale, 1 to %d; not for json and ico", export.MaxScale)},
 		{Name: "bg", Kind: ops.KindColor, Flag: true, Help: "fill what is transparent with this solid color (default: white for jpg, nothing for the others)"},
@@ -82,6 +90,7 @@ var ExportSpec = ops.Spec{
 		"export favicon.ico --sizes 16,32,48,256",
 		"export a.pxo b.pxo --out 'assets/{name}.png' --scale 4",
 		"export --timelapse drawing.gif --scale 8 --captions",
+		"export hero.pxo - --format png > hero.png",
 	},
 }
 
@@ -107,6 +116,9 @@ type ExportResult struct {
 // nothing: the caller gets every file, or an error for the first document
 // that fails. version is that of pixopher, for the formats that say it.
 func Export(b engine.Backend, paths []string, args ops.Args, version string) (files []File, warnings []string, err error) {
+	if err := checkStdout(args); err != nil {
+		return nil, nil, err
+	}
 	if args.String("sheet") == export.SheetPacked {
 		return exportPacked(b, paths, args)
 	}
@@ -133,6 +145,27 @@ func Export(b engine.Backend, paths []string, args ops.Args, version string) (fi
 		}
 	}
 	return files, warnings, nil
+}
+
+// checkStdout checks the flags of an export to stdout, which takes one file and
+// has no extension that tells the format.
+func checkStdout(args ops.Args) error {
+	if args.String("atlas") == Stdout {
+		return errs.New(errs.Usage, "the atlas can't go to stdout").
+			WithHint("give --atlas a path, such as sheet.json").WithArg("atlas")
+	}
+	if args.String("out") != Stdout {
+		return nil
+	}
+	if args.Has("atlas") {
+		return errs.New(errs.Usage, "a sheet with an atlas can't go to stdout, because the atlas names the image file").
+			WithHint("give the image a path, such as sheet.png").WithArg("out")
+	}
+	if !args.Has("format") {
+		return errs.New(errs.Usage, "an export to stdout needs --format").
+			WithHint("such as --format png").WithArg("format")
+	}
+	return nil
 }
 
 func exportPath(b engine.Backend, path string, args ops.Args, version string, seen map[string]string) ([]File, []string, error) {
@@ -362,6 +395,10 @@ func claim(seen map[string]string, path, arg string) error {
 			WithHint("give them names that differ in more than capital letters").WithArg(arg)
 	} else if ok {
 		hint := "add {name}, {frame}, {layer} or {variant} to the path, whichever tells the files apart"
+		if path == Stdout {
+			return errs.New(errs.Usage, "stdout takes one file, and this export makes several").
+				WithHint("give a path instead of -, with {name}, {frame}, {layer} or {variant} in it, whichever tells the files apart").WithArg(arg)
+		}
 		return errs.New(errs.Usage, "more than one file would be written to %q", path).WithHint("%s", hint).WithArg(arg)
 	}
 	seen[same] = path // as typed, for the message

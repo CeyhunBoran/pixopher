@@ -230,7 +230,7 @@ func (s *Server) createTool(name, title, desc string) tool {
 	return tool{
 		name: name, title: title, destructive: true,
 		desc:   desc,
-		fields: append(fieldsOf(spec.Args, "file"), common...),
+		fields: append(withHelp(fieldsOf(spec.Args, "file"), map[string]string{"image": ops.ImageHelp}), common...),
 		run: func(file string, in input) ([]sdk.Content, error) {
 			args, err := in.args(spec.Args)
 			if err != nil {
@@ -570,7 +570,7 @@ func (s *Server) historyTool() tool {
 
 func (s *Server) exportTool() tool {
 	specs := withHelp(command.ExportSpec.Args, map[string]string{
-		"out": command.ExportSpec.Args[0].Help + "; .hex, .gpl, .pal or .ase saves the palette instead, and then nothing else is given",
+		"out": command.ExportOutHelp + "; .hex, .gpl, .pal or .ase saves the palette instead, and then nothing else is given",
 	})
 	return tool{
 		name: "export", title: "Export to a file", destructive: true,
@@ -580,6 +580,10 @@ func (s *Server) exportTool() tool {
 			args, err := in.args(specs)
 			if err != nil {
 				return nil, err
+			}
+			if args.String("out") == command.Stdout {
+				return nil, errs.New(errs.Usage, "an export goes to a file here, not to stdout").
+					WithHint("give a path inside the root, such as hero.png").WithArg("out")
 			}
 			var files []command.File
 			var warnings []string

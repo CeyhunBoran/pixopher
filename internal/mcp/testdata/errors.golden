@@ -25,6 +25,15 @@
 > run {"file": "a.pxo", "script": "show"}
 {"ok":false,"error":{"code":"script_error","message":"line 1: usage: show doesn't change the document, so it can't run in a script","hint":"run pixopher_show after the script","line":1,"cause":"usage"}}
 
+> run {"file": "a.pxo", "script": "layer import - x"}
+{"ok":false,"error":{"code":"script_error","message":"line 1: usage: image can't be read from stdin here","hint":"name an image file; only import and layer import read stdin, and only as commands of their own, not in a script","arg":"image","line":1,"cause":"usage"}}
+
+> import {"file": "b.pxo", "image": "-"}
+{"ok":false,"error":{"code":"usage","message":"image can't be read from stdin here","hint":"name an image file; only import and layer import read stdin, and only as commands of their own, not in a script","arg":"image"}}
+
+> export {"file": "a.pxo", "out": "-", "format": "png"}
+{"ok":false,"error":{"code":"usage","message":"an export goes to a file here, not to stdout","hint":"give a path inside the root, such as hero.png","arg":"out"}}
+
 > run {"file": "a.pxo", "script": "px 1,1 ink", "expect_rev": 7}
 {"ok":false,"error":{"code":"rev_conflict","message":"a.pxo is at rev 0, not 7","hint":"another write happened; look at the document again, then retry with expect_rev 0","arg":"expect_rev"}}
 

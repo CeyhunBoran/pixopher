@@ -37,8 +37,12 @@ const manyColors = 64
 // when the numbers of --sheet would also do as the size of a frame.
 const smallFrame = 8
 
+// ImageHelp describes the image of an import where there is no stdin to read, as
+// in MCP.
+const ImageHelp = "a " + importer.ImageFormats + " file"
+
 var (
-	imageArg    = ArgSpec{Name: "image", Kind: KindFile, Required: true, Help: "a " + importer.ImageFormats + " file"}
+	imageArg    = ArgSpec{Name: "image", Kind: KindFile, Required: true, Help: ImageHelp + ", or - for stdin"}
 	pixelateArg = ArgSpec{Name: "pixelate", Kind: KindSize, Flag: true, Help: "shrink a large image to fit this size, such as 32x32, keeping its proportions and crisp edges"}
 	detectArg   = ArgSpec{Name: "detect-scale", Kind: KindBool, Flag: true, Help: "find out how many times pixel art was enlarged, and import it at its real size"}
 	rampsArg    = ArgSpec{Name: "ramps", Kind: KindEnum, Flag: true, Enum: []string{rampsNone, rampsAuto}, Default: rampsNone,
