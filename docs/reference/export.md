@@ -8,7 +8,7 @@ pxo export [doc.pxo] <out> [flags]
 
 ## Arguments
 
-- `<out>`: text; output file; the format comes from its extension (.png .gif .svg .json .jpg .jpeg .webp .ico); may hold {name} {frame} {tag} {layer} {variant} {scale}
+- `<out>`: text; output file; the format comes from its extension (.png .gif .svg .json .jpg .jpeg .webp .ico); may hold {name} {frame} {tag} {layer} {variant} {scale}; - writes one file to stdout and needs --format
 
 ## Flags
 
@@ -75,6 +75,7 @@ pxo export hero.jpg --scale 8 --bg '#1a1c2c'
 pxo export favicon.ico --sizes 16,32,48,256
 pxo export a.pxo b.pxo --out 'assets/{name}.png' --scale 4
 pxo export --timelapse drawing.gif --scale 8 --captions
+pxo export hero.pxo - --format png > hero.png
 ```
 
 Related: `look`, `tileset autotile`

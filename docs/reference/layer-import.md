@@ -8,7 +8,7 @@ pxo layer import <image> <name> [flags]
 
 ## Arguments
 
-- `<image>`: file path; a PNG, GIF, JPEG or WebP file
+- `<image>`: file path; a PNG, GIF, JPEG or WebP file, or - for stdin
 - `<name>`: text; new layer name
 
 ## Flags

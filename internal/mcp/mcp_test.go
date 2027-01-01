@@ -211,6 +211,10 @@ func TestErrors(t *testing.T) {
 	c.fails("run", `{"file": "a.pxo"}`, "usage")
 	c.fails("run", `{"file": "a.pxo", "script": "px 1,1 ink\npx 1,1 inc"}`, "script_error")
 	c.fails("run", `{"file": "a.pxo", "script": "show"}`, "script_error")
+	// Stdin and stdout carry the protocol, so - is neither an image nor an output.
+	c.fails("run", `{"file": "a.pxo", "script": "layer import - x"}`, "script_error")
+	c.fails("import", `{"file": "b.pxo", "image": "-"}`, "usage")
+	c.fails("export", `{"file": "a.pxo", "out": "-", "format": "png"}`, "usage")
 	c.fails("run", `{"file": "a.pxo", "script": "px 1,1 ink", "expect_rev": 7}`, "rev_conflict")
 	c.fails("run", `{"file": "a.pxo", "script": "px 1,1 ink", "msg": "x"}`, "usage")
 	c.fails("run", `{"file": "a.pxo", "script": "px 1,1 ink", "pace": "1h"}`, "usage")

@@ -507,7 +507,7 @@ pxo layer add <name> [--below L|--above L]   new empty layer, on top by default 
 pxo layer rm <layer>                         remove a layer with its pixels   [done]
 pxo layer rename <layer> <new>               [done]
 pxo layer mv <layer> <index>                 move to a stacking index, 0 is the bottom   [done]
-pxo layer import <image> <name> [--reference] [--at x,y] [--palette doc|keep|quantize:16|<palette>]
+pxo layer import <image|-> <name> [--reference] [--at x,y] [--palette doc|keep|quantize:16|<palette>]
           [--pixelate 32x32|--detect-scale] [--frames] [--opacity n] [--below L|--above L]   an image as a new layer   [done]
 pxo layer reference <layer> [on|off]         a picture to draw over: locked, left out of exports and lint   [done]
 pxo layer dup <layer> [<name>]               copy just above the original, default name <layer>_copy   [done]
@@ -1111,7 +1111,8 @@ pxo export [doc.pxo] <out.(png|svg|gif|json|jpg|webp|ico)> [--scale 4] [--rgba] 
 pxo export <doc.pxo>... --out <template> ...                       [done, M4]
 pxo export --timelapse out.gif [--fps 12] [--from rev] [--to rev] [--per-tx|--per-pixel] [--captions]
            [--duration 20s] [--hold-last 2s] [--frame n] [--scale n] [--loop n]   [done, M7]
-pxo import <image> <new.pxo> [--palette keep|quantize:16|<palette>] [--pixelate 32x32|--detect-scale]
+pxo export [doc.pxo] - --format png ...                            to stdout   [done]
+pxo import <image|-> <new.pxo> [--palette keep|quantize:16|<palette>] [--pixelate 32x32|--detect-scale]
            [--frames|--sheet 8x1] [--ramps auto] [--force]            [done, M9]
 ```
 
@@ -1135,6 +1136,13 @@ Without `--json` it prints each written path on its own line (the atlas of a
 sheet after its image). Any other extension is `unsupported_format`, and so
 is an output or atlas that ends in `.pxo`, `.pxo.log` or `.pxo.lock`, whatever
 `--format` says: an export never replaces a document.
+
+An output of `-` is stdout **[done]**, which then gets the bytes of the file and nothing else;
+warnings go to stderr. The format comes from `--format`, and `./-` is a file
+of that name. These are `usage`: `-` without `--format`, with `--json` (its answer needs
+stdout too), with `--atlas`, or for an export that makes several files, and a
+format other than svg and json when stdout is a terminal.
+
 `--scale` is 1 to 64, and an image side over 8192 px is `too_large`. A GIF
 with more than 255 colors is `too_large` too. `warnings` has what the
 format could not keep, such as GIF delays rounded to 10 ms, and is never empty
@@ -1163,6 +1171,7 @@ pxo version | help <cmd>
 pxo completion <bash|zsh|fish|powershell> [--name pxo] [--no-descriptions]
 ```
 
+`pxo --version` and `pxo -v` print the same line as `version`.
 `version` leaves out the commit and the build date when they aren't known, as after
 `go install` (`--json` has them as `none` and `unknown`). When `pxo` and `pixopher` are both
 installed and the other one on `PATH` is another version, a warning says so, in `warnings`

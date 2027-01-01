@@ -204,7 +204,7 @@ func (st *state) runOp(cmd *cobra.Command, op ops.Op, common []ops.ArgSpec, toke
 		return st.runObserve(cmd, o, args, path)
 	}
 	call := ops.Call{Op: op.(ops.Mutator), Args: args, Line: ops.Format(spec, args)}
-	if err := ops.Inline(&call, command.ReadFile); err != nil {
+	if err := ops.Inline(&call, fileReader(cmd, spec)); err != nil {
 		return err
 	}
 	res, err := st.writer(c).Apply(path, []engine.Step{engine.NewStep(c.String("message"), []ops.Call{call})}, st.options(c))
@@ -240,6 +240,20 @@ func readGrid(cmd *cobra.Command, name string) (string, error) {
 		e.Arg = name
 	}
 	return tok, err
+}
+
+// fileReader reads the files that a command of spec names. An image can be - for
+// stdin.
+func fileReader(cmd *cobra.Command, spec ops.Spec) ops.ReadFile {
+	return func(path, arg string) ([]byte, error) {
+		image := slices.ContainsFunc(spec.Args, func(a ops.ArgSpec) bool {
+			return a.Name == arg && a.Kind == ops.KindFile && a.Source == ops.SourceNone
+		})
+		if path == command.Stdin && image {
+			return command.ReadStdin(cmd.InOrStdin(), arg)
+		}
+		return command.ReadFile(path, arg)
+	}
 }
 
 // wantsHelp reports whether -h or --help comes before any `--`.
@@ -329,7 +343,7 @@ func (st *state) runCreate(cmd *cobra.Command, op ops.Creator, c ops.Args, pos [
 	}
 	opt := engine.Options{DryRun: c.Bool("dry-run"), Force: c.Bool("force"), Now: st.cfg.now}
 	call := ops.Call{Op: op, Args: args, Line: ops.Format(spec, args)}
-	if err := ops.Inline(&call, command.ReadFile); err != nil {
+	if err := ops.Inline(&call, fileReader(cmd, spec)); err != nil {
 		return err
 	}
 	res, err := st.writer(c).Create(args.String("file"), call, opt)

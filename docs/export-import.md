@@ -188,17 +188,30 @@ error about one of them starts with its path. Exports are
 deterministic (byte-identical across runs and platforms), so generated assets
 don't cause noisy diffs.
 
+With `-` as the output the file goes to stdout, for a tool that reads a pipe **[done]**:
+
+```sh
+pxo export hero.pxo - --format png --scale 4 | magick - -rotate 45 hero.webp
+```
+
+Stdout takes one file, so an atlas or a file for each frame needs a path. The
+[command reference](cli.md#import-and-export-m1-m4-m9) lists what doesn't go with it.
+
 ## Import [done]
 
 ```
-pxo import <image> <new.pxo> [options]            a new document from an image
-pxo layer import <image> <name> [options]         an image as a new layer; works in run scripts
+pxo import <image|-> <new.pxo> [options]          a new document from an image
+pxo layer import <image|-> <name> [options]        an image as a new layer; works in run scripts
 ```
 
 An image is a PNG, GIF, JPEG or WebP file. The first bytes tell the format,
 not the extension. A photo that its camera marked as turned is turned back.
 Color profiles are ignored, so a wide-gamut photo comes in a little dull:
 convert it to sRGB first.
+
+`-` reads the image from stdin: `curl -s https://example.com/hero.png | pxo import - hero.pxo`.
+That works for the two commands on their own, not for `layer import` in a script or
+over MCP, where stdin is taken. `./-` is a file of that name.
 
 `import` says what it made, in the text and as fields of its JSON: `size`,
 `colors` (in the palette) and, with `--detect-scale`, `scale` (1 when the image

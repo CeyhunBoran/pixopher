@@ -4232,3 +4232,17 @@ A finished scene of 192x128 with 8 frames gave 55 KB of findings, mostly the sam
   apart), no flag, and failing. Names come first, so that a part takes the colors of the document it goes to.
 - **`palette sync` only changes colors that match.** Rejected: `palette load style.pxo`, which replaces a palette and keeps an old
   color beside the new one of its name.
+
+**D187: `-` is stdout for `export` and stdin for `import`** (2027-01-02)
+*Status*: current. The user chose pipes over an error for `-`.
+- **Nothing but the file goes to stdout**, not even a path. Rejected: a status line on stderr (it says nothing that the exit code doesn't).
+- **`--format` is needed.** Rejected: png by default (a script would depend on a default that a reader can't see).
+- **`--json` is refused**, also from `PIXOPHER_JSON`. Rejected: the answer on stderr, because with `--json` it is always on stdout.
+  *Cost*: agents that set the variable need `--json=false`.
+- **A terminal is refused**, except for svg and json, which are text.
+- **Only as commands of their own.** In a script stdin may be the script itself, and over MCP it is the protocol.
+- *Cost*: `export - --format png` used to write a file called `-`. That is now `./-`.
+
+**D188: `-v` is `--version`** (2027-01-02)
+*Status*: current. Before, `-v` was refused on purpose. People try it first, and nothing here is verbose.
+Like `--version`, only `pxo` itself has it. *Cost*: the letter is taken if a verbose mode ever comes.
