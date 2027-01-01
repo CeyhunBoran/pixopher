@@ -87,6 +87,9 @@ w.w
 .w.
 '''
 
+[data]                       # values for the program that uses the art, by what they are on
+"anchor:cork" = { radius = 24, anim = "flicker" }
+
 [[cels]]                     # pixel data for one (layer, frame)
 layer = "body"
 frame = 0
@@ -264,6 +267,14 @@ Readers reject keys they don't know with `parse_error`, so a rewrite never
 silently drops data. A key in another case, such as `[Meta]`, is one of them.
 So is an unknown `blend` mode, which would be drawn as something else.
 
+### Data
+
+`[data]` holds free values on `doc`, `part:<name>`, `region:<name>` and
+`anchor:<name>`: strings, booleans, integers and floats (see
+[data for the game](drawing.md#data-for-the-game-done)). Data on something that the document
+doesn't have is `parse_error`. Versions up to 0.9 don't know the section and refuse a
+file that has it.
+
 ### Canonical serialization
 
 Writers always output sections in the order above, with `[variants.*]` and
@@ -275,6 +286,8 @@ newline. This keeps diffs minimal and makes golden tests stable. In detail:
 - One blank line separates sections. Fixed fields follow the order on this
   page; name-keyed tables (ramps, regions, anchors, variants, parts,
   per-frame anchors) are sorted by key.
+- `[data]` comes after the parts, with one line for each thing that has values, sorted, and
+  the keys of each sorted. A number without a fraction is written as an integer.
 - Some fields are written even at their default: the header (`pixopher`,
   `size`, `rev`, `key_width`), a layer's `name`, a frame's `duration_ms`, a
   tag's `name`, `from` and `to`, and a cel's `layer`, `frame` and `origin`.

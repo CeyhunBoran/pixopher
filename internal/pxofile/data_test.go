@@ -1,0 +1,33 @@
+package pxofile
+
+import (
+	"strings"
+	"testing"
+)
+
+// TestData: the values of [data] keep their types, a hand edit gets the
+// stored form, and data on something that isn't there is refused.
+func TestData(t *testing.T) {
+	const head = "pixopher = 1\nsize = [4, 4]\n[anchors]\np = [1, 1]\n"
+	d := mustParse(t, []byte(head+"[data]\n\"anchor:p\" = { on = true, x = -0.25, c = 24.0, s = \"24\", name = \"a \\\"b\\\"\" }\ndoc = {}\n"))
+	out := string(mustSerialize(t, d))
+	const want = "\n[data]\n\"anchor:p\" = { c = 24, name = \"a \\\"b\\\"\", on = true, s = \"24\", x = -0.25 }\n"
+	if !strings.Contains(out, want) {
+		t.Errorf("no %q in\n%s", want, out)
+	}
+	if again := string(mustSerialize(t, mustParse(t, []byte(out)))); again != out {
+		t.Errorf("not stable:\n%s", again)
+	}
+	for bad, msg := range map[string]string{
+		`"anchor:q" = { a = 1 }`: "which is not there",
+		`"layer:p" = { a = 1 }`:  "which is not there",
+		`doc = { a = [1, 2] }`:   "a value is a text, a number, true or false",
+		`doc = { a = nan }`:      "not a number that fits",
+		`doc = { "a b" = 1 }`:    "invalid data name",
+		`doc = { a = "x\ny" }`:   "line break",
+	} {
+		if _, err := Parse([]byte(head + "[data]\n" + bad + "\n")); err == nil || !strings.Contains(err.Error(), msg) {
+			t.Errorf("%s: %v", bad, err)
+		}
+	}
+}

@@ -68,6 +68,7 @@ func (regionRmOp) Apply(ctx *Ctx, args Args) error {
 		return unknownMarker(errs.UnknownRegion, "region", name, doc.SortedKeys(d.Regions), "name")
 	}
 	delete(d.Regions, name)
+	delete(d.Data, doc.DataOn(doc.DataRegion, name))
 	setRegionLights(d, slices.DeleteFunc(slices.Clone(d.Meta.RegionLights), func(l doc.RegionLight) bool { return l.Region == name }))
 	return nil
 }
@@ -204,6 +205,7 @@ func (anchorRmOp) Apply(ctx *Ctx, args Args) error {
 		return nil
 	}
 	delete(d.Anchors, name)
+	delete(d.Data, doc.DataOn(doc.DataAnchor, name))
 	for i := range d.Frames {
 		dropAnchor(&d.Frames[i], name)
 	}

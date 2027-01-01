@@ -80,6 +80,7 @@ type Doc struct {
 	Variants map[string]Variant
 	Lint     LintConfig
 	Parts    map[string]Part
+	Data     map[string]map[string]any // free values for the program that uses an export, see data.go
 	Cels     map[CelKey]*Cel
 }
 
@@ -351,6 +352,7 @@ func New(w, h int) (*Doc, error) {
 		Frames:   []Frame{{DurationMS: DefaultDurationMS}},
 		Regions:  map[string]Rect{},
 		Anchors:  map[string]Point{},
+		Data:     map[string]map[string]any{},
 		Variants: map[string]Variant{},
 		Parts:    map[string]Part{},
 		Cels:     map[CelKey]*Cel{},

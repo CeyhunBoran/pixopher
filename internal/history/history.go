@@ -764,6 +764,19 @@ func (c Chain) merge(d *doc.Doc, plan *headerPlan, pixels []doc.PixelDelta, to f
 		slices.Sort(allow)
 		config.AllowAlpha = allow
 		src.Ramps, src.Parts, src.Variants, src.Lint = ramps, parts, variants, config
+		// Data goes with what it is on. What was put on a part or an anchor
+		// that the step takes away is a later change that depends on it.
+		src.Data = mergeItems(plan, itemData, now.Data, back.Data)
+		for _, on := range doc.SortedKeys(src.Data) {
+			if src.HasDataTarget(on) {
+				continue
+			}
+			if !plan.changes(itemData + on) {
+				return stuck("would remove what the data on %q is on", on).
+					WithHint("a later transaction depends on it; undo that one first, or remove the data with data rm. --force can't override this")
+			}
+			delete(src.Data, on)
+		}
 		src.Palette.Entries = pal
 		d.SetHeader(src)
 	}

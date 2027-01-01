@@ -116,6 +116,23 @@ command crop argument 1 area type=rect short="" default="" repeat=false min=0
 command crop: common flags of change
 command crop: requires area
 command crop: works in scripts
+command data
+command data list
+command data list: common flags of read
+command data list: requires nothing
+command data rm
+command data rm argument 1 on type=string short="" default="" repeat=false min=0
+command data rm argument 2 key type=string short="" default="" repeat=true min=0
+command data rm: common flags of change
+command data rm: requires on
+command data rm: works in scripts
+command data set
+command data set argument 1 on type=string short="" default="" repeat=false min=0
+command data set argument 2 value type=string short="" default="" repeat=true min=0
+command data set: common flags of change
+command data set: requires on value
+command data set: works in scripts
+command data: usage data
 command diff
 command diff --composite type=bool short="" default="" repeat=false min=0
 command diff --frame type=string short="" default="" repeat=false min=0

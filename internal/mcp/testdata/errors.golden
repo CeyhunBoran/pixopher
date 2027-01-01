@@ -56,7 +56,7 @@
 {"ok":false,"error":{"code":"usage","message":"look is not a command that only reads","hint":"use pixopher_look","arg":"command"}}
 
 > read {"file": "a.pxo", "command": "pxo"}
-{"ok":false,"error":{"code":"usage","message":"command is empty","hint":"use one of: anchor list, region list, diff, get, stats, palette list, variant list, part list, part show, tag list","arg":"command"}}
+{"ok":false,"error":{"code":"usage","message":"command is empty","hint":"use one of: anchor list, data list, region list, diff, get, stats, palette list, variant list, part list, part show, tag list","arg":"command"}}
 
 > history {"file": "a.pxo", "action": "rewind"}
 {"ok":false,"error":{"code":"usage","message":"bad action \"rewind\"","hint":"use one of: log, undo, redo, checkpoint, restore","arg":"action"}}

@@ -186,6 +186,7 @@ func (d *Doc) Header() *Doc {
 	h.Lint.Disable = slices.Clone(d.Lint.Disable)
 	h.Lint.AllowAlpha = slices.Clone(d.Lint.AllowAlpha)
 	h.Parts = cloneMap(d.Parts, func(p Part) Part { p.Pix = slices.Clone(p.Pix); return p })
+	h.Data = cloneMap(d.Data, maps.Clone[map[string]any])
 	return &h
 }
 

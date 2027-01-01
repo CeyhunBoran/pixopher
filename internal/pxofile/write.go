@@ -60,6 +60,7 @@ func (w *writer) rest() {
 	w.variants()
 	w.lint()
 	w.parts()
+	w.data()
 }
 
 type writer struct {
@@ -328,6 +329,29 @@ func (w *writer) parts() {
 		p := w.d.Parts[name]
 		w.section("[parts." + quoteKey(name) + "]")
 		w.grid(encode(p.Pix, p.W, p.H, keys))
+	}
+}
+
+func (w *writer) data() {
+	if len(w.d.Data) == 0 {
+		return
+	}
+	w.section("[data]")
+	for _, on := range doc.SortedKeys(w.d.Data) {
+		var vs []string
+		for _, k := range doc.SortedKeys(w.d.Data[on]) {
+			text := ""
+			switch v := w.d.Data[on][k].(type) {
+			case string:
+				text = quote(v)
+			case float64:
+				text = float(v)
+			default:
+				text = fmt.Sprint(v)
+			}
+			vs = append(vs, quoteKey(k)+" = "+text)
+		}
+		w.printf("%s = { %s }\n", quoteKey(on), strings.Join(vs, ", "))
 	}
 }
 

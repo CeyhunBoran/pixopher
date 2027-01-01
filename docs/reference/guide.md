@@ -97,6 +97,9 @@ markers:
   anchor list
   anchor rm <name> [--frame string]
   anchor set <name> <at> [--frame string]
+  data list
+  data rm <on> [<key> ...]
+  data set <on> <value> [<value> ...]
   region list
   region rm <name>
   region set <name> <rect>
