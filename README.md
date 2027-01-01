@@ -23,16 +23,16 @@ swaps the palette, and hidden layers with `add` blending hold the light.
 under tmux, follows the document and shows the step's caption. Recorded from a
 real terminal by [`docs/media/record.sh`](docs/media/record.sh).*
 
-> **Status: 0.8.** You can create a document, draw with primitives, symmetry,
+> **Status: 0.9.** You can create a document, draw with primitives, symmetry,
 > regions, anchors and parts on layers and animation frames, undo and redo,
 > and watch it all live with `watch` in the terminal or `serve` in the
 > browser. Agents read the work back with `show`, `get`, `stats`, `diff` and
-> the `look` preview sheet, and check it with `lint`. `import` turns images
+> the `look` preview sheet, on a tile or scene of the game with `--on`, and check it with `lint`. `import` turns images
 > into documents, layers or references, and `palette load` and `palette save`
 > exchange palettes with other programs. Export to PNG, WebP, JPEG, SVG, GIF,
 > ICO, spritesheets with an atlas, or JSON. `outline`, `shade` and `highlight`
 > light a flat-colored sprite, `pxo aa` softens its jagged edges, `ramp gen` builds hue-shifted ramps and recolor
-> variants export in one go. `palette library` lists 17 built-in palettes,
+> variants, such as a night made from the whole palette with one command, export in one go. `palette library` lists 17 built-in palettes,
 > `tween` and `anim` make in-between frames and small movements, and tile mode
 > with `tileset autotile` makes tiles that repeat. Transforms flip, turn, shift,
 > lean, scale, resize and crop. `checkpoint` and `restore` mark and return to a point in the
@@ -146,7 +146,8 @@ reference.
 - **Built-in palettes**: 17 of them, from 2 to 64 colors, with ramps for common
   materials so that shading works at once. `palette library` lists what each is
   good for and [who made it](palettes/README.md).
-- **Recolor variants**: palette swaps stored in the document, previewed by
+- **Recolor variants**: palette swaps stored in the document, color by color or
+  a night or season from the whole palette (`variant add --tint`), previewed by
   `look --variants` and exported with `export --variants all`.
 - **Animation helpers**: tweens and ready-made breathing, bobbing and blinking.
 - **Tiles**: a tile mode that wraps drawing around the edges, shows the tile
