@@ -52,10 +52,24 @@ for both names:
 
 ```sh
 brew install --cask ceyhunboran/tap/pixopher       # macOS and Linux
-sudo apt install ./pixopher_*_linux_amd64.deb      # from the releases page
-sudo dnf install ./pixopher_*_linux_amd64.rpm
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/ceyhunboran/pixopher --help
 ```
+
+On Debian 12, Ubuntu 22.04 or newer, so that `apt upgrade` updates it too:
+
+```sh
+curl -fsSL https://ceyhunboran.github.io/pixopher/apt/pixopher.sources | sudo tee /etc/apt/sources.list.d/pixopher.sources
+sudo apt update && sudo apt install pixopher
+```
+
+On Fedora:
+
+```sh
+curl -fsSL https://ceyhunboran.github.io/pixopher/rpm/pixopher.repo | sudo tee /etc/yum.repos.d/pixopher.repo
+sudo dnf install pixopher
+```
+
+The `.deb` and `.rpm` files are on the releases page as well, without updates.
 
 The binaries are not signed with an Apple account, so the Homebrew cask
 removes the quarantine mark that macOS puts on them.

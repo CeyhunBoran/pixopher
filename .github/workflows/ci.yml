@@ -56,7 +56,7 @@ jobs:
           version: "~> v2"
           args: release --snapshot --clean
       - name: install each package in a container
-        run: packaging/check.sh deb rpm aur docker
+        run: packaging/check.sh deb rpm aur docker repo
       - uses: actions/upload-artifact@v7
         with:
           name: snapshot

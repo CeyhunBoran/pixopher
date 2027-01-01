@@ -4193,3 +4193,11 @@ A finished scene of 192x128 with 8 frames gave 55 KB of findings, mostly the sam
 - **The warning about close steps starts at the limit of near duplicates, 3**, not at the 8 of `low-contrast-ramp`: at 8, the
   night that the user chose would get 49 findings in a palette of 61 colors.
 - **`--hue-shift` up is red, yellow, green, blue**, as in CSS and most editors. So an autumn is a negative number.
+
+**D184: The apt and dnf repositories are on the documentation site** (2027-01-01)
+*Status*: current. The user chose the address, and both apt and dnf.
+- **`ceyhunboran.github.io/pixopher/apt` and `/rpm`**, made again from the releases at each deploy. Rejected: a repository of
+  their own on GitHub (one more token that expires) and a hosted service (an account, a quota, and its address in the
+  settings of every user). *Cost*: the addresses and the signing key can't change without every user adding them again.
+- **Only the index is signed**, which has the checksums. Rejected: signing each rpm, which would make it another file than the one on the releases page.
+- **The five newest releases**, because a site can have 1 GB and a release takes about 27 MB.
