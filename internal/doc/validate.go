@@ -354,6 +354,12 @@ func (d *Doc) checkPix(what string, pix []Index, n int) error {
 	return nil
 }
 
+// NearPart reports whether an anchor of a part can be at p, which may lie
+// outside the part but not farther than a canvas is wide.
+func NearPart(p Point) bool {
+	return p.X >= -MaxSize && p.Y >= -MaxSize && p.X <= MaxSize && p.Y <= MaxSize
+}
+
 func (d *Doc) validateParts() error {
 	for _, name := range SortedKeys(d.Parts) {
 		p := d.Parts[name]
@@ -365,6 +371,14 @@ func (d *Doc) validateParts() error {
 		}
 		if err := d.checkPix(fmt.Sprintf("part %q", name), p.Pix, p.W*p.H); err != nil {
 			return err
+		}
+		for _, a := range SortedKeys(p.Anchors) {
+			if !ValidName(a) {
+				return nameErr("anchor", a)
+			}
+			if !NearPart(p.Anchors[a]) {
+				return invalid("anchor %q of part %q is at %d,%d, over %d pixels away", a, name, p.Anchors[a].X, p.Anchors[a].Y, MaxSize)
+			}
 		}
 	}
 	return nil

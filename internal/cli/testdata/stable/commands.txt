@@ -11,12 +11,14 @@ command anchor list: common flags of read
 command anchor list: requires nothing
 command anchor rm
 command anchor rm --frame type=string short="" default="" repeat=false min=0
+command anchor rm --part type=string short="" default="" repeat=false min=0
 command anchor rm argument 1 name type=string short="" default="" repeat=false min=0
 command anchor rm: common flags of change
 command anchor rm: requires name
 command anchor rm: works in scripts
 command anchor set
 command anchor set --frame type=string short="" default="" repeat=false min=0
+command anchor set --part type=string short="" default="" repeat=false min=0
 command anchor set argument 1 name type=string short="" default="" repeat=false min=0
 command anchor set argument 2 at type=point short="" default="" repeat=false min=0
 command anchor set: common flags of change

@@ -27,9 +27,10 @@ func TestUndoData(t *testing.T) {
 		t.Errorf("an undo of data that another author changed: %v", err)
 	}
 
-	for _, made := range []string{"part add dot o", "anchor set tip 1,1", "region set head 1,1 2,2"} {
-		words := strings.Fields(made)
-		on := words[0] + ":" + words[2]
+	for made, on := range map[string]string{
+		"part add dot o": "part:dot", "anchor set tip 1,1": "anchor:tip", "region set head 1,1 2,2": "region:head",
+		"anchor set foot 1,5 --part bubble": "part:bubble/foot",
+	} {
 		t.Run(on, func(t *testing.T) {
 			path := potionFile(t)
 			apply(t, path, "a", lines(t, made))

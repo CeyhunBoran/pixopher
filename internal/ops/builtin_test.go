@@ -77,11 +77,15 @@ func fixture(t testing.TB, name string) *doc.Doc {
 		// potion with data of every kind of value, on each kind of thing.
 		d := fixture(t, "potion")
 		d.Data = map[string]map[string]any{
-			"doc":         {"title": "Old \"mill\" <b>", "name": "potion"},
-			"anchor:cork": {"radius": int64(24), "glow": 0.5, "anim": "flicker"},
-			"part:bubble": {"solid": true, "id": "24"},
-			"region:neck": {"hp": int64(-3)},
+			"doc":              {"title": "Old \"mill\" <b>", "name": "potion"},
+			"anchor:cork":      {"radius": int64(24), "glow": 0.5, "anim": "flicker"},
+			"part:bubble":      {"solid": true, "id": "24"},
+			"part:bubble/foot": {"step": 0.25},
+			"region:neck":      {"hp": int64(-3)},
 		}
+		bubble := d.Parts["bubble"]
+		bubble.Anchors = map[string]doc.Point{"foot": {X: 1, Y: 5}, "top": {X: 1, Y: -2}}
+		d.Parts["bubble"] = bubble
 		return d
 	case "default":
 		d, _ := doc.New(8, 8)
@@ -753,6 +757,9 @@ var builtinCases = []struct {
 	{"data-rm", "data", []string{"data rm anchor:cork anim glow"}},
 	{"data-rm-last", "data", []string{"data rm region:neck hp"}},
 	{"data-rm-all", "data", []string{"data rm part:bubble"}},
+	{"anchor-set-part", "potion", []string{"anchor set foot 1,5 --part bubble", "anchor set light 0,-3 --part bubble", "anchor set foot 1,4 --part bubble", "data set part:bubble/light radius=13"}},
+	{"anchor-rm-part", "data", []string{"anchor rm foot --part bubble"}},
+	{"anchor-rm-part-last", "data", []string{"anchor rm foot --part bubble", "anchor rm top --part bubble"}},
 	{"data-goes-with-part", "data", []string{"part rm bubble"}},
 	{"data-goes-with-region", "data", []string{"region rm neck"}},
 	{"data-goes-with-anchor", "data", []string{"anchor rm cork"}},
@@ -1204,6 +1211,14 @@ func TestBuiltinErrors(t *testing.T) {
 		{"potion", "data set doc a=1e999", errs.Usage, "value", "the number 1e999 doesn't fit"},
 		{"potion", "data rm doc", errs.Usage, "on", "doc has no data"},
 		{"data", "data rm anchor:cork radios", errs.Usage, "key", `anchor:cork has no value "radios"`},
+		{"potion", "anchor set foot 1,1 --part bubbel", errs.UnknownPart, "part", `no part "bubbel"`},
+		{"potion", "anchor set foot 1,1 --part bubble --frame 0", errs.Usage, "frame", "--frame doesn't go with --part"},
+		{"potion", "anchor set foot 1025,0 --part bubble", errs.OutOfBounds, "at", "1025,0 is too far from the part"},
+		{"potion", "anchor set none 1,1 --part bubble", errs.Usage, "name", `invalid name "none"`},
+		{"potion", "anchor rm cork --part bubble", errs.UnknownAnchor, "name", `part "bubble" has no anchor "cork"`},
+		{"data", "anchor rm foto --part bubble", errs.UnknownAnchor, "name", `part "bubble" has no anchor "foto"`},
+		{"data", "data set part:bubble/foto a=1", errs.UnknownAnchor, "on", `part "bubble" has no anchor "foto"`},
+		{"potion", "data set part:bubble/ a=1", errs.UnknownAnchor, "on", `part "bubble" has no anchor ""`},
 		{"potion", "region rm nosuch", errs.UnknownRegion, "name", `no region "nosuch"`},
 		{"potion", "anchor set tip 16,0", errs.OutOfBounds, "at", "x=16 is outside the canvas"},
 		{"potion", "anchor set tip @cork+0,-2", errs.OutOfBounds, "at", "y=-1 is outside the canvas"},
@@ -1643,6 +1658,7 @@ var observeCases = []struct{ name, fixture, line string }{
 	{"part-show-kw2", "kw2-part", "part show pair --legend"},
 	{"region-list", "potion", "region list"},
 	{"data-list", "data", "data list"},
+	{"anchor-list-parts", "data", "anchor list"},
 	{"data-list-empty", "potion", "data list"},
 	{"region-list-empty", "blank", "region list"},
 	{"anchor-list", "frames", "anchor list"},

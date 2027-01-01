@@ -31,6 +31,7 @@ func TestPackedTranscript(t *testing.T) {
 		"region set head 2,2 6,3 -f lamp.pxo", "region set post 4,5 2,6 -f lamp.pxo", "data set region:head z=2 -f lamp.pxo",
 		"region set none_here 0,0 2,2 -f lamp.pxo",
 		"part save top 2,1 6,5 -f lamp.pxo", "part save foot 4,9 2,2 -f lamp.pxo", "data set part:top kind=light -f lamp.pxo",
+		"anchor set flame 2,2 --part top -f lamp.pxo", "anchor set ground 3,10 --part top -f lamp.pxo", "data set part:top/flame radius=24 -f lamp.pxo",
 		"variant add night --tint #2a3f7a --darken 0.25 -f lamp.pxo", "variant add night --tint #2a3f7a --darken 0.25 -f idle.pxo",
 	) {
 		if !strings.HasPrefix(l, "new ") && !strings.HasSuffix(l, ".pxo") {

@@ -1,0 +1,6 @@
+$ anchor list
+{"anchors":[{"name":"cork","at":[8,1]}],"parts":[{"name":"bubble","anchors":[{"name":"foot","at":[1,5]},{"name":"top","at":[1,-2]}]}]}
+---
+cork         8,1
+bubble/foot  1,5
+bubble/top   1,-2

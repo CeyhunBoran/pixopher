@@ -2,6 +2,7 @@ package ops
 
 import (
 	"fmt"
+	"maps"
 	"strings"
 
 	"github.com/CeyhunBoran/pixopher/internal/color"
@@ -185,7 +186,8 @@ func (partRmOp) Apply(ctx *Ctx, args Args) error {
 		return err
 	}
 	delete(ctx.Doc.Parts, name)
-	delete(ctx.Doc.Data, doc.DataOn(doc.DataPart, name))
+	own := doc.DataOn(doc.DataPart, name)
+	maps.DeleteFunc(ctx.Doc.Data, func(on string, _ map[string]any) bool { return on == own || strings.HasPrefix(on, own+"/") })
 	return nil
 }
 

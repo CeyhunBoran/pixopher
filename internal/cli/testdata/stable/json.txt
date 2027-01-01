@@ -9,6 +9,14 @@ json anchor list .anchors[].frames[].at[] number
 json anchor list .anchors[].frames[].frame number
 json anchor list .anchors[].name string
 json anchor list .ok bool
+json anchor list .parts list
+json anchor list .parts[] object
+json anchor list .parts[].anchors list
+json anchor list .parts[].anchors[] object
+json anchor list .parts[].anchors[].at list
+json anchor list .parts[].anchors[].at[] number
+json anchor list .parts[].anchors[].name string
+json anchor list .parts[].name string
 json change .bbox list
 json change .bbox[] number
 json change .changed number

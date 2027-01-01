@@ -21,6 +21,7 @@ func TestData(t *testing.T) {
 	for bad, msg := range map[string]string{
 		`"anchor:q" = { a = 1 }`: "which is not there",
 		`"layer:p" = { a = 1 }`:  "which is not there",
+		`"part:p/q" = { a = 1 }`: "which is not there",
 		`doc = { a = [1, 2] }`:   "a value is a text, a number, true or false",
 		`doc = { a = nan }`:      "not a number that fits",
 		`doc = { "a b" = 1 }`:    "invalid data name",
@@ -28,6 +29,22 @@ func TestData(t *testing.T) {
 	} {
 		if _, err := Parse([]byte(head + "[data]\n" + bad + "\n")); err == nil || !strings.Contains(err.Error(), msg) {
 			t.Errorf("%s: %v", bad, err)
+		}
+	}
+}
+
+// TestPartAnchors: a part's anchors come before its grid, also outside it, and
+// a place that makes no sense is refused.
+func TestPartAnchors(t *testing.T) {
+	const head = "pixopher = 1\nsize = [4, 4]\n[parts.p]\n"
+	const grid = "grid = \"\"\"\n.\n\"\"\"\n"
+	out := string(mustSerialize(t, mustParse(t, []byte(head+grid+"anchors = { foot = [0, 3], a = [-2, 0] }\n"))))
+	if want := "[parts.p]\nanchors = { a = [-2, 0], foot = [0, 3] }\ngrid = "; !strings.Contains(out, want) {
+		t.Errorf("no %q in\n%s", want, out)
+	}
+	for _, bad := range []string{"{ foot = [0] }", "{ foot = [0, 1025] }", "{ none = [0, 0] }"} {
+		if _, err := Parse([]byte(head + grid + "anchors = " + bad + "\n")); err == nil {
+			t.Errorf("anchors = %s parsed", bad)
 		}
 	}
 }

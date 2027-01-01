@@ -44,6 +44,7 @@ flask = [3, 4, 10, 11]
 cork = [8, 1]
 
 [parts.bubble]
+anchors = { foot = [1, 5], top = [1, -2] }
 grid = '''
 .w.
 w.w
@@ -54,6 +55,7 @@ w.w
 "anchor:cork" = { anim = "flicker", glow = 0.5, radius = 24 }
 doc = { name = "potion", title = "Old \"mill\" <b>" }
 "part:bubble" = { id = "24", solid = true }
+"part:bubble/foot" = { step = 0.25 }
 
 [[cels]]
 layer = "body"

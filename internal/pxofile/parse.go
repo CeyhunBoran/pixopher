@@ -34,7 +34,7 @@ type (
 		Anchors  map[string][]int          `toml:"anchors"`
 		Variants map[string]map[string]any `toml:"variants"`
 		Lint     rawLint                   `toml:"lint"`
-		Parts    map[string]rawGrid        `toml:"parts"`
+		Parts    map[string]rawPart        `toml:"parts"`
 		Data     map[string]map[string]any `toml:"data"`
 		Cels     []rawCel                  `toml:"cels"`
 	}
@@ -90,6 +90,10 @@ type (
 		Grid     *string  `toml:"grid"`
 		Encoding string   `toml:"encoding"`
 		Rows     []string `toml:"rows"`
+	}
+	rawPart struct {
+		rawGrid
+		Anchors map[string][]int `toml:"anchors"`
 	}
 	rawCel struct {
 		rawGrid
@@ -538,14 +542,25 @@ func (dc *decoder) grid(where string, g rawGrid) (pixGrid, error) {
 	return pixGrid{}, invalid("%s needs either grid = '''...''' or encoding = \"rle\" with rows", where)
 }
 
-func buildParts(d *doc.Doc, parts map[string]rawGrid) error {
+func buildParts(d *doc.Doc, parts map[string]rawPart) error {
 	dc := newDecoder(d)
 	for _, name := range doc.SortedKeys(parts) {
-		g, err := dc.grid(fmt.Sprintf("part %q", name), parts[name])
+		g, err := dc.grid(fmt.Sprintf("part %q", name), parts[name].rawGrid)
 		if err != nil {
 			return err
 		}
-		d.Parts[name] = doc.Part{W: g.W, H: g.H, Pix: g.Pix}
+		p := doc.Part{W: g.W, H: g.H, Pix: g.Pix}
+		for _, a := range doc.SortedKeys(parts[name].Anchors) {
+			x, y, err := pair(fmt.Sprintf("anchor %q of part %q", a, name), parts[name].Anchors[a])
+			if err != nil {
+				return err
+			}
+			if p.Anchors == nil {
+				p.Anchors = map[string]doc.Point{}
+			}
+			p.Anchors[a] = doc.Point{X: x, Y: y}
+		}
+		d.Parts[name] = p
 	}
 	return nil
 }

@@ -81,6 +81,7 @@ flask = [3, 4, 10, 11]
 cork = [8, 1]
 
 [parts.bubble]               # reusable stamp, own grid, uses the doc palette
+anchors = { foot = [1, 5] }  # its own points, from its top-left pixel; omitted when none
 grid = '''
 .w.
 w.w
@@ -269,11 +270,11 @@ So is an unknown `blend` mode, which would be drawn as something else.
 
 ### Data
 
-`[data]` holds free values on `doc`, `part:<name>`, `region:<name>` and
+`[data]` holds free values on `doc`, `part:<name>`, `part:<name>/<anchor>`, `region:<name>` and
 `anchor:<name>`: strings, booleans, integers and floats (see
 [data for the game](drawing.md#data-for-the-game-done)). Data on something that the document
-doesn't have is `parse_error`. Versions up to 0.9 don't know the section and refuse a
-file that has it.
+doesn't have is `parse_error`. Versions up to 0.9 don't know the section, or the
+`anchors` of a part, and refuse a file that has them.
 
 ### Canonical serialization
 

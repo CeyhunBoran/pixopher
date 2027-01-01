@@ -318,6 +318,10 @@ const (
 type Part struct {
 	W, H int
 	Pix  []Index // row-major, len W*H
+
+	// Anchors are named points from the part's top-left pixel, for the program
+	// that uses it. They may lie outside the part. Nil when there are none.
+	Anchors map[string]Point
 }
 
 // CelKey identifies a cel by layer and frame index.

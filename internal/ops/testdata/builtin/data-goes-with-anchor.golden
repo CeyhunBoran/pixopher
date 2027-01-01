@@ -42,6 +42,7 @@ flask = [3, 4, 10, 11]
 neck = [6, 1, 4, 3]
 
 [parts.bubble]
+anchors = { foot = [1, 5], top = [1, -2] }
 grid = '''
 .w.
 w.w
@@ -51,6 +52,7 @@ w.w
 [data]
 doc = { name = "potion", title = "Old \"mill\" <b>" }
 "part:bubble" = { id = "24", solid = true }
+"part:bubble/foot" = { step = 0.25 }
 "region:neck" = { hp = -3 }
 
 [[cels]]

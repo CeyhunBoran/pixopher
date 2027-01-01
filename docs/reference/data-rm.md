@@ -8,7 +8,7 @@ pxo data rm <on> [<key> ...] [flags]
 
 ## Arguments
 
-- `<on>`: text; what it is on: doc, `part:<name>`, `region:<name>` or `anchor:<name>`
+- `<on>`: text; what it is on: doc, `part:<name>`, `region:<name>`, `anchor:<name>`, or `part:<name>/<anchor>` for an anchor of a part
 - `<key>`: text; the keys to remove (default: all of them); optional; can repeat
 
 ## Common flags

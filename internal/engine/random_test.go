@@ -229,7 +229,7 @@ func (run *randomRun) call() (ops.Call, bool) {
 	}
 	op := all[run.r.IntN(len(all))]
 	if run.r.IntN(3) == 0 { // more of what the others need to work on
-		o, _ := ops.Default.Lookup(run.pick("rect", "line", "grid", "shift", "frame add", "layer add", "palette add", "part add", "cel link", "resize", "data set"))
+		o, _ := ops.Default.Lookup(run.pick("rect", "line", "grid", "shift", "frame add", "layer add", "palette add", "part add", "cel link", "resize", "data set", "anchor set"))
 		op = o.(ops.Mutator)
 	}
 	spec := op.Spec()
@@ -295,7 +295,7 @@ func (run *randomRun) value(op string, a ops.ArgSpec) string {
 	case "ms":
 		return strconv.Itoa(20 + r.IntN(300))
 	case "on":
-		ons := []string{"doc", "part:bubble", "region:neck", "anchor:cork", "part:n1", "region:n1", "anchor:n1"}
+		ons := []string{"doc", "part:bubble", "region:neck", "anchor:cork", "part:bubble/n1", "part:n1", "region:n1", "anchor:n1"}
 		return run.pick(ons...)
 	case "value":
 		return run.pick("n1=1", "n1=x y", "n2=2.5", "n2=true", `n3="24"`, "name=-3")

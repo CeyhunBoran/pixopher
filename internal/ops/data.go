@@ -23,7 +23,7 @@ func init() {
 	}
 }
 
-const dataOnHelp = "what it is on: doc, part:<name>, region:<name> or anchor:<name>"
+const dataOnHelp = "what it is on: doc, part:<name>, region:<name>, anchor:<name>, or part:<name>/<anchor> for an anchor of a part"
 
 // dataArg resolves the argument on to a key of Doc.Data.
 func dataArg(d *doc.Doc, on string) (string, error) {
@@ -33,8 +33,13 @@ func dataArg(d *doc.Doc, on string) (string, error) {
 	kind, name, _ := strings.Cut(on, ":")
 	switch kind {
 	case doc.DataPart:
-		if _, err := partArg(d, "on", name); err != nil {
+		part, anchor, of := strings.Cut(name, "/")
+		p, err := partArg(d, "on", part)
+		if err != nil {
 			return "", err
+		}
+		if _, ok := p.Anchors[anchor]; of && !ok {
+			return "", unknownPartAnchor(p, part, anchor, "on")
 		}
 	case doc.DataRegion:
 		if _, ok := d.Regions[name]; !ok {
@@ -46,7 +51,7 @@ func dataArg(d *doc.Doc, on string) (string, error) {
 		}
 	default:
 		return "", errs.New(errs.Usage, "data can't be on %q", on).
-			WithHint("write doc, part:<name>, region:<name> or anchor:<name>").WithArg("on")
+			WithHint("write doc, part:<name>, region:<name>, anchor:<name> or part:<name>/<anchor>").WithArg("on")
 	}
 	return on, nil
 }
@@ -109,7 +114,7 @@ func (dataSetOp) Spec() Spec {
 			{Name: "value", Kind: KindString, Required: true, Repeat: true,
 				Help: `key=value; a number, true and false are kept as such, and '"24"' in double quotes is text`},
 		},
-		Examples: []string{"data set anchor:flame radius=24 anim=flicker", "data set part:lamp solid=true", "data set doc 'title=\"Old mill\"'"},
+		Examples: []string{"data set anchor:flame radius=24 anim=flicker", "data set part:lamp solid=true", "data set part:lamp/flame radius=24", "data set doc 'title=\"Old mill\"'"},
 	}
 }
 

@@ -8,7 +8,7 @@ pxo data set <on> <value> [<value> ...] [flags]
 
 ## Arguments
 
-- `<on>`: text; what it is on: doc, `part:<name>`, `region:<name>` or `anchor:<name>`
+- `<on>`: text; what it is on: doc, `part:<name>`, `region:<name>`, `anchor:<name>`, or `part:<name>/<anchor>` for an anchor of a part
 - `<value>`: text; key=value; a number, true and false are kept as such, and '"24"' in double quotes is text; can repeat
 
 ## Common flags
@@ -32,6 +32,7 @@ In a `pxo run` script, write the same line without `pxo` and without the common 
 ```sh
 pxo data set anchor:flame radius=24 anim=flicker
 pxo data set part:lamp solid=true
+pxo data set part:lamp/flame radius=24
 pxo data set doc 'title="Old mill"'
 ```
 
