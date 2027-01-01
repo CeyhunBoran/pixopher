@@ -431,8 +431,8 @@ pxo part save <name> <rect|%region> [--layer L]      capture pixels as a reusabl
 pxo part add <name> <<'EOF' ... EOF                  define from a letter grid of palette keys and .   [done]
 pxo part list | show <name> [--legend] | rm <name>   [done]
 pxo region set <name> <rect> | rm <name> | list   set adds or moves; the rect must lie on the canvas   [done]
-pxo anchor set <name> <x,y> [--frame n] | rm <name> [--frame n] | list   set adds or moves, or with --frame moves it in one frame; rm drops every frame's position too, or with --frame only that frame's   [done]
-pxo data set <on> <key=value>... | rm <on> [key...] | list   values for the game, on doc, part:<name>, region:<name> or anchor:<name>   [done]
+pxo anchor set <name> <x,y> [--frame n|--part p] | rm <name> [--frame n|--part p] | list   set adds or moves, or with --frame moves it in one frame; rm drops every frame's position too, or with --frame only that frame's; --part is an anchor of a part   [done]
+pxo data set <on> <key=value>... | rm <on> [key...] | list   values for the game, on doc, part:<name>, region:<name>, anchor:<name> or part:<name>/<anchor>   [done]
 ```
 
 `part list` prints `eye   3x2` per part, sorted by name (`no parts` when
@@ -461,7 +461,8 @@ none). Their `--json` forms are (each one line):
 `frames` is left out for an anchor that no frame moves. `anchor set
 --frame` needs the anchor to exist (`unknown_anchor`), and `anchor rm --frame`
 the frame to have its own position for it (`unknown_anchor`, naming `frame`).
-A missing frame is `unknown_frame`. The commands are in the `markers` group.
+A missing frame is `unknown_frame`. With `--part`, a part that doesn't exist is `unknown_part`, `--frame` is `usage`,
+and `anchor list` adds those anchors as `lamp/flame  3,1`, in JSON as `"parts":[{"name":"lamp","anchors":[{"name":"flame","at":[3,1]}]}]`, left out when no part has any. The commands are in the `markers` group.
 
 `data list` prints `anchor:flame  anim="flicker" radius=24` for each thing that has data (`no data` when nothing has), and with `--json`:
 

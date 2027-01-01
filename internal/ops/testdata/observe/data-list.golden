@@ -1,7 +1,8 @@
 $ data list
-{"data":[{"on":"anchor:cork","values":{"anim":"flicker","glow":0.5,"radius":24}},{"on":"doc","values":{"name":"potion","title":"Old \"mill\" <b>"}},{"on":"part:bubble","values":{"id":"24","solid":true}},{"on":"region:neck","values":{"hp":-3}}]}
+{"data":[{"on":"anchor:cork","values":{"anim":"flicker","glow":0.5,"radius":24}},{"on":"doc","values":{"name":"potion","title":"Old \"mill\" <b>"}},{"on":"part:bubble","values":{"id":"24","solid":true}},{"on":"part:bubble/foot","values":{"step":0.25}},{"on":"region:neck","values":{"hp":-3}}]}
 ---
-anchor:cork  anim="flicker" glow=0.5 radius=24
-doc          name="potion" title="Old \"mill\" <b>"
-part:bubble  id="24" solid=true
-region:neck  hp=-3
+anchor:cork       anim="flicker" glow=0.5 radius=24
+doc               name="potion" title="Old \"mill\" <b>"
+part:bubble       id="24" solid=true
+part:bubble/foot  step=0.25
+region:neck       hp=-3

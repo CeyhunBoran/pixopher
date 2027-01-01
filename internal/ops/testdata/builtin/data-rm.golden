@@ -45,6 +45,7 @@ neck = [6, 1, 4, 3]
 cork = [8, 1]
 
 [parts.bubble]
+anchors = { foot = [1, 5], top = [1, -2] }
 grid = '''
 .w.
 w.w
@@ -55,6 +56,7 @@ w.w
 "anchor:cork" = { radius = 24 }
 doc = { name = "potion", title = "Old \"mill\" <b>" }
 "part:bubble" = { id = "24", solid = true }
+"part:bubble/foot" = { step = 0.25 }
 "region:neck" = { hp = -3 }
 
 [[cels]]

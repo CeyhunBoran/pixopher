@@ -31,6 +31,10 @@ const (
 // DataOn is the key in Doc.Data of a named thing: "anchor:flame".
 func DataOn(kind, name string) string { return kind + ":" + name }
 
+// DataOnPartAnchor is the key in Doc.Data of an anchor of a part:
+// "part:lamp/flame".
+func DataOnPartAnchor(part, anchor string) string { return DataOn(DataPart, part+"/"+anchor) }
+
 // HasDataTarget reports whether d has what the key on stands for.
 func (d *Doc) HasDataTarget(on string) bool {
 	if on == DataDoc {
@@ -40,7 +44,11 @@ func (d *Doc) HasDataTarget(on string) bool {
 	ok := false
 	switch kind {
 	case DataPart:
-		_, ok = d.Parts[name]
+		part, anchor, of := strings.Cut(name, "/")
+		p, has := d.Parts[part]
+		if ok = has; of {
+			_, ok = p.Anchors[anchor]
+		}
 	case DataRegion:
 		_, ok = d.Regions[name]
 	case DataAnchor:

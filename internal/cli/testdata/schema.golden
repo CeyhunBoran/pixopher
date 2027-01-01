@@ -1621,7 +1621,7 @@
       "group": "markers",
       "kind": "read",
       "script": false,
-      "summary": "List the anchors with their positions, and where frames move them",
+      "summary": "List the anchors with their positions, where frames move them, and those of parts",
       "usage": "pxo anchor list",
       "args": [],
       "common": "read",
@@ -1650,12 +1650,19 @@
           "type": "string",
           "flag": true,
           "help": "remove only the position this frame gave it (an index, or tag:<name>); there the anchor is where it is by default again"
+        },
+        {
+          "name": "part",
+          "type": "string",
+          "flag": true,
+          "help": "remove the anchor of this part"
         }
       ],
       "common": "change",
       "examples": [
         "pxo anchor rm eye_l",
-        "pxo anchor rm hand_r --frame 1"
+        "pxo anchor rm hand_r --frame 1",
+        "pxo anchor rm flame --part lamp"
       ]
     },
     {
@@ -1678,20 +1685,27 @@
           "type": "point",
           "flag": false,
           "required": true,
-          "help": "the point; it must be on the canvas"
+          "help": "the point; it must be on the canvas, or with --part counts from the part's top-left pixel and may lie outside it"
         },
         {
           "name": "frame",
           "type": "string",
           "flag": true,
           "help": "set the anchor's position in this frame only (an index, or tag:<name>); the anchor must exist"
+        },
+        {
+          "name": "part",
+          "type": "string",
+          "flag": true,
+          "help": "give this part the anchor, for a packed atlas; it has nothing to do with the canvas's anchors"
         }
       ],
       "common": "change",
       "examples": [
         "pxo anchor set eye_l 12,8",
         "pxo anchor set hand_r 20,18 --frame 1",
-        "pxo anchor set mouth %head.bottom+0,-2"
+        "pxo anchor set mouth %head.bottom+0,-2",
+        "pxo anchor set flame 3,1 --part lamp"
       ]
     },
     {
@@ -1721,7 +1735,7 @@
           "type": "string",
           "flag": false,
           "required": true,
-          "help": "what it is on: doc, part:<name>, region:<name> or anchor:<name>"
+          "help": "what it is on: doc, part:<name>, region:<name>, anchor:<name>, or part:<name>/<anchor> for an anchor of a part"
         },
         {
           "name": "key",
@@ -1750,7 +1764,7 @@
           "type": "string",
           "flag": false,
           "required": true,
-          "help": "what it is on: doc, part:<name>, region:<name> or anchor:<name>"
+          "help": "what it is on: doc, part:<name>, region:<name>, anchor:<name>, or part:<name>/<anchor> for an anchor of a part"
         },
         {
           "name": "value",
@@ -1765,6 +1779,7 @@
       "examples": [
         "pxo data set anchor:flame radius=24 anim=flicker",
         "pxo data set part:lamp solid=true",
+        "pxo data set part:lamp/flame radius=24",
         "pxo data set doc 'title=\"Old mill\"'"
       ]
     },

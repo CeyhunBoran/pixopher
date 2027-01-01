@@ -13,6 +13,7 @@ pxo anchor rm <name> [flags]
 ## Flags
 
 - `--frame <string>`: remove only the position this frame gave it (an index, or `tag:<name>`); there the anchor is where it is by default again
+- `--part <string>`: remove the anchor of this part
 
 ## Common flags
 
@@ -35,6 +36,7 @@ In a `pxo run` script, write the same line without `pxo` and without the common 
 ```sh
 pxo anchor rm eye_l
 pxo anchor rm hand_r --frame 1
+pxo anchor rm flame --part lamp
 ```
 
 Related: `anchor list`, `anchor set`, `data list`, `data rm`, `data set`, `region list`, `region rm`, `region set`

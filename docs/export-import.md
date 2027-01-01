@@ -98,8 +98,8 @@ pxo export art/*.pxo --out 'town-{variant}.png' --sheet packed --variants all --
   - `frames` (default): each frame, as a whole.
   - `regions`: each [region](drawing.md#regions-and-anchors-done) of each frame, for many
     drawings on one canvas.
-  - `parts`: each saved [part](drawing.md#parts-stamps-done). Parts have no frames, layers or
-    anchors, so `--frame`, `--tag`, `--layer` and the like are `usage`.
+  - `parts`: each saved [part](drawing.md#parts-stamps-done). Parts have no frames or
+    layers, so `--frame`, `--tag`, `--layer` and the like are `usage`.
 - **Several documents share one sheet**, unless the path holds `{name}`, which
   makes a sheet for each. The other layouts hold one document.
 - **Clear edges are cut off.** The atlas says where the rest was. A picture with nothing in
@@ -137,7 +137,7 @@ The atlas:
 - `rect` is `[x, y, w, h]` on the image. `offset` is where its corner was in the whole picture, whose
   size is `source_size`. To draw the picture at a point, draw the rect at that point plus `offset`.
 - `anchors` are in pixels from the corner of the **whole** picture; subtract `offset` for a place in the rect.
-  A region has the anchors that lie in it.
+  A region has the anchors that lie in it, and a part its [own](drawing.md#parts-stamps-done), which may lie outside the picture.
 - `data` and `anchor_data` are [what was set](drawing.md#data-for-the-game-done) with `data set`, and
   are there only when something was. A frame has the data of its document.
 - `tags` are there for documents whose frames are all on the sheet, by the

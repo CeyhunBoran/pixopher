@@ -95,8 +95,8 @@ parts:
   part show <name> [--legend]
 markers:
   anchor list
-  anchor rm <name> [--frame string]
-  anchor set <name> <at> [--frame string]
+  anchor rm <name> [--frame string] [--part string]
+  anchor set <name> <at> [--frame string] [--part string]
   data list
   data rm <on> [<key> ...]
   data set <on> <value> [<value> ...]

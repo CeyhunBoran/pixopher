@@ -56,7 +56,7 @@ Start with the [guide](guide.md). `pxo schema --json` has the same facts for pro
 
 ## Markers
 
-- [anchor list](anchor-list.md): List the anchors with their positions, and where frames move them
+- [anchor list](anchor-list.md): List the anchors with their positions, where frames move them, and those of parts
 - [anchor rm](anchor-rm.md): Remove an anchor and every frame's position for it, or one frame's position
 - [anchor set](anchor-set.md): Name a point, adding the anchor or moving it
 - [data list](data-list.md): List the values kept for the program that uses the art

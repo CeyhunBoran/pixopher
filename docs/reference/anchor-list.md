@@ -1,6 +1,6 @@
 # anchor list
 
-List the anchors with their positions, and where frames move them.
+List the anchors with their positions, where frames move them, and those of parts.
 
 ```
 pxo anchor list [flags]

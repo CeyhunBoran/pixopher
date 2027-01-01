@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"time"
 	"unicode/utf8"
 
@@ -181,6 +182,11 @@ func (b Direct) load(path string) (*doc.Doc, []byte, error) {
 }
 
 func noFile(path string) error {
+	if strings.ContainsAny(path, "*?[") {
+		// A shell hands a pattern over as it is when nothing matches.
+		return errs.New(errs.NoFile, "%s does not exist", path).
+			WithHint("no file matches this pattern here; check the folder")
+	}
 	return errs.New(errs.NoFile, "%s does not exist", path).
 		WithHint("create it with `pxo new %s --size 32x32`", path)
 }

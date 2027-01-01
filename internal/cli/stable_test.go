@@ -278,6 +278,9 @@ anchor list
 region list
 data set anchor:hand radius=24
 data list
+part save dot 2,2 2,2
+anchor set foot 0,2 --part dot
+anchor list
 lint config set near_duplicate_delta_e 4
 lint config set low_contrast_delta_e 9
 lint config set jaggy_tolerance 2

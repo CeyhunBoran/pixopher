@@ -19,6 +19,10 @@ when it is fixed or turned down.
 - **Memory grows with the pixels a step changes**: replacing or undoing a million takes about 0.35 GB.
 - **A timelapse holds every frame at the size of the drawing**, 4 bytes a pixel: about 1.3 GB for 250 frames
   of 1024x1024, but 34 MB for 64x64. The scale doesn't matter.
+- **A table of a `.pxo` file that a hand edit turned into a list or a number**, such as `regions = [1, 2]`, is read as empty instead of
+  refused. Found while adding anchors to parts; it was so before.
+- **Undo and redo can move a palette entry to another place in the list**, when it was added while another author's step was
+  undone that is redone by then. Colors and pixels stay right. Seed 1338 of the random-document test shows it; 0.9.0 has it too.
 - **`mcp` refuses JSON-RPC batches**, which only the 2025-03-26 version of the protocol has.
 - **The contract test misses three kinds of break**: a shape that comes out different (only ordinary golden
   files show it, and `-update` rewrites them), a default that only the help text states (`shade --shadow`), and a

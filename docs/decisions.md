@@ -4205,7 +4205,10 @@ A finished scene of 192x128 with 8 frames gave 55 KB of findings, mostly the sam
 **D185: Packed sheets, and data for the game in the document** (2027-01-01)
 *Status*: current. The user chose what can be packed, where data lives, the shape of the atlas, and one atlas for all variants.
 - **`--sheet packed` takes frames, regions or parts** (`--pack`). Rejected: only documents (hundreds of files for hundreds of small
-  pictures), and anchors on parts (one more addition to the format). *Cost*: a part in an atlas has no anchors.
+  pictures).
+- **Parts have anchors of their own**, which may lie outside them. First left out, then added after a try with the 766 pictures
+  of a real game: each has a foot, and many have lights. Rejected: plain values such as `foot_x`, and only points inside (12 feet are not). *Cost*:
+  0.9 and older refuse these files as well.
 - **Sprites are an object by name.** Rejected: a list like `frames` in the plain atlas (every game builds its own table from it),
   and frames nested under a name (longer to reach for the pictures that have one). *Cost*: names must be unique on a sheet.
 - **One atlas lists the image of every variant.** Rejected: an atlas for each (12 files that differ in one line) and no image names.

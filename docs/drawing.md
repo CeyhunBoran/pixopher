@@ -91,6 +91,9 @@ uses the document palette.
   standing objects). Alignment uses the part's size after `--rot`. On an
   even side there is no middle pixel, so the point lands on the pixel just
   right of or below the middle.
+- `anchor set flame 3,1 --part lamp` gives a part an anchor of its own, for the
+  program that gets it in a [packed sheet](export-import.md#packed-sheets-done). It counts from the part's top-left pixel
+  and may lie outside the part, up to 1024 pixels away. Stamping leaves it out, and `@flame` doesn't find it.
 - Parts compose: an agent builds a face from `eye`, `mouth_smile`, `brow`,
   then swaps `mouth_smile` for `mouth_o` on the next frame.
 
@@ -141,8 +144,8 @@ pxo data rm anchor:flame anim
 pxo data list
 ```
 
-- Data is on `doc` (the document), `part:<name>`, `region:<name>` or
-  `anchor:<name>`, and goes when that is removed.
+- Data is on `doc` (the document), `part:<name>`, `region:<name>`,
+  `anchor:<name>` or `part:<name>/<anchor>`, an anchor of a part. It goes when that is removed.
 - `data set` adds values or replaces those with the same key. Keys are letters, digits and `_`.
 - `true`, `false` and numbers as JSON writes them are kept as such. Anything else is text, and so is
   a value in double quotes: `'id="24"'`. Whole numbers go up to 2^53 - 1, which every JSON

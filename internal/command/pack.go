@@ -37,6 +37,17 @@ type packed struct {
 	box    image.Rectangle
 }
 
+// anchorData keeps the data of an anchor, if it has any.
+func (p *packed) anchorData(name string, data map[string]any) {
+	if len(data) == 0 {
+		return
+	}
+	if p.AnchorData == nil {
+		p.AnchorData = map[string]map[string]any{}
+	}
+	p.AnchorData[name] = data
+}
+
 // packSource is a document to pack.
 type packSource struct {
 	path, name string
@@ -267,6 +278,10 @@ func pictures(s packSource, args ops.Args) ([]packed, []doc.Tag, error) {
 			p := packed{from: s.path}
 			p.Name, p.Source = name, image.Pt(part.W, part.H)
 			p.Data = d.Data[doc.DataOn(doc.DataPart, name)]
+			p.Anchors = part.Anchors
+			for a := range part.Anchors {
+				p.anchorData(a, d.Data[doc.DataOnPartAnchor(name, a)])
+			}
 			p.DurationMS = d.Frames[0].DurationMS // only an Aseprite atlas wants one
 			for _, v := range s.variants {
 				img := image.NewNRGBA(image.Rect(0, 0, part.W, part.H))
@@ -326,12 +341,7 @@ func pictures(s packSource, args ops.Args) ([]packed, []doc.Tag, error) {
 					continue
 				}
 				p.Anchors[name] = doc.Point{X: at.X - a.rect.Min.X, Y: at.Y - a.rect.Min.Y}
-				if vs := d.Data[doc.DataOn(doc.DataAnchor, name)]; len(vs) > 0 {
-					if p.AnchorData == nil {
-						p.AnchorData = map[string]map[string]any{}
-					}
-					p.AnchorData[name] = vs
-				}
+				p.anchorData(name, d.Data[doc.DataOn(doc.DataAnchor, name)])
 			}
 			for _, img := range whole[i] {
 				p.images = append(p.images, img.SubImage(a.rect).(*image.NRGBA))

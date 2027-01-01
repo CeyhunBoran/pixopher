@@ -200,14 +200,20 @@ func (w *writer) frames() {
 	for _, f := range w.d.Frames {
 		w.section("[[frames]]")
 		w.printf("duration_ms = %d\n", f.DurationMS)
-		if len(f.Anchors) > 0 {
-			parts := make([]string, 0, len(f.Anchors))
-			for _, name := range doc.SortedKeys(f.Anchors) {
-				parts = append(parts, quoteKey(name)+" = "+point(f.Anchors[name]))
-			}
-			w.printf("anchors = { %s }\n", strings.Join(parts, ", "))
-		}
+		w.inlineAnchors(f.Anchors)
 	}
+}
+
+// inlineAnchors writes the anchors of a frame or a part, if it has any.
+func (w *writer) inlineAnchors(anchors map[string]doc.Point) {
+	if len(anchors) == 0 {
+		return
+	}
+	as := make([]string, 0, len(anchors))
+	for _, name := range doc.SortedKeys(anchors) {
+		as = append(as, quoteKey(name)+" = "+point(anchors[name]))
+	}
+	w.printf("anchors = { %s }\n", strings.Join(as, ", "))
 }
 
 func (w *writer) tags() {
@@ -328,6 +334,7 @@ func (w *writer) parts() {
 	for _, name := range doc.SortedKeys(w.d.Parts) {
 		p := w.d.Parts[name]
 		w.section("[parts." + quoteKey(name) + "]")
+		w.inlineAnchors(p.Anchors)
 		w.grid(encode(p.Pix, p.W, p.H, keys))
 	}
 }

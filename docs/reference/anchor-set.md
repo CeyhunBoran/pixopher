@@ -9,11 +9,12 @@ pxo anchor set <name> <at> [flags]
 ## Arguments
 
 - `<name>`: text; anchor name, used as @name
-- `<at>`: point x,y; the point; it must be on the canvas
+- `<at>`: point x,y; the point; it must be on the canvas, or with --part counts from the part's top-left pixel and may lie outside it
 
 ## Flags
 
 - `--frame <string>`: set the anchor's position in this frame only (an index, or `tag:<name>`); the anchor must exist
+- `--part <string>`: give this part the anchor, for a packed atlas; it has nothing to do with the canvas's anchors
 
 ## Common flags
 
@@ -41,6 +42,7 @@ In a `pxo run` script, write the same line without `pxo` and without the common 
 pxo anchor set eye_l 12,8
 pxo anchor set hand_r 20,18 --frame 1
 pxo anchor set mouth %head.bottom+0,-2
+pxo anchor set flame 3,1 --part lamp
 ```
 
 Related: `anchor list`, `anchor rm`, `data list`, `data rm`, `data set`, `region list`, `region rm`, `region set`
