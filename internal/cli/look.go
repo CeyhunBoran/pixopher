@@ -17,7 +17,7 @@ func newLookCmd(st *state) *cobra.Command {
 }
 
 func (st *state) runLook(cmd *cobra.Command, args, _ ops.Args, path string) error {
-	sheet, err := command.Look(st.cfg.backend, st.cfg.ops, path, args)
+	sheet, err := command.Look(st.cfg.backend, st.cfg.ops, path, command.ReadFile, args)
 	if err != nil {
 		return st.report(cmd, engine.Result{}, err)
 	}

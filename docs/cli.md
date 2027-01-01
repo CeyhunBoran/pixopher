@@ -585,7 +585,7 @@ pxo get <x,y>                                        key, color and name at a pi
          [--layer L|--composite] [--frame n] [done]
 pxo stats [--layer L|--composite] [--frame n]  filled count, coverage, bbox, color counts   [done]
 pxo diff [<rev>|<checkpoint>|<file>] [--grid] [--layer L|--composite] [--frame n]   what changed since then   [done]
-pxo look [-o file.png] [--zoom 8] [--frame n|tag:name] [--critique] [--variants] [--no-labels]   preview sheet for multimodal agents   [done]
+pxo look [-o file.png] [--zoom 8] [--frame n|tag:name] [--critique] [--variants] [--on color|image] [--at x,y] [--no-labels]   preview sheet for multimodal agents   [done]
 pxo lint [--rule r,r] [--fail-on warn] [--layer L|--composite] [--frame n|tag:name|--all-frames] [--region rect|%r] [--limit 10]   see lint.md   [done]
 pxo lint fix [--rule r,r] [--layer L] [--frame n|tag:name|--all-frames] [--mask %r|layer]   repairs the target cel and palette   [done]
 pxo lint config set <key> <value> | reset <key> | disable <rule,...> | enable <rule,...>   the document's lint settings, see lint.md   [done]
@@ -631,6 +631,21 @@ range), `unsupported_format` (`-o` not a `.png`) and `unknown_frame`.
 
 `--variants` [done] adds a tile per variant, named `variant:<name>`, below the
 others.
+
+`--on` [done] adds two tiles, `on:1x` and `on:2x`, with the art on a background of your
+choice and some of that background around it, which is in their `rect` too. The value is a
+solid color in any color syntax, or the path of an image (PNG, GIF, JPEG or WebP; of an
+animation the first frame). More than two characters with a dot or a slash in them are a path.
+- An image at least as large as the canvas is a scene: the canvas must be inside it, in the
+  middle or with its top left corner at `--at`. The tiles end where the scene ends.
+- An image that is smaller in width or height repeats, as ground does. The canvas starts at
+  0,0 of it, or at `--at`, which can be any point.
+
+`--at` is `x,y` in the image, so an anchor or region of the drawing is a `usage` error.
+
+What is see-through in the image shows mid gray. Errors: `usage` (a see-through color, `--at`
+without an image), `out_of_bounds` (`--at` puts the canvas outside the scene), `unknown_color`,
+`invalid_color`, `io` and `unsupported_format` (not an image).
 
 In [tile mode](drawing.md#tile-mode-done) [done] the sheet has one more tile, named
 `repeat`: the canvas three times in each direction it repeats.

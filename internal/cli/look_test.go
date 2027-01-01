@@ -306,3 +306,26 @@ func TestLookCompared(t *testing.T) {
 		t.Errorf("a first look compares with something:\n%s", got)
 	}
 }
+
+// TestLookOn is look --on: the sheet on a color, a tile and a scene, and what
+// it refuses.
+func TestLookOn(t *testing.T) {
+	s, testdata := lookSession(t, []string{
+		"new grass.pxo --size 8x8", "rect 0,0 8,8 #38b764", "px 1,2 #257179 2,1 #257179 6,5 #a7f070", "export grass.png",
+		"new scene.pxo --size 64x40", "rect 0,0 64,24 #41a6f6 -f scene.pxo", "rect 0,24 64,16 #38b764 -f scene.pxo", "rect 8,8 16,20 #b13e53 -f scene.pxo", "export scene.png -f scene.pxo",
+		"new m.pxo --size 12x12", "circle 6,6 4 #257179 -f m.pxo", "circle 6,6 2 #38b764 -f m.pxo",
+	})
+	for _, l := range []string{
+		"look m.pxo --on #8c1d18", "look m.pxo --on name:red --json", "look m.pxo --on grass.png --json", "look m.pxo --on ./scene.png --json",
+		"look m.pxo --on scene.png --at 52,28 --json", "look m.pxo --on grass.png --at -3,100", "look m.pxo --on scene.png --at 53,0 --json",
+		"look m.pxo --on scene.png --at -1,0", "look m.pxo --at 1,1", "look m.pxo --on #8c1d18 --at 1,1", "look m.pxo --on nope.png --json",
+		"look m.pxo --on m.pxo --json", "look m.pxo --on nope --json", "look m.pxo --on #ff000080", "look m.pxo --on .", "look m.pxo --on scene.png --at @hand",
+	} {
+		s.sh(l)
+	}
+	golden.Check(t, filepath.Join(testdata, "on.golden"), []byte(s.out.String()))
+	for name, on := range map[string]string{"color": "#8c1d18", "tile": "grass.png", "scene": "scene.png"} {
+		s.sh("look m.pxo --zoom 4 --on " + on)
+		golden.Check(t, filepath.Join(testdata, "on-"+name+".png"), readFile(t, ".pixopher/look.png"))
+	}
+}

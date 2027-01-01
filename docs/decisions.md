@@ -4171,3 +4171,12 @@ A finished scene of 192x128 with 8 frames gave 55 KB of findings, mostly the sam
   writing it, and a text in `warnings` (a program would have to read prose). It is no finding, so a
   new document still passes `--fail-on`.
 - **`version --json` has `warnings`**, always, as other commands do. `commit` and `date` keep `none` and `unknown` there.
+
+**D182: `look --on` and `--at`** (2027-01-01)
+*Status*: current. The user chose the grammar and the look.
+- **One flag takes a color or an image**, told apart by a dot or a slash. Rejected: a flag for each (two that
+  exclude each other), and only colors (a sprite is used on a scene). *Cost*: an image file without an extension needs `./`.
+- **A scene has the art in the middle, or at `--at`.** Rejected: always in the middle (to try another place, the
+  image has to be cut first). An image smaller than the canvas repeats, because that is what ground tiles do.
+- **Two more tiles, 1x and 2x, with some background around.** Rejected: a large one as well (the sheet grows, and
+  the question is how it reads at real size), and in place of the dark and light tiles (the sheet would lack those).

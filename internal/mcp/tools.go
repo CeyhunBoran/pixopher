@@ -302,7 +302,7 @@ func (s *Server) lookTool() tool {
 	return tool{
 		name: "look", title: "See the drawing",
 		desc: "See the document as an image: large on dark, on light and with a grid, at real size, as a silhouette, what changed since your last look, and all frames. " +
-			"Call it after every run. critique also lints and marks the findings on the grid.",
+			"Call it after every run. critique also lints and marks the findings on the grid. on shows the art on a color or image of the game.",
 		fields: fields,
 		run: func(file string, in input) ([]sdk.Content, error) {
 			args, err := in.args(fields)
@@ -320,7 +320,7 @@ func (s *Server) lookTool() tool {
 					return nil, err
 				}
 			}
-			sheet, err := command.Look(s.cfg.Backend, s.cfg.Ops, file, args)
+			sheet, err := command.Look(s.cfg.Backend, s.cfg.Ops, file, s.readFile, args)
 			if err != nil {
 				return nil, err
 			}

@@ -475,18 +475,27 @@ func background(d *doc.Doc, args ops.Args, format string) (*doc.RGBA, error) {
 		}
 		return nil, nil
 	}
-	c, err := color.Resolve(d, args.String("bg"))
+	c, err := solid(d, args.String("bg"), "bg")
 	if err != nil {
-		if e, ok := errors.AsType[*errs.Error](err); ok {
-			e.Arg = "bg"
-		}
 		return nil, err
 	}
-	if c.Color.A != 255 {
-		return nil, errs.New(errs.Usage, "the background %q is see-through", args.String("bg")).
-			WithHint("give a solid color, such as #1a1c2c").WithArg("bg")
+	return &c, nil
+}
+
+// solid resolves a background color that the argument arg gives.
+func solid(d *doc.Doc, s, arg string) (doc.RGBA, error) {
+	c, err := color.Resolve(d, s)
+	if err != nil {
+		if e, ok := errors.AsType[*errs.Error](err); ok {
+			e.Arg = arg
+		}
+		return doc.RGBA{}, err
 	}
-	return &c.Color, nil
+	if c.Color.A != 255 {
+		return doc.RGBA{}, errs.New(errs.Usage, "the background %q is see-through", s).
+			WithHint("give a solid color, such as #1a1c2c").WithArg(arg)
+	}
+	return c.Color, nil
 }
 
 // boolFlags are the export flags that are switches.

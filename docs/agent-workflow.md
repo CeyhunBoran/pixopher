@@ -218,6 +218,11 @@ one frame: the active one, or `--frame`.
 - **Repeat** [done]: in [tile mode](drawing.md#tile-mode-done) the canvas is shown
   three times in each direction it repeats, so a seam or a pattern that stands
   out shows. It goes below the other tiles and has the largest zoom that fits.
+- **On a background** [done]: `--on '#8c1d18'`, `--on grass.png` or `--on scene.png --at 40,12`
+  shows the art at 1x and 2x where it will be used, because a sprite that reads well on dark and light
+  can vanish on the grass of the game. It has half its longer side of the background around it, 8 to 32
+  pixels. The two tiles are side by side, or one above the other when that gets wider than 1024 px.
+  The rules for images are in [cli.md](cli.md#observation-non-mutating).
 - `--variants` adds one tile per variant below the sheet, in name order, with
   the frame shown large in that variant's colors on mid gray. The tiles are
   named `variant:<name>`. They use the large zoom, lowered as far as needed

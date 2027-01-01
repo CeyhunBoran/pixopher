@@ -2,6 +2,7 @@ package command
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"image"
 	"path/filepath"
@@ -12,6 +13,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/engine"
 	"github.com/CeyhunBoran/pixopher/internal/errs"
 	"github.com/CeyhunBoran/pixopher/internal/export"
+	"github.com/CeyhunBoran/pixopher/internal/importer"
 	"github.com/CeyhunBoran/pixopher/internal/lint"
 	"github.com/CeyhunBoran/pixopher/internal/ops"
 	"github.com/CeyhunBoran/pixopher/internal/render"
@@ -33,6 +35,8 @@ var LookSpec = ops.Spec{
 		{Name: "frame", Kind: ops.KindString, Flag: true, Help: "frame to show large (index or tag:<name>); default: the active frame"},
 		{Name: "critique", Kind: ops.KindBool, Flag: true, Help: "lint the frame shown large, box the findings in red on the grid tile and print them"},
 		{Name: "variants", Kind: ops.KindBool, Flag: true, Help: "add a tile per variant, showing the frame in its colors"},
+		{Name: "on", Kind: ops.KindString, Flag: true, Help: "add the art at 1x and 2x on this background, with some of it around: a solid color, or an image file (" + importer.ImageFormats + "). An image smaller than the canvas repeats"},
+		{Name: "at", Kind: ops.KindPoint, Flag: true, Help: "with --on and an image: the point of it, as x,y, where the top left corner of the canvas goes (default: the art in the middle; 0,0 when the image repeats)"},
 		{Name: "no-labels", Kind: ops.KindBool, Flag: true, Help: "leave out the tile labels and frame numbers, for a sheet of pixels only"},
 	},
 	Examples: []string{
@@ -41,6 +45,8 @@ var LookSpec = ops.Spec{
 		"look --frame 2 --json",
 		"look --critique",
 		"look --variants",
+		"look --on '#8c1d18'",
+		"look --on scene.png --at 40,12",
 		"look --no-labels",
 	},
 }
@@ -89,8 +95,9 @@ type Sheet struct {
 }
 
 // Look renders the preview sheet of the document at path. It writes
-// nothing; once the sheet has been shown, Seen records the look.
-func Look(b engine.Backend, reg *ops.Registry, path string, args ops.Args) (*Sheet, error) {
+// nothing; once the sheet has been shown, Seen records the look. read reads the
+// image of --on.
+func Look(b engine.Backend, reg *ops.Registry, path string, read ops.ReadFile, args ops.Args) (*Sheet, error) {
 	zoom := render.LookZoom
 	if args.Has("zoom") {
 		zoom = args.Int("zoom")
@@ -115,6 +122,10 @@ func Look(b engine.Backend, reg *ops.Registry, path string, args ops.Args) (*She
 			return nil, err
 		}
 	}
+	on, err := backdrop(d, read, args)
+	if err != nil {
+		return nil, err
+	}
 	var report *ops.LintReport
 	var marks []image.Point
 	if args.Bool("critique") {
@@ -130,6 +141,9 @@ func Look(b engine.Backend, reg *ops.Registry, path string, args ops.Args) (*She
 	}
 	sheet := render.Look(d, frame, l.Base, render.LookOptions{Zoom: zoom, Labels: !args.Bool("no-labels"), Marks: marks})
 	sheet.AddRepeat(d, frame)
+	if on != nil {
+		sheet.AddOn(d, frame, *on)
+	}
 	warnings := append([]string{}, l.Warnings...)
 	if args.Bool("variants") {
 		if len(d.Variants) == 0 {
@@ -167,6 +181,65 @@ func Look(b engine.Backend, reg *ops.Registry, path string, args ops.Args) (*She
 		res.Tiles = append(res.Tiles, lookTile{t.Name, [4]int{t.Rect.Min.X, t.Rect.Min.Y, t.Rect.Dx(), t.Rect.Dy()}})
 	}
 	return &Sheet{Result: res, PNG: buf.Bytes(), Report: report}, nil
+}
+
+// backdrop is what --on and --at ask for, nil without them.
+func backdrop(d *doc.Doc, read ops.ReadFile, args ops.Args) (*render.Backdrop, error) {
+	on := args.String("on")
+	switch {
+	case !args.Has("on") && args.Has("at"):
+		return nil, errs.New(errs.Usage, "--at is a point of the image of --on").
+			WithHint("add --on with an image file, such as --on scene.png").WithArg("at")
+	case !args.Has("on"):
+		return nil, nil
+	case !isPath(on):
+		c, err := solid(d, on, "on")
+		if err != nil {
+			if e, ok := errors.AsType[*errs.Error](err); ok && e.Hint == "" {
+				e.Hint = "give a color, or an image file with its extension, such as scene.png"
+			}
+			return nil, err
+		}
+		if args.Has("at") {
+			return nil, errs.New(errs.Usage, "--at needs an image, and %q is a color", on).
+				WithHint("leave out --at").WithArg("at")
+		}
+		return &render.Backdrop{W: 1, H: 1, Pix: []doc.RGBA{c}, Repeats: true}, nil
+	}
+	data, err := read(on, "on")
+	if err != nil {
+		return nil, err
+	}
+	im, err := importer.ReadImage(filepath.Base(on), data, false)
+	if err != nil {
+		if e, ok := errors.AsType[*errs.Error](err); ok {
+			e.Arg = "on"
+		}
+		return nil, err
+	}
+	b := &render.Backdrop{W: im.W, H: im.H, Pix: im.Frames[0].Pix, Repeats: im.W < d.W || im.H < d.H}
+	if !b.Repeats {
+		b.At = image.Pt((im.W-d.W)/2, (im.H-d.H)/2)
+	}
+	if args.Has("at") {
+		p, ok := args["at"].(doc.Point)
+		if !ok { // an anchor or region, which are places in the drawing
+			return nil, errs.New(errs.Usage, "--at is a point of the image, so it can't be an anchor or region of the drawing").
+				WithHint("give x,y, such as 40,12").WithArg("at")
+		}
+		b.At = image.Pt(p.X, p.Y)
+		if !b.Repeats && !image.Rect(0, 0, d.W, d.H).Add(b.At).In(image.Rect(0, 0, im.W, im.H)) {
+			return nil, errs.New(errs.OutOfBounds, "the %dx%d canvas at %d,%d isn't inside the %dx%d image", d.W, d.H, p.X, p.Y, im.W, im.H).
+				WithHint("--at can be 0,0 to %d,%d", im.W-d.W, im.H-d.H).WithArg("at")
+		}
+	}
+	return b, nil
+}
+
+// isPath tells an image file from a color: names of colors have no dot or
+// slash, and keys, which can, are at most two characters or behind key:.
+func isPath(s string) bool {
+	return len(s) > 2 && !strings.HasPrefix(s, "key:") && strings.ContainsAny(s, `./\`)
 }
 
 // Seen records that the sheet of the document at path was shown, so the next

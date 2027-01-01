@@ -516,9 +516,11 @@ command log --limit type=int short="" default="20" repeat=false min=0
 command log: common flags of read
 command log: requires nothing
 command look
+command look --at type=point short="" default="" repeat=false min=0
 command look --critique type=bool short="" default="" repeat=false min=0
 command look --frame type=string short="" default="" repeat=false min=0
 command look --no-labels type=bool short="" default="" repeat=false min=0
+command look --on type=string short="" default="" repeat=false min=0
 command look --out type=string short="o" default="" repeat=false min=0
 command look --variants type=bool short="" default="" repeat=false min=0
 command look --zoom type=int short="" default="" repeat=false min=0

@@ -114,10 +114,12 @@ tool pixopher_list
 tool pixopher_list field dir type=string default=<nil>
 tool pixopher_list requires []
 tool pixopher_look
+tool pixopher_look field at type=string default=<nil>
 tool pixopher_look field critique type=boolean default=<nil>
 tool pixopher_look field file type=string default=<nil>
 tool pixopher_look field frame type=string default=<nil>
 tool pixopher_look field no_labels type=boolean default=<nil>
+tool pixopher_look field on type=string default=<nil>
 tool pixopher_look field out type=string default=<nil>
 tool pixopher_look field variants type=boolean default=<nil>
 tool pixopher_look field zoom type=integer default=<nil>
