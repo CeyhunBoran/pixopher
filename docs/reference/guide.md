@@ -128,7 +128,7 @@ palette:
   ramp gen <name> <base> [--steps int] [--hue-shift 10] [--keys string] [--if-missing]
   ramp rm <name>
   recolor [<pair> ...] [--region rect] [--variant string]
-  variant add <name> [--ramp string] [--set string] [--swap string]
+  variant add <name> [--ramp string] [--set string] [--swap string] [--from string] [--tint color] [--amount number] [--darken number] [--hue-shift number] [--keep string] [--only string]
   variant list
   variant rm <name>
 layers:

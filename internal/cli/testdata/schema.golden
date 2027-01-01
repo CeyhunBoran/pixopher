@@ -2847,13 +2847,58 @@
           "type": "string",
           "flag": true,
           "help": "give a ramp the colors another of its length has now: \"leaves=snow bark=stone\""
+        },
+        {
+          "name": "from",
+          "type": "string",
+          "flag": true,
+          "help": "start with the colors of this variant instead of the document's own"
+        },
+        {
+          "name": "tint",
+          "type": "color",
+          "flag": true,
+          "help": "mix this color into every color, such as a dark blue for a night"
+        },
+        {
+          "name": "amount",
+          "type": "number",
+          "flag": true,
+          "help": "with --tint: how much of it, 0 to 1 (default 0.5)"
+        },
+        {
+          "name": "darken",
+          "type": "number",
+          "flag": true,
+          "help": "mix black into every color, 0 to 1"
+        },
+        {
+          "name": "hue-shift",
+          "type": "number",
+          "flag": true,
+          "help": "degrees to turn the hue of every color, -180 to 180: up goes from red to yellow, green and blue, down from green to yellow and red"
+        },
+        {
+          "name": "keep",
+          "type": "string",
+          "flag": true,
+          "help": "ramps and palette entries that --tint, --darken and --hue-shift leave alone, such as lantern,window"
+        },
+        {
+          "name": "only",
+          "type": "string",
+          "flag": true,
+          "help": "the only ramps and palette entries that --tint, --darken and --hue-shift change, such as leaf,grass"
         }
       ],
       "common": "change",
       "examples": [
         "pxo variant add night --ramp 'glass=#29366f,#3b5dc9,#41a6f6' --set 'shine=#94b0c2'",
         "pxo variant add winter --swap leaves=snow",
-        "pxo variant add frost --swap 'leaves=snow bark=stone'"
+        "pxo variant add frost --swap 'leaves=snow bark=stone'",
+        "pxo variant add night --tint '#2a3f7a' --amount 0.5 --darken 0.25 --keep lantern,window",
+        "pxo variant add autumn --hue-shift -50 --only leaf,grass",
+        "pxo variant add autumn_night --from autumn --tint '#2a3f7a' --darken 0.25"
       ]
     },
     {

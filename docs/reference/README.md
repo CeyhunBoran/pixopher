@@ -9,7 +9,7 @@ Start with the [guide](guide.md). `pxo schema --json` has the same facts for pro
 
 - [guide](guide.md): the agent manual
 - [guide scripts](guide-scripts.md): How `pxo run` reads a batch of ops, and what to do when a line fails
-- [guide palettes](guide-palettes.md): How to choose colors, build ramps and make recolored variants
+- [guide palettes](guide-palettes.md): How to choose colors, build ramps and make variants
 - [guide shading](guide-shading.md): How to give flat shapes volume with a light direction, by command and by hand
 - [guide animation](guide-animation.md): How to build frames, keep them steady and export them
 - [guide tiles](guide-tiles.md): How to draw a tile that repeats without a visible edge, and all the tiles a terrain needs in a game

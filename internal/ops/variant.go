@@ -3,6 +3,7 @@ package ops
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/CeyhunBoran/pixopher/internal/color"
@@ -59,11 +60,21 @@ func (variantAddOp) Spec() Spec {
 			{Name: "ramp", Kind: KindString, Flag: true, Help: `new colors per ramp, one per step: "glass=#29366f,#3b5dc9 liquid=#000,#fff"`, Several: "glass=#29366f,#3b5dc9 liquid=#000,#fff"},
 			{Name: "set", Kind: KindString, Flag: true, Help: `new colors per palette entry: "shine=#94b0c2 ink=#000"`, Several: "shine=#94b0c2 ink=#000"},
 			{Name: "swap", Kind: KindString, Flag: true, Help: `give a ramp the colors another of its length has now: "leaves=snow bark=stone"`, Several: "leaves=snow bark=stone"},
+			{Name: "from", Kind: KindString, Flag: true, Help: "start with the colors of this variant instead of the document's own"},
+			{Name: "tint", Kind: KindColor, Flag: true, Help: "mix this color into every color, such as a dark blue for a night"},
+			{Name: "amount", Kind: KindNumber, Flag: true, Help: fmt.Sprintf("with --tint: how much of it, 0 to 1 (default %v)", defaultTintAmount)},
+			{Name: "darken", Kind: KindNumber, Flag: true, Help: "mix black into every color, 0 to 1"},
+			{Name: "hue-shift", Kind: KindNumber, Flag: true, Help: fmt.Sprintf("degrees to turn the hue of every color, -%d to %d: up goes from red to yellow, green and blue, down from green to yellow and red", maxVariantHue, maxVariantHue)},
+			{Name: "keep", Kind: KindString, Flag: true, Help: "ramps and palette entries that --tint, --darken and --hue-shift leave alone, such as lantern,window", Several: "lantern,window"},
+			{Name: "only", Kind: KindString, Flag: true, Help: "the only ramps and palette entries that --tint, --darken and --hue-shift change, such as leaf,grass", Several: "leaf,grass"},
 		},
 		Examples: []string{
 			"variant add night --ramp 'glass=#29366f,#3b5dc9,#41a6f6' --set 'shine=#94b0c2'",
 			"variant add winter --swap leaves=snow",
 			"variant add frost --swap 'leaves=snow bark=stone'",
+			"variant add night --tint '#2a3f7a' --amount 0.5 --darken 0.25 --keep lantern,window",
+			"variant add autumn --hue-shift -50 --only leaf,grass",
+			"variant add autumn_night --from autumn --tint '#2a3f7a' --darken 0.25",
 		},
 	}
 }
@@ -82,6 +93,20 @@ func (variantAddOp) Apply(ctx *Ctx, args Args) error {
 		return errs.New(errs.AlreadyExists, "variant %q already exists", name).
 			WithHint("pick another name, or remove it first: variant rm %s", name).WithArg("name")
 	}
+	adjust, adjusts, err := adjustArgs(d, args)
+	if err != nil {
+		return err
+	}
+	// start is d in the colors that the variant begins with.
+	start := d.WithVariant(doc.Variant{})
+	if args.Has("from") {
+		from, ok := d.Variants[args.String("from")]
+		if !ok {
+			return UnknownVariant(d, "from", args.String("from"))
+		}
+		start = d.WithVariant(from)
+	}
+	var swapped []string
 	v := doc.Variant{Ramps: map[string][]doc.RGBA{}, Entries: map[string]doc.RGBA{}}
 	twice := func(arg, what, n string) error {
 		return errs.New(errs.Usage, "%s %q is given twice", what, n).WithArg(arg)
@@ -106,7 +131,7 @@ func (variantAddOp) Apply(ctx *Ctx, args Args) error {
 		}
 		return nil
 	}
-	err := each("ramp", func(left, right string) error {
+	err = each("ramp", func(left, right string) error {
 		r, err := rampArg(d, "ramp", left)
 		if err != nil {
 			return err
@@ -149,9 +174,10 @@ func (variantAddOp) Apply(ctx *Ctx, args Args) error {
 		}
 		cs := make([]doc.RGBA, len(from.Steps))
 		for i, s := range from.Steps {
-			cs[i] = d.Palette.Entries[s].Color
+			cs[i] = start.Palette.Entries[s].Color
 		}
 		v.Ramps[left] = cs
+		swapped = append(swapped, left)
 		return nil
 	})
 	if err != nil {
@@ -172,6 +198,46 @@ func (variantAddOp) Apply(ctx *Ctx, args Args) error {
 	if err != nil {
 		return err
 	}
+	if adjusts || args.Has("from") {
+		// A rule works on colors that several ramps can share, so the variant
+		// is stored as one color per entry.
+		p := start.Palette.Entries
+		take := func(ramps []string) {
+			for _, name := range ramps {
+				for i, s := range d.Ramps[name].Steps {
+					p[s].Color = v.Ramps[name][i]
+				}
+				delete(v.Ramps, name)
+			}
+		}
+		slices.Sort(swapped)
+		take(swapped)
+		if adjusts {
+			if err := adjustPalette(ctx, args, adjust, p); err != nil {
+				return err
+			}
+		}
+		take(doc.SortedKeys(v.Ramps))
+		for i := range p {
+			if c, ok := v.Entries[p[i].Name]; ok {
+				p[i].Color = c
+			}
+			if p[i].Color != d.Palette.Entries[i].Color {
+				v.Entries[p[i].Name] = p[i].Color
+			} else {
+				delete(v.Entries, p[i].Name)
+			}
+		}
+		if len(v.Entries) == 0 {
+			return errs.New(errs.Usage, "the variant would have the document's own colors").
+				WithHint("adjust more, or other colors").WithArg("name")
+		}
+		if adjusts {
+			warnCloseSteps(ctx, name, p)
+		}
+		d.Variants[name] = v
+		return nil
+	}
 	for _, entry := range doc.SortedKeys(v.Entries) {
 		if _, ok := v.Ramps[entry]; ok {
 			return errs.New(errs.Usage, "a variant can't override both a ramp and a palette entry named %q", entry).
@@ -179,7 +245,7 @@ func (variantAddOp) Apply(ctx *Ctx, args Args) error {
 		}
 	}
 	if len(v.Ramps) == 0 && len(v.Entries) == 0 {
-		return errs.New(errs.Usage, "a variant needs --ramp, --set or --swap").WithArg("ramp")
+		return errs.New(errs.Usage, "a variant needs --ramp, --set, --swap, --from, --tint, --darken or --hue-shift").WithArg("ramp")
 	}
 	d.Variants[name] = v
 	return nil

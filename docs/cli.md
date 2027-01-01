@@ -320,7 +320,8 @@ pxo palette tidy [--unused]
 pxo palette widen
 pxo ramp add <name> <entry>... [--base entry] | rm <name>
 pxo ramp gen <name> <color> [--steps 5] [--hue-shift 10] [--keys "a b c d"] [--if-missing]
-pxo variant add <name> [--ramp 'glass=#hex,...'] [--set 'entry=#hex'] [--swap 'ramp=ramp ...']
+pxo variant add <name> [--ramp 'glass=#hex,...'] [--set 'entry=#hex'] [--swap 'ramp=ramp ...'] [--from variant]
+         [--tint C] [--amount 0.5] [--darken n] [--hue-shift n] [--keep name,...] [--only name,...]
 pxo variant list | rm <name>
 pxo recolor <from>=<to>... [--region rect|%r] | --variant <name>
 ```

@@ -1008,9 +1008,16 @@ command use
 command use: usage use <file>
 command variant
 command variant add
+command variant add --amount type=number short="" default="" repeat=false min=0
+command variant add --darken type=number short="" default="" repeat=false min=0
+command variant add --from type=string short="" default="" repeat=false min=0
+command variant add --hue-shift type=number short="" default="" repeat=false min=0
+command variant add --keep type=string short="" default="" repeat=false min=0
+command variant add --only type=string short="" default="" repeat=false min=0
 command variant add --ramp type=string short="" default="" repeat=false min=0
 command variant add --set type=string short="" default="" repeat=false min=0
 command variant add --swap type=string short="" default="" repeat=false min=0
+command variant add --tint type=color short="" default="" repeat=false min=0
 command variant add argument 1 name type=string short="" default="" repeat=false min=0
 command variant add: common flags of change
 command variant add: requires name

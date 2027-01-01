@@ -300,6 +300,9 @@ A variant is a named set of palette overrides. Pixels are never duplicated.
 ```
 pxo variant add night --ramp glass='#29366f,#3b5dc9,#41a6f6' --set shine='#94b0c2'
 pxo variant add winter --swap leaves=snow            # give ramp leaves the colors snow has
+pxo variant add night --tint '#2a3f7a' --darken 0.25 --keep lantern,window   # every other color by a rule
+pxo variant add autumn --hue-shift -50 --only leaf,grass
+pxo variant add autumn_night --from autumn --tint '#2a3f7a' --darken 0.25 --keep lantern,window
 pxo variant list
 pxo variant rm winter
 pxo export out/potion-{variant}.png --variants all
@@ -319,6 +322,23 @@ pxo look --variants
   default palette's `blue` and `green` are both): they would be one key of
   the file's table. Give the color in the ramp's list instead. `variant add`
   says `usage`, and `palette rename` into such a pair `in_use`.
+- **Adjustments** change the whole palette by a rule, in this order, each in OKLab:
+  `--hue-shift` turns the hue by -180 to 180 degrees (up from red to yellow, green and blue, so green leaves
+  turn orange at about -50), keeping the lightness; `--tint` mixes in a solid color, `--amount` of it
+  (0 to 1, default 0.5); `--darken` mixes in black (0 to 1). Each color keeps its alpha.
+  - `--keep` and `--only` take ramps and palette entries, separated by commas; a ramp comes before an
+    entry of its name (`name:blue` is the entry). `--keep` wins. Entries can be in several ramps, so a warning
+    names the other ramps whose steps are kept or changed as well. To keep only the lit part of a
+    shared ramp, name its entries.
+  - `--swap` is done first and its colors are adjusted too. `--ramp` and `--set` are exact.
+  - A warning names the ramps with neighboring steps that look the same in the variant and didn't before: closer
+    than `near_duplicate_delta_e` (default 3). That is less than `low-contrast-ramp` asks for, because
+    a night has less contrast than the day on purpose.
+- `--from` starts with the colors of another variant, so a season and a time of day can be combined. What it
+  takes are the colors of now: a later change to that variant doesn't reach this one.
+- With an adjustment or `--from`, the variant is stored as one color per palette entry that differs from the document's, so
+  `palette rm` refuses those entries. Colors added to the palette later are not in the variant: add variants last,
+  or remove the variant and run the line again. A variant without any other color is a `usage` error.
 - `default` and `all` can't name a variant: `default` is the document's own
   palette, and `all` every variant.
 - `variant list` prints one line per variant, such as `night  ramp

@@ -15,6 +15,13 @@ pxo variant add <name> [flags]
 - `--ramp <string>`: new colors per ramp, one per step: "glass=#29366f,#3b5dc9 liquid=#000,#fff"
 - `--set <string>`: new colors per palette entry: "shine=#94b0c2 ink=#000"
 - `--swap <string>`: give a ramp the colors another of its length has now: "leaves=snow bark=stone"
+- `--from <string>`: start with the colors of this variant instead of the document's own
+- `--tint <color>`: mix this color into every color, such as a dark blue for a night
+- `--amount <number>`: with --tint: how much of it, 0 to 1 (default 0.5)
+- `--darken <number>`: mix black into every color, 0 to 1
+- `--hue-shift <number>`: degrees to turn the hue of every color, -180 to 180: up goes from red to yellow, green and blue, down from green to yellow and red
+- `--keep <string>`: ramps and palette entries that --tint, --darken and --hue-shift leave alone, such as lantern,window
+- `--only <string>`: the only ramps and palette entries that --tint, --darken and --hue-shift change, such as leaf,grass
 
 ## Common flags
 
@@ -25,6 +32,11 @@ pxo variant add <name> [flags]
 - `--expect-rev <int>`: fail with rev_conflict unless the document is at this rev
 - `--dry-run`: report the change without writing anything
 - `--no-server`: don't forward to a running serve daemon
+
+## Values
+
+- `color`: a palette key (o), a palette name (ink), a ramp's base step (green), a step counted from dark (green:0) or from light (green:-1), a step next to the base (green+1 is lighter), #rgb, #rrggbb or #rrggbbaa (quote it in a shell), or . for transparent
+- `number`: a decimal number with at most 4 digits after the point, such as 0.25
 
 ## Output
 
@@ -38,6 +50,9 @@ In a `pxo run` script, write the same line without `pxo` and without the common 
 pxo variant add night --ramp 'glass=#29366f,#3b5dc9,#41a6f6' --set 'shine=#94b0c2'
 pxo variant add winter --swap leaves=snow
 pxo variant add frost --swap 'leaves=snow bark=stone'
+pxo variant add night --tint '#2a3f7a' --amount 0.5 --darken 0.25 --keep lantern,window
+pxo variant add autumn --hue-shift -50 --only leaf,grass
+pxo variant add autumn_night --from autumn --tint '#2a3f7a' --darken 0.25
 ```
 
 Related: `palette add`, `palette library`, `palette list`, `palette load`, `palette rename`, `palette rm`, `palette save`, `palette set`, `palette tidy`, `palette widen`, `ramp add`, `ramp gen`, `ramp rm`, `recolor`, `variant list`, `variant rm`

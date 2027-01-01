@@ -100,6 +100,7 @@ var builtinUndoCases = []struct {
 	{"ramp-rm", "potion", []string{"ramp rm glass"}},
 	{"ramp-gen", "potion", []string{"ramp gen skin #e0a070"}},
 	{"variant-add", "potion", []string{"variant add night --ramp glass=#000000,#010000,#020000"}},
+	{"variant-add-night", "potion", []string{"variant add day --set ink=#ffffff", "variant add night --from day --tint #2a3f7a --darken 0.25 --keep liquid"}},
 	{"variant-rm", "potion", []string{"variant add night --set ink=#000000", "variant add day --set ink=#ffffff", "variant rm night"}},
 	{"recolor-ramp", "potion", []string{"recolor glass=liquid"}},
 	{"recolor-hex", "potion", []string{"recolor g=#ff0000"}},

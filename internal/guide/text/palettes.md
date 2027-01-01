@@ -1,6 +1,6 @@
 # Palettes
 
-How to choose colors, build ramps and make recolored variants.
+How to choose colors, build ramps and make variants.
 
 A document starts with 16 named colors and the ramps `blue`, `gray`, `green` and `warm`, or with another built-in palette. `pxo palette list` prints what it has. Use the colors the user names; otherwise [choose a palette](#choosing-a-built-in-palette) and add ramps for the materials the sprite needs.
 
@@ -13,25 +13,28 @@ pxo shade --light top-left
 pxo palette list
 ```
 
-- **Plan by material.** One ramp each for skin, cloth, metal and so on, with 3 to 5 steps. Share the darkest color between ramps to save colors and tie the sprite together.
-- `ramp gen` makes the entries `ruby_0` (darkest) to `ruby_3` and the ramp `ruby`. Default: 5. The result has the ramp's keys, also when a script made it. In a script for any palette, `--if-missing` keeps a ramp that is there. `ramp add` makes a ramp from entries you already have, dark to light: `pxo ramp add rust plum red coral`.
-- A ramp's **base** is the step its bare name means. `palette list` shows it in brackets: `ramp warm p r [c] y`. Fill shapes with the base, so there is room to go darker and lighter. `ramp add --base` chooses it.
-- **`shade`, `highlight` and `outline --selective` need ramps.** They move a pixel along its own ramp, and leave a color that is in no ramp alone. Put one into a ramp with `ramp gen cloth KEY`, then `palette tidy`.
-- **Neighbors on a ramp must differ clearly.** `lint` reports `low-contrast-ramp` when two steps look the same at real size.
-- Avoid raw hex while drawing. Each new hex adds an unnamed palette entry, and `lint` reports it as `off-palette`.
-- `palette tidy` names those colors after how they look (`dark_red`) and merges equal ones, without changing the drawing. `--unused` also drops the ramps and colors you never drew with: leave it for the end.
-- `palette set NAME COLOR` changes a color everywhere at once, also after drawing.
-- Pure black and white are harsh; the default `ink` and `white` are tinted.
+- **Plan by material.** One ramp each for skin, cloth, metal and so on, with 3 to 5 steps. Share the darkest color between ramps to tie the sprite together.
+- `ramp gen` makes the entries `ruby_0` (darkest) to `ruby_3` and the ramp `ruby`. Default: 5. The result has the ramp's keys. In a script for any palette, `--if-missing` keeps a ramp that is there. `ramp add` makes a ramp from entries you already have, dark to light: `pxo ramp add rust plum red coral`.
+- A ramp's **base** is the step its bare name means. `palette list` shows it in brackets: `ramp warm p r [c] y`. Fill shapes with it, to leave room both ways. `ramp add --base` chooses it.
+- **`shade`, `highlight` and `outline --selective` need ramps.** They move pixels along their ramp and skip colors in none. Put one into a ramp with `ramp gen cloth KEY`, then `palette tidy`.
+- **Neighbors on a ramp must differ clearly.** `lint` reports `low-contrast-ramp`.
+- Avoid raw hex while drawing: each adds an unnamed entry, which `lint` reports as `off-palette`.
+- `palette tidy` names those colors after how they look (`dark_red`) and merges equal ones, without changing the drawing. `--unused` also drops the ramps and colors you never drew with: do that last.
+- `palette set NAME COLOR` changes a color everywhere, also after drawing.
+- Pure black and white are harsh; `ink` and `white` are tinted.
 
 ## Variants
 
-A variant is the same sprite in other colors, such as a blue potion beside a green one. It stores only what differs.
+A variant is the same sprite in other colors. Only those are stored.
 
 ```sh
 pxo variant add ice --swap ruby=blue
+pxo variant add night --tint '#2a3f7a' --darken 0.25 --keep cream
 pxo look --variants
 pxo export 'gem-{variant}.png' --variants all
 ```
+
+`--keep` spares lit windows and fire. `--hue-shift -50 --only leaf,grass` makes an autumn, and `--from autumn` puts a night on it. Add these last: they miss later colors.
 
 `pxo recolor ruby=blue` repaints the pixels. Both map step to step, so the ramps need equally many steps. Put several swaps in one value: `--swap 'ruby=blue moss=gem'`.
 
