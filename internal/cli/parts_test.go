@@ -93,3 +93,53 @@ func TestPartsTranscript(t *testing.T) {
 
 	golden.Check(t, filepath.Join(testdata, "parts.golden"), []byte(s.out.String()))
 }
+
+// TestSharedTranscript: parts and colors from other documents. A document that
+// is only read never becomes the one that is changed.
+func TestSharedTranscript(t *testing.T) {
+	testdata, err := filepath.Abs("testdata")
+	if err != nil {
+		t.Fatal(err)
+	}
+	house := readFile(t, filepath.Join("..", "..", "testdata", "house.pxo"))
+	t.Chdir(t.TempDir())
+	if err := os.Mkdir("shared", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join("shared", "house.pxo"), house, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s := &session{t: t, env: map[string]string{}, ops: ops.Default}
+	for _, l := range []string{
+		"new hut.pxo --size 16x12",
+		"stamp shared/house.pxo:door 1,3",
+		"stamp shared/house.pxo:door 9,3 --flip h --add-colors --json",
+		"show",
+		"part list",
+		"part import shared/house.pxo:door",
+		"part import shared/house.pxo:lamp --name torch --add-colors",
+		"part import shared/house.pxo:lamp --name torch",
+		"part list",
+		"part list --json",
+		"anchor list",
+		"data list",
+		"part sync shared/house.pxo --json",
+		"palette set wood #ff0000 -f shared/house.pxo",
+		"palette sync shared/house.pxo",
+		"palette sync hut.pxo shared/house.pxo --json",
+		"palette list",
+		"log",
+		"stamp shared/house.pxo:dor 1,1 --json",
+		"stamp shared/barn.pxo:door 1,1",
+		"stamp shared/house.pxo 1,1",
+		"part import door",
+		"palette sync shared/house.gpl",
+		"palette sync",
+	} {
+		s.sh(l)
+	}
+	if got := readFile(t, filepath.Join("shared", "house.pxo")); len(got) != len(house) {
+		t.Errorf("the shared document is\n%s", got)
+	}
+	golden.Check(t, filepath.Join(testdata, "shared.golden"), []byte(s.out.String()))
+}

@@ -49,7 +49,21 @@ type ArgSpec struct {
 	// Several is an example value of a flag that takes several items in one
 	// value, for the hint when the flag is given twice.
 	Several string
+	// Source says that the value names another document, and what the op takes
+	// from it.
+	Source Source
 }
+
+// Source is what an argument takes from another document (see Inline).
+type Source int
+
+// The sources of an argument.
+const (
+	SourceNone    Source = iota
+	SourcePart           // a string that is, or may be, a part of one: house.pxo:door
+	SourceParts          // a file: its parts and its palette
+	SourcePalette        // a file: its palette
+)
 
 // Spec describes an op. It is the single source for the op's CLI command,
 // batch syntax, MCP tool, schema entry and guide section.

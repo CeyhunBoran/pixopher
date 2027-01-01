@@ -69,4 +69,8 @@ ramp gen gold #d8a038 --steps 3
 EOF
 ```
 
-Start each sprite as a copy of that file (`cp style.pxo sword.pxo`), and `resize` it if it needs another canvas. If the project has sprites already, take the ramps, light and outline from them. Before you call a new sprite done, look at it next to an old one.
+Start each sprite as a copy of that file (`cp style.pxo sword.pxo`), and `resize` it if it needs another canvas. When a color changes in `style.pxo`, run `pxo palette sync sword.pxo style.pxo` for each sprite: colors are matched by name.
+
+Draw what several sprites share, such as a door, once, as a part: `pxo stamp house.pxo:door 4,8` takes it from another document. `pxo part import house.pxo:door` keeps a copy, and `pxo part sync house.pxo` renews it. Read the warnings: they say which colors had no match.
+
+If the project has sprites already, take the ramps, light and outline from them. Before you call a new sprite done, look at it next to an old one.

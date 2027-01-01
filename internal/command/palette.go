@@ -13,6 +13,7 @@ import (
 	"github.com/CeyhunBoran/pixopher/internal/errs"
 	"github.com/CeyhunBoran/pixopher/internal/importer"
 	"github.com/CeyhunBoran/pixopher/internal/ops"
+	"github.com/CeyhunBoran/pixopher/internal/pxofile"
 )
 
 // PaletteSaveSpec is palette save. Like export it changes no document and
@@ -80,6 +81,14 @@ func ReadFile(path, arg string) ([]byte, error) {
 			msg = path + " does not exist"
 		}
 		return (&errs.Error{Code: errs.IO, Message: msg}).WithArg(arg)
+	}
+	if strings.HasSuffix(path, ops.Ext) {
+		// A document: another process may be writing it.
+		data, err := pxofile.ReadFile(path)
+		if err != nil {
+			return nil, fail(err)
+		}
+		return data, nil
 	}
 	f, err := os.Open(path)
 	if err != nil {

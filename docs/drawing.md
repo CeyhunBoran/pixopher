@@ -78,7 +78,7 @@ uses the document palette.
 - `part add bubble <<EOF ... EOF` defines a part from a grid of palette keys
   and `.` for transparent. A part has no erase marker, so `_` is refused.
 - `part list`, `part show <name>` and `part rm <name>` list, print and remove
-  parts. Removing a part leaves the pixels stamped with it. A taken name is
+  parts. `part list` also says which part of another document one is a copy of. Removing a part leaves the pixels stamped with it. A taken name is
   `already_exists`; remove the part first to replace it.
 - `stamp eye 21,8 --flip h` pastes it. Transparent pixels in a part don't
   overwrite (use `--opaque` to make them clear the target). The part may
@@ -96,6 +96,43 @@ uses the document palette.
   and may lie outside the part, up to 1024 pixels away. Stamping leaves it out, and `@flame` doesn't find it.
 - Parts compose: an agent builds a face from `eye`, `mouth_smile`, `brow`,
   then swaps `mouth_smile` for `mouth_o` on the next frame.
+
+### Parts of another document [done]
+
+Sprites that share a door keep it in one document, and the others take it from there:
+
+```
+pxo stamp house.pxo:door 4,8                 # draw it, and store nothing else
+pxo part import house.pxo:door [--name gate] # copy it into this document, with its anchors and data
+pxo part sync house.pxo                      # copy again every part that came from house.pxo
+```
+
+- **A part of another document is written `file.pxo:part`.** The path may have folders, and the file is only
+  read. What counts is the file on disk: in a `run` on `house.pxo` itself, lines above don't show in it yet.
+  A missing file is `io`, a missing part `unknown_part`, and a file that is no document `parse_error`.
+- **The copy is complete.** The document opens, exports and undoes without the other file, also when that
+  changes or goes. Pixels that are stamped already never change by themselves: stamp again after a sync.
+- **The copy remembers where it is from**, as `from = "house.pxo:door"`, and `part list` shows it. Only the file's
+  name is stored, not its folder, because people share their files. So `part sync ../shared/house.pxo` finds the parts
+  wherever the file is now, and two files of one name in two folders count as the same.
+- **`part sync`** replaces the pixels, anchors and data of each such part, under the name it has here. One
+  that is no longer in the file stays, with a warning. Parts that only the file has are not added.
+- `part import --replace` takes the place of a part that has the name. Like `part sync` it also replaces the anchors and the
+  data, and a warning lists what the document had on the part and the other doesn't. So
+  set the data of a shared part in the shared document.
+
+**Colors** go, in this order, to
+
+1. the entry of the same name. An `auto_` name doesn't count.
+2. the same step of the ramp of the same name. In a ramp with another number of steps, that is the step as far from the base.
+3. an entry of the same color.
+4. the closest color, with a warning. The steps of one ramp are matched together and stay apart where they can, as in
+   `palette load --remap`. With `--add-colors` the color is added instead, with its name and, if it is free, its key.
+   An empty palette has no closest color, which is `unknown_color` without the flag.
+
+Another warning names the colors of steps 1 and 2 that look different here: [`palette
+sync`](palettes.md#sync-done) takes them over. A part drawn in a style's names thus fits each document's palette and its
+variants. `--add-colors` adds no ramps: `ramp add` one to shade with the new colors.
 
 ## Regions and anchors [done]
 

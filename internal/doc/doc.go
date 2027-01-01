@@ -322,6 +322,11 @@ type Part struct {
 	// Anchors are named points from the part's top-left pixel, for the program
 	// that uses it. They may lie outside the part. Nil when there are none.
 	Anchors map[string]Point
+
+	// From says which part of which document this one was copied from,
+	// "house.pxo:door", without the folder (see PartFrom), or is "". Only part
+	// sync reads it: the document never needs the other file.
+	From string
 }
 
 // CelKey identifies a cel by layer and frame index.

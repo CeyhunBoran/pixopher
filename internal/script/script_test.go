@@ -3,6 +3,7 @@ package script
 import (
 	"encoding/json"
 	"errors"
+	"os"
 	"reflect"
 	"strings"
 	"testing"
@@ -253,5 +254,26 @@ func TestParseGridBlockKeepGoing(t *testing.T) {
 func TestByteOrderMark(t *testing.T) {
 	if steps, err := Parse("\ufeffclear\n", ops.Default, nil, false); err != nil || len(steps) != 1 {
 		t.Errorf("%v, %v", steps, err)
+	}
+}
+
+// TestParseReadsOnce: lines that name one file all see what it held when the
+// first of them was read.
+func TestParseReadsOnce(t *testing.T) {
+	house, err := os.ReadFile("../../testdata/house.pxo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	reads := 0
+	steps, err := Parse("stamp a/house.pxo:door 1,1\nstamp a/house.pxo:lamp 1,1\npart import a/house.pxo:door\n", ops.Default, func(string, string) ([]byte, error) {
+		reads++
+		return house, nil
+	}, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"--- ", "1: stamp house.pxo:door 1,1", "2: stamp house.pxo:lamp 1,1", "3: part import house.pxo:door"}
+	if got := lines(steps); reads != 1 || !reflect.DeepEqual(got, want) {
+		t.Errorf("%d reads, lines %q", reads, got)
 	}
 }

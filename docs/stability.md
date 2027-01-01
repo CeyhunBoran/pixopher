@@ -48,7 +48,7 @@ events it doesn't know, and treat an unknown error code by its exit code.
   dithering, grids, stamps, symmetry, transforms and everything else not named below.
 - **Effects may get better**: `shade`, `highlight`, `outline`, `aa`, `ramp gen`, `tween`,
   `anim`, the pixels of `tileset autotile`, `lint fix`, and how `import`,
-  `layer import` and `palette load --remap` match and reduce colors. The release notes say
+  `layer import`, `palette load --remap` and parts of another document match and reduce colors. The release notes say
   when one changes.
 - A saved drawing never changes, because the file and its history hold pixels, not
   commands. This is only about running a script again.

@@ -33,6 +33,9 @@ func builtinCall(t testing.TB, line string) ops.Call {
 	}
 	c := ops.Call{Op: op.(ops.Mutator), Args: args, Line: ops.Format(op.Spec(), args)}
 	image := func(path, _ string) ([]byte, error) {
+		if strings.HasSuffix(path, Ext) {
+			return os.ReadFile(filepath.Join("..", "..", "testdata", path))
+		}
 		return os.ReadFile(filepath.Join("..", "..", "testdata", "images", path))
 	}
 	if err := ops.Inline(&c, image); err != nil {
@@ -131,6 +134,11 @@ var builtinUndoCases = []struct {
 	{"part-save", "potion", []string{"part save cap 6,0 4,3"}},
 	{"part-add", "potion", []string{"part add arrow oG.,.Rw"}},
 	{"part-rm", "potion", []string{"part rm bubble"}},
+	{"part-import", "potion", []string{"part import house.pxo:lamp --add-colors", "stamp lamp 1,10"}},
+	{"part-import-replace", "potion", []string{"data set part:bubble n=1", "anchor set foot 1,5 --part bubble", "part import house.pxo:door --name bubble --replace"}},
+	{"part-sync", "potion", []string{"part import house.pxo:lamp", "recolor ink=shine", "part sync house.pxo"}},
+	{"palette-sync", "potion", []string{"palette sync house.pxo"}},
+	{"stamp-other", "potion", []string{"stamp house.pxo:lamp 1,10 --add-colors"}},
 	{"part-rm-data", "potion", []string{"data set part:bubble solid=true", "part rm bubble"}},
 	{"anchor-set-part", "potion", []string{"anchor set foot 1,5 --part bubble", "data set part:bubble/foot n=1", "anchor set foot -1,5 --part bubble"}},
 	{"anchor-rm-part", "potion", []string{"anchor set foot 1,5 --part bubble", "anchor set top 1,0 --part bubble", "data set part:bubble/foot n=1", "anchor rm foot --part bubble"}},

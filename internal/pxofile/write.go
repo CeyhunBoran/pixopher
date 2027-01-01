@@ -334,6 +334,9 @@ func (w *writer) parts() {
 	for _, name := range doc.SortedKeys(w.d.Parts) {
 		p := w.d.Parts[name]
 		w.section("[parts." + quoteKey(name) + "]")
+		if p.From != "" {
+			w.printf("from = %s\n", quote(p.From))
+		}
 		w.inlineAnchors(p.Anchors)
 		w.grid(encode(p.Pix, p.W, p.H, keys))
 	}

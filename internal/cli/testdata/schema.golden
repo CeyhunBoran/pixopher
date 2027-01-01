@@ -1303,7 +1303,7 @@
           "type": "string",
           "flag": false,
           "required": true,
-          "help": "part name"
+          "help": "part name, or a part of another document as house.pxo:door"
         },
         {
           "name": "at",
@@ -1352,6 +1352,12 @@
           "help": "transparent pixels of the part clear the target instead of leaving it alone"
         },
         {
+          "name": "add-colors",
+          "type": "bool",
+          "flag": true,
+          "help": "for a part of another document: add the colors that the palette has no match for, instead of taking the closest"
+        },
+        {
           "name": "no-sym",
           "type": "bool",
           "flag": true,
@@ -1381,7 +1387,8 @@
         "pxo stamp eye 10,8",
         "pxo stamp eye 21,8 --flip h",
         "pxo stamp sword 12,20 --rot 90 --align c",
-        "pxo stamp tree 16,31 --align bc"
+        "pxo stamp tree 16,31 --align bc",
+        "pxo stamp house.pxo:door 4,8"
       ]
     },
     {
@@ -1519,6 +1526,47 @@
       ]
     },
     {
+      "name": "part import",
+      "group": "parts",
+      "kind": "change",
+      "script": true,
+      "summary": "Copy a part of another document into this one, with its anchors and data",
+      "usage": "pxo part import <part>",
+      "args": [
+        {
+          "name": "part",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "the other document and the part in it, as house.pxo:door"
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "flag": true,
+          "help": "name of the copy; default: the same name"
+        },
+        {
+          "name": "replace",
+          "type": "bool",
+          "flag": true,
+          "help": "take the place of a part that has the name already, with its anchors and data"
+        },
+        {
+          "name": "add-colors",
+          "type": "bool",
+          "flag": true,
+          "help": "for a part of another document: add the colors that the palette has no match for, instead of taking the closest"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo part import house.pxo:door",
+        "pxo part import ../shared/house.pxo:door --name gate",
+        "pxo part import house.pxo:door --replace"
+      ]
+    },
+    {
       "name": "part list",
       "group": "parts",
       "kind": "read",
@@ -1614,6 +1662,33 @@
       "examples": [
         "pxo part show eye --legend",
         "pxo part show eye --json"
+      ]
+    },
+    {
+      "name": "part sync",
+      "group": "parts",
+      "kind": "change",
+      "script": true,
+      "summary": "Copy the parts again that part import took from a document; pixels stamped before stay",
+      "usage": "pxo part sync <source>",
+      "args": [
+        {
+          "name": "source",
+          "type": "file",
+          "flag": false,
+          "required": true,
+          "help": "the document they are from; its file name counts, not its folder"
+        },
+        {
+          "name": "add-colors",
+          "type": "bool",
+          "flag": true,
+          "help": "for a part of another document: add the colors that the palette has no match for, instead of taking the closest"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo part sync house.pxo"
       ]
     },
     {
@@ -2719,6 +2794,27 @@
       "common": "change",
       "examples": [
         "pxo palette set skin '#ffd0a0'"
+      ]
+    },
+    {
+      "name": "palette sync",
+      "group": "palette",
+      "kind": "change",
+      "script": true,
+      "summary": "Take over the colors of another document, by name or ramp step",
+      "usage": "pxo palette sync <source>",
+      "args": [
+        {
+          "name": "source",
+          "type": "file",
+          "flag": false,
+          "required": true,
+          "help": "the document with the shared colors"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo palette sync style.pxo"
       ]
     },
     {

@@ -1,0 +1,175 @@
+$ pxo new hut.pxo --size 16x12
+exit 0
+--- stdout
+ok rev 0  +0px
+
+$ pxo stamp shared/house.pxo:door 1,3
+exit 0
+--- stdout
+ok rev 1  +25px  bbox 1,3 5,5
+--- stderr
+warning: colors of house.pxo that have the same name or ramp step here, but look different: ink #101018 -> ink #1a1c2c
+warning: colors of house.pxo without a match here became the closest: wood_dark #5a3a22 -> dusk #333c57, wood #8a5a34 -> red #b13e53, wood_light #b8824e -> coral #ef7d57; --add-colors adds them instead
+
+$ pxo stamp shared/house.pxo:door 9,3 --flip h --add-colors --json
+exit 0
+--- stdout
+{"ok":true,"rev":2,"changed":25,"bbox":[9,3,5,5],"warnings":["colors of house.pxo that have the same name or ramp step here, but look different: ink #101018 -> ink #1a1c2c"]}
+
+$ pxo show
+exit 0
+--- stdout
+................
+................
+................
+.ooooo...ooooo..
+.odrco...ohWeo..
+.odrco...ohWeo..
+.owrco...ohWwo..
+.odrco...ohWeo..
+................
+................
+................
+................
+
+$ pxo part list
+exit 0
+--- stdout
+no parts
+
+$ pxo part import shared/house.pxo:door
+exit 0
+--- stdout
+ok rev 3  +0px
+--- stderr
+warning: colors of house.pxo that have the same name or ramp step here, but look different: ink #101018 -> ink #1a1c2c
+
+$ pxo part import shared/house.pxo:lamp --name torch --add-colors
+exit 0
+--- stdout
+ok rev 4  +0px
+--- stderr
+warning: colors of house.pxo that have the same name or ramp step here, but look different: ink #101018 -> ink #1a1c2c
+
+$ pxo part import shared/house.pxo:lamp --name torch
+exit 2
+--- stderr
+error[already_exists]: part "torch" already exists
+hint: take its place with --replace, or pick another name with --name
+
+$ pxo part list
+exit 0
+--- stdout
+door   5x5  from house.pxo:door
+torch  3x3  from house.pxo:lamp
+
+$ pxo part list --json
+exit 0
+--- stdout
+{"ok":true,"parts":[{"name":"door","size":[5,5],"from":"house.pxo:door"},{"name":"torch","size":[3,3],"from":"house.pxo:lamp"}]}
+
+$ pxo anchor list
+exit 0
+--- stdout
+door/knob    1,3
+torch/light  1,4
+
+$ pxo data list
+exit 0
+--- stdout
+part:door         solid=true
+part:torch/light  anim="flicker" radius=24
+
+$ pxo part sync shared/house.pxo --json
+exit 0
+--- stdout
+{"ok":true,"rev":4,"changed":0,"warnings":["colors of house.pxo that have the same name or ramp step here, but look different: ink #101018 -> ink #1a1c2c"]}
+
+$ pxo palette set wood #ff0000 -f shared/house.pxo
+exit 0
+--- stdout
+ok rev 2  +0px
+
+$ pxo palette sync shared/house.pxo
+exit 0
+--- stdout
+ok rev 5  +30px  bbox 1,3 13,5
+--- stderr
+warning: 3 colors of house.pxo without a match here: pane_dark, pane, pane_light
+
+$ pxo palette sync hut.pxo shared/house.pxo --json
+exit 0
+--- stdout
+{"ok":true,"rev":5,"changed":0,"warnings":["3 colors of house.pxo without a match here: pane_dark, pane, pane_light"]}
+
+$ pxo palette list
+exit 0
+--- stdout
+o  #101018    ink
+p  #5d275d    plum
+r  #b13e53    red
+c  #ef7d57    coral
+y  #ffcd75    yellow
+l  #a7f070    lime
+g  #38b764    green
+t  #257179    teal
+n  #29366f    navy
+b  #3b5dc9    blue
+s  #41a6f6    sky
+i  #73eff7    ice
+w  #f4f4f4    white
+f  #94b0c2    fog
+a  #566c86    ash
+d  #333c57    dusk
+e  #5a3a22    wood_dark
+W  #ff0000    wood
+h  #b8824e    wood_light
+m  #ff00aa80  glow
+ramp blue   n [b] s i
+ramp gray   o d [a] f w
+ramp green  t [g] l
+ramp warm   p r [c] y
+
+$ pxo log
+exit 0
+--- stdout
+rev 5  t_0005  cli  2026-11-25T09:00:00Z  palette sync house.pxo
+rev 4  t_0004  cli  2026-11-25T09:00:00Z  part import house.pxo:lamp --name torch --add-colors
+rev 3  t_0003  cli  2026-11-25T09:00:00Z  part import house.pxo:door
+rev 2  t_0002  cli  2026-11-25T09:00:00Z  stamp house.pxo:door 9,3 --flip h --add-colors
+rev 1  t_0001  cli  2026-11-25T09:00:00Z  stamp house.pxo:door 1,3
+
+$ pxo stamp shared/house.pxo:dor 1,1 --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_part","message":"shared/house.pxo: no part \"dor\"","hint":"did you mean \"door\"?","arg":"part"}}
+
+$ pxo stamp shared/barn.pxo:door 1,1
+exit 4
+--- stderr
+error[io]: shared/barn.pxo does not exist
+
+$ pxo stamp shared/house.pxo 1,1
+exit 1
+--- stderr
+error[usage]: missing argument <at>
+hint: see `pixopher stamp --help`
+
+$ pxo part import door
+exit 1
+--- stderr
+error[usage]: "door" doesn't name a part of another document
+hint: write the file, a colon and the part: house.pxo:door
+
+$ pxo palette sync shared/house.gpl
+exit 2
+--- stderr
+error[unsupported_format]: "shared/house.gpl" is not a document
+hint: use a file ending in .pxo
+
+$ pxo palette sync
+exit 1
+--- stderr
+error[usage]: missing argument <source>
+hint: see `pixopher palette sync --help`
+

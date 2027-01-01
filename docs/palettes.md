@@ -48,6 +48,7 @@ pxo palette set skin '#ffd0a0'         # change a color (all pixels using it cha
 pxo palette rename skin flesh          # [done]
 pxo palette rm k [--replace o]         # remove; pixels using it are remapped or the command fails   [done]
 pxo palette load pico-8.hex [--remap]  # replace the palette: a file, a built-in or a list of colors   [done]
+pxo palette sync style.pxo             # take over the colors of a shared document, by name   [done]
 pxo palette save my.gpl                # .hex, .gpl, .pal, .ase or .png   [done]
 pxo palette tidy [--unused]            # merge equal colors, name auto_ ones, drop unused with --unused   [done]
 pxo palette widen                      # key width 1 → 2, doubling every key (o → oo)   [done]
@@ -205,6 +206,25 @@ called like the new name, because a variant can't hold one name twice.
 
 `new --palette` takes the same three, or `none`. A list or file of more than
 82 colors starts the new document at key width 2.
+
+### Sync [done]
+
+```
+pxo palette sync <file.pxo>
+```
+
+A game that keeps its colors in one document, such as `style.pxo`, changes one there and brings it to every sprite
+with this. Each entry takes the color of the entry that has its name in the other document, else of the same step of the
+ramp of the same name, as [parts of another document](drawing.md#parts-of-another-document-done) are matched.
+
+- Nothing is added, removed or renamed, ramps keep their steps, and entries without a match keep their color.
+- A warning names the colors of the other document that have no match here, such as one that was renamed there.
+  `palette add` adds them. When nothing matches at all, a warning says that nothing changed.
+- Variants keep their colors, in both documents: run the `variant add` lines again when the base colors changed.
+- `pxo palette sync style.pxo` changes the current document. To name that too, write it first: `pxo palette sync
+  hero.pxo style.pxo`.
+- The names decide, so numbered ones that were made for a file without names (`blue_2`) can mean two different colors. Give
+  shared colors names of their own.
 
 ### Automatic ramps [done]
 

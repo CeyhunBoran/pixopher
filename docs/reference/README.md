@@ -49,10 +49,12 @@ Start with the [guide](guide.md). `pxo schema --json` has the same facts for pro
 ## Parts
 
 - [part add](part-add.md): Add a named part from a letter grid of palette keys
+- [part import](part-import.md): Copy a part of another document into this one, with its anchors and data
 - [part list](part-list.md): List the parts with their sizes
 - [part rm](part-rm.md): Remove a part; pixels stamped with it stay
 - [part save](part-save.md): Save the pixels of a rect as a named part, transparent ones included
 - [part show](part-show.md): Print a part as a grid of palette keys
+- [part sync](part-sync.md): Copy the parts again that part import took from a document; pixels stamped before stay
 
 ## Markers
 
@@ -93,6 +95,7 @@ Start with the [guide](guide.md). `pxo schema --json` has the same facts for pro
 - [palette rm](palette-rm.md): Remove a palette entry; pixels using it need --replace
 - [palette save](palette-save.md): Write the palette to a file that other programs read
 - [palette set](palette-set.md): Change a palette entry's color; every pixel using it changes
+- [palette sync](palette-sync.md): Take over the colors of another document, by name or ramp step
 - [palette tidy](palette-tidy.md): Clean up the palette without changing how the drawing looks: merge equal colors and name the auto_ ones
 - [palette widen](palette-widen.md): Make room for more than 82 colors: double every key (o becomes oo), so grids take two characters per pixel
 - [ramp add](ramp-add.md): Add a ramp: palette entries ordered dark to light

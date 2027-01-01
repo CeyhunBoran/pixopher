@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -171,6 +172,36 @@ func fixture(t testing.TB, name string) *doc.Doc {
 		// rR. (the last one transparent).
 		d := fixture(t, "potion")
 		d.Parts["tag"] = doc.Part{W: 3, H: 2, Pix: []doc.Index{1, 2, 3, 4, 5, 0}}
+		return d
+	case "copies":
+		// potion with two copies from house.pxo that were changed since, one
+		// under another name, one whose part is gone there, and a part that only
+		// looks like one of them.
+		d := fixture(t, "potion")
+		dot := doc.Part{W: 1, H: 1, Pix: []doc.Index{1}}
+		for name, from := range map[string]string{"gate": "house.pxo:door", "lamp": "house.pxo:lamp", "roof": "house.pxo:roof", "window": "", "door": "barn.pxo:door"} {
+			p := dot
+			p.Pix, p.From = slices.Clone(dot.Pix), from
+			d.Parts[name] = p
+		}
+		lamp := d.Parts["lamp"]
+		lamp.Anchors = map[string]doc.Point{"light": {}, "hook": {X: 1}}
+		d.Parts["lamp"] = lamp
+		d.Data = map[string]map[string]any{"part:lamp": {"mine": true}, "part:lamp/light": {"radius": int64(1), "own": "x"}}
+		return d
+	case "styled":
+		// 2x1, with a color that house.pxo has by name, a ramp glass of five
+		// steps around the same base, and a color named for its raw value.
+		d, err := doc.New(2, 1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i, name := range []string{"wood", "g0", "g1", "g2", "g3", "g4", "auto_010101"} {
+			d.Palette.Entries = append(d.Palette.Entries, doc.Entry{Key: string(rune('a' + i)), Name: name, Color: doc.RGBA{R: 1, G: 1, B: uint8(i), A: 255}})
+		}
+		d.Ramps["glass"] = doc.Ramp{Steps: []doc.Index{2, 3, 4, 5, 6}, Base: 2}
+		d.SetPixel(0, 0, 0, 0, 1)
+		d.SetPixel(0, 0, 1, 0, 3)
 		return d
 	case "lintfix":
 		// a 10x7 document drawn for lint fix: a patch of skin with a speck
@@ -351,6 +382,11 @@ func call(t testing.TB, line string) (Call, error) {
 		return Call{}, err
 	}
 	c := Call{Op: op.(Mutator), Args: args, Line: Format(op.Spec(), args)}
+	// A document of the testdata is read as the program reads it.
+	in := NewInliner(func(path, _ string) ([]byte, error) { return os.ReadFile(filepath.Join("..", "..", "testdata", path)) })
+	if done, err := in.source(&c); done || err != nil {
+		return c, err
+	}
 	if f, _ := fileOf(c); f != nil {
 		f.Data = readImage(t, f.Path)
 	}
@@ -568,11 +604,22 @@ var builtinCases = []struct {
 	{"part-save-transparent", "blank", []string{"part save empty 0,0"}},
 	{"part-add", "potion", []string{"part add arrow oG.,.Rw"}},
 	{"part-add-wide", "wide", []string{"part add pair aa..,..bb"}},
+	{"part-import", "potion", []string{"part import house.pxo:door"}},
+	{"part-import-add-colors", "potion", []string{"part import house.pxo:lamp --name torch --add-colors"}},
+	{"part-import-replace", "data", []string{"part import house.pxo:lamp --name bubble --replace"}},
+	{"part-import-wide", "wide", []string{"part import house.pxo:window --add-colors"}},
+	{"part-import-raw-palette", "blank", []string{"part import house.pxo:door --add-colors"}},
+	{"part-sync", "copies", []string{"part sync house.pxo"}},
+	{"part-sync-add-colors", "copies", []string{"part sync house.pxo --add-colors"}},
 	{"part-rm", "potion", []string{"part rm bubble"}},
 	{"part-rm-stamped", "potion", []string{"stamp bubble 0,0", "part rm bubble"}},
 	// tag is 3x2 with six distinct pixels (ogG over rR.), so every flip,
 	// rotation and alignment shows in the golden.
 	{"stamp", "parts", []string{"stamp tag 1,10"}},
+	{"stamp-other", "potion", []string{"stamp house.pxo:door 1,10 --flip h", "stamp house.pxo:door 9,10"}},
+	{"stamp-other-add-colors", "potion", []string{"stamp house.pxo:lamp 1,10 --add-colors", "stamp house.pxo:door 9,10 --add-colors"}},
+	{"palette-sync", "potion", []string{"palette sync house.pxo"}},
+	{"palette-sync-ramps", "styled", []string{"palette sync house.pxo"}},
 	{"stamp-flip-h", "parts", []string{"stamp tag 1,10 --flip h"}},
 	{"stamp-flip-v", "parts", []string{"stamp tag 1,10 --flip v"}},
 	{"stamp-rot90", "parts", []string{"stamp tag 1,10 --rot 90"}},
@@ -984,6 +1031,15 @@ func TestBuiltinErrors(t *testing.T) {
 		{"anim", "anim blink buble 1,1", errs.UnknownPart, "part", `no part "buble"`},
 		{"anim", "anim blink bubble @eye", errs.UnknownAnchor, "at", `no anchor "eye"`},
 		{"potion", "layer import gem.png g --frames", errs.Usage, "frames", "the image has one frame"},
+		{"potion", "stamp house.pxo:dor 1,1", errs.UnknownPart, "part", `house.pxo: no part "dor"`},
+		{"potion", "stamp house.pxo: 1,1", errs.UnknownPart, "part", `house.pxo: no part ""`},
+		{"potion", "stamp bubble 1,1 --add-colors", errs.Usage, "add-colors", "--add-colors needs a part of another document"},
+		{"blank", "stamp house.pxo:door 1,1", errs.UnknownColor, "part", "the palette is empty"},
+		{"potion", "part import bubble", errs.Usage, "part", `"bubble" doesn't name a part of another document`},
+		{"potion", "part import house.pxo:door --name bubble", errs.AlreadyExists, "part", `part "bubble" already exists`},
+		{"potion", "part import house.pxo:door --name a-b", errs.Usage, "name", `invalid name "a-b"`},
+		{"potion", "part sync house.gpl", errs.UnsupportedFormat, "source", `"house.gpl" is not a document`},
+		{"potion", "palette sync house", errs.UnsupportedFormat, "source", `"house" is not a document`},
 		{"potion", "px 16,0 ink", errs.OutOfBounds, "at", "x=16 is outside the canvas"},
 		{"flat", "outline --inner --outer", errs.Usage, "inner", "--outer and --inner can't be used together"},
 		{"flat", "outline --light top", errs.Usage, "light", "--light needs --selective"},
@@ -1652,6 +1708,7 @@ var observeCases = []struct{ name, fixture, line string }{
 	{"stats-blank", "blank", "stats"},
 	{"stats-kw2", "kw2", "stats"},
 	{"part-list", "parts", "part list"},
+	{"part-list-from", "copies", "part list"},
 	{"part-list-empty", "blank", "part list"},
 	{"part-show", "parts", "part show tag --legend"},
 	{"part-show-plain", "potion", "part show bubble"},

@@ -83,16 +83,18 @@ draw:
   px <at> <color> [<at> <color> ...] *
   rect <rect> <color> [--outline] *
   replace <from> <to> [--region rect] *
-  stamp <part> <at> [--flip h|v] [--rot 90|180|270] [--align tl|c|bc] [--opaque] *
+  stamp <part> <at> [--flip h|v] [--rot 90|180|270] [--align tl|c|bc] [--opaque] [--add-colors] *
 symmetry:
   mirror <h|v> [--region rect] [--from left|right|top|bottom] *
   sym <off|x|y|xy> [--axis-x number] [--axis-y number]
 parts:
   part add <name> <grid>
+  part import <part> [--name string] [--replace] [--add-colors]
   part list
   part rm <name>
   part save <name> <area> [--layer string]
   part show <name> [--legend]
+  part sync <source> [--add-colors]
 markers:
   anchor list
   anchor rm <name> [--frame string] [--part string]
@@ -125,6 +127,7 @@ palette:
   palette rm <entry> [--replace color]
   palette save <out>
   palette set <entry> <color>
+  palette sync <source>
   palette tidy [--unused]
   palette widen
   ramp add <name> <step> [<step> ...] [--base string]

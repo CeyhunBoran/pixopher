@@ -195,7 +195,7 @@ func headerItems(d *doc.Doc) (map[string]string, error) {
 		items[itemRamp+name] = fmt.Sprint(r.Base, keysOf(r.Steps))
 	}
 	for name, p := range d.Parts {
-		items[itemPart+name] = fmt.Sprint(p.W, p.H, keysOf(p.Pix), p.Anchors)
+		items[itemPart+name] = fmt.Sprint(p.W, p.H, keysOf(p.Pix), p.Anchors, p.From)
 	}
 	for name, v := range d.Variants {
 		items[itemVariant+name] = fmt.Sprint(v.Ramps, v.Entries) // fmt sorts maps
