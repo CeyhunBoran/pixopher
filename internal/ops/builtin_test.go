@@ -73,6 +73,16 @@ func fixture(t testing.TB, name string) *doc.Doc {
 			t.Fatal(err)
 		}
 		return d
+	case "data":
+		// potion with data of every kind of value, on each kind of thing.
+		d := fixture(t, "potion")
+		d.Data = map[string]map[string]any{
+			"doc":         {"title": "Old \"mill\" <b>", "name": "potion"},
+			"anchor:cork": {"radius": int64(24), "glow": 0.5, "anim": "flicker"},
+			"part:bubble": {"solid": true, "id": "24"},
+			"region:neck": {"hp": int64(-3)},
+		}
+		return d
 	case "default":
 		d, _ := doc.New(8, 8)
 		pal, _ := palettes.Load(palettes.Default)
@@ -739,6 +749,13 @@ var builtinCases = []struct {
 	{"ref-rect-point-size", "potion", []string{"rect @cork+-2,0 2,2 ink"}},
 	{"ref-negative-offset", "potion", []string{"px @cork-3,1 shine %neck.br-1,-1 shine"}},
 	{"ref-erase-region", "potion", []string{"erase %neck"}},
+	{"data-set", "potion", []string{"data set anchor:cork radius=24 glow=0.50 anim=flicker big=1e3", "data set doc 'title=an old mill' name=true", `data set part:bubble 'id="24"' zip=007`, "data set anchor:cork radius=25"}},
+	{"data-rm", "data", []string{"data rm anchor:cork anim glow"}},
+	{"data-rm-last", "data", []string{"data rm region:neck hp"}},
+	{"data-rm-all", "data", []string{"data rm part:bubble"}},
+	{"data-goes-with-part", "data", []string{"part rm bubble"}},
+	{"data-goes-with-region", "data", []string{"region rm neck"}},
+	{"data-goes-with-anchor", "data", []string{"anchor rm cork"}},
 	{"ref-erase-anchor", "potion", []string{"erase @cork"}},
 	{"ref-fill", "potion", []string{"fill %flask.center shine"}},
 	{"ref-line", "potion", []string{"line %flask.tl %flask.br ink"}},
@@ -1172,6 +1189,21 @@ func TestBuiltinErrors(t *testing.T) {
 		{"locked", "dither 0,0 4,4 . .", errs.LayerLocked, "", `layer "main" is locked`},
 		{"potion", "region set head 10,10 8,8", errs.OutOfBounds, "rect", "rect 10,10 8,8 reaches outside the canvas"},
 		{"potion", "region set 9head 0,0 2,2", errs.Usage, "name", `invalid name "9head"`},
+		{"potion", "data set cork a=1", errs.Usage, "on", `data can't be on "cork"`},
+		{"potion", "data set layer:body a=1", errs.Usage, "on", `data can't be on "layer:body"`},
+		{"potion", "data set anchor:crok a=1", errs.UnknownAnchor, "on", `no anchor "crok"`},
+		{"potion", "data set region:x a=1", errs.UnknownRegion, "on", `no region "x"`},
+		{"potion", "data set part:x a=1", errs.UnknownPart, "on", `no part "x"`},
+		{"potion", "data set doc radius", errs.Usage, "value", `"radius" is not a key=value pair`},
+		{"potion", "data set doc 9a=1", errs.Usage, "value", `invalid key "9a"`},
+		{"potion", "data set doc a=1 a=2", errs.Usage, "value", `"a" is given twice`},
+		{"potion", "data set doc a=[1,2]", errs.Usage, "value", "a value can't be a list or an object"},
+		{"potion", `data set doc 'a="b'`, errs.Usage, "value", `"b starts with a quote but is not a text in JSON form`},
+		{"potion", `data set doc 'a="b\nc"'`, errs.Usage, "value", "a: the text holds a line break or another control character"},
+		{"potion", "data set doc a=9007199254740993", errs.Usage, "value", "a: 9007199254740993 is too large: a program that reads the JSON may round it"},
+		{"potion", "data set doc a=1e999", errs.Usage, "value", "the number 1e999 doesn't fit"},
+		{"potion", "data rm doc", errs.Usage, "on", "doc has no data"},
+		{"data", "data rm anchor:cork radios", errs.Usage, "key", `anchor:cork has no value "radios"`},
 		{"potion", "region rm nosuch", errs.UnknownRegion, "name", `no region "nosuch"`},
 		{"potion", "anchor set tip 16,0", errs.OutOfBounds, "at", "x=16 is outside the canvas"},
 		{"potion", "anchor set tip @cork+0,-2", errs.OutOfBounds, "at", "y=-1 is outside the canvas"},
@@ -1610,6 +1642,8 @@ var observeCases = []struct{ name, fixture, line string }{
 	{"part-show-plain", "potion", "part show bubble"},
 	{"part-show-kw2", "kw2-part", "part show pair --legend"},
 	{"region-list", "potion", "region list"},
+	{"data-list", "data", "data list"},
+	{"data-list-empty", "potion", "data list"},
 	{"region-list-empty", "blank", "region list"},
 	{"anchor-list", "frames", "anchor list"},
 	{"anchor-list-empty", "blank", "anchor list"},

@@ -185,6 +185,7 @@ func (partRmOp) Apply(ctx *Ctx, args Args) error {
 		return err
 	}
 	delete(ctx.Doc.Parts, name)
+	delete(ctx.Doc.Data, doc.DataOn(doc.DataPart, name))
 	return nil
 }
 

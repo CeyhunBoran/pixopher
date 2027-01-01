@@ -127,6 +127,29 @@ call.
   move the regions and anchors inside the affected area with
   `--move-markers`.
 
+## Data for the game [done]
+
+`data set` keeps values for the program that uses the art: how far a lamp
+shines, which animation starts at a point, whether something is solid. pixopher
+does nothing with them but pass them on in the atlas of a
+[packed sheet](export-import.md#packed-sheets-done).
+
+```sh
+pxo data set anchor:flame radius=24 anim=flicker
+pxo data set part:lamp solid=true
+pxo data rm anchor:flame anim
+pxo data list
+```
+
+- Data is on `doc` (the document), `part:<name>`, `region:<name>` or
+  `anchor:<name>`, and goes when that is removed.
+- `data set` adds values or replaces those with the same key. Keys are letters, digits and `_`.
+- `true`, `false` and numbers as JSON writes them are kept as such. Anything else is text, and so is
+  a value in double quotes: `'id="24"'`. Whole numbers go up to 2^53 - 1, which every JSON
+  reader keeps exactly; text is one line of at most 1000 characters. Lists and objects are `usage`.
+- `data rm` without keys removes all of them.
+- An anchor has one set of values for all frames.
+
 ## Light [done]
 
 A light direction is the side the light comes from: `top`, `top-right`,

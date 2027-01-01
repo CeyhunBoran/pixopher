@@ -167,12 +167,13 @@ func sameOrder(a, b []doc.Entry) bool {
 // The header beyond the palette is compared and restored in items, so that a
 // later change to one doesn't stand in the way of another: a tag added after a
 // palette load that dropped a ramp. Each ramp, part and variant is an item of
-// its own, and so are the two halves of the lint settings. The rest is one,
+// its own, and so is the data on each thing, and so are the two halves of the lint settings. The rest is one,
 // because layers, frames and what lies on them depend on each other.
 const (
 	itemRamp    = "ramp "
 	itemPart    = "part "
 	itemVariant = "variant "
+	itemData    = "data on "
 	itemAllow   = "the lint setting allow_alpha"
 	itemLint    = "the lint settings"
 	itemOther   = "the document header (layers, frames, regions, ...)"
@@ -199,6 +200,9 @@ func headerItems(d *doc.Doc) (map[string]string, error) {
 	for name, v := range d.Variants {
 		items[itemVariant+name] = fmt.Sprint(v.Ramps, v.Entries) // fmt sorts maps
 	}
+	for on, vs := range d.Data {
+		items[itemData+on] = fmt.Sprintf("%#v", vs) // tells 24 from "24"
+	}
 	allow := keysOf(d.Lint.AllowAlpha)
 	slices.Sort(allow)
 	items[itemAllow] = fmt.Sprint(allow)
@@ -207,7 +211,7 @@ func headerItems(d *doc.Doc) (map[string]string, error) {
 	items[itemLint] = fmt.Sprintf("%+v", l)
 
 	h := d.WithoutView()
-	h.Ramps, h.Parts, h.Variants, h.Lint = nil, nil, nil, doc.LintConfig{}
+	h.Ramps, h.Parts, h.Variants, h.Data, h.Lint = nil, nil, nil, nil, doc.LintConfig{}
 	other, err := pxofile.HeaderRest(h)
 	items[itemOther] = other
 	return items, err

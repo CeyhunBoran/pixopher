@@ -62,7 +62,7 @@ func (d *Doc) Validate() error {
 	checks := []func() error{
 		d.validatePalette, d.validateRamps, d.validateSymmetry, d.validateLayers,
 		d.validateFrames, d.validateTags, d.validateMarkers, d.validateVariants,
-		d.validateLint, d.validateParts, d.validateCels,
+		d.validateLint, d.validateParts, d.validateData, d.validateCels,
 	}
 	for _, check := range checks {
 		if err := check(); err != nil {

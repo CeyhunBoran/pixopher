@@ -632,7 +632,7 @@
     "openWorldHint": false,
     "readOnlyHint": true
    },
-   "description": "Run one command that only reads: anchor list, region list, diff, get, stats, palette list, variant list, part list, part show, tag list. `palette list` gives the colors and ramps you can draw with.",
+   "description": "Run one command that only reads: anchor list, data list, region list, diff, get, stats, palette list, variant list, part list, part show, tag list. `palette list` gives the colors and ramps you can draw with.",
    "inputSchema": {
     "additionalProperties": false,
     "properties": {

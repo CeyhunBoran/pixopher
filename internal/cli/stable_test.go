@@ -276,6 +276,8 @@ variant add night --ramp blue=#102030,#203040,#304050,#405060 --set ink=#000000
 variant list
 anchor list
 region list
+data set anchor:hand radius=24
+data list
 lint config set near_duplicate_delta_e 4
 lint config set low_contrast_delta_e 9
 lint config set jaggy_tolerance 2

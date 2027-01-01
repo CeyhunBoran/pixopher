@@ -432,6 +432,7 @@ pxo part add <name> <<'EOF' ... EOF                  define from a letter grid o
 pxo part list | show <name> [--legend] | rm <name>   [done]
 pxo region set <name> <rect> | rm <name> | list   set adds or moves; the rect must lie on the canvas   [done]
 pxo anchor set <name> <x,y> [--frame n] | rm <name> [--frame n] | list   set adds or moves, or with --frame moves it in one frame; rm drops every frame's position too, or with --frame only that frame's   [done]
+pxo data set <on> <key=value>... | rm <on> [key...] | list   values for the game, on doc, part:<name>, region:<name> or anchor:<name>   [done]
 ```
 
 `part list` prints `eye   3x2` per part, sorted by name (`no parts` when
@@ -461,6 +462,15 @@ none). Their `--json` forms are (each one line):
 --frame` needs the anchor to exist (`unknown_anchor`), and `anchor rm --frame`
 the frame to have its own position for it (`unknown_anchor`, naming `frame`).
 A missing frame is `unknown_frame`. The commands are in the `markers` group.
+
+`data list` prints `anchor:flame  anim="flicker" radius=24` for each thing that has data (`no data` when nothing has), and with `--json`:
+
+```json
+{"ok":true,"data":[{"on":"anchor:flame","values":{"anim":"flicker","radius":24}}]}
+```
+
+`data set` and `data rm` on something that isn't there are `unknown_part`,
+`unknown_region` or `unknown_anchor`, naming `on`. A bad pair, or a key to remove that isn't there, is `usage`.
 
 ### Style effects
 
@@ -973,6 +983,8 @@ so a tag added after a `palette load` doesn't block its undo. The parts are:
 - **each palette entry**, found by its key. The order of the palette goes back
   with a `palette load` too, unless another load has set a new one since;
 - **each ramp**, **each part** and **each variant**, by name;
+- **the data on each thing**. A step that made a part, region or anchor can't be undone
+  while it has data from a later one, also with `--force`;
 - the lint setting `allow_alpha`, and the other lint settings together;
 - everything else as one: layers, frames, regions, anchors, tags, symmetry and
   lights.

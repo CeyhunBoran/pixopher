@@ -35,6 +35,7 @@ type (
 		Variants map[string]map[string]any `toml:"variants"`
 		Lint     rawLint                   `toml:"lint"`
 		Parts    map[string]rawGrid        `toml:"parts"`
+		Data     map[string]map[string]any `toml:"data"`
 		Cels     []rawCel                  `toml:"cels"`
 	}
 	rawMeta struct {
@@ -224,6 +225,7 @@ func build(raw *rawFile, md toml.MetaData) (*doc.Doc, error) {
 		func() error { return buildVariants(d, raw.Variants) },
 		func() error { return buildLint(d, raw.Lint) },
 		func() error { return buildParts(d, raw.Parts) },
+		func() error { return buildData(d, raw.Data) },
 		func() error { return buildCels(d, raw.Cels) },
 	}
 	for _, step := range steps {
@@ -480,6 +482,24 @@ func buildVariants(d *doc.Doc, variants map[string]map[string]any) error {
 			}
 		}
 		d.Variants[name] = v
+	}
+	return nil
+}
+
+// buildData takes what a hand edit may have written in another form, such as
+// 24.0, and drops a table without values.
+func buildData(d *doc.Doc, data map[string]map[string]any) error {
+	for _, on := range doc.SortedKeys(data) {
+		for _, k := range doc.SortedKeys(data[on]) {
+			v, err := doc.DataValue(data[on][k])
+			if err != nil {
+				return invalid("data %q on %q: %s", k, on, err)
+			}
+			if d.Data[on] == nil {
+				d.Data[on] = map[string]any{}
+			}
+			d.Data[on][k] = v
+		}
 	}
 	return nil
 }

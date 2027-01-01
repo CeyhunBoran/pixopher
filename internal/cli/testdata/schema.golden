@@ -1695,6 +1695,80 @@
       ]
     },
     {
+      "name": "data list",
+      "group": "markers",
+      "kind": "read",
+      "script": false,
+      "summary": "List the values kept for the program that uses the art",
+      "usage": "pxo data list",
+      "args": [],
+      "common": "read",
+      "examples": [
+        "pxo data list",
+        "pxo data list --json"
+      ]
+    },
+    {
+      "name": "data rm",
+      "group": "markers",
+      "kind": "change",
+      "script": true,
+      "summary": "Remove values, or all that something has",
+      "usage": "pxo data rm <on> [<key> ...]",
+      "args": [
+        {
+          "name": "on",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "what it is on: doc, part:<name>, region:<name> or anchor:<name>"
+        },
+        {
+          "name": "key",
+          "type": "string",
+          "flag": false,
+          "repeat": true,
+          "help": "the keys to remove (default: all of them)"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo data rm anchor:flame anim",
+        "pxo data rm part:lamp"
+      ]
+    },
+    {
+      "name": "data set",
+      "group": "markers",
+      "kind": "change",
+      "script": true,
+      "summary": "Keep values for the program that uses the art, such as a light's radius; a packed atlas passes them on",
+      "usage": "pxo data set <on> <value> [<value> ...]",
+      "args": [
+        {
+          "name": "on",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "help": "what it is on: doc, part:<name>, region:<name> or anchor:<name>"
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "flag": false,
+          "required": true,
+          "repeat": true,
+          "help": "key=value; a number, true and false are kept as such, and '\"24\"' in double quotes is text"
+        }
+      ],
+      "common": "change",
+      "examples": [
+        "pxo data set anchor:flame radius=24 anim=flicker",
+        "pxo data set part:lamp solid=true",
+        "pxo data set doc 'title=\"Old mill\"'"
+      ]
+    },
+    {
       "name": "region list",
       "group": "markers",
       "kind": "read",

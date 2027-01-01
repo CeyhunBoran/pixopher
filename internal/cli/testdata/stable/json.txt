@@ -44,6 +44,12 @@ json change .undone[].rev number
 json change .undone[].tx string
 json change .warnings list
 json change .warnings[] string
+json data list .data list
+json data list .data[] object
+json data list .data[].on string
+json data list .data[].values object
+json data list .data[].values.radius number
+json data list .ok bool
 json diff .bbox list
 json diff .bbox[] number
 json diff .cells list

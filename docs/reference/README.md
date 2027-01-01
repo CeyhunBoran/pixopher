@@ -59,6 +59,9 @@ Start with the [guide](guide.md). `pxo schema --json` has the same facts for pro
 - [anchor list](anchor-list.md): List the anchors with their positions, and where frames move them
 - [anchor rm](anchor-rm.md): Remove an anchor and every frame's position for it, or one frame's position
 - [anchor set](anchor-set.md): Name a point, adding the anchor or moving it
+- [data list](data-list.md): List the values kept for the program that uses the art
+- [data rm](data-rm.md): Remove values, or all that something has
+- [data set](data-set.md): Keep values for the program that uses the art, such as a light's radius; a packed atlas passes them on
 - [region list](region-list.md): List the regions with their rects
 - [region rm](region-rm.md): Remove a region; its pixels stay
 - [region set](region-set.md): Name a rect, adding the region or moving it
