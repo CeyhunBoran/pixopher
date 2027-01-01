@@ -203,7 +203,7 @@
           "type": "file",
           "flag": false,
           "required": true,
-          "help": "a PNG, GIF, JPEG or WebP file"
+          "help": "a PNG, GIF, JPEG or WebP file, or - for stdin"
         },
         {
           "name": "file",
@@ -3264,7 +3264,7 @@
           "type": "file",
           "flag": false,
           "required": true,
-          "help": "a PNG, GIF, JPEG or WebP file"
+          "help": "a PNG, GIF, JPEG or WebP file, or - for stdin"
         },
         {
           "name": "name",
@@ -4694,7 +4694,7 @@
           "type": "string",
           "flag": false,
           "required": true,
-          "help": "output file; the format comes from its extension (.png .gif .svg .json .jpg .jpeg .webp .ico); may hold {name} {frame} {tag} {layer} {variant} {scale}"
+          "help": "output file; the format comes from its extension (.png .gif .svg .json .jpg .jpeg .webp .ico); may hold {name} {frame} {tag} {layer} {variant} {scale}; - writes one file to stdout and needs --format"
         },
         {
           "name": "format",
@@ -4944,7 +4944,8 @@
         "pxo export hero.jpg --scale 8 --bg '#1a1c2c'",
         "pxo export favicon.ico --sizes 16,32,48,256",
         "pxo export a.pxo b.pxo --out 'assets/{name}.png' --scale 4",
-        "pxo export --timelapse drawing.gif --scale 8 --captions"
+        "pxo export --timelapse drawing.gif --scale 8 --captions",
+        "pxo export hero.pxo - --format png > hero.png"
       ]
     },
     {

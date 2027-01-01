@@ -73,8 +73,17 @@ func PaletteSave(b engine.Backend, path string, args ops.Args) ([]File, []string
 	return []File{{Path: out, Data: data, Arg: "out"}}, warnings, nil
 }
 
+// Stdin is the image of import and layer import that comes from stdin.
+// ./- is a file of that name.
+const Stdin = "-"
+
 // ReadFile reads a file that an argument of an op names (see ops.Inline).
+// It has no stdin: a script or an MCP client may be on it.
 func ReadFile(path, arg string) ([]byte, error) {
+	if path == Stdin {
+		return nil, errs.New(errs.Usage, "%s can't be read from stdin here", arg).
+			WithHint("name an image file; only import and layer import read stdin, and only as commands of their own, not in a script").WithArg(arg)
+	}
 	fail := func(err error) error {
 		msg := err.Error()
 		if errors.Is(err, fs.ErrNotExist) {
@@ -95,12 +104,26 @@ func ReadFile(path, arg string) ([]byte, error) {
 		return nil, fail(err)
 	}
 	defer func() { _ = f.Close() }()
-	data, err := io.ReadAll(io.LimitReader(f, importer.MaxFile+1))
+	return readAll(f, path, arg)
+}
+
+// ReadStdin reads the file that the argument arg gives as - from stdin.
+func ReadStdin(stdin io.Reader, arg string) ([]byte, error) {
+	data, err := readAll(stdin, "stdin", arg)
+	if err == nil && len(data) == 0 {
+		return nil, errs.New(errs.Usage, "stdin is empty").WithHint("pipe an image into the command").WithArg(arg)
+	}
+	return data, err
+}
+
+// readAll reads r, which messages call name, up to the largest file allowed.
+func readAll(r io.Reader, name, arg string) ([]byte, error) {
+	data, err := io.ReadAll(io.LimitReader(r, importer.MaxFile+1))
 	if err != nil {
-		return nil, fail(err)
+		return nil, (&errs.Error{Code: errs.IO, Message: err.Error()}).WithArg(arg)
 	}
 	if len(data) > importer.MaxFile {
-		return nil, errs.New(errs.TooLarge, "%s is larger than %d MB", path, importer.MaxFile>>20).WithArg(arg)
+		return nil, errs.New(errs.TooLarge, "%s is larger than %d MB", name, importer.MaxFile>>20).WithArg(arg)
 	}
 	return data, nil
 }
