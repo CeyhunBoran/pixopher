@@ -1,0 +1,88 @@
+$ pxo look m.pxo --on #8c1d18
+exit 0
+--- stdout
+.pixopher/look.png
+--- stderr
+warning: there is no earlier look of this document: no changes are highlighted
+
+$ pxo look m.pxo --on name:red --json
+exit 0
+--- stdout
+{"ok":true,"path":".pixopher/look.png","rev":2,"frame":0,"size":[352,310],"zoom":8,"since":2,"changed":0,"compared":{"rev":2,"frame":0},"changed_frames":[],"tiles":[{"name":"dark","rect":[8,18,96,96]},{"name":"light","rect":[112,18,96,96]},{"name":"grid","rect":[216,18,96,96]},{"name":"1x","rect":[320,18,12,12]},{"name":"2x","rect":[320,48,24,24]},{"name":"silhouette","rect":[8,132,96,96]},{"name":"changes","rect":[112,132,96,96]},{"name":"on:1x","rect":[8,246,28,28]},{"name":"on:2x","rect":[44,246,56,56]}],"warnings":[]}
+
+$ pxo look m.pxo --on grass.png --json
+exit 0
+--- stdout
+{"ok":true,"path":".pixopher/look.png","rev":2,"frame":0,"size":[352,310],"zoom":8,"since":2,"changed":0,"compared":{"rev":2,"frame":0},"changed_frames":[],"tiles":[{"name":"dark","rect":[8,18,96,96]},{"name":"light","rect":[112,18,96,96]},{"name":"grid","rect":[216,18,96,96]},{"name":"1x","rect":[320,18,12,12]},{"name":"2x","rect":[320,48,24,24]},{"name":"silhouette","rect":[8,132,96,96]},{"name":"changes","rect":[112,132,96,96]},{"name":"on:1x","rect":[8,246,28,28]},{"name":"on:2x","rect":[44,246,56,56]}],"warnings":[]}
+
+$ pxo look m.pxo --on ./scene.png --json
+exit 0
+--- stdout
+{"ok":true,"path":".pixopher/look.png","rev":2,"frame":0,"size":[352,310],"zoom":8,"since":2,"changed":0,"compared":{"rev":2,"frame":0},"changed_frames":[],"tiles":[{"name":"dark","rect":[8,18,96,96]},{"name":"light","rect":[112,18,96,96]},{"name":"grid","rect":[216,18,96,96]},{"name":"1x","rect":[320,18,12,12]},{"name":"2x","rect":[320,48,24,24]},{"name":"silhouette","rect":[8,132,96,96]},{"name":"changes","rect":[112,132,96,96]},{"name":"on:1x","rect":[8,246,28,28]},{"name":"on:2x","rect":[44,246,56,56]}],"warnings":[]}
+
+$ pxo look m.pxo --on scene.png --at 52,28 --json
+exit 0
+--- stdout
+{"ok":true,"path":".pixopher/look.png","rev":2,"frame":0,"size":[352,294],"zoom":8,"since":2,"changed":0,"compared":{"rev":2,"frame":0},"changed_frames":[],"tiles":[{"name":"dark","rect":[8,18,96,96]},{"name":"light","rect":[112,18,96,96]},{"name":"grid","rect":[216,18,96,96]},{"name":"1x","rect":[320,18,12,12]},{"name":"2x","rect":[320,48,24,24]},{"name":"silhouette","rect":[8,132,96,96]},{"name":"changes","rect":[112,132,96,96]},{"name":"on:1x","rect":[8,246,20,20]},{"name":"on:2x","rect":[41,246,40,40]}],"warnings":[]}
+
+$ pxo look m.pxo --on grass.png --at -3,100
+exit 0
+--- stdout
+.pixopher/look.png
+
+$ pxo look m.pxo --on scene.png --at 53,0 --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"out_of_bounds","message":"the 12x12 canvas at 53,0 isn't inside the 64x40 image","hint":"--at can be 0,0 to 52,28","arg":"at"}}
+
+$ pxo look m.pxo --on scene.png --at -1,0
+exit 2
+--- stderr
+error[out_of_bounds]: the 12x12 canvas at -1,0 isn't inside the 64x40 image
+hint: --at can be 0,0 to 52,28
+
+$ pxo look m.pxo --at 1,1
+exit 1
+--- stderr
+error[usage]: --at is a point of the image of --on
+hint: add --on with an image file, such as --on scene.png
+
+$ pxo look m.pxo --on #8c1d18 --at 1,1
+exit 1
+--- stderr
+error[usage]: --at needs an image, and "#8c1d18" is a color
+hint: leave out --at
+
+$ pxo look m.pxo --on nope.png --json
+exit 4
+--- stdout
+{"ok":false,"error":{"code":"io","message":"nope.png does not exist","arg":"on"}}
+
+$ pxo look m.pxo --on m.pxo --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unsupported_format","message":"can't read the image m.pxo: it is not a PNG, GIF, JPEG or WebP file","arg":"on"}}
+
+$ pxo look m.pxo --on nope --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_color","message":"unknown color \"nope\"","hint":"give a color, or an image file with its extension, such as scene.png","arg":"on"}}
+
+$ pxo look m.pxo --on #ff000080
+exit 1
+--- stderr
+error[usage]: the background "#ff000080" is see-through
+hint: give a solid color, such as #1a1c2c
+
+$ pxo look m.pxo --on .
+exit 1
+--- stderr
+error[usage]: the background "." is see-through
+hint: give a solid color, such as #1a1c2c
+
+$ pxo look m.pxo --on scene.png --at @hand
+exit 1
+--- stderr
+error[usage]: --at is a point of the image, so it can't be an anchor or region of the drawing
+hint: give x,y, such as 40,12
+

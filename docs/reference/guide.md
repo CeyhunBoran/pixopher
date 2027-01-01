@@ -26,7 +26,7 @@ pxo export potion.png --scale 8
 ```
 
 - **Send many ops per `run`**, not one command per pixel. A run is one transaction: if a line fails nothing is written, and one `pxo undo` takes all of it back. `pxo guide scripts` has the syntax.
-- **See your work after every batch.** `pxo look` writes a PNG preview sheet and prints its path: open it if you can view images. `pxo show --composite --rulers` prints the pixels as palette keys, with coordinates you can copy into the next command. `pxo diff --grid` shows only what the last change did.
+- **See your work after every batch.** `pxo look` writes a PNG preview sheet and prints its path: open it if you can view images. `pxo look --on '#38b764'`, or `--on scene.png`, also shows the art at real size on the background it is for. `pxo show --composite --rulers` prints the pixels as palette keys, with coordinates you can copy into the next command. `pxo diff --grid` shows only what the last change did.
 - **Run `pxo lint` before you call it done.** It names common mistakes with their coordinates. Read `info` findings as advice: unused palette colors are fine. `lint fix` repairs the simple ones, on the active layer only (`--all-frames` for every frame of it), says how many, and warns about those it left on other layers; look again after it. When a finding is deliberate, tell the document: `lint config set allow_alpha glass,smoke` for colors that are see-through on purpose (it replaces the list, so name them all), `lint config disable banding` for a whole rule.
 - **Step back freely.** `pxo undo` takes back your last run or command, `pxo redo` brings it back, and `pxo log` lists what was done, with the rev of each step. `pxo restore 12` returns to rev 12.
 - Add `-m "caption"` to say what you are doing. The human watching sees it live.
@@ -186,7 +186,7 @@ history:
   undo [n] [--step] [--any] [--force]
 output:
   export [doc.pxo] <out> [flags: pxo help export]
-  look [-o string] [--zoom int] [--frame string] [--critique] [--variants] [--no-labels]
+  look [-o string] [--zoom int] [--frame string] [--critique] [--variants] [--on string] [--at point] [--no-labels]
   tileset autotile <layer> -o <out.pxo> [--template blob47|wang16] [--preview string] [--frame string]
 ```
 

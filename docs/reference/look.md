@@ -13,12 +13,18 @@ pxo look [flags]
 - `--frame <string>`: frame to show large (index or `tag:<name>`); default: the active frame
 - `--critique`: lint the frame shown large, box the findings in red on the grid tile and print them
 - `--variants`: add a tile per variant, showing the frame in its colors
+- `--on <string>`: add the art at 1x and 2x on this background, with some of it around: a solid color, or an image file (PNG, GIF, JPEG or WebP). An image smaller than the canvas repeats
+- `--at <point>`: with --on and an image: the point of it, as x,y, where the top left corner of the canvas goes (default: the art in the middle; 0,0 when the image repeats)
 - `--no-labels`: leave out the tile labels and frame numbers, for a sheet of pixels only
 
 ## Common flags
 
 - `-f, --file <string>`: document to act on (default: $PIXOPHER_FILE, the file set by use, or the only `*.pxo` here)
 - `--json`: machine-readable output, one line of JSON
+
+## Values
+
+- `point`: x,y with 0,0 at the top left and no space after the comma; also @anchor, @anchor+1,-2, %region.center, or %region.tl (tr, bl, br, top, bottom, left, right)
 
 ## Output
 
@@ -32,6 +38,8 @@ pxo look hero.pxo -o shots/hero.png --zoom 4
 pxo look --frame 2 --json
 pxo look --critique
 pxo look --variants
+pxo look --on '#8c1d18'
+pxo look --on scene.png --at 40,12
 pxo look --no-labels
 ```
 

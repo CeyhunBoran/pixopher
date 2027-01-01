@@ -512,10 +512,14 @@
     "openWorldHint": false,
     "readOnlyHint": false
    },
-   "description": "See the document as an image: large on dark, on light and with a grid, at real size, as a silhouette, what changed since your last look, and all frames. Call it after every run. critique also lints and marks the findings on the grid.",
+   "description": "See the document as an image: large on dark, on light and with a grid, at real size, as a silhouette, what changed since your last look, and all frames. Call it after every run. critique also lints and marks the findings on the grid. on shows the art on a color or image of the game.",
    "inputSchema": {
     "additionalProperties": false,
     "properties": {
+     "at": {
+      "description": "with on and an image: the point of it, as x,y, where the top left corner of the canvas goes (default: the art in the middle; 0,0 when the image repeats)",
+      "type": "string"
+     },
      "critique": {
       "description": "lint the frame shown large, box the findings in red on the grid tile and print them",
       "type": "boolean"
@@ -531,6 +535,10 @@
      "no_labels": {
       "description": "leave out the tile labels and frame numbers, for a sheet of pixels only",
       "type": "boolean"
+     },
+     "on": {
+      "description": "add the art at 1x and 2x on this background, with some of it around: a solid color, or an image file (PNG, GIF, JPEG or WebP). An image smaller than the canvas repeats",
+      "type": "string"
      },
      "out": {
       "description": "also write the sheet to this .png file",

@@ -4737,6 +4737,18 @@
           "help": "add a tile per variant, showing the frame in its colors"
         },
         {
+          "name": "on",
+          "type": "string",
+          "flag": true,
+          "help": "add the art at 1x and 2x on this background, with some of it around: a solid color, or an image file (PNG, GIF, JPEG or WebP). An image smaller than the canvas repeats"
+        },
+        {
+          "name": "at",
+          "type": "point",
+          "flag": true,
+          "help": "with --on and an image: the point of it, as x,y, where the top left corner of the canvas goes (default: the art in the middle; 0,0 when the image repeats)"
+        },
+        {
           "name": "no-labels",
           "type": "bool",
           "flag": true,
@@ -4750,6 +4762,8 @@
         "pxo look --frame 2 --json",
         "pxo look --critique",
         "pxo look --variants",
+        "pxo look --on '#8c1d18'",
+        "pxo look --on scene.png --at 40,12",
         "pxo look --no-labels"
       ]
     },
