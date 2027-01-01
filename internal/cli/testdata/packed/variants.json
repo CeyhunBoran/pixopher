@@ -1,0 +1,18 @@
+{
+  "images": {
+    "default": "all-default.png",
+    "night": "all-night.png"
+  },
+  "size": [36, 20],
+  "scale": 2,
+  "sprites": {
+    "idle/0": {"rect": [12, 0, 12, 12], "offset": [2, 2], "source_size": [16, 16], "duration_ms": 100, "anchors": {"hand": [14, 8]}, "anchor_data": {"hand": {"holds": "sword"}}},
+    "idle/1": {"rect": [12, 12, 10, 8], "offset": [4, 6], "source_size": [16, 16], "duration_ms": 120, "anchors": {"hand": [14, 8]}, "anchor_data": {"hand": {"holds": "sword"}}},
+    "idle/2": {"rect": [24, 0, 12, 12], "offset": [2, 2], "source_size": [16, 16], "duration_ms": 85, "anchors": {"hand": [14, 4]}, "anchor_data": {"hand": {"holds": "sword"}}},
+    "idle/3": {"rect": [22, 12, 10, 8], "offset": [4, 6], "source_size": [16, 16], "duration_ms": 100, "anchors": {"hand": [14, 8]}, "anchor_data": {"hand": {"holds": "sword"}}},
+    "lamp": {"rect": [0, 0, 12, 18], "offset": [4, 4], "source_size": [20, 24], "anchors": {"flame": [8, 6]}, "data": {"solid": true}, "anchor_data": {"flame": {"flicker": true, "radius": 24}}}
+  },
+  "tags": {
+    "idle": [{"name": "idle", "from": 0, "to": 3, "direction": "pingpong"}]
+  }
+}

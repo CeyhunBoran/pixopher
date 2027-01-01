@@ -48,9 +48,11 @@ var ExportSpec = ops.Spec{
 		{Name: "include-hidden", Kind: ops.KindBool, Flag: true, Help: "draw hidden layers too"},
 		{Name: "variant", Kind: ops.KindString, Flag: true, Help: "export in the colors of this variant (default: the document's palette)"},
 		{Name: "variants", Kind: ops.KindString, Flag: true, Help: "all exports every variant but not the document's own palette, which is called default; or list them, such as default,night; several need {variant} in the path"},
-		{Name: "sheet", Kind: ops.KindEnum, Flag: true, Enum: []string{export.SheetGrid, export.SheetRow, export.SheetCol}, Help: "png, webp: put the frames on one sprite sheet"},
+		{Name: "sheet", Kind: ops.KindEnum, Flag: true, Enum: []string{export.SheetGrid, export.SheetRow, export.SheetCol, export.SheetPacked}, Help: "png, webp: put the frames on one sprite sheet; packed cuts off clear edges, takes several documents and has the same layout in every variant"},
+		{Name: "pack", Kind: ops.KindEnum, Flag: true, Enum: []string{packFrames, packRegions, packParts}, Help: "with --sheet packed: what to put on it, whole frames, the regions of each frame, or the saved parts (default frames)"},
+		{Name: "padding", Kind: ops.KindInt, Flag: true, Help: fmt.Sprintf("with --sheet packed: clear pixels around each picture, before --scale, 0 to %d (default %d)", maxPadding, defaultPadding)},
 		{Name: "cols", Kind: ops.KindInt, Flag: true, Help: fmt.Sprintf("with --sheet grid: columns (default: the frames, at most %d)", export.DefaultSheetCols)},
-		{Name: "atlas", Kind: ops.KindString, Flag: true, Help: "with --sheet: also write the frame rects, durations, tags and anchors to this JSON file"},
+		{Name: "atlas", Kind: ops.KindString, Flag: true, Help: "with --sheet: also write the rects, durations, tags and anchors to this JSON file, and with packed the data"},
 		{Name: "atlas-format", Kind: ops.KindEnum, Flag: true, Enum: []string{export.AtlasPixopher, export.AtlasAseprite, export.AtlasAsepriteArray}, Help: "with --atlas: the JSON layout (default pixopher)"},
 		{Name: "loop", Kind: ops.KindInt, Flag: true, Help: "gif: how many times it plays, 0 forever (default 0)"},
 		{Name: "css-vars", Kind: ops.KindBool, Flag: true, Help: "svg: write palette colors as CSS custom properties"},
@@ -72,6 +74,8 @@ var ExportSpec = ops.Spec{
 		"export hero.pxo out/hero@4x.png --scale 4 --json",
 		"export idle.gif --tag idle --scale 4",
 		"export sheet.png --sheet row --atlas sheet.json",
+		"export lamp.pxo tree.pxo --out town.png --sheet packed --atlas town.json",
+		"export 'town-{variant}.png' --sheet packed --pack regions --variants all --atlas town.json",
 		"export 'out/{name}-{frame}.svg' --all-frames",
 		"export 'out/potion-{variant}.png' --variants all",
 		"export hero.jpg --scale 8 --bg '#1a1c2c'",
@@ -103,6 +107,13 @@ type ExportResult struct {
 // nothing: the caller gets every file, or an error for the first document
 // that fails. version is that of pixopher, for the formats that say it.
 func Export(b engine.Backend, paths []string, args ops.Args, version string) (files []File, warnings []string, err error) {
+	if args.String("sheet") == export.SheetPacked {
+		return exportPacked(b, paths, args)
+	}
+	if len(paths) > 1 && args.Has("sheet") && !strings.Contains(args.String("out"), "{name}") {
+		return nil, nil, errs.New(errs.Usage, "a %s sheet holds the frames of one document", args.String("sheet")).
+			WithHint("--sheet packed puts several documents on one sheet; {name} in the path writes a sheet for each").WithArg("sheet")
+	}
 	warnings = []string{}
 	seen := map[string]string{}
 	for _, path := range paths {
@@ -230,20 +241,9 @@ type File struct {
 // seen, which it fills.
 func exportDoc(d *doc.Doc, name string, args ops.Args, version string, seen map[string]string) (files []File, warnings []string, err error) {
 	out := args.String("out")
-	format := args.String("format")
-	switch format {
-	case "jpeg":
-		format = "jpg"
-	case "":
-		switch ext := strings.ToLower(filepath.Ext(out)); ext {
-		case ".jpeg":
-			format = "jpg"
-		case ".png", ".gif", ".svg", ".json", ".jpg", ".webp", ".ico":
-			format = ext[1:]
-		default:
-			return nil, nil, errs.New(errs.UnsupportedFormat, "can't export to %q: unknown format %q", out, ext).
-				WithHint("use .png, .gif, .svg, .json, .jpg, .webp or .ico, or --format").WithArg("out")
-		}
+	format, err := exportFormat(args)
+	if err != nil {
+		return nil, nil, err
 	}
 	if err := checkExportFlags(args, format); err != nil {
 		return nil, nil, err
@@ -287,25 +287,6 @@ func exportDoc(d *doc.Doc, name string, args ops.Args, version string, seen map[
 	if frames.tag != "" {
 		tagText = frames.tag
 	}
-	claim := func(path, arg string) error {
-		if err := notDocument(path, arg); err != nil {
-			return err
-		}
-		// ./a.png is a.png, and on many systems A.png is too: there the second
-		// file would replace the first. Refused everywhere, so that an export
-		// that works on one system works on the others.
-		file := filepath.Clean(path)
-		same := strings.ToLower(file)
-		if before, ok := seen[same]; ok && filepath.Clean(before) != file {
-			return errs.New(errs.Usage, "%q and %q are the same file on systems that ignore case", before, path).
-				WithHint("give them names that differ in more than capital letters").WithArg(arg)
-		} else if ok {
-			hint := "add {name}, {frame}, {layer} or {variant} to the path, whichever tells the files apart"
-			return errs.New(errs.Usage, "more than one file would be written to %q", path).WithHint("%s", hint).WithArg(arg)
-		}
-		seen[same] = path // as typed, for the message
-		return nil
-	}
 	for i := range outs {
 		o := &outs[i]
 		frame := "all"
@@ -319,7 +300,7 @@ func exportDoc(d *doc.Doc, name string, args ops.Args, version string, seen map[
 		if o.path, err = expand(out, "out", vals); err != nil {
 			return nil, nil, err
 		}
-		if err := claim(o.path, "out"); err != nil {
+		if err := claim(seen, o.path, "out"); err != nil {
 			return nil, nil, err
 		}
 		data, ws, err := renderOutput(o.variant.doc, args, format, version, *o, sizes)
@@ -334,13 +315,57 @@ func exportDoc(d *doc.Doc, name string, args ops.Args, version string, seen map[
 			if err != nil {
 				return nil, nil, err
 			}
-			if err := claim(apath, "atlas"); err != nil {
+			if err := claim(seen, apath, "atlas"); err != nil {
 				return nil, nil, err
 			}
 			files = append(files, File{apath, atlasData(d, name, args, *o, filepath.Base(o.path)), "atlas"})
 		}
 	}
 	return files, warnings, nil
+}
+
+// exportFormat is the format that the arguments ask for: --format, or the
+// extension of the output.
+func exportFormat(args ops.Args) (string, error) {
+	out := args.String("out")
+	format := args.String("format")
+	switch format {
+	case "jpeg":
+		format = "jpg"
+	case "":
+		switch ext := strings.ToLower(filepath.Ext(out)); ext {
+		case ".jpeg":
+			format = "jpg"
+		case ".png", ".gif", ".svg", ".json", ".jpg", ".webp", ".ico":
+			format = ext[1:]
+		default:
+			return "", errs.New(errs.UnsupportedFormat, "can't export to %q: unknown format %q", out, ext).
+				WithHint("use .png, .gif, .svg, .json, .jpg, .webp or .ico, or --format").WithArg("out")
+		}
+	}
+	return format, nil
+}
+
+// claim checks that an export may write path, and that no other file of it has
+// the same one.
+func claim(seen map[string]string, path, arg string) error {
+	if err := notDocument(path, arg); err != nil {
+		return err
+	}
+	// ./a.png is a.png, and on many systems A.png is too: there the second
+	// file would replace the first. Refused everywhere, so that an export
+	// that works on one system works on the others.
+	file := filepath.Clean(path)
+	same := strings.ToLower(file)
+	if before, ok := seen[same]; ok && filepath.Clean(before) != file {
+		return errs.New(errs.Usage, "%q and %q are the same file on systems that ignore case", before, path).
+			WithHint("give them names that differ in more than capital letters").WithArg(arg)
+	} else if ok {
+		hint := "add {name}, {frame}, {layer} or {variant} to the path, whichever tells the files apart"
+		return errs.New(errs.Usage, "more than one file would be written to %q", path).WithHint("%s", hint).WithArg(arg)
+	}
+	seen[same] = path // as typed, for the message
+	return nil
 }
 
 // checkExportFlags rejects options that don't belong with the format, and
@@ -376,6 +401,24 @@ func checkExportFlags(args ops.Args, format string) error {
 	}
 	if args.Has("atlas-format") && !args.Has("atlas") {
 		return errs.New(errs.Usage, "--atlas-format needs --atlas").WithArg("atlas-format")
+	}
+	for _, f := range []string{"pack", "padding"} {
+		if args.Has(f) && args.String("sheet") != export.SheetPacked {
+			return errs.New(errs.Usage, "--%s needs --sheet packed", f).WithArg(f)
+		}
+	}
+	if args.String("sheet") == export.SheetPacked && args.Bool("each-layer") {
+		return errs.New(errs.Usage, "--each-layer doesn't go with --sheet packed").WithHint("run it once for each layer, with --layer").WithArg("each-layer")
+	}
+	if args.String("pack") == packParts {
+		for _, f := range []string{"frame", "tag", "all-frames", "layer", "composite", "include-hidden"} {
+			if given(args, f) {
+				return errs.New(errs.Usage, "--%s doesn't go with --pack parts", f).WithHint("a part is a picture of its own, on no layer and no frame").WithArg(f)
+			}
+		}
+	}
+	if n := args.Int("padding"); n < 0 || n > maxPadding {
+		return errs.New(errs.Usage, "padding must be 0 to %d, not %d", maxPadding, n).WithArg("padding")
 	}
 	if args.Has("cols") && args.String("sheet") != export.SheetGrid {
 		return errs.New(errs.Usage, "--cols only applies to --sheet grid").WithArg("cols")

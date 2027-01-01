@@ -42,6 +42,11 @@ tool pixopher_export field include_hidden type=boolean default=<nil>
 tool pixopher_export field layer type=string default=<nil>
 tool pixopher_export field loop type=integer default=<nil>
 tool pixopher_export field out type=string default=<nil>
+tool pixopher_export field pack takes frames
+tool pixopher_export field pack takes parts
+tool pixopher_export field pack takes regions
+tool pixopher_export field pack type=string default=<nil>
+tool pixopher_export field padding type=integer default=<nil>
 tool pixopher_export field per_pixel type=boolean default=<nil>
 tool pixopher_export field per_tx type=boolean default=<nil>
 tool pixopher_export field quality type=integer default=<nil>
@@ -51,6 +56,7 @@ tool pixopher_export field rgba type=boolean default=<nil>
 tool pixopher_export field scale type=integer default=1
 tool pixopher_export field sheet takes col
 tool pixopher_export field sheet takes grid
+tool pixopher_export field sheet takes packed
 tool pixopher_export field sheet takes row
 tool pixopher_export field sheet type=string default=<nil>
 tool pixopher_export field sizes type=string default=<nil>

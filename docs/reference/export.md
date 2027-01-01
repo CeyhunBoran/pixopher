@@ -25,9 +25,11 @@ pxo export [doc.pxo] <out> [flags]
 - `--include-hidden`: draw hidden layers too
 - `--variant <string>`: export in the colors of this variant (default: the document's palette)
 - `--variants <string>`: all exports every variant but not the document's own palette, which is called default; or list them, such as default,night; several need {variant} in the path
-- `--sheet <enum>`: one of grid, row, col; png, webp: put the frames on one sprite sheet
+- `--sheet <enum>`: one of grid, row, col, packed; png, webp: put the frames on one sprite sheet; packed cuts off clear edges, takes several documents and has the same layout in every variant
+- `--pack <enum>`: one of frames, regions, parts; with --sheet packed: what to put on it, whole frames, the regions of each frame, or the saved parts (default frames)
+- `--padding <int>`: with --sheet packed: clear pixels around each picture, before --scale, 0 to 64 (default 1)
 - `--cols <int>`: with --sheet grid: columns (default: the frames, at most 8)
-- `--atlas <string>`: with --sheet: also write the frame rects, durations, tags and anchors to this JSON file
+- `--atlas <string>`: with --sheet: also write the rects, durations, tags and anchors to this JSON file, and with packed the data
 - `--atlas-format <enum>`: one of pixopher, aseprite, aseprite-array; with --atlas: the JSON layout (default pixopher)
 - `--loop <int>`: gif: how many times it plays, 0 forever (default 0)
 - `--css-vars`: svg: write palette colors as CSS custom properties
@@ -65,6 +67,8 @@ pxo export hero.png --scale 8
 pxo export hero.pxo out/hero@4x.png --scale 4 --json
 pxo export idle.gif --tag idle --scale 4
 pxo export sheet.png --sheet row --atlas sheet.json
+pxo export lamp.pxo tree.pxo --out town.png --sheet packed --atlas town.json
+pxo export 'town-{variant}.png' --sheet packed --pack regions --variants all --atlas town.json
 pxo export 'out/{name}-{frame}.svg' --all-frames
 pxo export 'out/potion-{variant}.png' --variants all
 pxo export hero.jpg --scale 8 --bg '#1a1c2c'

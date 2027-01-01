@@ -1,0 +1,144 @@
+$ pxo export idle.pxo lamp.pxo --out out/all.png --sheet packed --atlas out/all.json --json
+exit 0
+--- stdout
+{"ok":true,"written":["out/all.png","out/all.json"],"warnings":[]}
+
+$ pxo export idle.pxo lamp.pxo --out out/all-{variant}.png --sheet packed --variants default,night --atlas out/variants.json --scale 2 --padding 0
+exit 0
+--- stdout
+out/all-default.png
+out/all-night.png
+out/variants.json
+
+$ pxo export lamp.pxo out/regions.png --sheet packed --pack regions --atlas out/regions.json
+exit 0
+--- stdout
+out/regions.png
+out/regions.json
+--- stderr
+warning: nothing is drawn in none_here, so its rect in the atlas is empty
+
+$ pxo export idle.pxo lamp.pxo --out out/parts.webp --sheet packed --pack parts --atlas out/parts.json --padding 2
+exit 0
+--- stdout
+out/parts.webp
+out/parts.json
+--- stderr
+warning: idle.pxo has no parts, so nothing of it is on the sheet
+
+$ pxo export lamp.pxo out/night.png --sheet packed --variant night --atlas out/night.json --bg #000000
+exit 0
+--- stdout
+out/night.png
+out/night.json
+
+$ pxo export idle.pxo lamp.pxo --out out/one-{name}.png --sheet packed --atlas out/one-{name}.json
+exit 0
+--- stdout
+out/one-idle.png
+out/one-idle.json
+out/one-lamp.png
+out/one-lamp.json
+
+$ pxo export idle.pxo lamp.pxo --out out/ase.png --sheet packed --atlas out/ase.json --atlas-format aseprite
+exit 0
+--- stdout
+out/ase.png
+out/ase.json
+
+$ pxo export idle.pxo out/array.png --sheet packed --frame 2 --layer arm --atlas out/array.json --atlas-format aseprite-array
+exit 0
+--- stdout
+out/array.png
+out/array.json
+
+$ pxo export idle.pxo lamp.pxo --out none/s.png --sheet grid --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"a grid sheet holds the frames of one document","hint":"--sheet packed puts several documents on one sheet; {name} in the path writes a sheet for each","arg":"sheet"}}
+
+$ pxo export idle.pxo none/s.png --sheet row --pack parts --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"--pack needs --sheet packed","hint":"see `pixopher export --help`","arg":"pack"}}
+
+$ pxo export idle.pxo none/s.png --sheet row --padding 2 --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"--padding needs --sheet packed","hint":"see `pixopher export --help`","arg":"padding"}}
+
+$ pxo export idle.pxo none/s.png --sheet packed --padding 65 --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"padding must be 0 to 64, not 65","hint":"see `pixopher export --help`","arg":"padding"}}
+
+$ pxo export idle.pxo none/s.png --sheet packed --cols 2 --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"--cols only applies to --sheet grid","hint":"see `pixopher export --help`","arg":"cols"}}
+
+$ pxo export idle.pxo none/s.png --sheet packed --pack parts --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"there are no parts to pack","hint":"add one with part add or part save, or leave out --pack to pack the whole drawing","arg":"pack"}}
+
+$ pxo export idle.pxo none/s.png --sheet packed --pack regions --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"there are no regions to pack","hint":"name one with region set, or leave out --pack to pack the whole drawing","arg":"pack"}}
+
+$ pxo export lamp.pxo none/s.png --sheet packed --pack parts --frame 0 --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"--frame doesn't go with --pack parts","hint":"a part is a picture of its own, on no layer and no frame","arg":"frame"}}
+
+$ pxo export lamp.pxo none/{layer}.png --sheet packed --each-layer --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"--each-layer doesn't go with --sheet packed","hint":"run it once for each layer, with --layer","arg":"each-layer"}}
+
+$ pxo export lamp.pxo lamp.pxo --out none/s.png --sheet packed --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"two pictures are called \"lamp\", from lamp.pxo and lamp.pxo","hint":"an atlas finds a picture by its name: rename one, or write a sheet for each document with {name} in the path","arg":"pack"}}
+
+$ pxo export lamp.pxo none/s.png --sheet packed --variants default,night --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"more than one file would be written to \"none/s.png\"","hint":"add {name}, {frame}, {layer} or {variant} to the path, whichever tells the files apart","arg":"out"}}
+
+$ pxo export lamp.pxo none/{variant}.png --sheet packed --variants default,night --atlas none/{variant}.json --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"one atlas fits every variant, so its path has no {variant}","hint":"leave {variant} out of --atlas; the file lists the image of each","arg":"atlas"}}
+
+$ pxo export idle.pxo lamp.pxo --out none/s.png --sheet packed --atlas none/{name}.json --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"the sheet holds several documents, so the path of its atlas has no {name}","hint":"leave {name} out of --atlas, or put it in the image's path too for a sheet of each document","arg":"atlas"}}
+
+$ pxo export idle.pxo lamp.pxo --out none/s.png --sheet packed --tag idle --json
+exit 2
+--- stdout
+{"ok":false,"error":{"code":"unknown_frame","message":"lamp.pxo: there is no tag \"idle\"","hint":"this document has no tags; add one with tag add","arg":"tag"}}
+
+$ pxo export lamp.pxo none/s.gif --sheet packed --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"--sheet only applies to png and webp","hint":"this export is gif","arg":"sheet"}}
+
+$ pxo export lamp.pxo none/s.png --sheet packed --atlas none/s.png --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"more than one file would be written to \"none/s.png\"","hint":"add {name}, {frame}, {layer} or {variant} to the path, whichever tells the files apart","arg":"atlas"}}
+
+$ pxo variant rm night -f idle.pxo
+exit 0
+--- stdout
+ok rev 25  +0px
+
+$ pxo export idle.pxo lamp.pxo --out none/{variant}.png --sheet packed --variants all --json
+exit 1
+--- stdout
+{"ok":false,"error":{"code":"usage","message":"idle.pxo: idle has no variants","hint":"add one with: variant add <name>","arg":"variants"}}
+

@@ -1,0 +1,10 @@
+{
+  "image": "regions.png",
+  "size": [11, 8],
+  "scale": 1,
+  "sprites": {
+    "head": {"rect": [4, 1, 6, 3], "offset": [0, 0], "source_size": [6, 3], "anchors": {"flame": [2, 1]}, "data": {"z": 2}, "anchor_data": {"flame": {"flicker": true, "radius": 24}}},
+    "none_here": {"rect": [0, 0, 0, 0], "offset": [0, 0], "source_size": [2, 2], "anchors": {}},
+    "post": {"rect": [1, 1, 2, 6], "offset": [0, 0], "source_size": [2, 6], "anchors": {}}
+  }
+}

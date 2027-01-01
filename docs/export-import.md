@@ -62,7 +62,7 @@ doesn't take it.
 | **PNG** | M1 **[done]** | Lossless and the default. Writes indexed PNG (palette chunk + tRNS) when ≤256 colors, which gives small files, and RGBA otherwise. `--rgba` forces truecolor (RGB when every pixel is opaque). The palette follows the document's palette order. |
 | **SVG** | M4 **[done]** | One `<rect>` per merged run. A greedy rectangle merge per color minimizes elements. `shape-rendering="crispEdges"`, `viewBox` in art pixels, and `width`/`height` from `--scale`. `--css-vars` emits palette colors as CSS custom properties, so the web can recolor at runtime. |
 | **GIF** | M4 **[done]** | Animated from frames/tags, using per-frame durations (GIF uses 10 ms units, so durations get rounded and a warning is printed). Transparency uses one reserved index. `--loop n` (0 = forever, at most 65536). A frame shows for 655.35 s at most; a longer duration is cut, with a warning. `--timelapse` writes the history instead ([live-view.md](live-view.md#replay-and-timelapse-done)). |
-| **Spritesheet** | M4 **[done]** | `--sheet grid --cols 8` (or `row`, `col`) as PNG or lossless WebP, plus `--atlas out.json` with frame rects, durations, tags, and anchors per frame. The atlas format is pixopher's own simple JSON. `--atlas-format aseprite` writes an Aseprite-compatible JSON array/hash for engines that already read it. |
+| **Spritesheet** | M4 **[done]** | `--sheet grid --cols 8` (or `row`, `col`) as PNG or lossless WebP, plus `--atlas out.json` with frame rects, durations, tags, and anchors per frame. `--sheet packed` is for pictures of different sizes, see [packed sheets](#packed-sheets-done). The atlas format is pixopher's own simple JSON. `--atlas-format aseprite` writes an Aseprite-compatible JSON array/hash for engines that already read it. |
 | **JPEG** | M9 **[done]** | Lossy. It **always flattens** onto `--bg` (default white) and **always gives a warning**, once per export: "JPEG blurs pixel art; prefer PNG/WebP". `--quality` is 1 to 100, by default 95. Color is stored at full resolution (4:4:4), so it doesn't smear over the edges of the pixels. It is mostly useful for previews and social posts at a large `--scale`. |
 | **WebP** | M9 **[done]** | **Lossless only** (pure Go encoder), see-through colors included. With 256 colors or fewer it has a palette, which is smaller and many times faster to write. The largest images with noise in them can take over ten seconds; drawings with flat areas are fast. Use JPEG for lossy previews. It is never animated. |
 | **ICO** | M9 **[done]** | Multi-size favicon/app icon, see [icons](#icons-done). |
@@ -83,6 +83,73 @@ pixels from the frame's own corner, scaled, and its tags use positions in its
 `{"version", "size": [w, h], "durations_ms", "frames": [frame][row][column]}`, with colors as `#rrggbb` or
 `#rrggbbaa` strings, transparent as `#00000000`. `version` is that of the pixopher that
 wrote it, as `pxo version --json` gives it, so the file changes with an upgrade.
+
+### Packed sheets [done]
+
+`--sheet packed` puts many pictures of different sizes on one image, close
+together, for a program that loads one file and finds each picture by name:
+
+```sh
+pxo export art/*.pxo --out town.png --sheet packed --atlas town.json
+pxo export art/*.pxo --out 'town-{variant}.png' --sheet packed --variants all --atlas town.json
+```
+
+- `--pack` says what goes on it, from every document given:
+  - `frames` (default): each frame, as a whole.
+  - `regions`: each [region](drawing.md#regions-and-anchors-done) of each frame, for many
+    drawings on one canvas.
+  - `parts`: each saved [part](drawing.md#parts-stamps-done). Parts have no frames, layers or
+    anchors, so `--frame`, `--tag`, `--layer` and the like are `usage`.
+- **Several documents share one sheet**, unless the path holds `{name}`, which
+  makes a sheet for each. The other layouts hold one document.
+- **Clear edges are cut off.** The atlas says where the rest was. A picture with nothing in
+  it has an empty rect, with a warning.
+- `--padding` is the clear pixels around each picture, also at the edge of the
+  sheet: 0 to 64, by default 1. It is scaled with `--scale`.
+- Nothing is turned. The same pictures always give the same layout.
+- **Every variant has the same layout**, and one atlas fits all. So `--atlas` takes no
+  `{variant}` when there are several, and the documents must have the same variants (`usage`).
+- `--frame`, `--tag`, `--layer`, `--include-hidden`, `--bg` and `--scale` work as on other sheets.
+  `--each-layer` and `--cols` are `usage`.
+
+The atlas:
+
+```json
+{
+  "image": "town.png",
+  "size": [64, 32],
+  "scale": 1,
+  "sprites": {
+    "lamp": {"rect": [1, 1, 6, 14], "offset": [5, 2], "source_size": [16, 16], "anchors": {"flame": [8, 4]}, "data": {"solid": true}, "anchor_data": {"flame": {"radius": 24}}},
+    "slime/0": {"rect": [8, 1, 12, 9], "offset": [2, 7], "source_size": [16, 16], "duration_ms": 120, "anchors": {}},
+    "slime/1": {"rect": [21, 1, 14, 8], "offset": [1, 8], "source_size": [16, 16], "duration_ms": 120, "anchors": {}}
+  },
+  "tags": {
+    "slime": [{"name": "idle", "from": 0, "to": 1, "direction": "forward"}]
+  }
+}
+```
+
+- With several variants there is `"images": {"default": "town-default.png", "night": "town-night.png"}` in place of `image`.
+- A sprite has the name of its document, region or part. Two with one name are
+  `usage`. When several frames of a document are exported, `/` and the
+  frame's index follow, and it has `duration_ms`.
+- `rect` is `[x, y, w, h]` on the image. `offset` is where its corner was in the whole picture, whose
+  size is `source_size`. To draw the picture at a point, draw the rect at that point plus `offset`.
+- `anchors` are in pixels from the corner of the **whole** picture; subtract `offset` for a place in the rect.
+  A region has the anchors that lie in it.
+- `data` and `anchor_data` are [what was set](drawing.md#data-for-the-game-done) with `data set`, and
+  are there only when something was. A frame has the data of its document.
+- `tags` are there for documents whose frames are all on the sheet, by the
+  document's name. `from` and `to` are the numbers after the `/`.
+- All sizes and places are scaled with `--scale`.
+
+`--atlas-format aseprite` and `aseprite-array` write the trimmed frames of those
+formats, with the same names. They have no anchors, data or tags, and name only the
+first image.
+
+`mcp` exports one document at a time, so there a packed sheet holds the frames,
+regions or parts of one.
 
 ### Icons [done]
 

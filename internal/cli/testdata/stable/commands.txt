@@ -213,6 +213,11 @@ command export --include-hidden type=bool short="" default="" repeat=false min=0
 command export --layer type=string short="" default="" repeat=false min=0
 command export --loop type=int short="" default="" repeat=false min=0
 command export --out type=string short="" default="" repeat=false min=0
+command export --pack takes frames
+command export --pack takes parts
+command export --pack takes regions
+command export --pack type=enum short="" default="" repeat=false min=0
+command export --padding type=int short="" default="" repeat=false min=0
 command export --per-pixel type=bool short="" default="" repeat=false min=0
 command export --per-tx type=bool short="" default="" repeat=false min=0
 command export --quality type=int short="" default="" repeat=false min=0
@@ -222,6 +227,7 @@ command export --rgba type=bool short="" default="" repeat=false min=0
 command export --scale type=int short="" default="1" repeat=false min=0
 command export --sheet takes col
 command export --sheet takes grid
+command export --sheet takes packed
 command export --sheet takes row
 command export --sheet type=enum short="" default="" repeat=false min=0
 command export --sizes type=string short="" default="" repeat=false min=0

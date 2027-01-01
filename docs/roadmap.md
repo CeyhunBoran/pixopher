@@ -211,7 +211,7 @@ Moved here from the specs:
   steps before it. An older version would refuse the history of such a log.
 - **`watch`**: `sixel` graphics, a side panel with the palette and layers, a minimap for large canvases, and
   toggles for a pixel grid and the regions and anchors, which the web viewer has. The symmetry axis, in both.
-- **Export**: `--crop auto`, `--padding n`, `--size 128x128` and `packed` sprite sheets.
+- **Export**: `--crop auto`, `--padding n` and `--size 128x128` for single images.
 - **Starting points**: `new --style 16x16-icon` (palette, outline, light and lint limits in one go) and
   `new --template humanoid-32` (regions, anchors and a guide layer for proportions).
 - **`migrate`**, for the day there is a `pixopher = 2`.
