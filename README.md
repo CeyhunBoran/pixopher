@@ -23,14 +23,14 @@ swaps the palette, and hidden layers with `add` blending hold the light.
 under tmux, follows the document and shows the step's caption. Recorded from a
 real terminal by [`docs/media/record.sh`](docs/media/record.sh).*
 
-> **Status: 0.9.** You can create a document, draw with primitives, symmetry,
+> **Status: 0.10.** You can create a document, draw with primitives, symmetry,
 > regions, anchors and parts on layers and animation frames, undo and redo,
 > and watch it all live with `watch` in the terminal or `serve` in the
 > browser. Agents read the work back with `show`, `get`, `stats`, `diff` and
 > the `look` preview sheet, on a tile or scene of the game with `--on`, and check it with `lint`. `import` turns images
 > into documents, layers or references, and `palette load` and `palette save`
 > exchange palettes with other programs. Export to PNG, WebP, JPEG, SVG, GIF,
-> ICO, spritesheets with an atlas, or JSON. `outline`, `shade` and `highlight`
+> ICO, spritesheets with an atlas, many drawings packed on one sheet, or JSON. `outline`, `shade` and `highlight`
 > light a flat-colored sprite, `pxo aa` softens its jagged edges, `ramp gen` builds hue-shifted ramps and recolor
 > variants, such as a night made from the whole palette with one command, export in one go. `palette library` lists 17 built-in palettes,
 > `tween` and `anim` make in-between frames and small movements, and tile mode
